@@ -105,11 +105,12 @@ namespace ConceptHaus.Fighting.Editor
             var runner = match.AddComponent<MatchRunner>();
             var so = new SerializedObject(runner);
             so.FindProperty("rules").objectReferenceValue = rules;
-            // Ren's move set arrives later; until then both sides play Kaito.
             var kaito = AssetDatabase.LoadAssetAtPath<CharacterData>(MoveSets.MoveSetGenerator.KaitoCharacterPath)
                         ?? MoveSets.MoveSetGenerator.GenerateKaito();
+            var ren = AssetDatabase.LoadAssetAtPath<CharacterData>(MoveSets.MoveSetGenerator.RenCharacterPath)
+                      ?? MoveSets.MoveSetGenerator.GenerateRen();
             so.FindProperty("p1Character").objectReferenceValue = kaito;
-            so.FindProperty("p2Character").objectReferenceValue = kaito;
+            so.FindProperty("p2Character").objectReferenceValue = ren;
             so.FindProperty("controls").objectReferenceValue = controls;
             so.FindProperty("p1View").objectReferenceValue = p1.GetComponent<FighterView>();
             so.FindProperty("p2View").objectReferenceValue = p2.GetComponent<FighterView>();
@@ -120,7 +121,7 @@ namespace ConceptHaus.Fighting.Editor
             debugView.SetProvider(runner);
             var hud = match.AddComponent<MatchHud>();
             hud.SetProvider(runner);
-            hud.SetNames("KAITO", "KAITO 2P");
+            hud.SetNames("KAITO", "REN");
             var projectiles = new GameObject("Projectiles").AddComponent<ProjectileView>();
             projectiles.SetProvider(runner);
 
