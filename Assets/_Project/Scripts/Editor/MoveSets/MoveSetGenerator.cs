@@ -7,8 +7,9 @@ using UnityEngine;
 namespace ConceptHaus.Fighting.Editor.MoveSets
 {
     /// <summary>
-    /// Writes a character's move set to MoveData assets plus a CharacterData asset. Existing assets are
-    /// updated in place, so their GUIDs (and any references to them) survive regeneration.
+    /// Writes a character's move set to MoveData assets plus a CharacterData asset. Once a move asset exists it
+    /// is the source of truth (edited in the Move Editor): "Generate" only adds missing moves, and only
+    /// "Reset ... From Code" overwrites, in place so GUIDs and references survive.
     /// </summary>
     public static class MoveSetGenerator
     {
@@ -17,18 +18,32 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
         public const string KaitoCharacterPath = CharactersFolder + "/Kaito.asset";
         public const string RenCharacterPath = CharactersFolder + "/Ren.asset";
 
-        [MenuItem("Concept Haus/Generate Move Sets")]
+        [MenuItem("Concept Haus/Move Sets/Generate Missing Moves")]
         public static void GenerateAll()
         {
             GenerateKaito();
             GenerateRen();
         }
 
-        public static CharacterData GenerateKaito() => Generate("Kaito", KaitoCharacterPath, KaitoMoveSet.Build());
+        [MenuItem("Concept Haus/Move Sets/Reset Kaito From Code (overwrites edits)")]
+        static void ResetKaitoMenu()
+        {
+            if (EditorUtility.DisplayDialog("Reset Kaito", "Overwrite every Kaito move asset with the values in KaitoMoveSet.cs?", "Overwrite", "Cancel"))
+                GenerateKaito(overwrite: true);
+        }
 
-        public static CharacterData GenerateRen() => Generate("Ren", RenCharacterPath, RenMoveSet.Build());
+        [MenuItem("Concept Haus/Move Sets/Reset Ren From Code (overwrites edits)")]
+        static void ResetRenMenu()
+        {
+            if (EditorUtility.DisplayDialog("Reset Ren", "Overwrite every Ren move asset with the values in RenMoveSet.cs?", "Overwrite", "Cancel"))
+                GenerateRen(overwrite: true);
+        }
 
-        static CharacterData Generate(string displayName, string characterPath, List<MoveData> moves)
+        public static CharacterData GenerateKaito(bool overwrite = false) => Generate("Kaito", KaitoCharacterPath, KaitoMoveSet.Build(), overwrite);
+
+        public static CharacterData GenerateRen(bool overwrite = false) => Generate("Ren", RenCharacterPath, RenMoveSet.Build(), overwrite);
+
+        static CharacterData Generate(string displayName, string characterPath, List<MoveData> moves, bool overwrite)
         {
             string movesFolder = $"{MovesRoot}/{displayName}";
             Directory.CreateDirectory(movesFolder);
@@ -48,7 +63,12 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             {
                 string path = $"{movesFolder}/{move.id.Replace('.', '_')}.asset";
                 var existing = AssetDatabase.LoadAssetAtPath<MoveData>(path);
-                if (existing != null)
+                if (existing != null && !overwrite)
+                {
+                    Object.DestroyImmediate(move);
+                    character.moves.Add(existing);
+                }
+                else if (existing != null)
                 {
                     EditorUtility.CopySerialized(move, existing);
                     existing.name = Path.GetFileNameWithoutExtension(path);
