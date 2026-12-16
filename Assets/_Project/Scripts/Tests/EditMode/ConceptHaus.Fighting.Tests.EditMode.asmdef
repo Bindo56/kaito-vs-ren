@@ -5,7 +5,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "ConceptHaus.Fighting.Sim",
-        "ConceptHaus.Fighting.Data"
+        "ConceptHaus.Fighting.Data",
+        "ConceptHaus.Fighting.Editor"
     ],
     "includePlatforms": [
         "Editor"

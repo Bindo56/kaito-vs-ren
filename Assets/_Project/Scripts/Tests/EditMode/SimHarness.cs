@@ -5,15 +5,21 @@ namespace ConceptHaus.Fighting.Tests
     /// <summary>Small helpers for driving the sim from tests.</summary>
     internal sealed class SimHarness
     {
-        public readonly RulesTable Rules;
+        public readonly SimData Data;
         public readonly SimEvents Events = new SimEvents();
         public GameState State;
 
-        public SimHarness(RulesTable rules = null)
+        public RulesTable Rules => Data.Rules;
+
+        /// <summary>A match already in the Fight phase. Rules only (no moves) unless characters are given.</summary>
+        public SimHarness(RulesTable rules = null, CharacterTable p1 = null, CharacterTable p2 = null)
         {
-            Rules = rules ?? RulesTable.CreateDefault();
-            State = GameState.Create(Rules);
+            Data = new SimData(rules ?? RulesTable.CreateDefault(), p1, p2);
+            State = GameState.CreateFighting(Data.Rules);
         }
+
+        /// <summary>Both players use the same character.</summary>
+        public static SimHarness With(CharacterTable character) => new SimHarness(null, character, character);
 
         public ref FighterState P1 => ref State.P1;
         public ref FighterState P2 => ref State.P2;
@@ -21,7 +27,7 @@ namespace ConceptHaus.Fighting.Tests
         public void Step(InputFrame p1, InputFrame p2 = default)
         {
             Events.Clear();
-            Simulation.Step(ref State, p1, p2, Rules, Events);
+            Simulation.Step(ref State, p1, p2, Data, Events);
         }
 
         public void Step(int ticks, InputFrame p1 = default, InputFrame p2 = default)
@@ -32,6 +38,33 @@ namespace ConceptHaus.Fighting.Tests
         /// <summary>P1 input in numpad notation relative to P1's current facing.</summary>
         public InputFrame P1Dir(int numpad, InputBits buttons = InputBits.None) =>
             InputFrame.FromNumpad(numpad, State.P1.Facing, buttons);
+
+        public InputFrame P2Dir(int numpad, InputBits buttons = InputBits.None) =>
+            InputFrame.FromNumpad(numpad, State.P2.Facing, buttons);
+
+        /// <summary>Places both fighters on the ground, facing each other, P1 on the left.</summary>
+        public void Place(int p1X, int p2X)
+        {
+            P1.X = p1X;
+            P2.X = p2X;
+            P1.Facing = (sbyte)(p2X >= p1X ? 1 : -1);
+            P2.Facing = (sbyte)-P1.Facing;
+        }
+
+        /// <summary>Steps until the condition holds; false if it never did within the limit.</summary>
+        public bool StepUntil(System.Func<SimHarness, bool> done, int maxTicks, InputFrame p1 = default, InputFrame p2 = default)
+        {
+            for (int i = 0; i < maxTicks; i++)
+            {
+                if (done(this)) return true;
+                Step(p1, p2);
+            }
+            return done(this);
+        }
+
+        public int MoveIndex(int player, string id) => Data.Character(player).IndexOf(id);
+
+        public bool P1InMove(string id) => P1.InMove && P1.MoveIndex == MoveIndex(0, id);
     }
 
     internal static class HistoryBuilder

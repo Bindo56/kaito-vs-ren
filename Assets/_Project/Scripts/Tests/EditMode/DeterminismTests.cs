@@ -18,7 +18,7 @@ namespace ConceptHaus.Fighting.Tests
         public void SyncTest_10000RandomFrames_8FrameRollback_NoMismatch()
         {
             var rules = RulesTable.CreateDefault();
-            var tester = new SyncTester(GameState.Create(rules), rules, depth: 8);
+            var tester = new SyncTester(GameState.Create(rules), new SimData(rules, TestCharacters.Kaito, TestCharacters.Kaito), depth: 8);
             uint seed = 0xC0FFEE;
             InputFrame p1 = default, p2 = default;
 
@@ -44,6 +44,7 @@ namespace ConceptHaus.Fighting.Tests
         static uint RunReplay(uint inputSeed)
         {
             var rules = RulesTable.CreateDefault();
+            var data = new SimData(rules, TestCharacters.Kaito, TestCharacters.Kaito);
             var state = GameState.Create(rules);
             var events = new SimEvents();
             uint seed = inputSeed;
@@ -52,7 +53,7 @@ namespace ConceptHaus.Fighting.Tests
                 var p1 = RandomInput(ref seed);
                 var p2 = RandomInput(ref seed);
                 events.Clear();
-                Simulation.Step(ref state, p1, p2, rules, events);
+                Simulation.Step(ref state, p1, p2, data, events);
             }
             return GameState.Hash(ref state);
         }
@@ -75,18 +76,19 @@ namespace ConceptHaus.Fighting.Tests
         public void Step_DoesNotAllocate()
         {
             var rules = RulesTable.CreateDefault();
+            var data = new SimData(rules, TestCharacters.Kaito, TestCharacters.Kaito);
             var state = GameState.Create(rules);
             var events = new SimEvents();
             var walk = InputFrame.FromNumpad(6, 1);
             var jump = InputFrame.FromNumpad(9, -1);
-            Simulation.Step(ref state, walk, jump, rules, events); // warm up
+            Simulation.Step(ref state, walk, jump, data, events); // warm up
 
             Assert.That(() =>
             {
                 for (int i = 0; i < 1_000; i++)
                 {
                     events.Clear();
-                    Simulation.Step(ref state, (i & 16) == 0 ? walk : jump, jump, rules, events);
+                    Simulation.Step(ref state, (i & 16) == 0 ? walk : jump, jump, data, events);
                 }
             }, Is.Not.AllocatingGCMemory());
         }
