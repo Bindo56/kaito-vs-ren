@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using ConceptHaus.Fighting.Data;
 using UnityEditor;
@@ -11,29 +12,41 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
     /// </summary>
     public static class MoveSetGenerator
     {
-        public const string MovesFolder = "Assets/_Project/ScriptableObjects/Moves/Kaito";
+        public const string MovesRoot = "Assets/_Project/ScriptableObjects/Moves";
         public const string CharactersFolder = "Assets/_Project/ScriptableObjects/Characters";
         public const string KaitoCharacterPath = CharactersFolder + "/Kaito.asset";
+        public const string RenCharacterPath = CharactersFolder + "/Ren.asset";
 
-        [MenuItem("Concept Haus/Generate Kaito Move Set")]
-        public static CharacterData GenerateKaito()
+        [MenuItem("Concept Haus/Generate Move Sets")]
+        public static void GenerateAll()
         {
-            Directory.CreateDirectory(MovesFolder);
+            GenerateKaito();
+            GenerateRen();
+        }
+
+        public static CharacterData GenerateKaito() => Generate("Kaito", KaitoCharacterPath, KaitoMoveSet.Build());
+
+        public static CharacterData GenerateRen() => Generate("Ren", RenCharacterPath, RenMoveSet.Build());
+
+        static CharacterData Generate(string displayName, string characterPath, List<MoveData> moves)
+        {
+            string movesFolder = $"{MovesRoot}/{displayName}";
+            Directory.CreateDirectory(movesFolder);
             Directory.CreateDirectory(CharactersFolder);
             AssetDatabase.Refresh();
 
-            var character = AssetDatabase.LoadAssetAtPath<CharacterData>(KaitoCharacterPath);
+            var character = AssetDatabase.LoadAssetAtPath<CharacterData>(characterPath);
             if (character == null)
             {
                 character = ScriptableObject.CreateInstance<CharacterData>();
-                AssetDatabase.CreateAsset(character, KaitoCharacterPath);
+                AssetDatabase.CreateAsset(character, characterPath);
             }
-            character.displayName = "Kaito";
+            character.displayName = displayName;
             character.moves.Clear();
 
-            foreach (var move in KaitoMoveSet.Build())
+            foreach (var move in moves)
             {
-                string path = $"{MovesFolder}/{move.id.Replace('.', '_')}.asset";
+                string path = $"{movesFolder}/{move.id.Replace('.', '_')}.asset";
                 var existing = AssetDatabase.LoadAssetAtPath<MoveData>(path);
                 if (existing != null)
                 {
@@ -54,7 +67,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             character.Bake(); // throws with the full list if any move data is invalid
             EditorUtility.SetDirty(character);
             AssetDatabase.SaveAssets();
-            Debug.Log($"Kaito move set written: {character.moves.Count} moves.");
+            Debug.Log($"{displayName} move set written: {character.moves.Count} moves.");
             return character;
         }
     }

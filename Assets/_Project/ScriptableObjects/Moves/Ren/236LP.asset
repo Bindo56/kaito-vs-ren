@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9321af6da02594b4e9eb99c0f7f8f428, type: 3}
+  m_Name: 236LP
+  m_EditorClassIdentifier: 
+  id: 236LP
+  displayName: Flame Ki Blast (L)
+  kind: 1
+  posture: 0
+  isLight: 0
+  startup: 16
+  active: 1
+  recovery: 30
+  onHit: -3
+  onBlock: -7
+  hits: []
+  hurtboxes:
+  - from: 14
+    to: 24
+    box:
+      left: 20
+      right: 60
+      bottom: 90
+      top: 130
+  cancels: []
+  invulnerable: []
+  motion: []
+  projectile:
+    enabled: 1
+    offsetXCm: 60
+    offsetYCm: 105
+    speedCm: 4.5
+    lifetime: 150
+    box:
+      left: -30
+      right: 30
+      bottom: -25
+      top: 25
+    hit:
+      from: 0
+      to: 0
+      box:
+        left: -30
+        right: 30
+        bottom: -25
+        top: 25
+      damage: 600
+      height: 0
+      reaction: 0
+      hitstun: 0
+      blockstun: 0
+      hitstop: 12
+      pushbackCm: 30
+      blockPushbackCm: 36
+      launchVelXCm: 0
+      launchVelYCm: 0
+      juggleStart: 0
+      juggleLimit: 0
+      juggleIncrease: 0
+      starterScaling: 0
+      immediateScaling: 0
+    hits: 1
+    hitInterval: 8
+  throwData:
+    enabled: 0
+    range:
+      left: 0
+      right: 80
+      bottom: 0
+      top: 150
+    back: 0
+    damage: 1200
+    holdFrames: 30
+  command:
+    motion: 1
+    buttons: 16
+    buttonCount: 1
+    posture: 0
+    driveCost: 0
+    requireBack: 0
+    priority: 60

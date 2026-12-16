@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9321af6da02594b4e9eb99c0f7f8f428, type: 3}
+  m_Name: 5HK
+  m_EditorClassIdentifier: 
+  id: 5HK
+  displayName: Standing Heavy Kick
+  kind: 0
+  posture: 0
+  isLight: 0
+  startup: 12
+  active: 2
+  recovery: 23
+  onHit: 1
+  onBlock: -5
+  hits:
+  - from: 12
+    to: 13
+    box:
+      left: 30
+      right: 120
+      bottom: 100
+      top: 150
+    damage: 800
+    height: 0
+    reaction: 0
+    hitstun: 0
+    blockstun: 0
+    hitstop: 12
+    pushbackCm: 40
+    blockPushbackCm: 48
+    launchVelXCm: 0
+    launchVelYCm: 0
+    juggleStart: 0
+    juggleLimit: 0
+    juggleIncrease: 0
+    starterScaling: 0
+    immediateScaling: 0
+  hurtboxes:
+  - from: 12
+    to: 15
+    box:
+      left: 30
+      right: 110
+      bottom: 100
+      top: 150
+  cancels: []
+  invulnerable: []
+  motion: []
+  projectile:
+    enabled: 0
+    offsetXCm: 60
+    offsetYCm: 110
+    speedCm: 5
+    lifetime: 120
+    box:
+      left: -25
+      right: 25
+      bottom: -20
+      top: 20
+    hit:
+      from: 0
+      to: 0
+      box:
+        left: 0
+        right: 0
+        bottom: 0
+        top: 0
+      damage: 0
+      height: 0
+      reaction: 0
+      hitstun: 0
+      blockstun: 0
+      hitstop: 0
+      pushbackCm: 0
+      blockPushbackCm: 0
+      launchVelXCm: 0
+      launchVelYCm: 0
+      juggleStart: 0
+      juggleLimit: 0
+      juggleIncrease: 0
+      starterScaling: 0
+      immediateScaling: 0
+    hits: 1
+    hitInterval: 8
+  throwData:
+    enabled: 0
+    range:
+      left: 0
+      right: 80
+      bottom: 0
+      top: 150
+    back: 0
+    damage: 1200
+    holdFrames: 30
+  command:
+    motion: 0
+    buttons: 512
+    buttonCount: 1
+    posture: 0
+    driveCost: 0
+    requireBack: 0
+    priority: 10
