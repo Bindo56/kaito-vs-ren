@@ -127,8 +127,8 @@ namespace ConceptHaus.Fighting.Game
         void Render()
         {
             ref readonly var s = ref State;
-            if (p1View != null) p1View.Render(s.P1, _data.P1);
-            if (p2View != null) p2View.Render(s.P2, _data.P2);
+            if (p1View != null) p1View.Render(s.P1, _data.P1, _rules.Config);
+            if (p2View != null) p2View.Render(s.P2, _data.P2, _rules.Config);
         }
 
         void OnDestroy() => SetInputSources(null, null);

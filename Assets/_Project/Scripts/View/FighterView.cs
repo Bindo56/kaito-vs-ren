@@ -4,38 +4,77 @@ using UnityEngine;
 namespace ConceptHaus.Fighting.View
 {
     /// <summary>
-    /// Places a fighter's visual from its sim state. Reads only, never writes back. For now this drives the
-    /// greybox capsule (position, facing, crouch squash); the animated character replaces it later.
+    /// Places a fighter's visual from its sim state; reads only, never writes back. With a model (an Animator
+    /// child) and an animation set, the model is posed by <see cref="FighterAnimator"/> from the sim frame.
+    /// Without clips the greybox fallback is used: the capsule (or the unanimated model) is squashed for
+    /// crouching, leaned for hits and laid down for knockdowns. This object's pivot is the fighter's feet.
     /// </summary>
     public sealed class FighterView : MonoBehaviour
     {
-        [Tooltip("Mesh height in metres at scale 1; the pivot is at the mesh centre.")]
-        [SerializeField] float bodyHeight = 2f;
         [SerializeField] float crouchScale = 0.65f;
 
+        [Header("Model")]
+        [Tooltip("Humanoid model under this object. Its pivot is at the feet and it faces +Z.")]
+        [SerializeField] Animator model;
+        [SerializeField] FighterAnimationSet animations;
+        [Tooltip("Greybox renderer hidden while the model is shown.")]
+        [SerializeField] Renderer greybox;
+
         Vector3 _baseScale;
+        FighterAnimator _animator;
 
-        void Awake() => _baseScale = transform.localScale;
+        public Animator Model => model;
+        public string CurrentClipKey => _animator?.CurrentKey;
 
-        public void Render(in FighterState f, CharacterTable character)
+        /// <summary>Hooks up a model and its clips (stage builders, character select).</summary>
+        public void SetModel(Animator modelAnimator, FighterAnimationSet set, Renderer greyboxRenderer)
+        {
+            model = modelAnimator;
+            animations = set;
+            greybox = greyboxRenderer;
+        }
+
+        void Awake()
+        {
+            _baseScale = transform.localScale;
+            if (model != null && animations != null) _animator = new FighterAnimator(model, animations);
+        }
+
+        void OnDestroy() => _animator?.Dispose();
+
+        public void Render(in FighterState f, CharacterTable character, in RulesConfig rules)
+        {
+            Vector3 feet = SimSpace.ToWorld(f.X, f.Y);
+            float yaw = f.Facing > 0 ? 90f : -90f;
+
+            bool posed = _animator != null && _animator.Pose(f, character, rules);
+            if (model != null && greybox != null && greybox.gameObject.activeSelf) greybox.gameObject.SetActive(false);
+            if (posed)
+            {
+                transform.localScale = _baseScale;
+                transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, yaw, 0f));
+                return;
+            }
+            RenderGreybox(f, character, feet, yaw);
+        }
+
+        void RenderGreybox(in FighterState f, CharacterTable character, Vector3 feet, float yaw)
         {
             bool down = f.ActionId == ActionId.Knockdown || f.ActionId == ActionId.KO && !f.Airborne;
             bool crouching = !down && Boxes.IsCrouching(f, character);
             float scaleY = crouching ? _baseScale.y * crouchScale : _baseScale.y;
             transform.localScale = new Vector3(_baseScale.x, scaleY, _baseScale.z);
 
-            Vector3 feet = SimSpace.ToWorld(f.X, f.Y);
-            float yaw = f.Facing > 0 ? 90f : -90f;
             if (down)
             {
-                // Lying on the floor, head away from the opponent.
-                transform.position = feet + Vector3.up * (bodyHeight * 0.15f);
+                // Lying on the floor.
+                transform.position = feet + Vector3.up * 0.3f;
                 transform.rotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(-90f, 0f, 0f);
                 return;
             }
             float tilt = f.ActionId == ActionId.AirHit || f.ActionId == ActionId.KO ? -60f
                        : f.ActionId.IsHitstun() ? -12f : 0f;
-            transform.position = feet + Vector3.up * (bodyHeight * 0.5f * scaleY);
+            transform.position = feet;
             transform.rotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(tilt, 0f, 0f);
         }
     }
