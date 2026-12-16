@@ -29,8 +29,11 @@ namespace ConceptHaus.Fighting.Editor
             BuildScene();
         }
 
-        /// <summary>Non-interactive entry point (used from the CLI).</summary>
-        public static string BuildScene()
+        /// <summary>
+        /// Non-interactive entry point (used from the CLI). <paramref name="includeModels"/> false builds the
+        /// greybox-only stage, which needs no imported character art.
+        /// </summary>
+        public static string BuildScene(bool includeModels = true)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var rules = GetOrCreateGameRules();
@@ -83,8 +86,12 @@ namespace ConceptHaus.Fighting.Editor
 
             // --- Fighters (positions come from the sim on the first frame) ---
             var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
-            var p1 = CreateFighter("Fighter_P1", new Vector3(-1.25f, 1f, 0f), p1Mat);
-            var p2 = CreateFighter("Fighter_P2", new Vector3(1.25f, 1f, 0f), p2Mat);
+            var kaito = AssetDatabase.LoadAssetAtPath<CharacterData>(MoveSets.MoveSetGenerator.KaitoCharacterPath)
+                        ?? MoveSets.MoveSetGenerator.GenerateKaito();
+            var ren = AssetDatabase.LoadAssetAtPath<CharacterData>(MoveSets.MoveSetGenerator.RenCharacterPath)
+                      ?? MoveSets.MoveSetGenerator.GenerateRen();
+            var p1 = CreateFighter("Fighter_P1", new Vector3(-1.25f, 0f, 0f), p1Mat, includeModels ? KaitoModelPath : null, AnimationSetGenerator.GetOrCreate(kaito));
+            var p2 = CreateFighter("Fighter_P2", new Vector3(1.25f, 0f, 0f), p2Mat, includeModels ? RenModelPath : null, AnimationSetGenerator.GetOrCreate(ren));
 
             // --- Camera ---
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -105,10 +112,6 @@ namespace ConceptHaus.Fighting.Editor
             var runner = match.AddComponent<MatchRunner>();
             var so = new SerializedObject(runner);
             so.FindProperty("rules").objectReferenceValue = rules;
-            var kaito = AssetDatabase.LoadAssetAtPath<CharacterData>(MoveSets.MoveSetGenerator.KaitoCharacterPath)
-                        ?? MoveSets.MoveSetGenerator.GenerateKaito();
-            var ren = AssetDatabase.LoadAssetAtPath<CharacterData>(MoveSets.MoveSetGenerator.RenCharacterPath)
-                      ?? MoveSets.MoveSetGenerator.GenerateRen();
             so.FindProperty("p1Character").objectReferenceValue = kaito;
             so.FindProperty("p2Character").objectReferenceValue = ren;
             so.FindProperty("controls").objectReferenceValue = controls;
@@ -131,25 +134,49 @@ namespace ConceptHaus.Fighting.Editor
             return ScenePath;
         }
 
-        static GameObject CreateFighter(string name, Vector3 position, Material mat)
+        public const string KaitoModelPath = "Assets/_Project/Art/Characters/Kaito/Kaito.fbx";
+        public const string RenModelPath = "Assets/_Project/Art/Characters/Ren/Ren.fbx";
+
+        /// <summary>
+        /// A fighter root at its feet with a FighterView, a greybox capsule child, and the character's model
+        /// when it has been imported. The model is posed by its animation set once clips are assigned.
+        /// </summary>
+        static GameObject CreateFighter(string name, Vector3 feet, Material mat, string modelPath, FighterAnimationSet animations)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            go.name = name;
-            go.transform.position = position;
-            go.GetComponent<Renderer>().sharedMaterial = mat;
+            var root = new GameObject(name);
+            root.transform.position = feet;
+            var view = root.AddComponent<FighterView>();
+
+            var capsule = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            capsule.name = "Greybox";
+            capsule.transform.SetParent(root.transform, false);
+            capsule.transform.localPosition = new Vector3(0f, 1f, 0f);
+            capsule.GetComponent<Renderer>().sharedMaterial = mat;
             // Gameplay collision is done by the sim's pushboxes, not PhysX.
-            Object.DestroyImmediate(go.GetComponent<Collider>());
+            Object.DestroyImmediate(capsule.GetComponent<Collider>());
 
             // Nose marker shows facing direction.
             var nose = GameObject.CreatePrimitive(PrimitiveType.Cube);
             nose.name = "FacingMarker";
-            nose.transform.SetParent(go.transform, false);
+            nose.transform.SetParent(capsule.transform, false);
             nose.transform.localPosition = new Vector3(0f, 0.5f, 0.5f);
             nose.transform.localScale = new Vector3(0.2f, 0.2f, 0.3f);
             Object.DestroyImmediate(nose.GetComponent<Collider>());
 
-            go.AddComponent<FighterView>();
-            return go;
+            Animator animator = null;
+            var modelAsset = string.IsNullOrEmpty(modelPath) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (modelAsset != null)
+            {
+                var model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset, root.transform);
+                model.name = "Model";
+                model.transform.localPosition = Vector3.zero;
+                model.transform.localRotation = Quaternion.identity;
+                animator = model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
+                animator.applyRootMotion = false;
+                animator.runtimeAnimatorController = null;
+            }
+            view.SetModel(animator, animations, capsule.GetComponent<Renderer>());
+            return root;
         }
 
         static void CreateWallMarker(Transform parent, string name, float x, Material mat)

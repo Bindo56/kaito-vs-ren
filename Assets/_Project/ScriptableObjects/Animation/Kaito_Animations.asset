@@ -1,0 +1,243 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c3e910e100cc7748b36ffa17b9ee2b5, type: 3}
+  m_Name: Kaito_Animations
+  m_EditorClassIdentifier: 
+  entries:
+  - key: Idle
+    clip: {fileID: 0}
+    loop: 1
+    timing: 1
+  - key: WalkForward
+    clip: {fileID: 0}
+    loop: 1
+    timing: 1
+  - key: WalkBack
+    clip: {fileID: 0}
+    loop: 1
+    timing: 1
+  - key: Crouch
+    clip: {fileID: 0}
+    loop: 1
+    timing: 1
+  - key: PreJump
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: JumpNeutral
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: JumpForward
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: JumpBack
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: Landing
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: DashForward
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: DashBack
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: BlockStand
+    clip: {fileID: 0}
+    loop: 1
+    timing: 1
+  - key: BlockCrouch
+    clip: {fileID: 0}
+    loop: 1
+    timing: 1
+  - key: HitStand
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: HitCrouch
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: AirHit
+    clip: {fileID: 0}
+    loop: 1
+    timing: 1
+  - key: Knockdown
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: Thrown
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: ThrowHold
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: ThrowTech
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: KO
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 5LP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 5LK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 5MP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 5MK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 5HP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 5HK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 2LP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 2LK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 2MP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 2MK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 2HP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 2HK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: j.LP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: j.LK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: j.MP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: j.MK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: j.HP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: j.HK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: Throw
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: BackThrow
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 236LP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 236MP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 236HP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 236PP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 623LP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 623MP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 623HP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 623PP
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 214LK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 214MK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 214HK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 214KK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 236LK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 236MK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 236HK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: 236KK
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
