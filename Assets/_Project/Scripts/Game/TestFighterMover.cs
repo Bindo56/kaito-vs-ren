@@ -44,7 +44,7 @@ namespace ConceptHaus.Fighting.Game
             actions = Instantiate(controls);
             actions.bindingMask = InputBinding.MaskByGroup(controlScheme);
             move = actions.FindAction("Fighter/Move", throwIfNotFound: true);
-            foreach (var name in new[] { "LightPunch", "HeavyPunch", "LightKick", "HeavyKick" })
+            foreach (var name in new[] { "LP", "MP", "HP", "LK", "MK", "HK" })
             {
                 var n = name;
                 actions.FindAction("Fighter/" + n, true).performed += _ => Debug.Log($"[{gameObject.name}] {n}");

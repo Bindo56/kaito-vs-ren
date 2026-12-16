@@ -5,45 +5,561 @@
             "name": "Fighter",
             "id": "4f1c2a10-8b1e-4d6a-9c3e-1a2b3c4d5e01",
             "actions": [
-                { "name": "Move", "type": "Value", "id": "4f1c2a10-8b1e-4d6a-9c3e-1a2b3c4d5e02", "expectedControlType": "Vector2", "processors": "", "interactions": "", "initialStateCheck": true },
-                { "name": "LightPunch", "type": "Button", "id": "4f1c2a10-8b1e-4d6a-9c3e-1a2b3c4d5e03", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
-                { "name": "HeavyPunch", "type": "Button", "id": "4f1c2a10-8b1e-4d6a-9c3e-1a2b3c4d5e04", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
-                { "name": "LightKick", "type": "Button", "id": "4f1c2a10-8b1e-4d6a-9c3e-1a2b3c4d5e05", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
-                { "name": "HeavyKick", "type": "Button", "id": "4f1c2a10-8b1e-4d6a-9c3e-1a2b3c4d5e06", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+                {
+                    "name": "Move",
+                    "type": "Value",
+                    "id": "c4e3c1c1-e602-4f84-bd63-9c82566a3bdc",
+                    "expectedControlType": "Vector2",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                },
+                {
+                    "name": "LP",
+                    "type": "Button",
+                    "id": "fb349395-c7e7-47b0-89ff-dd76639a6c96",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "MP",
+                    "type": "Button",
+                    "id": "accaf2c8-443d-41f0-8f9b-1385f53efab2",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "HP",
+                    "type": "Button",
+                    "id": "b0890d34-cc0f-4fdf-8499-2bebb34c9090",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "LK",
+                    "type": "Button",
+                    "id": "9481ad0d-febf-4b9d-8677-2149632ec627",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "MK",
+                    "type": "Button",
+                    "id": "92ee1fd9-6658-4e3a-b85e-da8223185923",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "HK",
+                    "type": "Button",
+                    "id": "7decfc3e-d6fb-4d08-b8b7-a6a204ebedb9",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Parry",
+                    "type": "Button",
+                    "id": "76171a3c-f64f-4845-8d45-57797ad3040b",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "DriveImpact",
+                    "type": "Button",
+                    "id": "a8bcea94-3fc0-4b60-ad18-a53da9121ed1",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Throw",
+                    "type": "Button",
+                    "id": "500b5d66-cc0e-40f5-9ff3-b1387074a543",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Start",
+                    "type": "Button",
+                    "id": "59df8f0d-c545-4efb-9371-d60e48c265a0",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
             ],
             "bindings": [
-                { "name": "WASD", "id": "a1000000-0000-0000-0000-000000000001", "path": "2DVector", "interactions": "", "processors": "", "groups": "", "action": "Move", "isComposite": true, "isPartOfComposite": false },
-                { "name": "up", "id": "a1000000-0000-0000-0000-000000000002", "path": "<Keyboard>/w", "interactions": "", "processors": "", "groups": "KeyboardP1", "action": "Move", "isComposite": false, "isPartOfComposite": true },
-                { "name": "down", "id": "a1000000-0000-0000-0000-000000000003", "path": "<Keyboard>/s", "interactions": "", "processors": "", "groups": "KeyboardP1", "action": "Move", "isComposite": false, "isPartOfComposite": true },
-                { "name": "left", "id": "a1000000-0000-0000-0000-000000000004", "path": "<Keyboard>/a", "interactions": "", "processors": "", "groups": "KeyboardP1", "action": "Move", "isComposite": false, "isPartOfComposite": true },
-                { "name": "right", "id": "a1000000-0000-0000-0000-000000000005", "path": "<Keyboard>/d", "interactions": "", "processors": "", "groups": "KeyboardP1", "action": "Move", "isComposite": false, "isPartOfComposite": true },
-                { "name": "", "id": "a1000000-0000-0000-0000-000000000006", "path": "<Keyboard>/u", "interactions": "", "processors": "", "groups": "KeyboardP1", "action": "LightPunch", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "a1000000-0000-0000-0000-000000000007", "path": "<Keyboard>/i", "interactions": "", "processors": "", "groups": "KeyboardP1", "action": "HeavyPunch", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "a1000000-0000-0000-0000-000000000008", "path": "<Keyboard>/j", "interactions": "", "processors": "", "groups": "KeyboardP1", "action": "LightKick", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "a1000000-0000-0000-0000-000000000009", "path": "<Keyboard>/k", "interactions": "", "processors": "", "groups": "KeyboardP1", "action": "HeavyKick", "isComposite": false, "isPartOfComposite": false },
-
-                { "name": "Arrows", "id": "a2000000-0000-0000-0000-000000000001", "path": "2DVector", "interactions": "", "processors": "", "groups": "", "action": "Move", "isComposite": true, "isPartOfComposite": false },
-                { "name": "up", "id": "a2000000-0000-0000-0000-000000000002", "path": "<Keyboard>/upArrow", "interactions": "", "processors": "", "groups": "KeyboardP2", "action": "Move", "isComposite": false, "isPartOfComposite": true },
-                { "name": "down", "id": "a2000000-0000-0000-0000-000000000003", "path": "<Keyboard>/downArrow", "interactions": "", "processors": "", "groups": "KeyboardP2", "action": "Move", "isComposite": false, "isPartOfComposite": true },
-                { "name": "left", "id": "a2000000-0000-0000-0000-000000000004", "path": "<Keyboard>/leftArrow", "interactions": "", "processors": "", "groups": "KeyboardP2", "action": "Move", "isComposite": false, "isPartOfComposite": true },
-                { "name": "right", "id": "a2000000-0000-0000-0000-000000000005", "path": "<Keyboard>/rightArrow", "interactions": "", "processors": "", "groups": "KeyboardP2", "action": "Move", "isComposite": false, "isPartOfComposite": true },
-                { "name": "", "id": "a2000000-0000-0000-0000-000000000006", "path": "<Keyboard>/numpad4", "interactions": "", "processors": "", "groups": "KeyboardP2", "action": "LightPunch", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "a2000000-0000-0000-0000-000000000007", "path": "<Keyboard>/numpad5", "interactions": "", "processors": "", "groups": "KeyboardP2", "action": "HeavyPunch", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "a2000000-0000-0000-0000-000000000008", "path": "<Keyboard>/numpad1", "interactions": "", "processors": "", "groups": "KeyboardP2", "action": "LightKick", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "a2000000-0000-0000-0000-000000000009", "path": "<Keyboard>/numpad2", "interactions": "", "processors": "", "groups": "KeyboardP2", "action": "HeavyKick", "isComposite": false, "isPartOfComposite": false },
-
-                { "name": "", "id": "a3000000-0000-0000-0000-000000000001", "path": "<Gamepad>/leftStick", "interactions": "", "processors": "StickDeadzone", "groups": "Gamepad", "action": "Move", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "a3000000-0000-0000-0000-000000000002", "path": "<Gamepad>/dpad", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Move", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "a3000000-0000-0000-0000-000000000003", "path": "<Gamepad>/buttonWest", "interactions": "", "processors": "", "groups": "Gamepad", "action": "LightPunch", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "a3000000-0000-0000-0000-000000000004", "path": "<Gamepad>/buttonNorth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "HeavyPunch", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "a3000000-0000-0000-0000-000000000005", "path": "<Gamepad>/buttonSouth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "LightKick", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "a3000000-0000-0000-0000-000000000006", "path": "<Gamepad>/buttonEast", "interactions": "", "processors": "", "groups": "Gamepad", "action": "HeavyKick", "isComposite": false, "isPartOfComposite": false }
+                {
+                    "name": "WASD",
+                    "id": "eb1eb3f0-b5c7-4af9-8062-0c399f870843",
+                    "path": "2DVector",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Move",
+                    "isComposite": true,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "up",
+                    "id": "b1dc25d0-967e-4609-8a1b-4815876134f1",
+                    "path": "<Keyboard>/w",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "down",
+                    "id": "f19fda05-de3d-4424-8c56-baa8faa65921",
+                    "path": "<Keyboard>/s",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "left",
+                    "id": "65acdc5a-06d6-4aac-8da8-24528510facd",
+                    "path": "<Keyboard>/a",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "right",
+                    "id": "ce904c6f-90a1-4fef-ac3f-c3d8add18a00",
+                    "path": "<Keyboard>/d",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "",
+                    "id": "1acc9376-b540-4d5e-81eb-67e1df5e3246",
+                    "path": "<Keyboard>/u",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "LP",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "62ab7ae0-3a46-47ce-9cf2-5500be8596cc",
+                    "path": "<Keyboard>/i",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "MP",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0d3fdaf0-2bd7-438a-b1ba-df22cbf26f59",
+                    "path": "<Keyboard>/o",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "HP",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "27f75b2f-8c69-4792-9d4e-08fb85ebe5b4",
+                    "path": "<Keyboard>/j",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "LK",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "13d6600b-41e3-4f1d-9fef-30d62016e665",
+                    "path": "<Keyboard>/k",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "MK",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "d6839a14-31ad-40db-a64a-101325afd004",
+                    "path": "<Keyboard>/l",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "HK",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ccd55fbc-28c5-4152-9872-0a5c1ec096a3",
+                    "path": "<Keyboard>/p",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "Parry",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "83f5b5bd-90c8-48a4-83b4-9d47ef7676be",
+                    "path": "<Keyboard>/semicolon",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "DriveImpact",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "48f92f75-a7eb-49f1-95f5-20506c5b0c53",
+                    "path": "<Keyboard>/escape",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP1",
+                    "action": "Start",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "Arrows",
+                    "id": "62ecb419-59ba-4e96-b9bc-aaad211f2254",
+                    "path": "2DVector",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Move",
+                    "isComposite": true,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "up",
+                    "id": "fc71442b-3f00-4113-8f69-e6cb72b88144",
+                    "path": "<Keyboard>/upArrow",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP2",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "down",
+                    "id": "129d2747-f7b9-4039-8f0d-5d8cdfc0dd89",
+                    "path": "<Keyboard>/downArrow",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP2",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "left",
+                    "id": "ea1907fd-c86a-460d-be29-9d9b0d374a8a",
+                    "path": "<Keyboard>/leftArrow",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP2",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "right",
+                    "id": "015341c7-6c0e-48b9-93fd-61f9ccfe4b30",
+                    "path": "<Keyboard>/rightArrow",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP2",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": true
+                },
+                {
+                    "name": "",
+                    "id": "2c554bc2-d98e-4f47-85e8-47ed9bcd11df",
+                    "path": "<Keyboard>/numpad4",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP2",
+                    "action": "LP",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "734a56df-1715-4c4e-b7df-01ddebffa5a9",
+                    "path": "<Keyboard>/numpad5",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP2",
+                    "action": "MP",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "23ba1638-8e1c-4bc9-a550-766d3df0cd94",
+                    "path": "<Keyboard>/numpad6",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP2",
+                    "action": "HP",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "358eb279-1537-4a51-9dc1-a2751f718a4c",
+                    "path": "<Keyboard>/numpad1",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP2",
+                    "action": "LK",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "7a2ce7d1-7fdf-4dba-b819-1d8b5eaac332",
+                    "path": "<Keyboard>/numpad2",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP2",
+                    "action": "MK",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "bdca4dd5-2fcc-4be0-9b5c-f81caf80e8ce",
+                    "path": "<Keyboard>/numpad3",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP2",
+                    "action": "HK",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ab6acd95-4502-435d-ada6-43e6118dd4db",
+                    "path": "<Keyboard>/numpadPlus",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP2",
+                    "action": "Parry",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "7cf195c7-6b85-491e-8677-56d8fe420053",
+                    "path": "<Keyboard>/numpadEnter",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "KeyboardP2",
+                    "action": "DriveImpact",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "d5c4a2ef-4643-41cb-8789-d4cf058c4a88",
+                    "path": "<Gamepad>/leftStick",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0950df78-00f7-44c9-8745-2e22b16c69fe",
+                    "path": "<Gamepad>/dpad",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Move",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "cbcac3f8-2d06-4cda-8163-384ed0496083",
+                    "path": "<Gamepad>/buttonWest",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "LP",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "4bec7ae6-c21a-44a5-a011-093b730c20f4",
+                    "path": "<Gamepad>/buttonNorth",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "MP",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "59647c9d-7317-48e9-866e-33317f22da9d",
+                    "path": "<Gamepad>/rightShoulder",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "HP",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "ee1c0098-c8aa-494f-af51-524346fd8c28",
+                    "path": "<Gamepad>/buttonSouth",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "LK",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "0a5c8f83-dfa4-4b24-9551-39c00c0ee7a1",
+                    "path": "<Gamepad>/buttonEast",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "MK",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "6e46fde2-06aa-4cdc-856a-88d955ccbf30",
+                    "path": "<Gamepad>/rightTrigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "HK",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "02d00fe0-7b8c-4ee3-a410-18ab7b9a77b0",
+                    "path": "<Gamepad>/leftShoulder",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Parry",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "df86ece1-b9c2-4ad3-a143-86e227d1705f",
+                    "path": "<Gamepad>/leftTrigger",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "DriveImpact",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "97a18824-aed9-493a-ae30-4aaefa3b29f9",
+                    "path": "<Gamepad>/start",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Start",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
             ]
         }
     ],
     "controlSchemes": [
-        { "name": "KeyboardP1", "bindingGroup": "KeyboardP1", "devices": [ { "devicePath": "<Keyboard>", "isOptional": false, "isOR": false } ] },
-        { "name": "KeyboardP2", "bindingGroup": "KeyboardP2", "devices": [ { "devicePath": "<Keyboard>", "isOptional": false, "isOR": false } ] },
-        { "name": "Gamepad", "bindingGroup": "Gamepad", "devices": [ { "devicePath": "<Gamepad>", "isOptional": false, "isOR": false } ] }
+        {
+            "name": "KeyboardP1",
+            "bindingGroup": "KeyboardP1",
+            "devices": [
+                {
+                    "devicePath": "<Keyboard>",
+                    "isOptional": false,
+                    "isOR": false
+                }
+            ]
+        },
+        {
+            "name": "KeyboardP2",
+            "bindingGroup": "KeyboardP2",
+            "devices": [
+                {
+                    "devicePath": "<Keyboard>",
+                    "isOptional": false,
+                    "isOR": false
+                }
+            ]
+        },
+        {
+            "name": "Gamepad",
+            "bindingGroup": "Gamepad",
+            "devices": [
+                {
+                    "devicePath": "<Gamepad>",
+                    "isOptional": false,
+                    "isOR": false
+                }
+            ]
+        }
     ]
 }
