@@ -7,6 +7,7 @@ namespace ConceptHaus.Fighting.View
     {
         ref readonly GameState State { get; }
         RulesTable Rules { get; }
+        SimData Data { get; }
         uint StateHash { get; }
         bool SyncTestEnabled { get; }
         int SyncMismatches { get; }

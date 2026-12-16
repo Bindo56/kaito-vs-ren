@@ -6,14 +6,19 @@ using UnityEngine.Rendering;
 namespace ConceptHaus.Fighting.View
 {
     /// <summary>
-    /// F1 toggles the collision box overlay: pushboxes in yellow, the stage walls and each fighter's origin,
-    /// plus a readout of frame, actions and state hash. Hurt, hit and throw boxes join with the combat core.
+    /// F1 toggles the collision box overlay: pushboxes in yellow, hurtboxes in blue, active hitboxes in red,
+    /// throw ranges in magenta, projectiles, the stage walls and each fighter's origin, plus a readout of
+    /// frame, actions, stun and state hash.
     /// </summary>
     public sealed class BoxDebugView : MonoBehaviour
     {
         static readonly Color PushColor = new Color(1f, 0.9f, 0.1f, 1f);
         static readonly Color WallColor = new Color(1f, 1f, 1f, 0.6f);
         static readonly Color OriginColor = new Color(0.2f, 1f, 1f, 1f);
+        static readonly Color HurtColor = new Color(0.3f, 0.55f, 1f, 1f);
+        static readonly Color HitColor = new Color(1f, 0.2f, 0.2f, 1f);
+        static readonly Color ThrowColor = new Color(1f, 0.3f, 1f, 1f);
+        static readonly Color InvulnColor = new Color(1f, 1f, 1f, 0.9f);
 
         [SerializeField] MonoBehaviour stateProvider;
         [SerializeField] bool visible;
@@ -55,8 +60,15 @@ namespace ConceptHaus.Fighting.View
             _lineMaterial.SetPass(0);
             GL.Begin(GL.LINES);
 
-            DrawBox(Positioning.Pushbox(s.P1, c), PushColor);
-            DrawBox(Positioning.Pushbox(s.P2, c), PushColor);
+            var data = _provider.Data;
+            DrawFighter(s.P1, data.P1, c);
+            DrawFighter(s.P2, data.P2, c);
+            var projectiles = s.Projectiles; // read-only state: copy the small set to index it
+            for (int i = 0; i < ProjectileSet.Capacity; i++)
+            {
+                var p = ProjectileSet.At(ref projectiles, i);
+                if (p.Active) DrawBox(Projectiles.WorldBox(p, data), HitColor);
+            }
             DrawCross(s.P1.X, s.P1.Y, OriginColor);
             DrawCross(s.P2.X, s.P2.Y, OriginColor);
             DrawWall(-c.StageHalfWidth);
@@ -64,6 +76,27 @@ namespace ConceptHaus.Fighting.View
 
             GL.End();
             GL.PopMatrix();
+        }
+
+        static void DrawFighter(in FighterState f, CharacterTable t, in RulesConfig c)
+        {
+            DrawBox(Positioning.Pushbox(f, c), PushColor);
+
+            var hurt = new BoxList();
+            Boxes.Hurtboxes(f, t, ref hurt);
+            bool invulnerable = (Boxes.Invulnerable(f, t, c) & Invulnerability.Strike) != 0;
+            for (int i = 0; i < hurt.Count; i++) DrawBox(hurt[i], invulnerable ? InvulnColor : HurtColor);
+
+            if (!f.InMove || !t.IsMove(f.Action)) return;
+            var m = t.MoveFor(f.Action);
+            for (int i = 0; i < m.Hits.Length; i++)
+            {
+                var h = m.Hits[i];
+                if (f.ActionFrame >= h.From && f.ActionFrame <= h.To && (f.HitsLanded & (1 << i)) == 0)
+                    DrawBox(Boxes.ToWorld(h.Box, f.X, f.Y, f.Facing), HitColor);
+            }
+            if (m.Throw != null && f.ActionFrame >= m.Startup && f.ActionFrame < m.Startup + m.Active)
+                DrawBox(Boxes.ToWorld(m.Throw.Range, f.X, f.Y, f.Facing), ThrowColor);
         }
 
         void OnGUI()
@@ -79,7 +112,7 @@ namespace ConceptHaus.Fighting.View
 
         static string Describe(string label, in FighterState f) =>
             $"{label}  {f.ActionId} f{f.ActionFrame}  x {SimSpace.ToMeters(f.X):F2}  y {SimSpace.ToMeters(f.Y):F2}  " +
-            $"facing {(f.Facing > 0 ? "R" : "L")}  buffer {f.Buffered}";
+            $"facing {(f.Facing > 0 ? "R" : "L")}  stun {f.Stun}  hitstop {f.Hitstop}  juggle {f.Juggle}  buffer {f.Buffered}";
 
         static void DrawBox(in Box b, Color color)
         {

@@ -19,6 +19,8 @@ namespace ConceptHaus.Fighting.Game
         const int MaxTicksPerFrame = 4;
 
         [SerializeField] GameRules rules;
+        [SerializeField] CharacterData p1Character;
+        [SerializeField] CharacterData p2Character;
         [SerializeField] InputActionAsset controls;
         [SerializeField] string p1Scheme = "KeyboardP1";
         [SerializeField] string p2Scheme = "KeyboardP2";
@@ -34,6 +36,7 @@ namespace ConceptHaus.Fighting.Game
         [Range(1, 16)] [SerializeField] int syncTestDepth = 8;
 
         RulesTable _rules;
+        SimData _data;
         GameState _state;
         SimEvents _events;
         SyncTester _syncTester;
@@ -43,6 +46,7 @@ namespace ConceptHaus.Fighting.Game
 
         public ref readonly GameState State => ref (_syncTester != null ? ref _syncTester.State : ref _state);
         public RulesTable Rules => _rules;
+        public SimData Data => _data;
         public SimEvents Events => _syncTester != null ? _syncTester.Events : _events;
         public uint StateHash { get; private set; }
         public int SyncMismatches => _syncTester?.Mismatches ?? 0;
@@ -61,6 +65,9 @@ namespace ConceptHaus.Fighting.Game
         {
             Application.targetFrameRate = Simulation.TicksPerSecond;
             _rules = rules != null ? rules.Bake() : RulesTable.CreateDefault();
+            _data = new SimData(_rules,
+                p1Character != null ? p1Character.Bake() : null,
+                p2Character != null ? p2Character.Bake() : null);
             _events = new SimEvents();
             ResetMatch();
 
@@ -77,7 +84,7 @@ namespace ConceptHaus.Fighting.Game
         public void ResetMatch()
         {
             _state = GameState.Create(_rules);
-            _syncTester = syncTest ? new SyncTester(_state, _rules, syncTestDepth) : null;
+            _syncTester = syncTest ? new SyncTester(_state, _data, syncTestDepth) : null;
             _accumulator = 0;
             _loggedMismatches = 0;
             StateHash = GameState.Hash(ref _state);
@@ -112,7 +119,7 @@ namespace ConceptHaus.Fighting.Game
             else
             {
                 _events.Clear();
-                Simulation.Step(ref _state, p1, p2, _rules, _events);
+                Simulation.Step(ref _state, p1, p2, _data, _events);
                 StateHash = GameState.Hash(ref _state);
             }
         }
@@ -120,8 +127,8 @@ namespace ConceptHaus.Fighting.Game
         void Render()
         {
             ref readonly var s = ref State;
-            if (p1View != null) p1View.Render(s.P1, _rules);
-            if (p2View != null) p2View.Render(s.P2, _rules);
+            if (p1View != null) p1View.Render(s.P1, _data.P1);
+            if (p2View != null) p2View.Render(s.P2, _data.P2);
         }
 
         void OnDestroy() => SetInputSources(null, null);
