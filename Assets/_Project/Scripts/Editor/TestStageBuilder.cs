@@ -4,6 +4,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using ConceptHaus.Fighting.Game;
+using ConceptHaus.Fighting.View;
 
 namespace ConceptHaus.Fighting.Editor
 {

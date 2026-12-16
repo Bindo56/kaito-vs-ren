@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ConceptHaus.Fighting
+namespace ConceptHaus.Fighting.View
 {
     /// <summary>
     /// Side-view fighting game camera. Keeps both fighters framed: tracks their midpoint on X,

@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace ConceptHaus.Fighting
+namespace ConceptHaus.Fighting.Game
 {
     /// <summary>
     /// Placeholder fighter used on the test stage to prove input, physics and camera work end to end.

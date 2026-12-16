@@ -1,13 +1,8 @@
 {
     "name": "ConceptHaus.Fighting.Editor",
     "rootNamespace": "ConceptHaus.Fighting.Editor",
-    "references": [
-        "ConceptHaus.Fighting",
-        "Unity.InputSystem"
-    ],
-    "includePlatforms": [
-        "Editor"
-    ],
+    "references": ["ConceptHaus.Fighting.Sim", "ConceptHaus.Fighting.Data", "ConceptHaus.Fighting.View", "ConceptHaus.Fighting.Game", "Unity.InputSystem"],
+    "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": false,

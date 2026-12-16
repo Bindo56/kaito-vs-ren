@@ -1,0 +1,14 @@
+{
+    "name": "ConceptHaus.Fighting.View",
+    "rootNamespace": "ConceptHaus.Fighting.View",
+    "references": ["ConceptHaus.Fighting.Sim", "ConceptHaus.Fighting.Data", "Unity.InputSystem"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
