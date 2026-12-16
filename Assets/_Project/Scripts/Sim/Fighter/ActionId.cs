@@ -16,6 +16,18 @@ namespace ConceptHaus.Fighting.Sim
         DashForward,
         DashBack,
 
+        // Reactions
+        Hitstun = 16,
+        CrouchHitstun,
+        Blockstun,
+        CrouchBlockstun,
+        AirHit,         // juggled or air-reset; ballistic until landing
+        Knockdown,      // on the floor, invulnerable, then wakes up
+        Thrown,
+        ThrowHold,      // the thrower while the throw plays out
+        ThrowTech,
+        KO,
+
         FirstMove = 64,
     }
 
@@ -27,5 +39,18 @@ namespace ConceptHaus.Fighting.Sim
 
         /// <summary>Facing only updates in these actions, so cross-ups and side switches mid-move behave.</summary>
         public static bool CanTurn(this ActionId a) => a.IsNeutral() || a == ActionId.Landing;
+
+        public static bool IsMove(this ActionId a) => a >= ActionId.FirstMove;
+
+        public static bool IsCrouching(this ActionId a) =>
+            a == ActionId.Crouch || a == ActionId.CrouchHitstun || a == ActionId.CrouchBlockstun;
+
+        public static bool IsBlockstun(this ActionId a) => a == ActionId.Blockstun || a == ActionId.CrouchBlockstun;
+
+        public static bool IsHitstun(this ActionId a) =>
+            a == ActionId.Hitstun || a == ActionId.CrouchHitstun || a == ActionId.AirHit;
+
+        /// <summary>Being hit, blocking, thrown or down: the victim side of a combo.</summary>
+        public static bool IsReaction(this ActionId a) => a >= ActionId.Hitstun && a <= ActionId.KO && a != ActionId.ThrowHold;
     }
 }

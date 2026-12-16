@@ -51,6 +51,9 @@ namespace ConceptHaus.Fighting.Sim
             if (c.StageHalfWidth <= c.StandPushHalfWidth) throw new ArgumentException("Stage is narrower than a fighter");
             if (c.MaxSeparation <= 2 * c.StandPushHalfWidth) throw new ArgumentException("MaxSeparation is too small");
             if (c.InputBufferFrames < 0) throw new ArgumentException("InputBufferFrames cannot be negative");
+            if (c.JuggleGravity < 1) throw new ArgumentException("JuggleGravity must be positive");
+            if (c.RoundsToWin < 1 || c.RoundTimerCounts < 1 || c.FramesPerTimerCount < 1)
+                throw new ArgumentException("Round settings must be positive");
         }
 
         uint ComputeChecksum()
@@ -65,6 +68,8 @@ namespace ConceptHaus.Fighting.Sim
             h.Add(c.CounterHitstunBonus); h.Add(c.PunishCounterHitstunBonus); h.Add(c.CounterDamagePercent);
             h.Add(c.PunishCounterThrowDamagePercent); h.Add(c.ThrowStartup); h.Add(c.ThrowTechWindow);
             h.Add(c.PerfectParryWindow); h.Add(c.PerfectParryScalingPercent);
+            h.Add(c.JuggleGravity); h.Add(c.KnockdownFrames); h.Add(c.ThrowTechFrames); h.Add(c.ThrowTechPushback);
+            h.Add(c.ThrowHoldFrames); h.Add(c.BackDashThrowInvulnFrames); h.Add(c.RoundReadyFrames); h.Add(c.RoundEndFrames);
             h.Add(c.RoundTimerCounts); h.Add(c.FramesPerTimerCount); h.Add(c.RoundsToWin);
             h.Add(c.InputBufferFrames); h.Add(c.MotionWindow); h.Add(c.SuperMotionWindow);
             h.Add(c.ButtonAfterMotionWindow); h.Add(c.DashInputWindow); h.Add(c.TwoButtonWindow);

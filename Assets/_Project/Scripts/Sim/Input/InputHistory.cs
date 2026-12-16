@@ -42,6 +42,35 @@ namespace ConceptHaus.Fighting.Sim
             return (now & ~before & (ushort)bits) != 0;
         }
 
+        /// <summary>Buttons among <paramref name="bits"/> that went down on the newest frame.</summary>
+        public InputBits PressedNow(InputBits bits)
+        {
+            ushort now = Get(0).Bits;
+            ushort before = Get(1).Bits;
+            return (InputBits)(now & ~before & (ushort)bits);
+        }
+
+        /// <summary>
+        /// Two (or more) buttons of <paramref name="bits"/> held now, each pressed within the last
+        /// <paramref name="window"/> frames, at least one of them on the newest frame.
+        /// </summary>
+        public bool PressedTogether(InputBits bits, int window)
+        {
+            if (PressedNow(bits) == 0) return false;
+            int count = 0;
+            for (int b = 0; b < 16; b++)
+            {
+                var bit = (InputBits)(1 << b);
+                if ((bits & bit) == 0 || !Held(bit)) continue;
+                for (int ago = 0; ago < window; ago++)
+                {
+                    if (!Held(bit, ago)) break;
+                    if (Pressed(bit, ago)) { count++; break; }
+                }
+            }
+            return count >= 2;
+        }
+
         internal void Hash(ref StateHasher h)
         {
             h.Add(_head);

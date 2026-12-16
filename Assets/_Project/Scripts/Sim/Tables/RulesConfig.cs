@@ -36,7 +36,17 @@ namespace ConceptHaus.Fighting.Sim
         public int PerfectParryWindow;
         public int PerfectParryScalingPercent;
 
+        // Hit reactions
+        public int JuggleGravity;
+        public int KnockdownFrames;
+        public int ThrowTechFrames;
+        public int ThrowTechPushback;
+        public int ThrowHoldFrames;
+        public int BackDashThrowInvulnFrames;
+
         // Rounds
+        public int RoundReadyFrames;
+        public int RoundEndFrames;
         public int RoundTimerCounts;
         public int FramesPerTimerCount;
         public int RoundsToWin;
@@ -104,6 +114,15 @@ namespace ConceptHaus.Fighting.Sim
             PerfectParryWindow = 2,         // verify
             PerfectParryScalingPercent = 50,
 
+            JuggleGravity = 600,
+            KnockdownFrames = 40,
+            ThrowTechFrames = 20,
+            ThrowTechPushback = Units.Cm(60),
+            ThrowHoldFrames = 30,
+            BackDashThrowInvulnFrames = 15,
+
+            RoundReadyFrames = 90,
+            RoundEndFrames = 150,
             RoundTimerCounts = 99,
             FramesPerTimerCount = 60,
             RoundsToWin = 2,
