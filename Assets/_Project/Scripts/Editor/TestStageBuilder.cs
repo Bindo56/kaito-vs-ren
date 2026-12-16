@@ -3,15 +3,16 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
-using UnityEngine.SceneManagement;
+using ConceptHaus.Fighting.Data;
 using ConceptHaus.Fighting.Game;
+using ConceptHaus.Fighting.Sim;
 using ConceptHaus.Fighting.View;
 
 namespace ConceptHaus.Fighting.Editor
 {
     /// <summary>
-    /// Builds (or rebuilds) the greybox test stage: floor, invisible side walls, side-view camera,
-    /// lighting and two placeholder fighters wired to the fighter input actions.
+    /// Builds (or rebuilds) the greybox test stage: floor sized to the sim stage, side-view camera,
+    /// lighting, two capsule fighters drawn from the sim, and the MatchRunner that ticks it all.
     /// Menu: Concept Haus > Build Test Stage.
     /// </summary>
     public static class TestStageBuilder
@@ -19,7 +20,7 @@ namespace ConceptHaus.Fighting.Editor
         public const string ScenePath = "Assets/_Project/Scenes/TestStage.unity";
         const string ControlsPath = "Assets/_Project/Input/FighterControls.inputactions";
         const string MaterialsDir = "Assets/_Project/Art/Materials";
-        const float StageHalfWidth = 10f;
+        public const string GameRulesPath = "Assets/_Project/ScriptableObjects/GameRules.asset";
 
         [MenuItem("Concept Haus/Build Test Stage")]
         public static void Build()
@@ -32,6 +33,8 @@ namespace ConceptHaus.Fighting.Editor
         public static string BuildScene()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var rules = GetOrCreateGameRules();
+            float stageHalfWidth = SimSpace.ToMeters(rules.Bake().Config.StageHalfWidth);
 
             var floorMat = GetOrCreateMaterial("M_TestFloor", new Color(0.32f, 0.34f, 0.38f));
             var lineMat = GetOrCreateMaterial("M_TestCentreLine", new Color(0.95f, 0.8f, 0.2f));
@@ -56,7 +59,7 @@ namespace ConceptHaus.Fighting.Editor
             floor.name = "Floor";
             floor.transform.SetParent(stage.transform);
             floor.transform.localPosition = new Vector3(0f, -0.5f, 0f);
-            floor.transform.localScale = new Vector3(StageHalfWidth * 2f, 1f, 6f);
+            floor.transform.localScale = new Vector3(stageHalfWidth * 2f + 4f, 1f, 6f);
             floor.GetComponent<Renderer>().sharedMaterial = floorMat;
 
             var centre = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -71,19 +74,17 @@ namespace ConceptHaus.Fighting.Editor
             backdrop.name = "Backdrop";
             backdrop.transform.SetParent(stage.transform);
             backdrop.transform.localPosition = new Vector3(0f, 4f, 3f);
-            backdrop.transform.localScale = new Vector3(StageHalfWidth * 2.6f, 10f, 1f);
+            backdrop.transform.localScale = new Vector3(stageHalfWidth * 3f, 10f, 1f);
             backdrop.GetComponent<Renderer>().sharedMaterial = backdropMat;
             Object.DestroyImmediate(backdrop.GetComponent<Collider>());
 
-            CreateWall(stage.transform, "Wall_Left", -StageHalfWidth - 0.5f);
-            CreateWall(stage.transform, "Wall_Right", StageHalfWidth + 0.5f);
+            CreateWallMarker(stage.transform, "WallMarker_Left", -stageHalfWidth, lineMat);
+            CreateWallMarker(stage.transform, "WallMarker_Right", stageHalfWidth, lineMat);
 
-            // --- Fighters ---
+            // --- Fighters (positions come from the sim on the first frame) ---
             var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
-            var p1 = CreateFighter("Fighter_P1", new Vector3(-2f, 1f, 0f), p1Mat);
-            var p2 = CreateFighter("Fighter_P2", new Vector3(2f, 1f, 0f), p2Mat);
-            p1.GetComponent<TestFighterMover>().Configure(controls, "KeyboardP1", p2.transform);
-            p2.GetComponent<TestFighterMover>().Configure(controls, "KeyboardP2", p1.transform);
+            var p1 = CreateFighter("Fighter_P1", new Vector3(-1.25f, 1f, 0f), p1Mat);
+            var p2 = CreateFighter("Fighter_P2", new Vector3(1.25f, 1f, 0f), p2Mat);
 
             // --- Camera ---
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -97,7 +98,21 @@ namespace ConceptHaus.Fighting.Editor
             camGo.transform.SetPositionAndRotation(new Vector3(0f, 1.6f, -7f), Quaternion.identity);
             var fightCam = camGo.AddComponent<FightCamera>();
             fightCam.SetTargets(p1.transform, p2.transform);
-            fightCam.SetStageLimits(-StageHalfWidth, StageHalfWidth);
+            fightCam.SetStageLimits(-stageHalfWidth, stageHalfWidth);
+
+            // --- Match ---
+            var match = new GameObject("Match");
+            var runner = match.AddComponent<MatchRunner>();
+            var so = new SerializedObject(runner);
+            so.FindProperty("rules").objectReferenceValue = rules;
+            so.FindProperty("controls").objectReferenceValue = controls;
+            so.FindProperty("p1View").objectReferenceValue = p1.GetComponent<FighterView>();
+            so.FindProperty("p2View").objectReferenceValue = p2.GetComponent<FighterView>();
+            so.FindProperty("fightCamera").objectReferenceValue = fightCam;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var debugView = match.AddComponent<BoxDebugView>();
+            debugView.SetProvider(runner);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -111,6 +126,8 @@ namespace ConceptHaus.Fighting.Editor
             go.name = name;
             go.transform.position = position;
             go.GetComponent<Renderer>().sharedMaterial = mat;
+            // Gameplay collision is done by the sim's pushboxes, not PhysX.
+            Object.DestroyImmediate(go.GetComponent<Collider>());
 
             // Nose marker shows facing direction.
             var nose = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -120,37 +137,30 @@ namespace ConceptHaus.Fighting.Editor
             nose.transform.localScale = new Vector3(0.2f, 0.2f, 0.3f);
             Object.DestroyImmediate(nose.GetComponent<Collider>());
 
-            var rb = go.AddComponent<Rigidbody>();
-            rb.mass = 70f;
-            rb.interpolation = RigidbodyInterpolation.Interpolate;
-            rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
-            go.AddComponent<TestFighterMover>();
+            go.AddComponent<FighterView>();
             return go;
         }
 
-        static void CreateWall(Transform parent, string name, float x)
+        static void CreateWallMarker(Transform parent, string name, float x, Material mat)
         {
-            var wall = new GameObject(name);
-            wall.transform.SetParent(parent);
-            wall.transform.localPosition = new Vector3(x, 5f, 0f);
-            var box = wall.AddComponent<BoxCollider>();
-            box.size = new Vector3(1f, 10f, 6f);
-            // Frictionless so fighters slide down walls instead of sticking.
-            box.sharedMaterial = GetOrCreateNoFriction();
+            var marker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            marker.name = name;
+            marker.transform.SetParent(parent);
+            marker.transform.localPosition = new Vector3(x, 0.005f, 0f);
+            marker.transform.localScale = new Vector3(0.05f, 0.01f, 6f);
+            marker.GetComponent<Renderer>().sharedMaterial = mat;
+            Object.DestroyImmediate(marker.GetComponent<Collider>());
         }
 
-        static PhysicsMaterial GetOrCreateNoFriction()
+        /// <summary>Loads the GameRules asset, creating it with default values the first time.</summary>
+        public static GameRules GetOrCreateGameRules()
         {
-            string path = $"{MaterialsDir}/PM_NoFriction.physicMaterial";
-            var pm = AssetDatabase.LoadAssetAtPath<PhysicsMaterial>(path);
-            if (pm != null) return pm;
-            pm = new PhysicsMaterial("PM_NoFriction")
-            {
-                dynamicFriction = 0f, staticFriction = 0f,
-                frictionCombine = PhysicsMaterialCombine.Minimum
-            };
-            AssetDatabase.CreateAsset(pm, path);
-            return pm;
+            var rules = AssetDatabase.LoadAssetAtPath<GameRules>(GameRulesPath);
+            if (rules != null) return rules;
+            rules = ScriptableObject.CreateInstance<GameRules>();
+            AssetDatabase.CreateAsset(rules, GameRulesPath);
+            AssetDatabase.SaveAssets();
+            return rules;
         }
 
         static Material GetOrCreateMaterial(string name, Color color)
