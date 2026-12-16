@@ -22,13 +22,34 @@ namespace ConceptHaus.Fighting.Sim
         /// Runs after both fighters moved. <paramref name="prevX1"/> / <paramref name="prevX2"/> are the positions
         /// at the start of the tick, used to tell who walked away when the separation limit is hit.
         /// </summary>
-        public static void Resolve(ref FighterState a, ref FighterState b, int prevX1, int prevX2, RulesTable rules)
+        public static void Resolve(ref FighterState a, ref FighterState b, int prevX1, int prevX2,
+            bool frozenA, bool frozenB, RulesTable rules)
         {
             var c = rules.Config;
+            if (!frozenA) ApplyPushback(ref a, ref b, c);
+            if (!frozenB) ApplyPushback(ref b, ref a, c);
             ClampToStage(ref a, c);
             ClampToStage(ref b, c);
             LimitSeparation(ref a, ref b, prevX1, prevX2, c);
             SeparatePushboxes(ref a, ref b, c);
+        }
+
+        /// <summary>
+        /// Slides a hit or blocking fighter away from the attacker, fast at first and slowing down. When the
+        /// victim is stopped by the wall, the rest of the push moves the attacker back instead (corner rule).
+        /// </summary>
+        static void ApplyPushback(ref FighterState victim, ref FighterState other, in RulesConfig c)
+        {
+            if (victim.Pushback <= 0) return;
+            int step = (victim.Pushback + 2) / 3;
+            victim.Pushback -= step;
+            victim.X += victim.PushDir * step;
+            int stopped = ClampToStage(ref victim, c);
+            if (stopped != 0)
+            {
+                other.X += stopped;
+                ClampToStage(ref other, c);
+            }
         }
 
         /// <summary>Faces each fighter toward the other, only in actions that are allowed to turn.</summary>

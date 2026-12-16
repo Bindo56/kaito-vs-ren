@@ -8,7 +8,7 @@ namespace ConceptHaus.Fighting.Sim
     /// </summary>
     public sealed class SyncTester
     {
-        readonly RulesTable _rules;
+        readonly SimData _data;
         readonly SimEvents _events;
         readonly SimEvents _scratchEvents = new SimEvents();
         readonly GameState[] _saved;
@@ -26,11 +26,11 @@ namespace ConceptHaus.Fighting.Sim
         public ref GameState State => ref _state;
         public SimEvents Events => _events;
 
-        public SyncTester(GameState initial, RulesTable rules, int depth = 8)
+        public SyncTester(GameState initial, SimData data, int depth = 8)
         {
             if (depth < 1) depth = 1;
             Depth = depth;
-            _rules = rules;
+            _data = data;
             _state = initial;
             _events = new SimEvents();
             _ring = depth + 2;
@@ -49,7 +49,7 @@ namespace ConceptHaus.Fighting.Sim
             _p2[slot] = p2;
 
             _events.Clear();
-            Simulation.Step(ref _state, p1, p2, _rules, _events);
+            Simulation.Step(ref _state, p1, p2, _data, _events);
             _ticks++;
             _hashes[_ticks % _ring] = GameState.Hash(ref _state);
 
@@ -62,7 +62,7 @@ namespace ConceptHaus.Fighting.Sim
             for (int t = from; t < _ticks; t++)
             {
                 _scratchEvents.Clear();
-                Simulation.Step(ref replay, _p1[t % _ring], _p2[t % _ring], _rules, _scratchEvents);
+                Simulation.Step(ref replay, _p1[t % _ring], _p2[t % _ring], _data, _scratchEvents);
                 if (GameState.Hash(ref replay) != _hashes[(t + 1) % _ring]) ok = false;
             }
 
