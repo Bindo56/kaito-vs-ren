@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0027e8ef0cdceb345a6bfad0d5b23b5e, type: 3}
+  m_Name: GameRules
+  m_EditorClassIdentifier: 
+  maxHealth: 10000
+  criticalArtHealth: 2500
+  driveMax: 60000
+  driveBar: 10000
+  driveImpactCost: 10000
+  parryCost: 5000
+  parryDriveRushCost: 10000
+  cancelDriveRushCost: 30000
+  overdriveCost: 20000
+  driveReversalCost: 20000
+  burnoutBlockstunBonus: 4
+  superBar: 10000
+  superBars: 3
+  counterHitstunBonus: 2
+  punishCounterHitstunBonus: 4
+  counterDamagePercent: 120
+  punishCounterThrowDamagePercent: 170
+  throwStartup: 5
+  throwTechWindow: 9
+  perfectParryWindow: 2
+  perfectParryScalingPercent: 50
+  roundTimerCounts: 99
+  framesPerTimerCount: 60
+  roundsToWin: 2
+  inputBufferFrames: 4
+  motionWindow: 12
+  superMotionWindow: 20
+  buttonAfterMotionWindow: 8
+  dashInputWindow: 10
+  twoButtonWindow: 3
+  walkForwardSpeedCm: 4
+  walkBackSpeedCm: 3
+  preJumpFrames: 4
+  jumpAirFrames: 38
+  jumpHeightCm: 140
+  jumpForwardDistanceCm: 200
+  jumpBackDistanceCm: 170
+  landingFrames: 3
+  dashForwardFrames: 19
+  dashForwardMoveFrames: 13
+  dashForwardDistanceCm: 120
+  dashBackFrames: 23
+  dashBackMoveFrames: 15
+  dashBackDistanceCm: 95
+  stageHalfWidthCm: 750
+  maxSeparationCm: 450
+  startDistanceCm: 250
+  standPushHalfWidthCm: 30
+  standPushHeightCm: 130
+  crouchPushHeightCm: 90
+  airPushHalfWidthCm: 25
+  airPushBottomCm: 35
+  airPushHeightCm: 80
