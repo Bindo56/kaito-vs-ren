@@ -42,7 +42,19 @@ namespace ConceptHaus.Fighting.Data
         [Tooltip("verify")] public int perfectParryWindow = 2;
         public int perfectParryScalingPercent = 50;
 
+        [Header("Hit reactions")]
+        [Tooltip("Gravity for juggled fighters, sim units per frame squared.")]
+        public int juggleGravity = 600;
+        public int knockdownFrames = 40;
+        public int throwTechFrames = 20;
+        public float throwTechPushbackCm = 60f;
+        [Tooltip("Extra frames the thrower is held after the victim lands.")]
+        public int throwHoldFrames = 30;
+        public int backDashThrowInvulnFrames = 15;
+
         [Header("Rounds")]
+        public int roundReadyFrames = 90;
+        public int roundEndFrames = 150;
         public int roundTimerCounts = 99;
         public int framesPerTimerCount = 60;
         public int roundsToWin = 2;
@@ -118,6 +130,14 @@ namespace ConceptHaus.Fighting.Data
             ThrowTechWindow = throwTechWindow,
             PerfectParryWindow = perfectParryWindow,
             PerfectParryScalingPercent = perfectParryScalingPercent,
+            JuggleGravity = juggleGravity,
+            KnockdownFrames = knockdownFrames,
+            ThrowTechFrames = throwTechFrames,
+            ThrowTechPushback = Cm(throwTechPushbackCm),
+            ThrowHoldFrames = throwHoldFrames,
+            BackDashThrowInvulnFrames = backDashThrowInvulnFrames,
+            RoundReadyFrames = roundReadyFrames,
+            RoundEndFrames = roundEndFrames,
             RoundTimerCounts = roundTimerCounts,
             FramesPerTimerCount = framesPerTimerCount,
             RoundsToWin = roundsToWin,
