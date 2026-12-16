@@ -23,20 +23,42 @@ namespace ConceptHaus.Fighting.Sim
 
         public FighterFlags Flags;
 
-        /// <summary>Hitstun or blockstun frames left (combat core).</summary>
+        /// <summary>Hitstun, blockstun, knockdown or throw frames left.</summary>
         public short Stun;
 
-        /// <summary>Hitstop freeze frames left (combat core).</summary>
+        /// <summary>Hitstop freeze frames left.</summary>
         public byte Hitstop;
 
         public int Health;
+        public int Drive;
+
+        // Current move bookkeeping
+        public MoveFlags Move;
+        /// <summary>Bit per hit of the current move that already connected.</summary>
+        public byte HitsLanded;
+
+        // Being comboed (victim side)
+        public byte ComboHits;
+        public byte Juggle;
+        public byte ComboScaling;
+        public int ComboDamage;
+
+        /// <summary>Remaining pushback distance and its direction (away from the attacker).</summary>
+        public int Pushback;
+        public sbyte PushDir;
+
+        /// <summary>Damage dealt when a throw finishes.</summary>
+        public int PendingDamage;
 
         public InputHistory Input;
         public Command Buffered;
+        public short BufferedMove;
         public byte BufferAge;
 
         public ActionId ActionId => (ActionId)Action;
         public bool Airborne => (Flags & FighterFlags.Airborne) != 0;
+        public bool InMove => Action >= (short)ActionId.FirstMove;
+        public int MoveIndex => Action - (short)ActionId.FirstMove;
 
         /// <summary>Starts an action on this frame.</summary>
         public void Start(ActionId action)
@@ -51,6 +73,14 @@ namespace ConceptHaus.Fighting.Sim
             if (Action != (short)action) Start(action);
         }
 
+        public void ResetCombo()
+        {
+            ComboHits = 0;
+            Juggle = 0;
+            ComboScaling = 0;
+            ComboDamage = 0;
+        }
+
         public static FighterState Create(int x, int facing, in RulesConfig rules)
         {
             return new FighterState
@@ -60,6 +90,7 @@ namespace ConceptHaus.Fighting.Sim
                 Action = (short)ActionId.Stand,
                 ActionFrame = 1,
                 Health = rules.MaxHealth,
+                Drive = rules.DriveMax,
             };
         }
 
@@ -67,8 +98,11 @@ namespace ConceptHaus.Fighting.Sim
         {
             h.Add(X); h.Add(Y); h.Add(VelX); h.Add(VelY);
             h.Add(Facing); h.Add(Action); h.Add(ActionFrame); h.Add(JumpDir);
-            h.Add((ushort)Flags); h.Add(Stun); h.Add(Hitstop); h.Add(Health);
-            h.Add((byte)Buffered); h.Add(BufferAge);
+            h.Add((ushort)Flags); h.Add(Stun); h.Add(Hitstop); h.Add(Health); h.Add(Drive);
+            h.Add((byte)Move); h.Add(HitsLanded);
+            h.Add(ComboHits); h.Add(Juggle); h.Add(ComboScaling); h.Add(ComboDamage);
+            h.Add(Pushback); h.Add(PushDir); h.Add(PendingDamage);
+            h.Add((byte)Buffered); h.Add(BufferedMove); h.Add(BufferAge);
             Input.Hash(ref h);
         }
     }

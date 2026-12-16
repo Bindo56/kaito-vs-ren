@@ -6,13 +6,26 @@ namespace ConceptHaus.Fighting.Sim
         Land,
         DashForward,
         DashBack,
+        MoveStart,
+        Hit,
+        Block,
+        Throw,
+        ThrowTech,
+        ProjectileSpawn,
+        Knockdown,
+        RoundStart,
+        KO,
+        TimeOver,
+        MatchOver,
     }
 
     public struct SimEvent
     {
         public SimEventType Type;
-        public byte Player;
+        public byte Player;     // who the event is about (the attacker for Hit / Block)
         public int Frame;
+        public int Value;       // damage for Hit, move row for MoveStart
+        public int X, Y;        // contact point for Hit / Block
     }
 
     /// <summary>
@@ -30,10 +43,10 @@ namespace ConceptHaus.Fighting.Sim
 
         public void Clear() => Count = 0;
 
-        public void Add(SimEventType type, int player, int frame)
+        public void Add(SimEventType type, int player, int frame, int value = 0, int x = 0, int y = 0)
         {
             if (Count == _events.Length) return; // full: drop, presentation only
-            _events[Count++] = new SimEvent { Type = type, Player = (byte)player, Frame = frame };
+            _events[Count++] = new SimEvent { Type = type, Player = (byte)player, Frame = frame, Value = value, X = x, Y = y };
         }
     }
 }

@@ -7,21 +7,33 @@ namespace ConceptHaus.Fighting.Sim
     public struct GameState
     {
         public int Frame;
+        public RoundState Round;
         public FighterState P1;
         public FighterState P2;
+        public ProjectileSet Projectiles;
         public uint Rng;
 
+        /// <summary>A new match, starting in the Ready phase of round 1.</summary>
         public static GameState Create(RulesTable rules, uint seed = 1)
         {
-            var c = rules.Config;
-            int half = c.StartDistance / 2;
-            return new GameState
-            {
-                Frame = 0,
-                P1 = FighterState.Create(-half, +1, c),
-                P2 = FighterState.Create(+half, -1, c),
-                Rng = seed == 0 ? 1u : seed,
-            };
+            var s = new GameState { Rng = seed == 0 ? 1u : seed };
+            RoundLogic.StartMatch(ref s, rules.Config);
+            return s;
+        }
+
+        /// <summary>A state already in the Fight phase (tests and training mode).</summary>
+        public static GameState CreateFighting(RulesTable rules, uint seed = 1)
+        {
+            var s = Create(rules, seed);
+            s.Round.Phase = RoundPhase.Fight;
+            s.Round.PhaseFrame = 0;
+            return s;
+        }
+
+        public static ref FighterState Fighter(ref GameState s, int player)
+        {
+            if (player == 0) return ref s.P1;
+            return ref s.P2;
         }
 
         /// <summary>Field-by-field hash of the full state. Equal states always give equal hashes.</summary>
@@ -30,8 +42,10 @@ namespace ConceptHaus.Fighting.Sim
             var h = StateHasher.Create();
             h.Add(s.Frame);
             h.Add(s.Rng);
+            s.Round.Hash(ref h);
             s.P1.Hash(ref h);
             s.P2.Hash(ref h);
+            s.Projectiles.Hash(ref h);
             return h.Value;
         }
 
