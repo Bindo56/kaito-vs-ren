@@ -18,7 +18,7 @@ namespace ConceptHaus.Fighting.Tests
         public void SyncTest_10000RandomFrames_8FrameRollback_NoMismatch()
         {
             var rules = RulesTable.CreateDefault();
-            var tester = new SyncTester(GameState.Create(rules), new SimData(rules, TestCharacters.Kaito, TestCharacters.Kaito), depth: 8);
+            var tester = new SyncTester(GameState.Create(rules), new SimData(rules, TestCharacters.Kaito, TestCharacters.Ren), depth: 8);
             uint seed = 0xC0FFEE;
             InputFrame p1 = default, p2 = default;
 
@@ -44,7 +44,7 @@ namespace ConceptHaus.Fighting.Tests
         static uint RunReplay(uint inputSeed)
         {
             var rules = RulesTable.CreateDefault();
-            var data = new SimData(rules, TestCharacters.Kaito, TestCharacters.Kaito);
+            var data = new SimData(rules, TestCharacters.Kaito, TestCharacters.Ren);
             var state = GameState.Create(rules);
             var events = new SimEvents();
             uint seed = inputSeed;
@@ -76,7 +76,7 @@ namespace ConceptHaus.Fighting.Tests
         public void Step_DoesNotAllocate()
         {
             var rules = RulesTable.CreateDefault();
-            var data = new SimData(rules, TestCharacters.Kaito, TestCharacters.Kaito);
+            var data = new SimData(rules, TestCharacters.Kaito, TestCharacters.Ren);
             var state = GameState.Create(rules);
             var events = new SimEvents();
             var walk = InputFrame.FromNumpad(6, 1);

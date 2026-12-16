@@ -5,27 +5,31 @@ using NUnit.Framework;
 namespace ConceptHaus.Fighting.Tests
 {
     /// <summary>
-    /// Measures every grounded Kaito attack in the sim and checks it against its authored frame data:
+    /// Measures every grounded attack of both fighters in the sim and checks it against its authored frame data:
     /// startup (press to first contact), and frame advantage on hit and on block (the tick the victim can
     /// act minus the tick the attacker can act). Hitstun is derived from this data, so a regression in
     /// stun, hitstop or state timing shows up here.
     /// </summary>
     public class FrameDataTests
     {
-        static IEnumerable<string> GroundAttacks()
+        static readonly string[] Fighters = { "Kaito", "Ren" };
+
+        static IEnumerable<TestCaseData> GroundAttacks()
         {
-            foreach (var m in TestCharacters.Kaito.Moves)
-                if (m.Posture != Posture.Airborne && m.Kind != MoveKind.Throw) yield return m.Id;
+            foreach (var name in Fighters)
+                foreach (var m in TestCharacters.ByName(name).Moves)
+                    if (m.Posture != Posture.Airborne && m.Kind != MoveKind.Throw) yield return new TestCaseData(name, m.Id);
         }
 
-        static IEnumerable<string> StunAttacks()
+        static IEnumerable<TestCaseData> StunAttacks()
         {
-            foreach (var m in TestCharacters.Kaito.Moves)
-            {
-                if (m.Posture == Posture.Airborne || m.Kind == MoveKind.Throw) continue;
-                var hit = m.Projectile != null ? m.Projectile.Hit : m.Hits[0];
-                if (hit.Reaction == HitReaction.Stun) yield return m.Id;
-            }
+            foreach (var name in Fighters)
+                foreach (var m in TestCharacters.ByName(name).Moves)
+                {
+                    if (m.Posture == Posture.Airborne || m.Kind == MoveKind.Throw) continue;
+                    var hit = m.Projectile != null ? m.Projectile.Hit : m.Hits[0];
+                    if (hit.Reaction == HitReaction.Stun) yield return new TestCaseData(name, m.Id);
+                }
         }
 
         struct Result
@@ -35,9 +39,9 @@ namespace ConceptHaus.Fighting.Tests
             public bool Contact;
         }
 
-        static Result Measure(string id, bool block)
+        static Result Measure(string fighter, string id, bool block)
         {
-            var sim = SimHarness.With(TestCharacters.Kaito);
+            var sim = SimHarness.With(TestCharacters.ByName(fighter));
             sim.Place(-Units.Cm(30), Units.Cm(30));
             var move = sim.Data.P1.Moves[sim.MoveIndex(0, id)];
             int dir = move.Command.Posture == Posture.Crouching ? 2 : 5;
@@ -93,28 +97,31 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [TestCaseSource(nameof(GroundAttacks))]
-        public void Startup_MatchesData(string id)
+        public void Startup_MatchesData(string fighter, string id)
         {
-            var move = TestCharacters.Kaito.Moves[TestCharacters.Kaito.IndexOf(id)];
-            var r = Measure(id, block: true);
+            var table = TestCharacters.ByName(fighter);
+            var move = table.Moves[table.IndexOf(id)];
+            var r = Measure(fighter, id, block: true);
             Assert.IsTrue(r.Contact, $"{id} never touched the defender");
             Assert.AreEqual(move.Startup, r.Startup, $"{id} startup");
         }
 
         [TestCaseSource(nameof(GroundAttacks))]
-        public void OnBlock_MatchesData(string id)
+        public void OnBlock_MatchesData(string fighter, string id)
         {
-            var move = TestCharacters.Kaito.Moves[TestCharacters.Kaito.IndexOf(id)];
-            var r = Measure(id, block: true);
+            var table = TestCharacters.ByName(fighter);
+            var move = table.Moves[table.IndexOf(id)];
+            var r = Measure(fighter, id, block: true);
             Assert.IsTrue(r.Contact, $"{id} never touched the defender");
             Assert.AreEqual(move.OnBlock, r.Advantage, $"{id} on block");
         }
 
         [TestCaseSource(nameof(StunAttacks))]
-        public void OnHit_MatchesData(string id)
+        public void OnHit_MatchesData(string fighter, string id)
         {
-            var move = TestCharacters.Kaito.Moves[TestCharacters.Kaito.IndexOf(id)];
-            var r = Measure(id, block: false);
+            var table = TestCharacters.ByName(fighter);
+            var move = table.Moves[table.IndexOf(id)];
+            var r = Measure(fighter, id, block: false);
             Assert.IsTrue(r.Contact, $"{id} never touched the defender");
             Assert.AreEqual(move.OnHit, r.Advantage, $"{id} on hit");
         }
@@ -122,8 +129,9 @@ namespace ConceptHaus.Fighting.Tests
         [Test]
         public void EveryMove_PassesValidation()
         {
-            foreach (var m in TestCharacters.Kaito.Moves)
-                CollectionAssert.IsEmpty(FrameData.Validate(m), m.Id);
+            foreach (var name in Fighters)
+                foreach (var m in TestCharacters.ByName(name).Moves)
+                    CollectionAssert.IsEmpty(FrameData.Validate(m), $"{name} {m.Id}");
         }
     }
 }

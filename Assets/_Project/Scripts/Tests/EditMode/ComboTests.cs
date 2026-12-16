@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace ConceptHaus.Fighting.Tests
 {
-    /// <summary>Kaito's reference combos (MoveReference, combos 1, 3 and 12) must connect without a gap.</summary>
+    /// <summary>Reference combos from MoveReference (Kaito 1, 3, 12; Ren 2) must connect without a gap.</summary>
     public class ComboTests
     {
         static ComboRunner Kaito(int p1X, int p2X)
@@ -77,6 +77,36 @@ namespace ConceptHaus.Fighting.Tests
 
             Assert.IsFalse(c.Dropped, "combo dropped");
             Assert.AreEqual(5, c.MaxComboHits);
+        }
+    
+        [Test]
+        public void Ren_Combo2_LightConfirm_CycloneKickL_RisingFistM()
+        {
+            var sim = SimHarness.With(TestCharacters.Ren);
+            sim.Place(-Units.Cm(35), Units.Cm(35));
+            var c = new ComboRunner(sim);
+
+            c.Tap(2, InputBits.LK).WaitForHit(1, 2)
+             .Tap(2, InputBits.LP).WaitForHit(2, 2)
+             .Motion("214", InputBits.LK)
+             .WaitForHit(3)
+             .WaitForRecovery(3)
+             .Motion("623", InputBits.MP)
+             .WaitForHit(4)
+             .Settle();
+
+            Assert.IsFalse(c.Dropped, "combo dropped");
+            Assert.AreEqual(4, c.MaxComboHits);
+        }
+
+        [Test]
+        public void KaitoVsRen_EachSideUsesItsOwnMoveTable()
+        {
+            var sim = new SimHarness(null, TestCharacters.Kaito, TestCharacters.Ren);
+            // Same input (236LK), different moves: Kaito's Spear Kick vs Ren's Thunder Step.
+            Assert.AreEqual(14, sim.Data.P1.Moves[sim.MoveIndex(0, "236LK")].Startup);
+            Assert.AreEqual(12, sim.Data.P2.Moves[sim.MoveIndex(1, "236LK")].Startup);
+            Assert.AreNotEqual(sim.Data.P1.Checksum, sim.Data.P2.Checksum);
         }
     }
 }
