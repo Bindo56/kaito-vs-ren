@@ -1,0 +1,25 @@
+{
+    "name": "ConceptHaus.Fighting.Tests.EditMode",
+    "rootNamespace": "ConceptHaus.Fighting.Tests",
+    "references": [
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner",
+        "ConceptHaus.Fighting.Sim",
+        "ConceptHaus.Fighting.Data"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
