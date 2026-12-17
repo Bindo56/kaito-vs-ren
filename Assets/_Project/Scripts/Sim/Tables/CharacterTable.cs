@@ -100,6 +100,8 @@ namespace ConceptHaus.Fighting.Sim
                 var c = m.Command;
                 h.Add((byte)c.Motion); h.Add((ushort)c.Buttons); h.Add(c.ButtonCount); h.Add((byte)c.Posture);
                 h.Add(c.DriveCost); h.Add(c.RequireBack); h.Add(c.Priority);
+                h.Add(c.SuperCost); h.Add(c.CriticalArt);
+                h.Add(m.ArmorFrom); h.Add(m.ArmorTo); h.Add(m.ArmorHits);
             }
             return h.Value;
         }
@@ -112,6 +114,7 @@ namespace ConceptHaus.Fighting.Sim
             h.Add(x.Hitstun); h.Add(x.Blockstun); h.Add(x.Hitstop); h.Add(x.Pushback); h.Add(x.BlockPushback);
             h.Add(x.LaunchVelX); h.Add(x.LaunchVelY); h.Add(x.JuggleStart); h.Add(x.JuggleLimit); h.Add(x.JuggleIncrease);
             h.Add(x.StarterScaling); h.Add(x.ImmediateScaling);
+            h.Add(x.DriveDamage); h.Add(x.MinDamagePercent); h.Add((byte)x.Effects);
         }
     }
 }

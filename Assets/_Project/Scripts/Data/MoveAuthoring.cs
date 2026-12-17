@@ -35,6 +35,9 @@ namespace ConceptHaus.Fighting.Data
         [Tooltip("Launch / air-hit velocity, cm per frame.")] public float launchVelXCm, launchVelYCm;
         public int juggleStart, juggleLimit, juggleIncrease;
         public int starterScaling, immediateScaling;
+        [Tooltip("Defender's Drive loss on block. 0 = the rules' share of damage.")] public int driveDamage;
+        [Tooltip("Guaranteed share of base damage however scaled (supers), percent.")] public int minDamagePercent;
+        public HitEffects effects;
 
         public HitDef ToDef() => new HitDef
         {
@@ -56,6 +59,9 @@ namespace ConceptHaus.Fighting.Data
             JuggleIncrease = (byte)juggleIncrease,
             StarterScaling = (byte)starterScaling,
             ImmediateScaling = (byte)immediateScaling,
+            DriveDamage = driveDamage,
+            MinDamagePercent = (byte)Mathf.Clamp(minDamagePercent, 0, 100),
+            Effects = effects,
         };
     }
 
@@ -119,6 +125,8 @@ namespace ConceptHaus.Fighting.Data
         [Range(1, 2)] public int buttonCount;
         public Posture posture;
         public int driveCost;
+        [Tooltip("Super bars spent.")] public int superCost;
+        [Tooltip("Only usable at or below the Critical Art health.")] public bool criticalArt;
         public bool requireBack;
         public int priority;
     }

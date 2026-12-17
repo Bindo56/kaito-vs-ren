@@ -36,6 +36,19 @@ namespace ConceptHaus.Fighting.Sim
         AirAttacks = 1 << 3,    // strikes from an airborne attacker (anti-air invincibility)
     }
 
+    /// <summary>Drive Impact style extras a hit can carry.</summary>
+    [Flags]
+    public enum HitEffects : byte
+    {
+        None = 0,
+        /// <summary>A hit that drives the victim into a nearby wall pins them there.</summary>
+        WallSplat = 1 << 0,
+        /// <summary>On Punish Counter, or after the attacker armored through a hit, the victim crumples.</summary>
+        Crumple = 1 << 1,
+        /// <summary>Blocked by a Burnout defender near a wall: the defender is stunned.</summary>
+        BurnoutStun = 1 << 2,
+    }
+
     /// <summary>One hit of a move: active frames, hitbox (local, facing right) and what it does.</summary>
     public struct HitDef
     {
@@ -54,6 +67,12 @@ namespace ConceptHaus.Fighting.Sim
         public int LaunchVelX, LaunchVelY;
         public byte JuggleStart, JuggleLimit, JuggleIncrease;
         public byte StarterScaling, ImmediateScaling;
+
+        /// <summary>Defender's Drive loss when blocked; 0 uses the rules' percentage of damage.</summary>
+        public int DriveDamage;
+        /// <summary>Guaranteed share of base damage however scaled (supers), as a percentage.</summary>
+        public byte MinDamagePercent;
+        public HitEffects Effects;
     }
 
     /// <summary>A box that exists on a range of the move's frames (local space, facing right).</summary>
@@ -117,6 +136,10 @@ namespace ConceptHaus.Fighting.Sim
         public byte ButtonCount;
         public Posture Posture;
         public int DriveCost;
+        /// <summary>Super bars spent; the move cannot be used without them.</summary>
+        public byte SuperCost;
+        /// <summary>Only at or below the rules' Critical Art health.</summary>
+        public bool CriticalArt;
         public bool RequireBack;
         /// <summary>Higher wins when several commands match on the same frame.</summary>
         public byte Priority;
@@ -145,6 +168,12 @@ namespace ConceptHaus.Fighting.Sim
         public ProjectileDef Projectile;
         public ThrowDef Throw;
         public CommandDef Command;
+
+        /// <summary>Super armor: strikes landing on these frames are absorbed, up to <see cref="ArmorHits"/>.</summary>
+        public short ArmorFrom, ArmorTo;
+        public byte ArmorHits;
+
+        public bool ArmoredAt(int frame, int used) => used < ArmorHits && frame >= ArmorFrom && frame <= ArmorTo;
 
         /// <summary>Total frames: startup + active - 1 + recovery.</summary>
         public int Total => Startup + Active - 1 + Recovery;

@@ -32,6 +32,12 @@ namespace ConceptHaus.Fighting.Data
         public ProjectileData projectile = new ProjectileData();
         public ThrowData throwData = new ThrowData();
 
+        [Header("Armor")]
+        [Tooltip("Strikes landing on these frames are absorbed, up to Armor Hits.")]
+        public int armorFrom;
+        public int armorTo;
+        public int armorHits;
+
         [Header("Input")]
         public CommandData command = new CommandData { buttonCount = 1 };
 
@@ -55,6 +61,9 @@ namespace ConceptHaus.Fighting.Data
                 Cancels = new CancelWindow[cancels.Length],
                 Invulnerable = new InvulnWindow[invulnerable.Length],
                 Motion = new MotionKey[motion.Length],
+                ArmorFrom = (short)armorFrom,
+                ArmorTo = (short)armorTo,
+                ArmorHits = (byte)Mathf.Clamp(armorHits, 0, 255),
                 Command = new CommandDef
                 {
                     Motion = command.motion,
@@ -62,6 +71,8 @@ namespace ConceptHaus.Fighting.Data
                     ButtonCount = (byte)Mathf.Clamp(command.buttonCount, 1, 2),
                     Posture = command.posture,
                     DriveCost = command.driveCost,
+                    SuperCost = (byte)Mathf.Clamp(command.superCost, 0, 255),
+                    CriticalArt = command.criticalArt,
                     RequireBack = command.requireBack,
                     Priority = (byte)Mathf.Clamp(command.priority, 0, 255),
                 },
