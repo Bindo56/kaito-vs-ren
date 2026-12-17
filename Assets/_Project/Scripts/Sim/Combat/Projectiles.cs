@@ -45,8 +45,9 @@ namespace ConceptHaus.Fighting.Sim
             {
                 ref var p = ref ProjectileSet.At(ref s.Projectiles, i);
                 if (!p.Active) continue;
+                // A multi-hit projectile holds still between its hits so every hit lands on the victim.
                 if (p.Cooldown > 0) p.Cooldown--;
-                p.X += p.Facing * Def(p, data).Speed;
+                else p.X += p.Facing * Def(p, data).Speed;
                 if (--p.Life <= 0 || Units.Abs(p.X) > limit) p.Active = false;
             }
 

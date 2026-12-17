@@ -28,7 +28,8 @@ namespace ConceptHaus.Fighting.Sim
             if (m.Projectile != null)
             {
                 ref var h = ref m.Projectile.Hit;
-                int contact = m.Projectile.SpawnFrame;
+                // A multi-hit projectile's advantage is set by its last hit.
+                int contact = m.Projectile.SpawnFrame + (m.Projectile.Hits - 1) * m.Projectile.HitInterval;
                 if (h.Hitstun == 0) h.Hitstun = (short)StunFor(m.OnHit, total, contact, h.Hitstop);
                 if (h.Blockstun == 0) h.Blockstun = (short)StunFor(m.OnBlock, total, contact, h.Hitstop);
             }
@@ -75,6 +76,9 @@ namespace ConceptHaus.Fighting.Sim
                 if (w.From < 1 || w.To > total || w.To < w.From) Error($"invulnerable window {w.From}-{w.To} is outside the move");
             foreach (var k in m.Motion)
                 if (k.From < 1 || k.To > total || k.To < k.From) Error($"motion key {k.From}-{k.To} is outside the move");
+            if (m.ArmorHits > 0 && (m.ArmorFrom < 1 || m.ArmorTo > total || m.ArmorTo < m.ArmorFrom))
+                Error($"armor window {m.ArmorFrom}-{m.ArmorTo} is outside the move");
+            if (m.Command.SuperCost > 0 && m.Kind != MoveKind.Super) Error("only supers cost Super bars");
             if (m.Command.ButtonCount < 1 || m.Command.ButtonCount > 2) Error("command needs one or two buttons");
             if (m.Command.Buttons == InputBits.None) Error("command has no buttons");
             return errors;

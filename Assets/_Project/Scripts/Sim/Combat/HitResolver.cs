@@ -128,25 +128,59 @@ namespace ConceptHaus.Fighting.Sim
 
             if (contact.Kind == ContactKind.Strike)
             {
-                var h = ta.MoveFor(snapA.Action).Hits[contact.Hit];
+                var m = ta.MoveFor(snapA.Action);
                 a.HitsLanded |= (byte)(1 << contact.Hit);
-                Strike(ref a, ref v, h, snapA.X, false, snapV, tv, attacker, contact.X, contact.Y, s.Frame, data, events);
+                var info = new StrikeInfo
+                {
+                    Kind = m.Kind, AttackerX = snapA.X, X = contact.X, Y = contact.Y,
+                    PriorHits = BitCount(snapA.HitsLanded),
+                };
+                Strike(ref a, ref v, m.Hits[contact.Hit], info, snapA, snapV, tv, attacker, s.Frame, data, events);
             }
 
             if (contact.Projectile >= 0)
             {
                 ref var p = ref ProjectileSet.At(ref s.Projectiles, contact.Projectile);
                 var def = Projectiles.Def(p, data);
-                int fromX = p.X - p.Facing * Units.Cm(100); // projectiles push away along their flight direction
-                Strike(ref a, ref v, def.Hit, fromX, true, snapV, tv, attacker, contact.ProjectileX, contact.ProjectileY, s.Frame, data, events);
+                var info = new StrikeInfo
+                {
+                    Kind = ta.Moves[p.Move].Kind,
+                    Projectile = true,
+                    AttackerX = p.X - p.Facing * Units.Cm(100), // projectiles push away along their flight direction
+                    X = contact.ProjectileX,
+                    Y = contact.ProjectileY,
+                    PriorHits = def.Hits - p.HitsLeft,
+                };
+                Strike(ref a, ref v, def.Hit, info, snapA, snapV, tv, attacker, s.Frame, data, events);
                 p.Cooldown = def.HitInterval;
                 if (--p.HitsLeft == 0) p.Active = false;
             }
         }
 
-        /// <summary>Counter type from the victim's own move at the moment of contact.</summary>
+        struct StrikeInfo
+        {
+            public MoveKind Kind;
+            public bool Projectile;
+            public int AttackerX;
+            public int X, Y;        // contact point
+            /// <summary>Hits of the same move or projectile that already connected.</summary>
+            public int PriorHits;
+        }
+
+        static int BitCount(byte bits)
+        {
+            int n = 0;
+            for (; bits != 0; bits &= (byte)(bits - 1)) n++;
+            return n;
+        }
+
+        /// <summary>
+        /// Counter type from the victim's own action at the moment of contact: startup and active frames are
+        /// a Counter, recovery and anything Drive Parry a Punish Counter.
+        /// </summary>
         public static CounterKind CounterOf(in FighterState v, CharacterTable t)
         {
+            if (v.ActionId == ActionId.Parry || v.ActionId == ActionId.ParryRecovery) return CounterKind.PunishCounter;
             if (!v.InMove || !t.IsMove(v.Action)) return CounterKind.None;
             return t.MoveFor(v.Action).InStartupOrActive(v.ActionFrame) ? CounterKind.Counter : CounterKind.PunishCounter;
         }
@@ -173,49 +207,136 @@ namespace ConceptHaus.Fighting.Sim
             }
         }
 
-        static void Strike(ref FighterState a, ref FighterState v, in HitDef h, int attackerX, bool projectile,
-            in FighterState snapV, CharacterTable tv, int attacker, int x, int y, int frame, SimData data, SimEvents events)
+        /// <summary>Whether a fighter pushed in direction <paramref name="away"/> is close to that wall.</summary>
+        public static bool NearWall(int x, int away, in RulesConfig c)
+        {
+            int toWall = away > 0 ? c.StageHalfWidth - x : x + c.StageHalfWidth;
+            return toWall <= c.StandPushHalfWidth + c.WallSplatDistance;
+        }
+
+        static void Strike(ref FighterState a, ref FighterState v, in HitDef h, in StrikeInfo info,
+            in FighterState snapA, in FighterState snapV, CharacterTable tv, int attacker, int frame, SimData data, SimEvents events)
         {
             var c = data.Rules.Config;
-            int away = Units.Sign(snapV.X - attackerX);
+            int victim = 1 - attacker;
+            int away = Units.Sign(snapV.X - info.AttackerX);
             if (away == 0) away = -snapV.Facing;
+            bool super = info.Kind == MoveKind.Super;
+            bool driveRushNormal = !info.Projectile && (snapA.Flags & FighterFlags.DriveRushBonus) != 0;
 
-            if (Blocks(snapV, attackerX, h.Height))
+            // Drive Parry: strikes and projectiles are stopped outright, except Drive Impact, which crumples it.
+            if (snapV.ActionId == ActionId.Parry && (h.Effects & HitEffects.Crumple) == 0)
+            {
+                v.Flags |= FighterFlags.Parried;
+                Gauges.GainDrive(ref v, c.ParryDriveGain, c);
+                v.Hitstop = h.Hitstop;
+                v.Pushback = h.BlockPushback;
+                v.PushDir = (sbyte)away;
+                Freeze(ref a, h, info, MoveFlags.Blocked);
+                events.Add(SimEventType.Parry, victim, frame, 0, info.X, info.Y);
+                return;
+            }
+
+            // Super armor: the hit lands (damage, never a KO) but causes no reaction.
+            if (snapV.InMove && tv.IsMove(snapV.Action) &&
+                tv.MoveFor(snapV.Action).ArmoredAt(snapV.ActionFrame, snapV.ArmorUsed))
+            {
+                v.ArmorUsed++;
+                v.Health = Units.Max(1, v.Health - h.Damage);
+                v.Hitstop = h.Hitstop;
+                Freeze(ref a, h, info, MoveFlags.Blocked);
+                events.Add(SimEventType.Armor, victim, frame, h.Damage, info.X, info.Y);
+                return;
+            }
+
+            if (Blocks(snapV, info.AttackerX, h.Height))
             {
                 bool crouch = v.Input.Held(InputBits.Down);
                 v.Start(crouch ? ActionId.CrouchBlockstun : ActionId.Blockstun);
-                v.Stun = h.Blockstun;
+                int bonus = (snapV.Burnout ? c.BurnoutBlockstunBonus : 0) + (driveRushNormal ? c.DriveRushStunBonus : 0);
+                v.Stun = (short)(h.Blockstun + bonus);
                 v.Pushback = h.BlockPushback;
                 v.PushDir = (sbyte)away;
                 v.VelX = 0;
                 v.Hitstop = h.Hitstop;
-                if (!projectile)
+                Freeze(ref a, h, info, MoveFlags.Blocked);
+
+                int chipPercent = super ? c.SuperChipPercent
+                                : info.Kind == MoveKind.Special && snapV.Burnout ? c.BurnoutChipPercent : 0;
+                int chip = h.Damage * chipPercent / 100;
+                v.Health = Units.Max(0, v.Health - chip);
+                Gauges.LoseDrive(ref v, h.DriveDamage > 0 ? h.DriveDamage : h.Damage * c.BlockDriveDamagePercent / 100,
+                    victim, frame, c, events);
+                Gauges.GainDrive(ref a, h.Damage * c.DriveGainOnBlockPercent / 100, c);
+                if (!super) Gauges.GainSuper(ref a, h.Damage * c.SuperGainOnBlockPercent / 100, c);
+                events.Add(SimEventType.Block, attacker, frame, chip, info.X, info.Y);
+
+                if (v.Health <= 0) KnockOut(ref v, away);
+                else if ((h.Effects & HitEffects.BurnoutStun) != 0 && snapV.Burnout && NearWall(snapV.X, away, c))
                 {
-                    a.Hitstop = (byte)Units.Max(a.Hitstop, h.Hitstop);
-                    a.Move |= MoveFlags.Contact | MoveFlags.Blocked;
+                    v.Start(ActionId.Crumple);
+                    v.Stun = (short)c.BurnoutStunFrames;
+                    v.Pushback = 0;
+                    events.Add(SimEventType.Crumple, victim, frame);
                 }
-                events.Add(SimEventType.Block, attacker, frame, 0, x, y);
                 return;
             }
 
             var counter = CounterOf(snapV, tv);
-            int percent = Scaling.Percent(v.ComboHits, v.ComboScaling);
-            int damage = Scaling.Apply(h.Damage, percent);
-            if (counter != CounterKind.None && v.ComboHits == 0) damage = damage * c.CounterDamagePercent / 100;
-            if (v.ComboHits == 0) v.ComboScaling = h.StarterScaling;
+            bool firstHit = v.ComboHits == 0;
+
+            // A Drive Rush used mid-combo scales the rest of it.
+            if (!info.Projectile && (snapA.Flags & FighterFlags.DriveRushScaling) != 0)
+            {
+                if (!firstHit) v.ComboMultiplier = (byte)(v.Multiplier * c.DriveRushScalingPercent / 100);
+                a.Flags &= ~FighterFlags.DriveRushScaling;
+            }
+
+            // A super's own hits all scale like its first, so its damage holds up as a combo ender.
+            int scaledHits = super ? Units.Max(0, v.ComboHits - info.PriorHits) : v.ComboHits;
+            int percent = Scaling.Percent(scaledHits, v.ComboScaling);
+            int damage = Scaling.Apply(h.Damage, percent) * v.Multiplier / 100;
+            if (counter != CounterKind.None && firstHit) damage = damage * c.CounterDamagePercent / 100;
+            if (h.MinDamagePercent > 0) damage = Units.Max(damage, h.Damage * h.MinDamagePercent / 100);
+            if (firstHit) v.ComboScaling = h.StarterScaling;
             v.ComboScaling = (byte)Units.Min(255, v.ComboScaling + h.ImmediateScaling);
             v.ComboHits = (byte)Units.Min(255, v.ComboHits + 1);
             v.ComboDamage += damage;
-            v.Health -= damage;
-            if (v.Health < 0) v.Health = 0;
+            v.Health = Units.Max(0, v.Health - damage);
+
+            if (counter == CounterKind.PunishCounter && firstHit) Gauges.LoseDrive(ref v, c.PunishCounterDriveDrain, victim, frame, c, events);
+            Gauges.GainDrive(ref a, damage * c.DriveGainOnHitPercent / 100, c);
+            if (!super) Gauges.GainSuper(ref a, damage * c.SuperGainOnHitPercent / 100, c);
+            Gauges.GainSuper(ref v, damage * c.SuperGainWhenHitPercent / 100, c);
 
             bool wasJuggled = snapV.ActionId == ActionId.AirHit;
+            bool grounded = !snapV.Airborne && !snapV.ActionId.IsJuggleable();
             bool crouching = Boxes.IsCrouching(snapV, tv) || (snapV.ActionId.IsNeutral() && snapV.Input.Held(InputBits.Down));
             v.Move = MoveFlags.None;
             v.HitsLanded = 0;
             v.Pushback = 0;
+            v.Stun = 0;
 
-            if (v.Health <= 0 || snapV.Airborne || h.Reaction == HitReaction.Launch)
+            if (v.Health > 0 && grounded && (h.Effects & HitEffects.Crumple) != 0 &&
+                (counter == CounterKind.PunishCounter || snapA.ArmorUsed > 0))
+            {
+                v.Start(ActionId.Crumple);
+                v.Stun = (short)c.CrumpleFrames;
+                v.VelX = 0;
+                events.Add(SimEventType.Crumple, victim, frame);
+            }
+            else if (v.Health > 0 && grounded && (h.Effects & HitEffects.WallSplat) != 0 && NearWall(snapV.X, away, c))
+            {
+                v.Start(ActionId.WallSplat);
+                v.Stun = (short)c.WallSplatFrames;
+                v.Flags |= FighterFlags.Airborne;
+                v.Y = Units.Max(v.Y, Units.Cm(20));
+                v.VelX = 0;
+                v.VelY = 0;
+                v.Juggle = 0;
+                events.Add(SimEventType.WallSplat, victim, frame);
+            }
+            else if (v.Health <= 0 || !grounded || h.Reaction == HitReaction.Launch)
             {
                 // Into the air: juggle (or the KO fall).
                 v.Start(v.Health <= 0 ? ActionId.KO : ActionId.AirHit);
@@ -224,9 +345,11 @@ namespace ConceptHaus.Fighting.Sim
                 v.VelX = away * (h.LaunchVelX != 0 ? h.LaunchVelX : Units.Cm(2));
                 v.VelY = h.LaunchVelY != 0 ? h.LaunchVelY : Units.Cm(4);
                 if (h.Reaction != HitReaction.Stun || v.Health <= 0) v.Flags |= FighterFlags.KnockdownOnLanding;
-                // Air resets start at 1 so normals (limit 0) cannot juggle them; launchers use their own start.
+                // Air resets start at 1 so normals (limit 0) cannot juggle them; launchers, and the first hit on
+                // a crumpled or wall-splatted victim, use the hit's own start.
                 int juggle = wasJuggled ? v.Juggle + h.JuggleIncrease
-                           : h.Reaction == HitReaction.Launch ? h.JuggleStart : Units.Max(1, h.JuggleStart);
+                           : h.Reaction == HitReaction.Launch || snapV.ActionId.IsJuggleable() ? h.JuggleStart
+                           : Units.Max(1, h.JuggleStart);
                 v.Juggle = (byte)Units.Min(255, juggle);
             }
             else if (h.Reaction == HitReaction.Knockdown)
@@ -234,13 +357,14 @@ namespace ConceptHaus.Fighting.Sim
                 v.Start(ActionId.Knockdown);
                 v.Stun = (short)c.KnockdownFrames;
                 v.VelX = 0;
-                events.Add(SimEventType.Knockdown, 1 - attacker, frame);
+                events.Add(SimEventType.Knockdown, victim, frame);
             }
             else
             {
                 v.Start(crouching ? ActionId.CrouchHitstun : ActionId.Hitstun);
                 int bonus = counter == CounterKind.Counter ? c.CounterHitstunBonus
                           : counter == CounterKind.PunishCounter ? c.PunishCounterHitstunBonus : 0;
+                if (driveRushNormal) bonus += c.DriveRushStunBonus;
                 v.Stun = (short)(h.Hitstun + bonus);
                 v.VelX = 0;
                 v.Pushback = h.Pushback;
@@ -248,12 +372,26 @@ namespace ConceptHaus.Fighting.Sim
             }
 
             v.Hitstop = h.Hitstop;
-            if (!projectile)
-            {
-                a.Hitstop = (byte)Units.Max(a.Hitstop, h.Hitstop);
-                a.Move |= MoveFlags.Contact | MoveFlags.Hit;
-            }
-            events.Add(SimEventType.Hit, attacker, frame, damage, x, y);
+            Freeze(ref a, h, info, MoveFlags.Hit);
+            events.Add(SimEventType.Hit, attacker, frame, damage, info.X, info.Y);
+        }
+
+        /// <summary>The attacker's side of a contact: hitstop and the move's contact flags (not for projectiles).</summary>
+        static void Freeze(ref FighterState a, in HitDef h, in StrikeInfo info, MoveFlags result)
+        {
+            if (info.Projectile) return;
+            a.Hitstop = (byte)Units.Max(a.Hitstop, h.Hitstop);
+            a.Move |= MoveFlags.Contact | result;
+        }
+
+        static void KnockOut(ref FighterState v, int away)
+        {
+            v.Start(ActionId.KO);
+            v.Flags |= FighterFlags.Airborne | FighterFlags.KnockdownOnLanding;
+            if (v.Y <= 0) v.Y = 1;
+            v.VelX = away * Units.Cm(2);
+            v.VelY = Units.Cm(4);
+            v.Pushback = 0;
         }
     }
 }
