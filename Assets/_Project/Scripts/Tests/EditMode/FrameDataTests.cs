@@ -27,8 +27,10 @@ namespace ConceptHaus.Fighting.Tests
                 foreach (var m in TestCharacters.ByName(name).Moves)
                 {
                     if (m.Posture == Posture.Airborne || m.Kind == MoveKind.Throw) continue;
-                    var hit = m.Projectile != null ? m.Projectile.Hit : m.Hits[0];
-                    if (hit.Reaction == HitReaction.Stun) yield return new TestCaseData(name, m.Id);
+                    // Every hit must leave the victim standing, or the advantage is a knockdown's.
+                    bool stun = m.Projectile != null ? m.Projectile.Hit.Reaction == HitReaction.Stun : m.Hits.Length > 0;
+                    foreach (var h in m.Hits) stun &= h.Reaction == HitReaction.Stun;
+                    if (stun) yield return new TestCaseData(name, m.Id);
                 }
         }
 
@@ -43,6 +45,9 @@ namespace ConceptHaus.Fighting.Tests
         {
             var sim = SimHarness.With(TestCharacters.ByName(fighter));
             sim.Place(-Units.Cm(30), Units.Cm(30));
+            var c = sim.Rules.Config;
+            sim.P1.Super = c.SuperBar * c.SuperBars;
+            if (id == "CA") sim.P1.Health = c.CriticalArtHealth;
             var move = sim.Data.P1.Moves[sim.MoveIndex(0, id)];
             int dir = move.Command.Posture == Posture.Crouching ? 2 : 5;
             var buttons = move.Command.Buttons;
@@ -92,6 +97,8 @@ namespace ConceptHaus.Fighting.Tests
                 case Motion.QuarterCircleForward: return "236";
                 case Motion.QuarterCircleBack: return "214";
                 case Motion.DragonPunch: return "623";
+                case Motion.DoubleQuarterForward: return "236236";
+                case Motion.DoubleQuarterBack: return "214214";
                 default: return "";
             }
         }

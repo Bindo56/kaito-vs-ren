@@ -14,6 +14,8 @@ namespace ConceptHaus.Fighting.Tests
         public int MaxComboHits { get; private set; }
         public int ComboDamage { get; private set; }
         public bool Dropped { get; private set; }
+        /// <summary>The victim's multiplier scaling at the combo's last hit (it resets once they recover).</summary>
+        public int LastMultiplier { get; private set; }
         public InputFrame P2Input;
         int _lastHits;
 
@@ -28,6 +30,7 @@ namespace ConceptHaus.Fighting.Tests
             int hits = Sim.P2.ComboHits;
             if (hits > 0 && _lastHits == 0 && MaxComboHits > 0) Dropped = true; // a second combo started
             _lastHits = hits;
+            if (hits > 0) LastMultiplier = Sim.P2.ComboMultiplier;
             if (hits > MaxComboHits)
             {
                 MaxComboHits = hits;
