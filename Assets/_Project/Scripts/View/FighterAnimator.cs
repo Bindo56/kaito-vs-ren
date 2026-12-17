@@ -96,7 +96,12 @@ namespace ConceptHaus.Fighting.View
                 case ActionId.ThrowHold:
                 case ActionId.ThrowTech:
                 case ActionId.Thrown:
+                case ActionId.ParryRecovery:
+                case ActionId.Crumple:
+                case ActionId.WallSplat:
                     return f.ActionFrame - 1 + f.Stun; // total stun this action started with
+                case ActionId.DriveRush:
+                    return f.Stun;
                 default:
                     return Simulation.TicksPerSecond;
             }
@@ -129,6 +134,11 @@ namespace ConceptHaus.Fighting.View
                 case ActionId.ThrowHold: return FighterAnimationSet.Keys.ThrowHold;
                 case ActionId.ThrowTech: return FighterAnimationSet.Keys.ThrowTech;
                 case ActionId.KO: return FighterAnimationSet.Keys.KO;
+                case ActionId.Parry: return FighterAnimationSet.Keys.Parry;
+                case ActionId.ParryRecovery: return FighterAnimationSet.Keys.ParryRecovery;
+                case ActionId.DriveRush: return FighterAnimationSet.Keys.DriveRush;
+                case ActionId.Crumple: return FighterAnimationSet.Keys.Crumple;
+                case ActionId.WallSplat: return FighterAnimationSet.Keys.WallSplat;
                 default: return FighterAnimationSet.Keys.Idle;
             }
         }

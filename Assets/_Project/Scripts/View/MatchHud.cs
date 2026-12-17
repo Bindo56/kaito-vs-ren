@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ConceptHaus.Fighting.View
 {
     /// <summary>
-    /// Debug match HUD drawn with IMGUI: health and drive bars, round timer, round wins, combo counter and
+    /// Debug match HUD drawn with IMGUI: health, Drive (with Burnout) and Super gauges, round timer, round wins, combo counter and
     /// round calls. A stand-in until the styled UI Toolkit HUD; reads state only.
     /// </summary>
     public sealed class MatchHud : MonoBehaviour
@@ -64,8 +64,13 @@ namespace ConceptHaus.Fighting.View
             // Bars are anchored at the screen edges and empty from the centre, P2 mirrored.
             DrawBar(new Rect(20, top, barW, barH), s.P1.Health / (float)c.MaxHealth, true, new Color(1f, 0.8f, 0.2f));
             DrawBar(new Rect(w - 20 - barW, top, barW, barH), s.P2.Health / (float)c.MaxHealth, false, new Color(1f, 0.8f, 0.2f));
-            DrawBar(new Rect(20, top + barH + 4, barW * 0.6f, 8), s.P1.Drive / (float)c.DriveMax, true, new Color(0.3f, 1f, 0.5f));
-            DrawBar(new Rect(w - 20 - barW * 0.6f, top + barH + 4, barW * 0.6f, 8), s.P2.Drive / (float)c.DriveMax, false, new Color(0.3f, 1f, 0.5f));
+            float driveW = barW * 0.6f;
+            DrawDrive(new Rect(20, top + barH + 4, driveW, 8), s.P1, c, true);
+            DrawDrive(new Rect(w - 20 - driveW, top + barH + 4, driveW, 8), s.P2, c, false);
+
+            float superW = barW * 0.45f, superY = Screen.height - 34f;
+            DrawSuper(new Rect(20, superY, superW, 12), s.P1, c, true);
+            DrawSuper(new Rect(w - 20 - superW, superY, superW, 12), s.P2, c, false);
 
             GUI.Label(new Rect(20, top + barH + 14, 300, 24), p1Name + Wins(s.Round.P1Wins, c.RoundsToWin), _label);
             var right = new GUIStyle(_label) { alignment = TextAnchor.UpperRight };
@@ -124,6 +129,44 @@ namespace ConceptHaus.Fighting.View
             float fw = r.width * fill;
             GUI.DrawTexture(fromLeft ? new Rect(r.x, r.y, fw, r.height) : new Rect(r.xMax - fw, r.y, fw, r.height), _white);
             GUI.color = Color.white;
+        }
+
+        static readonly Color DriveColor = new Color(0.3f, 1f, 0.5f);
+        static readonly Color BurnoutColor = new Color(0.45f, 0.45f, 0.45f);
+        static readonly Color SuperColor = new Color(0.3f, 0.7f, 1f);
+
+        /// <summary>Six segments; grey and labelled while in Burnout.</summary>
+        void DrawDrive(Rect r, in FighterState f, in RulesConfig c, bool fromLeft)
+        {
+            int bars = Mathf.Max(1, c.DriveMax / c.DriveBar);
+            DrawSegments(r, f.Drive, c.DriveBar, bars, fromLeft, f.Burnout ? BurnoutColor : DriveColor);
+            if (!f.Burnout) return;
+            var style = new GUIStyle(_label) { fontSize = 12, alignment = fromLeft ? TextAnchor.UpperLeft : TextAnchor.UpperRight };
+            bool blink = Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.4f;
+            if (blink) GUI.Label(new Rect(r.x, r.yMax + 2, r.width, 16), "BURNOUT", style);
+        }
+
+        /// <summary>Three segments and the stocked bar count, at the bottom of the screen.</summary>
+        void DrawSuper(Rect r, in FighterState f, in RulesConfig c, bool fromLeft)
+        {
+            DrawSegments(r, f.Super, c.SuperBar, c.SuperBars, fromLeft, SuperColor);
+            int stocked = f.Super / c.SuperBar;
+            var style = new GUIStyle(_label) { fontSize = 22, alignment = fromLeft ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight };
+            var label = fromLeft ? new Rect(r.xMax + 8, r.y - 8, 40, 28) : new Rect(r.x - 48, r.y - 8, 40, 28);
+            GUI.Label(label, stocked.ToString(), style);
+        }
+
+        void DrawSegments(Rect r, int value, int perSegment, int segments, bool fromLeft, Color color)
+        {
+            const float gap = 3f;
+            float segW = (r.width - gap * (segments - 1)) / segments;
+            for (int i = 0; i < segments; i++)
+            {
+                // Segment 0 sits at the screen edge, so the gauge empties towards the centre.
+                float x = fromLeft ? r.x + i * (segW + gap) : r.xMax - (i + 1) * segW - i * gap;
+                float fill = Mathf.Clamp01((value - i * perSegment) / (float)perSegment);
+                DrawBar(new Rect(x, r.y, segW, r.height), fill, fromLeft, fill >= 1f ? color : color * 0.7f);
+            }
         }
 
         void EnsureStyles()

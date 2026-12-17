@@ -52,18 +52,23 @@ namespace ConceptHaus.Fighting.View
             public const string ThrowHold = "ThrowHold";
             public const string ThrowTech = "ThrowTech";
             public const string KO = "KO";
+            public const string Parry = "Parry";
+            public const string ParryRecovery = "ParryRecovery";
+            public const string DriveRush = "DriveRush";
+            public const string Crumple = "Crumple";
+            public const string WallSplat = "WallSplat";
 
             public static readonly string[] All =
             {
                 Idle, WalkForward, WalkBack, Crouch, PreJump, JumpNeutral, JumpForward, JumpBack, Landing,
                 DashForward, DashBack, BlockStand, BlockCrouch, HitStand, HitCrouch, AirHit, Knockdown,
-                Thrown, ThrowHold, ThrowTech, KO,
+                Thrown, ThrowHold, ThrowTech, KO, Parry, ParryRecovery, DriveRush, Crumple, WallSplat,
             };
 
             /// <summary>Loops by default: everything else plays once over the action.</summary>
             public static bool LoopsByDefault(string key) =>
                 key == Idle || key == WalkForward || key == WalkBack || key == Crouch || key == AirHit ||
-                key == BlockStand || key == BlockCrouch;
+                key == BlockStand || key == BlockCrouch || key == Parry || key == DriveRush;
         }
 
         public List<Entry> entries = new List<Entry>();

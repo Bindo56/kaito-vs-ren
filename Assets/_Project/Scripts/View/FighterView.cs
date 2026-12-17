@@ -73,6 +73,9 @@ namespace ConceptHaus.Fighting.View
                 return;
             }
             float tilt = f.ActionId == ActionId.AirHit || f.ActionId == ActionId.KO ? -60f
+                       : f.ActionId == ActionId.Crumple ? -25f
+                       : f.ActionId == ActionId.WallSplat ? -35f
+                       : f.ActionId == ActionId.DriveRush ? 15f
                        : f.ActionId.IsHitstun() ? -12f : 0f;
             transform.position = feet;
             transform.rotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(tilt, 0f, 0f);

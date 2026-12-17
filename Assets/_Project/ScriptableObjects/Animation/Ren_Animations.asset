@@ -241,3 +241,39 @@ MonoBehaviour:
     clip: {fileID: 0}
     loop: 0
     timing: 0
+  - key: Parry
+    clip: {fileID: 0}
+    loop: 1
+    timing: 1
+  - key: ParryRecovery
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: DriveRush
+    clip: {fileID: 0}
+    loop: 1
+    timing: 1
+  - key: Crumple
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: WallSplat
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: DI
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: SA1
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: SA3
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
+  - key: CA
+    clip: {fileID: 0}
+    loop: 0
+    timing: 0
