@@ -7,7 +7,8 @@
         "ConceptHaus.Fighting.Sim",
         "ConceptHaus.Fighting.Data",
         "ConceptHaus.Fighting.Editor",
-        "ConceptHaus.Fighting.View"
+        "ConceptHaus.Fighting.View",
+        "ConceptHaus.Fighting.Net"
     ],
     "includePlatforms": [
         "Editor"
