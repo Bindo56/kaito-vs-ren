@@ -1,0 +1,153 @@
+"""Posing helpers for the shared fighter rig (Unity-Humanoid bone names, A-pose rest, faces -Y, +X = left).
+
+A pose is a dict of armature-space controls, so a key reads like a description of the body:
+  hips      : (dx, dy, dz) metres from rest, and hips_rot (rx, ry, rz) degrees about armature axes
+  spine/chest/upperchest/neck/head : (rx, ry, rz) degrees, added on top of the parent's rotation
+                                     (+rx leans forward, -rz turns the left shoulder toward the opponent)
+  arm_L / arm_R : dict(upper=dir, lower=dir, hand=dir, twist=deg, shrug=(rx,ry,rz))  aim directions, armature space
+  leg_L / leg_R : dict(ankle=(dx,dy,dz) from rest ankle, pole=dir, foot=(hx,hy) heading, pitch=deg)  two-bone IK
+Every control is optional; missing bones keep the rotation they inherit from their parent.
+"""
+import math
+from mathutils import Quaternion, Vector, Euler
+
+SPINE = ["Hips", "Spine", "Chest", "UpperChest", "Neck", "Head"]
+POSE_KEY = {"Spine": "spine", "Chest": "chest", "UpperChest": "upperchest", "Neck": "neck", "Head": "head"}
+
+
+def _rot(deg):
+    return Euler([math.radians(a) for a in deg], 'XYZ').to_matrix()
+
+
+def _aim(r_inherited, target, twist=0.0):
+    """Rotate r_inherited (3x3, bone Y = length axis) so its Y axis points at target, then twist about it."""
+    t = Vector(target).normalized()
+    y = r_inherited.col[1].normalized()
+    r = y.rotation_difference(t).to_matrix() @ r_inherited
+    if twist:
+        r = Quaternion(t, math.radians(twist)).to_matrix() @ r
+    return r
+
+
+class Poser:
+    def __init__(self, rig):
+        self.rig = rig
+        self.bones = rig.data.bones
+        self.rest = {b.name: b.matrix_local.copy() for b in self.bones}
+
+    def _inherit(self, name, posed):
+        """Armature-space matrix a bone would have with an identity basis, given its parent's posed matrix."""
+        b = self.bones[name]
+        if b.parent is None:
+            return self.rest[name].copy()
+        p = b.parent.name
+        return posed[p] @ self.rest[p].inverted() @ self.rest[name]
+
+    @staticmethod
+    def _with_rot(m, r3):
+        out = r3.to_4x4()
+        out.translation = m.translation
+        return out
+
+    def solve(self, pose):
+        """Returns {bone: armature-space pose matrix} for every bone in the rig."""
+        posed = {}
+        for n in SPINE:
+            m = self._inherit(n, posed)
+            if n == "Hips":
+                m.translation = m.translation + Vector(pose.get("hips", (0, 0, 0)))
+                m = self._with_rot(m, _rot(pose.get("hips_rot", (0, 0, 0))) @ m.to_3x3())
+            else:
+                m = self._with_rot(m, _rot(pose.get(POSE_KEY[n], (0, 0, 0))) @ m.to_3x3())
+            posed[n] = m
+        for s in ("Left", "Right"):
+            spec = pose.get("arm_L" if s == "Left" else "arm_R", {})
+            m = self._inherit(f"{s}Shoulder", posed)
+            m = self._with_rot(m, _rot(spec.get("shrug", (0, 0, 0))) @ m.to_3x3())
+            posed[f"{s}Shoulder"] = m
+            for part, bone in (("upper", "UpperArm"), ("lower", "LowerArm"), ("hand", "Hand")):
+                m = self._inherit(f"{s}{bone}", posed)
+                d = spec.get(part)
+                if d is None and part == "hand":
+                    d = spec.get("lower")
+                if d is not None:
+                    m = self._with_rot(m, _aim(m.to_3x3(), d, spec.get("twist", 0.0) if part != "upper" else 0.0))
+                posed[f"{s}{bone}"] = m
+        for s in ("Left", "Right"):
+            spec = pose.get("leg_L" if s == "Left" else "leg_R", {})
+            up = self._inherit(f"{s}UpperLeg", posed)
+            hip = up.translation
+            rest_knee = self.rest[f"{s}LowerLeg"].translation
+            rest_ankle = self.rest[f"{s}Foot"].translation
+            l1 = (rest_knee - self.rest[f"{s}UpperLeg"].translation).length
+            l2 = (rest_ankle - rest_knee).length
+            ankle = rest_ankle + Vector(spec.get("ankle", (0, 0, 0)))
+            d_vec = ankle - hip
+            d = min(d_vec.length, (l1 + l2) * 0.9995)
+            u = d_vec.normalized()
+            pole = Vector(spec.get("pole", (0, -1, 0))).normalized()
+            v = (pole - u * pole.dot(u)).normalized()
+            x = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+            h = math.sqrt(max(l1 * l1 - x * x, 0.0))
+            knee = hip + u * x + v * h
+            ankle = hip + u * d
+            posed[f"{s}UpperLeg"] = self._with_rot(up, _aim(up.to_3x3(), knee - hip))
+            lo = self._inherit(f"{s}LowerLeg", posed)
+            posed[f"{s}LowerLeg"] = self._with_rot(lo, _aim(lo.to_3x3(), ankle - knee))
+            ft = self._inherit(f"{s}Foot", posed)
+            rest_dir = self.rest[f"{s}Toes"].translation - rest_ankle
+            pitch = math.atan2(rest_dir.z, rest_dir.xy.length) + math.radians(spec.get("pitch", 0.0))
+            hx, hy = spec.get("foot", (rest_dir.x, rest_dir.y))
+            hv = Vector((hx, hy)).normalized()
+            fdir = Vector((hv.x * math.cos(pitch), hv.y * math.cos(pitch), math.sin(pitch)))
+            posed[f"{s}Foot"] = self._with_rot(ft, _aim(ft.to_3x3(), fdir))
+        for b in self.bones:  # toes, physics chains: follow their parents
+            if b.name not in posed:
+                stack, cur = [], b
+                while cur is not None and cur.name not in posed:
+                    stack.append(cur.name); cur = cur.parent
+                for n in reversed(stack):
+                    posed[n] = self._inherit(n, posed)
+        return posed
+
+    def apply(self, pose, frame):
+        """Write the pose into the rig's current action as keys on `frame`."""
+        posed = self.solve(pose)
+        for b in self.bones:
+            if b.name.startswith("Phys_"):
+                continue  # spring bones are simulated in Unity
+            pb = self.rig.pose.bones[b.name]
+            inherited = self._inherit(b.name, posed)
+            loc, rot, _ = (inherited.inverted() @ posed[b.name]).decompose()
+            pb.rotation_mode = 'QUATERNION'
+            pb.rotation_quaternion = rot
+            pb.keyframe_insert("rotation_quaternion", frame=frame)
+            if b.name == "Hips":
+                pb.location = loc
+                pb.keyframe_insert("location", frame=frame)
+
+
+def blend(a, b, t):
+    """Linear mix of two pose dicts, for in-betweens and offsets."""
+    out = {}
+    for k in set(a) | set(b):
+        va, vb = a.get(k), b.get(k)
+        if va is None:
+            out[k] = vb
+        elif vb is None:
+            out[k] = va
+        elif isinstance(va, dict):
+            out[k] = blend(va, vb, t)
+        elif isinstance(va, (tuple, list)):
+            out[k] = tuple(x + (y - x) * t for x, y in zip(va, vb))
+        else:
+            out[k] = va + (vb - va) * t
+    return out
+
+
+def merged(base, **over):
+    """Copy of base with some controls replaced (dicts are merged one level deep)."""
+    out = dict(base)
+    for k, v in over.items():
+        out[k] = {**base.get(k, {}), **v} if isinstance(v, dict) and isinstance(base.get(k), dict) else v
+    return out
