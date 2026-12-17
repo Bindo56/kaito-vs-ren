@@ -65,9 +65,12 @@ MonoBehaviour:
       launchVelYCm: 0
       juggleStart: 0
       juggleLimit: 0
-      juggleIncrease: 0
+      juggleIncrease: 1
       starterScaling: 0
       immediateScaling: 0
+      driveDamage: 0
+      minDamagePercent: 0
+      effects: 0
     hits: 1
     hitInterval: 8
   throwData:
@@ -80,11 +83,16 @@ MonoBehaviour:
     back: 0
     damage: 1200
     holdFrames: 30
+  armorFrom: 0
+  armorTo: 0
+  armorHits: 0
   command:
     motion: 1
     buttons: 64
     buttonCount: 1
     posture: 0
     driveCost: 0
+    superCost: 0
+    criticalArt: 0
     requireBack: 0
     priority: 60

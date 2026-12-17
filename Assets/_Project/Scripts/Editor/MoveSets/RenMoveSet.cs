@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using ConceptHaus.Fighting.Data;
 using ConceptHaus.Fighting.Sim;
+using Motion = ConceptHaus.Fighting.Sim.Motion;
 using static ConceptHaus.Fighting.Editor.MoveSets.MoveBuilder;
 
 namespace ConceptHaus.Fighting.Editor.MoveSets
@@ -88,6 +89,12 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             moves.Add(Lunge("236MK", "Thunder Step (M)", InputBits.MK, 16, 18, -7, 1000, 6f, knockdown: false));
             moves.Add(Lunge("236HK", "Thunder Step (H)", InputBits.HK, 25, 16, -2, 1100, 6f, knockdown: false));
             moves.Add(Overdrive(Lunge("236KK", "Thunder Step (OD)", InputBits.Kicks, 13, 20, -7, 1000, 7f, knockdown: false)));
+
+            // Drive Impact and supers
+            moves.Add(DriveImpact());
+            moves.Add(SuperRush("SA1", "Blazing Heel", Motion.DoubleQuarterBack, InputBits.Kicks, 7, 2000, 30, 9, 1, false));
+            moves.Add(SuperRise("SA3", "Inferno Dragon", Motion.DoubleQuarterForward, InputBits.Punches, 7, 4000, 50, 18, 3, false));
+            moves.Add(SuperRise("CA", "Inferno Dragon (Critical Art)", Motion.DoubleQuarterForward, InputBits.Punches, 7, 4500, 50, 18, 3, true));
 
             return moves;
         }

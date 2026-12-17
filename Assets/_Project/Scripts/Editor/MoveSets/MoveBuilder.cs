@@ -18,6 +18,10 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
         public const int DpPriority = 70;
         public const int OverdriveDpPriority = 75;
         public const int OverdriveCost = 20_000;
+        public const int DriveImpactPriority = 50;
+        public const int SuperPriority = 90;
+        public const int CriticalArtPriority = 95;
+        public const int DriveImpactCost = 10_000;
 
         /// <summary>Turns a move into its Overdrive version: two buttons, two Drive bars, higher priority.</summary>
         public static MoveData Overdrive(MoveData m, int priority = OverdrivePriority)
@@ -70,6 +74,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             hitstop = hitstop,
             pushbackCm = pushbackCm,
             blockPushbackCm = pushbackCm * 1.2f,
+            juggleIncrease = 1, // a juggled victim takes one normal at most
         };
 
         public static CommandData Button(InputBits button, Posture posture, int priority) => new CommandData
@@ -222,6 +227,156 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             m.hits = new[] { hit };
             m.motion = new[] { new MotionKeyData { from = startup / 2, to = startup, velXCm = lungeCm } };
             m.command = Special(Motion.QuarterCircleForward, buttons, SpecialPriority);
+            return m;
+        }
+
+        // ------------------------------------------------------------------ universal Drive move and supers
+
+        /// <summary>
+        /// Drive Impact (HP+HK): slow, armored through two hits, knocks down, splats a cornered victim against
+        /// the wall, crumples on Punish Counter or after armoring, and stuns a Burnout defender who blocks it
+        /// in the corner. Cancelable from special-cancelable normals.
+        /// </summary>
+        public static MoveData DriveImpact()
+        {
+            const int startup = 26, active = 2, recovery = 35;
+            var m = Create("DI", "Drive Impact", MoveKind.Special, Posture.Standing, startup, active, recovery, 0, -3);
+            var hit = Hit(startup, startup + active - 1, new RectCm(20, 100, 60, 150), 800, HitHeight.Mid, 20, 60);
+            hit.reaction = HitReaction.Knockdown;
+            hit.hitstun = 1; // knockdown: stun is unused
+            hit.driveDamage = 5_000;
+            hit.effects = HitEffects.WallSplat | HitEffects.Crumple | HitEffects.BurnoutStun;
+            m.hits = new[] { hit };
+            m.armorFrom = 1;
+            m.armorTo = 27;
+            m.armorHits = 2;
+            m.motion = new[] { new MotionKeyData { from = 12, to = startup, velXCm = 2.5f } };
+            m.command = new CommandData
+            {
+                buttons = InputBits.HP | InputBits.HK,
+                buttonCount = 2,
+                posture = Posture.Standing,
+                driveCost = DriveImpactCost,
+                priority = DriveImpactPriority,
+            };
+            return m;
+        }
+
+        static CommandData SuperCommand(Motion motion, InputBits buttons, int bars, bool criticalArt) => new CommandData
+        {
+            motion = motion,
+            buttons = buttons,
+            buttonCount = 1,
+            posture = Posture.Standing,
+            superCost = bars,
+            criticalArt = criticalArt,
+            priority = criticalArt ? CriticalArtPriority : SuperPriority,
+        };
+
+        /// <summary>A super's hit: juggles anything, ends in a knockdown, guarantees a share of its damage.</summary>
+        static HitData SuperHit(int from, int to, RectCm box, int damage, int minPercent, int hitstop, bool last)
+        {
+            var h = Hit(from, to, box, damage, HitHeight.Mid, hitstop, last ? 60 : 5);
+            h.minDamagePercent = minPercent;
+            h.juggleLimit = 20;
+            h.juggleIncrease = 0;
+            if (last)
+            {
+                h.reaction = HitReaction.Launch;
+                h.launchVelXCm = 2f;
+                h.launchVelYCm = 9f;
+                h.juggleStart = 20; // nothing follows a finished super
+                h.hitstun = 1;
+            }
+            return h;
+        }
+
+        /// <summary>Multi-hit beam/fireball super.</summary>
+        public static MoveData SuperProjectile(string id, string displayName, Motion motion, InputBits buttons, int startup,
+            int onBlock, int damage, int hits, int minPercent, int invulnTo)
+        {
+            const int recovery = 40;
+            var m = Create(id, displayName, MoveKind.Super, Posture.Standing, startup, 1, recovery, 0, onBlock);
+            var hit = SuperHit(0, 0, new RectCm(-45, 45, -40, 40), damage / hits, minPercent, 6, last: false);
+            hit.reaction = HitReaction.Knockdown; // a clean hit carries the victim to a knockdown
+            hit.hitstun = 1;
+            m.projectile = new ProjectileData
+            {
+                enabled = true,
+                offsetXCm = 70,
+                offsetYCm = 105,
+                speedCm = 9f,
+                lifetime = 120,
+                box = new RectCm(-45, 45, -40, 40),
+                hit = hit,
+                hits = hits,
+                hitInterval = 3,
+            };
+            m.invulnerable = new[] { new InvulnData { from = 1, to = invulnTo, kinds = Invulnerability.Strike | Invulnerability.Throw } };
+            m.command = SuperCommand(motion, buttons, 1, false);
+            return m;
+        }
+
+        /// <summary>Rising multi-hit uppercut super, fully invulnerable through its start.</summary>
+        public static MoveData SuperRise(string id, string displayName, Motion motion, InputBits buttons, int startup,
+            int damage, int minPercent, int invulnTo, int bars, bool criticalArt)
+        {
+            const int hits = 4, spacing = 4;
+            int active = (hits - 1) * spacing + 1;
+            int lastActive = startup + active - 1;
+            var m = Create(id, displayName, MoveKind.Super, Posture.Standing, startup, active, 40, 0, -40);
+            var list = new HitData[hits];
+            int perHit = damage / hits;
+            for (int i = 0; i < hits; i++)
+            {
+                int f = startup + i * spacing;
+                bool last = i == hits - 1;
+                int to = last ? lastActive : f;
+                list[i] = SuperHit(f, to, new RectCm(0, 90, 0, 240), perHit, minPercent, last ? 16 : 4, last);
+                if (!last)
+                {
+                    // Holds the victim in place between hits.
+                    list[i].reaction = HitReaction.Launch;
+                    list[i].launchVelXCm = 0.3f;
+                    list[i].launchVelYCm = 5f;
+                    list[i].juggleStart = 0;
+                    list[i].hitstun = 1;
+                }
+            }
+            m.hits = list;
+            m.invulnerable = new[]
+            {
+                new InvulnData { from = 1, to = invulnTo, kinds = Invulnerability.Strike | Invulnerability.Throw | Invulnerability.Projectile },
+            };
+            m.motion = new[]
+            {
+                new MotionKeyData { from = 1, to = startup - 1, velXCm = 2f },
+                new MotionKeyData { from = startup, to = lastActive, velXCm = 1f, takeOffVelYCm = 0 },
+            };
+            m.command = SuperCommand(motion, buttons, bars, criticalArt);
+            return m;
+        }
+
+        /// <summary>Dashing multi-hit kick super.</summary>
+        public static MoveData SuperRush(string id, string displayName, Motion motion, InputBits buttons, int startup,
+            int damage, int minPercent, int invulnTo, int bars, bool criticalArt)
+        {
+            const int hits = 4, spacing = 3;
+            int active = (hits - 1) * spacing + 1;
+            int lastActive = startup + active - 1;
+            var m = Create(id, displayName, MoveKind.Super, Posture.Standing, startup, active, 36, 0, -30);
+            var list = new HitData[hits];
+            for (int i = 0; i < hits; i++)
+            {
+                int f = startup + i * spacing;
+                bool last = i == hits - 1;
+                list[i] = SuperHit(f, last ? lastActive : f, new RectCm(10, 105, 40, 150), damage / hits, minPercent, last ? 16 : 4, last);
+                if (!last) list[i].hitstun = 12;
+            }
+            m.hits = list;
+            m.invulnerable = new[] { new InvulnData { from = 1, to = invulnTo, kinds = Invulnerability.Strike | Invulnerability.Throw } };
+            m.motion = new[] { new MotionKeyData { from = 2, to = lastActive, velXCm = 6f } };
+            m.command = SuperCommand(motion, buttons, bars, criticalArt);
             return m;
         }
     }

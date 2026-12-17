@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9321af6da02594b4e9eb99c0f7f8f428, type: 3}
+  m_Name: SA1
+  m_EditorClassIdentifier: 
+  id: SA1
+  displayName: Great Ki Blast
+  kind: 2
+  posture: 0
+  isLight: 0
+  startup: 7
+  active: 1
+  recovery: 40
+  onHit: 0
+  onBlock: -10
+  hits: []
+  hurtboxes: []
+  cancels: []
+  invulnerable:
+  - from: 1
+    to: 8
+    kinds: 3
+  motion: []
+  projectile:
+    enabled: 1
+    offsetXCm: 70
+    offsetYCm: 105
+    speedCm: 9
+    lifetime: 120
+    box:
+      left: -45
+      right: 45
+      bottom: -40
+      top: 40
+    hit:
+      from: 0
+      to: 0
+      box:
+        left: -45
+        right: 45
+        bottom: -40
+        top: 40
+      damage: 400
+      height: 0
+      reaction: 2
+      hitstun: 1
+      blockstun: 0
+      hitstop: 6
+      pushbackCm: 5
+      blockPushbackCm: 6
+      launchVelXCm: 0
+      launchVelYCm: 0
+      juggleStart: 0
+      juggleLimit: 20
+      juggleIncrease: 0
+      starterScaling: 0
+      immediateScaling: 0
+      driveDamage: 0
+      minDamagePercent: 30
+      effects: 0
+    hits: 5
+    hitInterval: 3
+  throwData:
+    enabled: 0
+    range:
+      left: 0
+      right: 80
+      bottom: 0
+      top: 150
+    back: 0
+    damage: 1200
+    holdFrames: 30
+  armorFrom: 0
+  armorTo: 0
+  armorHits: 0
+  command:
+    motion: 5
+    buttons: 112
+    buttonCount: 1
+    posture: 0
+    driveCost: 0
+    superCost: 1
+    criticalArt: 0
+    requireBack: 0
+    priority: 90

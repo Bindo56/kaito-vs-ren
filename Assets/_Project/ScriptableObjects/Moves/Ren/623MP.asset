@@ -45,6 +45,9 @@ MonoBehaviour:
     juggleIncrease: 3
     starterScaling: 0
     immediateScaling: 0
+    driveDamage: 0
+    minDamagePercent: 0
+    effects: 0
   hurtboxes: []
   cancels: []
   invulnerable:
@@ -94,6 +97,9 @@ MonoBehaviour:
       juggleIncrease: 0
       starterScaling: 0
       immediateScaling: 0
+      driveDamage: 0
+      minDamagePercent: 0
+      effects: 0
     hits: 1
     hitInterval: 8
   throwData:
@@ -106,11 +112,16 @@ MonoBehaviour:
     back: 0
     damage: 1200
     holdFrames: 30
+  armorFrom: 0
+  armorTo: 0
+  armorHits: 0
   command:
     motion: 3
     buttons: 32
     buttonCount: 1
     posture: 0
     driveCost: 0
+    superCost: 0
+    criticalArt: 0
     requireBack: 0
     priority: 70

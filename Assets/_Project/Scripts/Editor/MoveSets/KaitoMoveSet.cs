@@ -118,6 +118,12 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             odSpear.command.priority = OverdrivePriority;
             moves.Add(odSpear);
 
+            // Drive Impact and supers
+            moves.Add(DriveImpact());
+            moves.Add(SuperProjectile("SA1", "Great Ki Blast", Motion.DoubleQuarterForward, InputBits.Punches, 7, -10, 2000, 5, 30, 8));
+            moves.Add(SuperRise("SA3", "Heavenly Rising Fist", Motion.DoubleQuarterForward, InputBits.Kicks, 5, 4000, 50, 16, 3, false));
+            moves.Add(SuperRise("CA", "Heavenly Rising Fist (Critical Art)", Motion.DoubleQuarterForward, InputBits.Kicks, 5, 4500, 50, 16, 3, true));
+
             return moves;
         }
     }
