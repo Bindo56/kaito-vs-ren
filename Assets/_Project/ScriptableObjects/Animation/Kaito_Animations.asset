@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entries:
   - key: Idle
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 902aa23c0d3de79418f705aed5efa4ab, type: 3}
     loop: 1
     timing: 1
   - key: WalkForward
@@ -98,7 +98,7 @@ MonoBehaviour:
     loop: 0
     timing: 0
   - key: 5LP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 163126f6adf851746ab22dd4c188a798, type: 3}
     loop: 0
     timing: 0
   - key: 5LK
