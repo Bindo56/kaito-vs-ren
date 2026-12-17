@@ -16,7 +16,7 @@ namespace ConceptHaus.Fighting.Game
     /// latency, jitter and loss, and the screen shows P1's machine: online play without a second PC.
     /// </summary>
     [DefaultExecutionOrder(-100)]
-    public sealed class MatchRunner : MonoBehaviour, IMatchStateProvider
+    public sealed class MatchRunner : MonoBehaviour, IMatchStateProvider, IMatchStateSource
     {
         const double TickSeconds = 1.0 / Simulation.TicksPerSecond;
         const int MaxTicksPerFrame = 4;
@@ -27,6 +27,9 @@ namespace ConceptHaus.Fighting.Game
         [SerializeField] InputActionAsset controls;
         [SerializeField] string p1Scheme = "KeyboardP1";
         [SerializeField] string p2Scheme = "KeyboardP2";
+
+        [Tooltip("0: P2 is played from the keyboard. 1 to 8: P2 is the CPU at that level.")]
+        [Range(0, 8)] [SerializeField] int p2CpuLevel;
 
         [Header("Views")]
         [SerializeField] FighterView p1View;
@@ -66,7 +69,10 @@ namespace ConceptHaus.Fighting.Game
                 return ref _state;
             }
         }
+        public ref readonly GameState CurrentState => ref State;
         public RulesTable Rules => _rules;
+        /// <summary>P2's CPU brain when P2 is CPU-controlled, otherwise null.</summary>
+        public ConceptHaus.Fighting.AI.CpuBrain P2Cpu => (_p2Input as CpuInputSource)?.Brain;
         public SimData Data => _data;
         public SimEvents Events => _netP1 != null ? _netP1.Events : _syncTester != null ? _syncTester.Events : _events;
         public uint StateHash { get; private set; }
@@ -96,7 +102,8 @@ namespace ConceptHaus.Fighting.Game
             ResetMatch();
 
             if (_p1Input == null && controls != null)
-                SetInputSources(new DeviceInputSource(controls, p1Scheme), new DeviceInputSource(controls, p2Scheme));
+                SetInputSources(new DeviceInputSource(controls, p1Scheme),
+                    p2CpuLevel > 0 ? new CpuInputSource(this, _data, 1, p2CpuLevel) : new DeviceInputSource(controls, p2Scheme));
 
             if (fightCamera != null)
             {
