@@ -21,10 +21,52 @@ namespace ConceptHaus.Fighting.Sim
         public int OverdriveCost;
         public int DriveReversalCost;
         public int BurnoutBlockstunBonus;
+        /// <summary>Passive refill per frame, and per frame while in Burnout.</summary>
+        public int DriveRegenPerFrame;
+        public int BurnoutRegenPerFrame;
+        /// <summary>Frames after spending Drive before it refills again.</summary>
+        public int DriveRegenDelay;
+        /// <summary>Attacker gain as a percentage of the damage dealt (hit) or that would have been dealt (block).</summary>
+        public int DriveGainOnHitPercent;
+        public int DriveGainOnBlockPercent;
+        /// <summary>Defender's Drive loss on block, as a percentage of the hit's damage, unless the hit sets its own.</summary>
+        public int BlockDriveDamagePercent;
+        public int PunishCounterDriveDrain;
+        /// <summary>Chip damage, as a percentage: specials against a Burnout defender, supers always.</summary>
+        public int BurnoutChipPercent;
+        public int SuperChipPercent;
+
+        // Drive Parry
+        public int ParryMinFrames;
+        public int ParryRecoveryFrames;
+        public int ParryHoldDrainPerFrame;
+        public int ParryDriveGain;
+
+        // Drive Rush
+        public int ParryDriveRushFrames;
+        public int ParryDriveRushActFrame;
+        public int CancelDriveRushFrames;
+        public int CancelDriveRushActFrame;
+        public int DriveRushMoveFrames;
+        public int DriveRushSpeed;
+        /// <summary>Extra hitstun and blockstun on the first normal out of a Drive Rush.</summary>
+        public int DriveRushStunBonus;
+        /// <summary>Multiplier applied to the rest of a combo when a Drive Rush is used in it.</summary>
+        public int DriveRushScalingPercent;
+
+        // Drive Impact results
+        public int WallSplatFrames;
+        public int WallSplatDistance;
+        public int CrumpleFrames;
+        public int BurnoutStunFrames;
 
         // Super gauge
         public int SuperBar;
         public int SuperBars;
+        /// <summary>Super gain as a percentage of damage: attacker on hit and block, defender when hit.</summary>
+        public int SuperGainOnHitPercent;
+        public int SuperGainOnBlockPercent;
+        public int SuperGainWhenHitPercent;
 
         // Counter hits, throws, parry
         public int CounterHitstunBonus;
@@ -101,9 +143,40 @@ namespace ConceptHaus.Fighting.Sim
             OverdriveCost = 20_000,
             DriveReversalCost = 20_000,     // verify
             BurnoutBlockstunBonus = 4,      // verify
+            DriveRegenPerFrame = 20,        // verify: about 1 bar in 8 s
+            BurnoutRegenPerFrame = 50,      // verify: empty to full in 20 s
+            DriveRegenDelay = 60,           // verify
+            DriveGainOnHitPercent = 100,    // verify
+            DriveGainOnBlockPercent = 50,   // verify
+            BlockDriveDamagePercent = 200,  // verify
+            PunishCounterDriveDrain = 2_500, // verify
+            BurnoutChipPercent = 25,        // verify
+            SuperChipPercent = 25,          // verify
+
+            ParryMinFrames = 12,
+            ParryRecoveryFrames = 33,
+            ParryHoldDrainPerFrame = 40,    // verify
+            ParryDriveGain = 2_500,         // verify
+
+            ParryDriveRushFrames = 45,
+            ParryDriveRushActFrame = 9,
+            CancelDriveRushFrames = 46,
+            CancelDriveRushActFrame = 10,
+            DriveRushMoveFrames = 30,       // verify
+            DriveRushSpeed = Units.Cm(8),   // verify
+            DriveRushStunBonus = 4,
+            DriveRushScalingPercent = 85,
+
+            WallSplatFrames = 60,           // verify: long enough to follow up after Drive Impact recovery
+            WallSplatDistance = Units.Cm(100),
+            CrumpleFrames = 60,             // verify
+            BurnoutStunFrames = 120,        // verify
 
             SuperBar = 10_000,
             SuperBars = 3,
+            SuperGainOnHitPercent = 150,    // verify
+            SuperGainOnBlockPercent = 50,   // verify
+            SuperGainWhenHitPercent = 25,   // verify
 
             CounterHitstunBonus = 2,        // verify
             PunishCounterHitstunBonus = 4,  // verify

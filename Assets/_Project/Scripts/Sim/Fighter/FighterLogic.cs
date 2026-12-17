@@ -19,6 +19,7 @@ namespace ConceptHaus.Fighting.Sim
                 return;
             }
 
+            Gauges.Regen(ref f, player, frame, c, events);
             f.ActionFrame++;
             switch (f.ActionId)
             {
@@ -28,19 +29,27 @@ namespace ConceptHaus.Fighting.Sim
                     break;
 
                 case ActionId.Jump:
-                    TryAirMove(ref f, player, frame, table, events);
+                    TryAirMove(ref f, player, frame, table, c, events);
                     break;
 
                 case ActionId.Landing:
-                    if (f.ActionFrame > c.LandingFrames) Neutral(ref f, player, frame, table, events);
+                    if (f.ActionFrame > c.LandingFrames) Neutral(ref f, player, frame, table, c, events);
                     break;
 
                 case ActionId.DashForward:
-                    if (f.ActionFrame > c.DashForwardFrames) Neutral(ref f, player, frame, table, events);
+                    if (f.ActionFrame > c.DashForwardFrames) Neutral(ref f, player, frame, table, c, events);
                     break;
 
                 case ActionId.DashBack:
-                    if (f.ActionFrame > c.DashBackFrames) Neutral(ref f, player, frame, table, events);
+                    if (f.ActionFrame > c.DashBackFrames) Neutral(ref f, player, frame, table, c, events);
+                    break;
+
+                case ActionId.Parry:
+                    ParryTick(ref f, player, frame, table, c, events);
+                    break;
+
+                case ActionId.DriveRush:
+                    DriveRushTick(ref f, player, frame, table, c, events);
                     break;
 
                 case ActionId.Hitstun:
@@ -50,10 +59,31 @@ namespace ConceptHaus.Fighting.Sim
                 case ActionId.Knockdown:
                 case ActionId.ThrowHold:
                 case ActionId.ThrowTech:
+                case ActionId.ParryRecovery:
                     if (--f.Stun <= 0)
                     {
                         f.Stun = 0;
-                        Neutral(ref f, player, frame, table, events);
+                        Neutral(ref f, player, frame, table, c, events);
+                    }
+                    break;
+
+                case ActionId.Crumple:
+                    if (--f.Stun <= 0)
+                    {
+                        f.Start(ActionId.Knockdown);
+                        f.Stun = (short)c.KnockdownFrames;
+                        events.Add(SimEventType.Knockdown, player, frame);
+                    }
+                    break;
+
+                case ActionId.WallSplat:
+                    if (--f.Stun <= 0)
+                    {
+                        // Slides off the wall and falls.
+                        f.Stun = 0;
+                        f.Start(ActionId.AirHit);
+                        f.Flags |= FighterFlags.KnockdownOnLanding;
+                        f.VelY = 0;
                     }
                     break;
 
@@ -63,24 +93,33 @@ namespace ConceptHaus.Fighting.Sim
                     break;
 
                 default:
-                    if (f.InMove) MoveTick(ref f, player, frame, table, events);
-                    else Neutral(ref f, player, frame, table, events);
+                    if (f.InMove) MoveTick(ref f, player, frame, table, c, events);
+                    else Neutral(ref f, player, frame, table, c, events);
                     break;
             }
         }
 
-        static void MoveTick(ref FighterState f, int player, int frame, CharacterTable table, SimEvents events)
+        static void MoveTick(ref FighterState f, int player, int frame, CharacterTable table, in RulesConfig c, SimEvents events)
         {
             var m = table.MoveFor(f.Action);
+            bool contact = (f.Move & MoveFlags.Contact) != 0;
 
-            if (f.Buffered == Command.Move && (f.Move & MoveFlags.Contact) != 0)
+            if (contact && f.Buffered == Command.Move)
             {
                 var next = table.Moves[f.BufferedMove];
                 if (CanCancel(m.CancelsAt(f.ActionFrame), next))
                 {
-                    StartMove(ref f, f.BufferedMove, player, frame, table, events);
+                    StartMove(ref f, f.BufferedMove, player, frame, table, c, events);
                     return;
                 }
+            }
+
+            // Cancel Drive Rush: 66 from a special-cancelable normal that made contact.
+            if (contact && f.Buffered == Command.DashForward && m.Kind == MoveKind.Normal && !f.Airborne &&
+                (m.CancelsAt(f.ActionFrame) & CancelKinds.Special) != 0 && Gauges.CanSpendDrive(f, c.CancelDriveRushCost))
+            {
+                StartDriveRush(ref f, fromParry: false, player, frame, c, events);
+                return;
             }
 
             if (f.ActionFrame > m.Total)
@@ -90,7 +129,7 @@ namespace ConceptHaus.Fighting.Sim
                     f.Start(ActionId.Jump);
                     f.Flags |= FighterFlags.AirActionUsed;
                 }
-                else Neutral(ref f, player, frame, table, events);
+                else Neutral(ref f, player, frame, table, c, events);
             }
         }
 
@@ -104,10 +143,11 @@ namespace ConceptHaus.Fighting.Sim
         }
 
         /// <summary>Actionable: pick the next action from the buffer first, then from the held direction.</summary>
-        static void Neutral(ref FighterState f, int player, int frame, CharacterTable table, SimEvents events)
+        static void Neutral(ref FighterState f, int player, int frame, CharacterTable table, in RulesConfig c, SimEvents events)
         {
             f.ResetCombo();
-            f.Flags &= ~FighterFlags.KnockdownOnLanding;
+            f.Flags &= ~(FighterFlags.KnockdownOnLanding | FighterFlags.DriveRushBonus | FighterFlags.DriveRushScaling |
+                         FighterFlags.Parried);
 
             switch (f.Buffered)
             {
@@ -121,10 +161,13 @@ namespace ConceptHaus.Fighting.Sim
                     f.Start(ActionId.DashBack);
                     events.Add(SimEventType.DashBack, player, frame);
                     return;
+                case Command.Parry:
+                    StartParry(ref f, player, frame, c, events);
+                    return;
                 case Command.Move:
                     if (table.Moves[f.BufferedMove].Posture != Posture.Airborne)
                     {
-                        StartMove(ref f, f.BufferedMove, player, frame, table, events);
+                        StartMove(ref f, f.BufferedMove, player, frame, table, c, events);
                         return;
                     }
                     break;
@@ -142,15 +185,92 @@ namespace ConceptHaus.Fighting.Sim
             else f.Continue(ActionId.Stand);
         }
 
-        static void TryAirMove(ref FighterState f, int player, int frame, CharacterTable table, SimEvents events)
+        // ------------------------------------------------------------------ Drive Parry and Drive Rush
+
+        static void StartParry(ref FighterState f, int player, int frame, in RulesConfig c, SimEvents events)
+        {
+            CommandBuffer.Clear(ref f);
+            f.Start(ActionId.Parry);
+            f.Move = MoveFlags.None;
+            f.Flags &= ~FighterFlags.Parried;
+            f.VelX = 0;
+            Gauges.LoseDrive(ref f, c.ParryCost, player, frame, c, events);
+        }
+
+        /// <summary>
+        /// Active while MP+MK is held (at least the minimum frames), draining Drive. Released after parrying
+        /// something it ends at once; released empty-handed it has a long, punishable recovery. 66 turns it
+        /// into a Drive Rush, and after a successful parry any move can come out.
+        /// </summary>
+        static void ParryTick(ref FighterState f, int player, int frame, CharacterTable table, in RulesConfig c, SimEvents events)
+        {
+            if (f.ActionFrame > 1) Gauges.LoseDrive(ref f, c.ParryHoldDrainPerFrame, player, frame, c, events);
+
+            if (f.Buffered == Command.DashForward && Gauges.CanSpendDrive(f, c.ParryDriveRushCost))
+            {
+                StartDriveRush(ref f, fromParry: true, player, frame, c, events);
+                return;
+            }
+
+            bool parried = (f.Flags & FighterFlags.Parried) != 0;
+            if (parried && f.Buffered == Command.Move && table.Moves[f.BufferedMove].Posture != Posture.Airborne)
+            {
+                StartMove(ref f, f.BufferedMove, player, frame, table, c, events);
+                return;
+            }
+
+            bool held = f.Input.Held(InputBits.MP | InputBits.MK);
+            if (f.Burnout || (!held && f.ActionFrame >= c.ParryMinFrames))
+            {
+                if (parried) Neutral(ref f, player, frame, table, c, events);
+                else
+                {
+                    f.Start(ActionId.ParryRecovery);
+                    f.Stun = (short)c.ParryRecoveryFrames;
+                }
+            }
+        }
+
+        static void StartDriveRush(ref FighterState f, bool fromParry, int player, int frame, in RulesConfig c, SimEvents events)
+        {
+            CommandBuffer.Clear(ref f);
+            Gauges.LoseDrive(ref f, fromParry ? c.ParryDriveRushCost : c.CancelDriveRushCost, player, frame, c, events);
+            f.Start(ActionId.DriveRush);
+            f.Stun = (short)(fromParry ? c.ParryDriveRushFrames : c.CancelDriveRushFrames);
+            f.DriveRushAct = (byte)(fromParry ? c.ParryDriveRushActFrame : c.CancelDriveRushActFrame);
+            f.Flags = (f.Flags & ~FighterFlags.Parried) | FighterFlags.DriveRushScaling;
+            events.Add(SimEventType.DriveRush, player, frame, fromParry ? 0 : 1);
+        }
+
+        /// <summary>Runs forward; from its act frame any grounded move comes out with the Drive Rush bonus.</summary>
+        static void DriveRushTick(ref FighterState f, int player, int frame, CharacterTable table, in RulesConfig c, SimEvents events)
+        {
+            if (f.ActionFrame >= f.DriveRushAct && f.Buffered == Command.Move &&
+                table.Moves[f.BufferedMove].Posture != Posture.Airborne)
+            {
+                StartMove(ref f, f.BufferedMove, player, frame, table, c, events);
+                if (table.MoveFor(f.Action).Kind == MoveKind.Normal) f.Flags |= FighterFlags.DriveRushBonus;
+                return;
+            }
+            if (f.ActionFrame > f.Stun)
+            {
+                f.Stun = 0;
+                Neutral(ref f, player, frame, table, c, events);
+            }
+        }
+
+        // ------------------------------------------------------------------ moves
+
+        static void TryAirMove(ref FighterState f, int player, int frame, CharacterTable table, in RulesConfig c, SimEvents events)
         {
             if (f.Buffered != Command.Move || (f.Flags & FighterFlags.AirActionUsed) != 0) return;
             if (table.Moves[f.BufferedMove].Posture != Posture.Airborne) return;
-            StartMove(ref f, f.BufferedMove, player, frame, table, events);
+            StartMove(ref f, f.BufferedMove, player, frame, table, c, events);
             f.Flags |= FighterFlags.AirActionUsed;
         }
 
-        public static void StartMove(ref FighterState f, int moveIndex, int player, int frame, CharacterTable table, SimEvents events)
+        public static void StartMove(ref FighterState f, int moveIndex, int player, int frame, CharacterTable table,
+            in RulesConfig c, SimEvents events)
         {
             var m = table.Moves[moveIndex];
             CommandBuffer.Clear(ref f);
@@ -158,8 +278,15 @@ namespace ConceptHaus.Fighting.Sim
             f.ActionFrame = 1;
             f.Move = MoveFlags.None;
             f.HitsLanded = 0;
-            f.Drive -= m.Command.DriveCost;
-            if (f.Drive < 0) f.Drive = 0;
+            f.ArmorUsed = 0;
+            f.Stun = 0;
+            f.Flags &= ~(FighterFlags.DriveRushBonus | FighterFlags.Parried);
+            Gauges.LoseDrive(ref f, m.Command.DriveCost, player, frame, c, events);
+            if (m.Command.SuperCost > 0)
+            {
+                Gauges.SpendSuper(ref f, m.Command.SuperCost, c);
+                events.Add(SimEventType.SuperStart, player, frame, moveIndex);
+            }
             events.Add(SimEventType.MoveStart, player, frame, moveIndex);
         }
 

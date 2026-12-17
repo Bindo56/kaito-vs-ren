@@ -15,6 +15,9 @@ namespace ConceptHaus.Fighting.Sim
         Landing,
         DashForward,
         DashBack,
+        Parry,          // Drive Parry, held
+        ParryRecovery,
+        DriveRush,
 
         // Reactions
         Hitstun = 16,
@@ -27,6 +30,8 @@ namespace ConceptHaus.Fighting.Sim
         ThrowHold,      // the thrower while the throw plays out
         ThrowTech,
         KO,
+        Crumple,        // slow collapse after a Punish Counter Drive Impact, or Burnout stun
+        WallSplat,      // pinned to the wall by a Drive Impact, then falls
 
         FirstMove = 64,
     }
@@ -51,6 +56,9 @@ namespace ConceptHaus.Fighting.Sim
             a == ActionId.Hitstun || a == ActionId.CrouchHitstun || a == ActionId.AirHit;
 
         /// <summary>Being hit, blocking, thrown or down: the victim side of a combo.</summary>
-        public static bool IsReaction(this ActionId a) => a >= ActionId.Hitstun && a <= ActionId.KO && a != ActionId.ThrowHold;
+        public static bool IsReaction(this ActionId a) => a >= ActionId.Hitstun && a <= ActionId.WallSplat && a != ActionId.ThrowHold;
+
+        /// <summary>Victims that the next hit puts into a juggle, like an airborne one.</summary>
+        public static bool IsJuggleable(this ActionId a) => a == ActionId.Crumple || a == ActionId.WallSplat;
     }
 }

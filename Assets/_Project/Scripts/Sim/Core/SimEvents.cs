@@ -17,6 +17,14 @@ namespace ConceptHaus.Fighting.Sim
         KO,
         TimeOver,
         MatchOver,
+        Parry,
+        DriveRush,
+        Burnout,
+        BurnoutEnd,
+        Armor,
+        WallSplat,
+        Crumple,
+        SuperStart,
     }
 
     public struct SimEvent

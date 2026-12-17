@@ -31,6 +31,13 @@ namespace ConceptHaus.Fighting.Sim
 
         public int Health;
         public int Drive;
+        public int Super;
+        /// <summary>Frames before Drive refills again after being spent.</summary>
+        public short DriveDelay;
+        /// <summary>Armor hits already absorbed by the current move.</summary>
+        public byte ArmorUsed;
+        /// <summary>First Drive Rush frame that can be cancelled into an attack.</summary>
+        public byte DriveRushAct;
 
         // Current move bookkeeping
         public MoveFlags Move;
@@ -41,6 +48,8 @@ namespace ConceptHaus.Fighting.Sim
         public byte ComboHits;
         public byte Juggle;
         public byte ComboScaling;
+        /// <summary>Multiplier scaling collected this combo (Drive Rush), as a percentage; 0 means none.</summary>
+        public byte ComboMultiplier;
         public int ComboDamage;
 
         /// <summary>Remaining pushback distance and its direction (away from the attacker).</summary>
@@ -58,6 +67,8 @@ namespace ConceptHaus.Fighting.Sim
         public ActionId ActionId => (ActionId)Action;
         public bool Airborne => (Flags & FighterFlags.Airborne) != 0;
         public bool InMove => Action >= (short)ActionId.FirstMove;
+        public bool Burnout => (Flags & FighterFlags.Burnout) != 0;
+        public int Multiplier => ComboMultiplier == 0 ? 100 : ComboMultiplier;
         public int MoveIndex => Action - (short)ActionId.FirstMove;
 
         /// <summary>Starts an action on this frame.</summary>
@@ -78,6 +89,7 @@ namespace ConceptHaus.Fighting.Sim
             ComboHits = 0;
             Juggle = 0;
             ComboScaling = 0;
+            ComboMultiplier = 0;
             ComboDamage = 0;
         }
 
@@ -99,6 +111,7 @@ namespace ConceptHaus.Fighting.Sim
             h.Add(X); h.Add(Y); h.Add(VelX); h.Add(VelY);
             h.Add(Facing); h.Add(Action); h.Add(ActionFrame); h.Add(JumpDir);
             h.Add((ushort)Flags); h.Add(Stun); h.Add(Hitstop); h.Add(Health); h.Add(Drive);
+            h.Add(Super); h.Add(DriveDelay); h.Add(ArmorUsed); h.Add(ComboMultiplier); h.Add(DriveRushAct);
             h.Add((byte)Move); h.Add(HitsLanded);
             h.Add(ComboHits); h.Add(Juggle); h.Add(ComboScaling); h.Add(ComboDamage);
             h.Add(Pushback); h.Add(PushDir); h.Add(PendingDamage);

@@ -7,6 +7,9 @@ namespace ConceptHaus.Fighting.Sim
     /// </summary>
     public static class CommandBuffer
     {
+        /// <summary>Drive Parry sits between throws and specials: a special or Drive Impact input wins over it.</summary>
+        public const int ParryPriority = 45;
+
         public static void Update(ref FighterState f, CharacterTable table, RulesTable rules, bool frozen)
         {
             var cmd = Read(ref f, table, rules, out short move);
@@ -45,12 +48,15 @@ namespace ConceptHaus.Fighting.Sim
                 int dir = input.Numpad(0, f.Facing);
                 var posture = f.Airborne ? Posture.Airborne : dir <= 3 ? Posture.Crouching : Posture.Standing;
                 bool holdingBack = dir == 1 || dir == 4 || dir == 7;
+                bool parry = !f.Airborne && input.PressedTogether(InputBits.MP | InputBits.MK, c.TwoButtonWindow) &&
+                             Gauges.CanSpendDrive(f, 1);
 
                 for (int i = 0; i < table.CommandCount; i++)
                 {
                     int index = table.CommandAt(i);
                     var m = table.Moves[index];
                     var cmd = m.Command;
+                    if (parry && cmd.Priority < ParryPriority) return Command.Parry;
 
                     if ((cmd.Posture == Posture.Airborne) != (posture == Posture.Airborne)) continue;
                     if (cmd.Motion == Motion.None && cmd.Posture != posture) continue; // normals and throws
@@ -63,11 +69,15 @@ namespace ConceptHaus.Fighting.Sim
                         if (!input.PressedTogether(cmd.Buttons, c.TwoButtonWindow)) continue;
                     }
                     else if (input.PressedNow(cmd.Buttons) == 0) continue;
-                    if (f.Drive < cmd.DriveCost) continue; // Overdrive without gauge falls through to the normal version
+                    // Without the gauge, Overdrive falls through to the normal version and a super to its special.
+                    if (cmd.DriveCost > 0 && !Gauges.CanSpendDrive(f, cmd.DriveCost)) continue;
+                    if (cmd.SuperCost > 0 && !Gauges.HasSuper(f, cmd.SuperCost, c)) continue;
+                    if (cmd.CriticalArt && f.Health > c.CriticalArtHealth) continue;
 
                     move = (short)index;
                     return Command.Move;
                 }
+                if (parry) return Command.Parry;
             }
 
             switch (MotionParser.DetectDash(ref input, f.Facing, c.DashInputWindow))

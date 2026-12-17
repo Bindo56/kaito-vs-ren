@@ -25,6 +25,13 @@ namespace ConceptHaus.Fighting.Sim
                     break;
                 case ActionId.Jump:
                     break; // keeps the take-off velocity
+                case ActionId.DriveRush:
+                    f.VelX = f.ActionFrame <= c.DriveRushMoveFrames ? f.Facing * c.DriveRushSpeed : 0;
+                    break;
+                case ActionId.WallSplat:
+                    f.VelX = 0;
+                    f.VelY = 0;
+                    return; // pinned until it falls
                 case ActionId.AirHit:
                     gravity = c.JuggleGravity;
                     break;

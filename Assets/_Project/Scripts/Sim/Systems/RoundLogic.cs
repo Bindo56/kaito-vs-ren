@@ -15,8 +15,13 @@ namespace ConceptHaus.Fighting.Sim
         public static void StartRound(ref GameState s, in RulesConfig c)
         {
             int half = c.StartDistance / 2;
+            // Super carries over between rounds of a match; everything else starts fresh.
+            bool firstRound = s.Round.Round == 0;
+            int super1 = firstRound ? 0 : s.P1.Super, super2 = firstRound ? 0 : s.P2.Super;
             s.P1 = FighterState.Create(-half, +1, c);
             s.P2 = FighterState.Create(+half, -1, c);
+            s.P1.Super = super1;
+            s.P2.Super = super2;
             s.Projectiles = default;
             s.Round.Round++;
             s.Round.Phase = RoundPhase.Ready;

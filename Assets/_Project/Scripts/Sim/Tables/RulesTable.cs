@@ -52,6 +52,15 @@ namespace ConceptHaus.Fighting.Sim
             if (c.MaxSeparation <= 2 * c.StandPushHalfWidth) throw new ArgumentException("MaxSeparation is too small");
             if (c.InputBufferFrames < 0) throw new ArgumentException("InputBufferFrames cannot be negative");
             if (c.JuggleGravity < 1) throw new ArgumentException("JuggleGravity must be positive");
+            if (c.DriveBar < 1 || c.DriveMax < c.DriveBar) throw new ArgumentException("Drive gauge must hold at least one bar");
+            if (c.SuperBar < 1 || c.SuperBars < 1) throw new ArgumentException("Super gauge must hold at least one bar");
+            if (c.DriveRegenPerFrame < 0 || c.BurnoutRegenPerFrame < 1)
+                throw new ArgumentException("Burnout must refill (BurnoutRegenPerFrame > 0)");
+            if (c.ParryMinFrames < 1 || c.ParryDriveRushActFrame < 1 || c.CancelDriveRushActFrame < 1 ||
+                c.ParryDriveRushActFrame > c.ParryDriveRushFrames || c.CancelDriveRushActFrame > c.CancelDriveRushFrames)
+                throw new ArgumentException("Parry and Drive Rush frames must be positive and in order");
+            if (c.DriveRushScalingPercent < 1 || c.DriveRushScalingPercent > 100)
+                throw new ArgumentException("DriveRushScalingPercent must be 1 to 100");
             if (c.RoundsToWin < 1 || c.RoundTimerCounts < 1 || c.FramesPerTimerCount < 1)
                 throw new ArgumentException("Round settings must be positive");
         }
@@ -64,7 +73,16 @@ namespace ConceptHaus.Fighting.Sim
             h.Add(c.DriveMax); h.Add(c.DriveBar); h.Add(c.DriveImpactCost); h.Add(c.ParryCost);
             h.Add(c.ParryDriveRushCost); h.Add(c.CancelDriveRushCost); h.Add(c.OverdriveCost);
             h.Add(c.DriveReversalCost); h.Add(c.BurnoutBlockstunBonus);
+            h.Add(c.DriveRegenPerFrame); h.Add(c.BurnoutRegenPerFrame); h.Add(c.DriveRegenDelay);
+            h.Add(c.DriveGainOnHitPercent); h.Add(c.DriveGainOnBlockPercent); h.Add(c.BlockDriveDamagePercent);
+            h.Add(c.PunishCounterDriveDrain); h.Add(c.BurnoutChipPercent); h.Add(c.SuperChipPercent);
+            h.Add(c.ParryMinFrames); h.Add(c.ParryRecoveryFrames); h.Add(c.ParryHoldDrainPerFrame); h.Add(c.ParryDriveGain);
+            h.Add(c.ParryDriveRushFrames); h.Add(c.ParryDriveRushActFrame); h.Add(c.CancelDriveRushFrames);
+            h.Add(c.CancelDriveRushActFrame); h.Add(c.DriveRushMoveFrames); h.Add(c.DriveRushSpeed);
+            h.Add(c.DriveRushStunBonus); h.Add(c.DriveRushScalingPercent);
+            h.Add(c.WallSplatFrames); h.Add(c.WallSplatDistance); h.Add(c.CrumpleFrames); h.Add(c.BurnoutStunFrames);
             h.Add(c.SuperBar); h.Add(c.SuperBars);
+            h.Add(c.SuperGainOnHitPercent); h.Add(c.SuperGainOnBlockPercent); h.Add(c.SuperGainWhenHitPercent);
             h.Add(c.CounterHitstunBonus); h.Add(c.PunishCounterHitstunBonus); h.Add(c.CounterDamagePercent);
             h.Add(c.PunishCounterThrowDamagePercent); h.Add(c.ThrowStartup); h.Add(c.ThrowTechWindow);
             h.Add(c.PerfectParryWindow); h.Add(c.PerfectParryScalingPercent);

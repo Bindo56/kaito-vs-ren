@@ -28,9 +28,42 @@ namespace ConceptHaus.Fighting.Data
         [Tooltip("verify")] public int driveReversalCost = 20_000;
         [Tooltip("Extra blockstun frames while in Burnout. verify")] public int burnoutBlockstunBonus = 4;
 
+        [Tooltip("Passive refill per frame. verify")] [Min(0)] public int driveRegenPerFrame = 20;
+        [Tooltip("Refill per frame in Burnout. verify")] [Min(1)] public int burnoutRegenPerFrame = 50;
+        [Tooltip("Frames after spending before Drive refills. verify")] [Min(0)] public int driveRegenDelay = 60;
+        [Tooltip("Attacker's Drive gain, % of damage on hit. verify")] public int driveGainOnHitPercent = 100;
+        [Tooltip("Attacker's Drive gain, % of damage on block. verify")] public int driveGainOnBlockPercent = 50;
+        [Tooltip("Defender's Drive loss on block, % of damage. verify")] public int blockDriveDamagePercent = 200;
+        [Tooltip("Drive drained by a Punish Counter. verify")] public int punishCounterDriveDrain = 2_500;
+        [Tooltip("Chip from specials against Burnout, %. verify")] public int burnoutChipPercent = 25;
+        [Tooltip("Chip from supers, %. verify")] public int superChipPercent = 25;
+
+        [Header("Drive Parry and Drive Rush")]
+        [Min(1)] public int parryMinFrames = 12;
+        public int parryRecoveryFrames = 33;
+        [Tooltip("verify")] public int parryHoldDrainPerFrame = 40;
+        [Tooltip("Drive gained per parried attack. verify")] public int parryDriveGain = 2_500;
+        public int parryDriveRushFrames = 45;
+        [Min(1)] public int parryDriveRushActFrame = 9;
+        public int cancelDriveRushFrames = 46;
+        [Min(1)] public int cancelDriveRushActFrame = 10;
+        [Tooltip("verify")] public int driveRushMoveFrames = 30;
+        [Tooltip("cm per frame. verify")] public float driveRushSpeedCm = 8f;
+        public int driveRushStunBonus = 4;
+        [Range(1, 100)] public int driveRushScalingPercent = 85;
+
+        [Header("Drive Impact")]
+        [Tooltip("verify")] public int wallSplatFrames = 60;
+        public float wallSplatDistanceCm = 100f;
+        [Tooltip("verify")] public int crumpleFrames = 60;
+        [Tooltip("verify")] public int burnoutStunFrames = 120;
+
         [Header("Super gauge")]
         [Min(1)] public int superBar = 10_000;
         [Min(1)] public int superBars = 3;
+        [Tooltip("verify")] public int superGainOnHitPercent = 150;
+        [Tooltip("verify")] public int superGainOnBlockPercent = 50;
+        [Tooltip("verify")] public int superGainWhenHitPercent = 25;
 
         [Header("Counter hits, throws, parry")]
         [Tooltip("verify")] public int counterHitstunBonus = 2;
@@ -120,8 +153,36 @@ namespace ConceptHaus.Fighting.Data
             OverdriveCost = overdriveCost,
             DriveReversalCost = driveReversalCost,
             BurnoutBlockstunBonus = burnoutBlockstunBonus,
+            DriveRegenPerFrame = driveRegenPerFrame,
+            BurnoutRegenPerFrame = burnoutRegenPerFrame,
+            DriveRegenDelay = driveRegenDelay,
+            DriveGainOnHitPercent = driveGainOnHitPercent,
+            DriveGainOnBlockPercent = driveGainOnBlockPercent,
+            BlockDriveDamagePercent = blockDriveDamagePercent,
+            PunishCounterDriveDrain = punishCounterDriveDrain,
+            BurnoutChipPercent = burnoutChipPercent,
+            SuperChipPercent = superChipPercent,
+            ParryMinFrames = parryMinFrames,
+            ParryRecoveryFrames = parryRecoveryFrames,
+            ParryHoldDrainPerFrame = parryHoldDrainPerFrame,
+            ParryDriveGain = parryDriveGain,
+            ParryDriveRushFrames = parryDriveRushFrames,
+            ParryDriveRushActFrame = parryDriveRushActFrame,
+            CancelDriveRushFrames = cancelDriveRushFrames,
+            CancelDriveRushActFrame = cancelDriveRushActFrame,
+            DriveRushMoveFrames = driveRushMoveFrames,
+            DriveRushSpeed = Cm(driveRushSpeedCm),
+            DriveRushStunBonus = driveRushStunBonus,
+            DriveRushScalingPercent = driveRushScalingPercent,
+            WallSplatFrames = wallSplatFrames,
+            WallSplatDistance = Cm(wallSplatDistanceCm),
+            CrumpleFrames = crumpleFrames,
+            BurnoutStunFrames = burnoutStunFrames,
             SuperBar = superBar,
             SuperBars = superBars,
+            SuperGainOnHitPercent = superGainOnHitPercent,
+            SuperGainOnBlockPercent = superGainOnBlockPercent,
+            SuperGainWhenHitPercent = superGainWhenHitPercent,
             CounterHitstunBonus = counterHitstunBonus,
             PunishCounterHitstunBonus = punishCounterHitstunBonus,
             CounterDamagePercent = counterDamagePercent,

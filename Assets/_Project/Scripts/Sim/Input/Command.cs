@@ -11,5 +11,7 @@ namespace ConceptHaus.Fighting.Sim
         DashBack,
         /// <summary>A move from the character's table; the row is in FighterState.BufferedMove.</summary>
         Move,
+        /// <summary>Drive Parry (MP+MK).</summary>
+        Parry,
     }
 }
