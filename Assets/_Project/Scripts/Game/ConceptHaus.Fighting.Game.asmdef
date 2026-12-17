@@ -1,7 +1,7 @@
 {
     "name": "ConceptHaus.Fighting.Game",
     "rootNamespace": "ConceptHaus.Fighting.Game",
-    "references": ["ConceptHaus.Fighting.Sim", "ConceptHaus.Fighting.Data", "ConceptHaus.Fighting.View", "Unity.InputSystem"],
+    "references": ["ConceptHaus.Fighting.Sim", "ConceptHaus.Fighting.Data", "ConceptHaus.Fighting.View", "ConceptHaus.Fighting.Net", "Unity.InputSystem"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

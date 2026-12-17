@@ -1,4 +1,5 @@
 using ConceptHaus.Fighting.Data;
+using ConceptHaus.Fighting.Net;
 using ConceptHaus.Fighting.Sim;
 using ConceptHaus.Fighting.View;
 using UnityEngine;
@@ -10,7 +11,9 @@ namespace ConceptHaus.Fighting.Game
     /// The only MonoBehaviour in the gameplay loop. Runs the sim at a fixed 60 Hz from an accumulator in
     /// Update (at most 4 catch-up ticks per rendered frame, so a hitch slows the game instead of spiralling),
     /// samples each input source once per tick, then hands the newest state to the views.
-    /// In SyncTest mode every tick is also rolled back and re-simulated to prove determinism.
+    /// In SyncTest mode every tick is also rolled back and re-simulated to prove determinism. In loopback
+    /// rollback mode both players run their own <see cref="RollbackSession"/> over a simulated network with
+    /// latency, jitter and loss, and the screen shows P1's machine: online play without a second PC.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class MatchRunner : MonoBehaviour, IMatchStateProvider
@@ -35,6 +38,13 @@ namespace ConceptHaus.Fighting.Game
         [SerializeField] bool syncTest;
         [Range(1, 16)] [SerializeField] int syncTestDepth = 8;
 
+        [Header("Rollback test (two machines in one, over a fake network)")]
+        [SerializeField] bool loopbackRollback;
+        [Range(0, 300)] [SerializeField] int netRoundTripMs = 100;
+        [Range(0, 50)] [SerializeField] int netJitterMs = 10;
+        [Range(0f, 0.2f)] [SerializeField] float netLoss = 0.02f;
+        [Range(0, 6)] [SerializeField] int netInputDelay = 2;
+
         RulesTable _rules;
         SimData _data;
         GameState _state;
@@ -43,14 +53,28 @@ namespace ConceptHaus.Fighting.Game
         IInputSource _p1Input, _p2Input;
         double _accumulator;
         int _loggedMismatches;
+        LoopbackNetwork _network;
+        SimRunner _netP1, _netP2;
+        RollbackSession _sessionP1, _sessionP2;
 
-        public ref readonly GameState State => ref (_syncTester != null ? ref _syncTester.State : ref _state);
+        public ref readonly GameState State
+        {
+            get
+            {
+                if (_netP1 != null) return ref _netP1.State;
+                if (_syncTester != null) return ref _syncTester.State;
+                return ref _state;
+            }
+        }
         public RulesTable Rules => _rules;
         public SimData Data => _data;
-        public SimEvents Events => _syncTester != null ? _syncTester.Events : _events;
+        public SimEvents Events => _netP1 != null ? _netP1.Events : _syncTester != null ? _syncTester.Events : _events;
         public uint StateHash { get; private set; }
         public int SyncMismatches => _syncTester?.Mismatches ?? 0;
         public bool SyncTestEnabled => _syncTester != null;
+        /// <summary>P1's rollback session in loopback mode, otherwise null.</summary>
+        public RollbackSession Session => _sessionP1;
+        public LoopbackNetwork Network => _network;
 
         /// <summary>Replaces the input sources (CPU, replay, remote). Call before or during the match.</summary>
         public void SetInputSources(IInputSource p1, IInputSource p2)
@@ -84,10 +108,26 @@ namespace ConceptHaus.Fighting.Game
         public void ResetMatch()
         {
             _state = GameState.Create(_rules);
-            _syncTester = syncTest ? new SyncTester(_state, _data, syncTestDepth) : null;
+            _syncTester = syncTest && !loopbackRollback ? new SyncTester(_state, _data, syncTestDepth) : null;
+            _network = null;
+            _netP1 = _netP2 = null;
+            _sessionP1 = _sessionP2 = null;
+            if (loopbackRollback) StartLoopback();
             _accumulator = 0;
             _loggedMismatches = 0;
             StateHash = GameState.Hash(ref _state);
+        }
+
+        void StartLoopback()
+        {
+            _network = new LoopbackNetwork(netRoundTripMs, netJitterMs, netLoss, seed: 1);
+            var settings = RollbackSettings.Default;
+            settings.InputDelay = netInputDelay;
+            _netP1 = new SimRunner(_state, _data);
+            _netP2 = new SimRunner(_state, _data);
+            _sessionP1 = new RollbackSession(_network.A, 1, settings, _netP1);
+            _sessionP2 = new RollbackSession(_network.B, 2, settings, _netP2);
+            if (GetComponent<NetStatsOverlay>() == null) gameObject.AddComponent<NetStatsOverlay>();
         }
 
         void Update()
@@ -110,7 +150,18 @@ namespace ConceptHaus.Fighting.Game
             var p1 = _p1Input?.Sample() ?? InputFrame.Neutral;
             var p2 = _p2Input?.Sample() ?? InputFrame.Neutral;
 
-            if (_syncTester != null)
+            if (_sessionP1 != null)
+            {
+                // Each "machine" gets only its own player's input; the other arrives over the fake network.
+                _network.RoundTripMs = netRoundTripMs;
+                _network.JitterMs = netJitterMs;
+                _network.Loss = netLoss;
+                _network.Advance(TickSeconds * 1000.0);
+                _sessionP1.Advance(p1);
+                _sessionP2.Advance(p2);
+                StateHash = _netP1.Hash();
+            }
+            else if (_syncTester != null)
             {
                 if (!_syncTester.Advance(p1, p2) && _loggedMismatches++ < 10)
                     Debug.LogError($"[SyncTest] State mismatch after rollback at frame {_syncTester.State.Frame}");
