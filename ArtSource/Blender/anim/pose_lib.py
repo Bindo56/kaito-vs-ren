@@ -6,6 +6,7 @@ A pose is a dict of armature-space controls, so a key reads like a description o
                                      (+rx leans forward, -rz turns the left shoulder toward the opponent)
   arm_L / arm_R : dict(upper=dir, lower=dir, hand=dir, twist=deg, shrug=(rx,ry,rz))  aim directions, armature space,
                   or reach=(x,y,z) wrist point in armature space + elbow=pole dir (two-bone IK; hand/twist still apply)
+                  knuckles=dir: index-to-little knuckle line; the forearm roll is solved to match it (replaces twist)
   leg_L / leg_R : dict(ankle=(dx,dy,dz) from rest ankle, pole=dir, foot=(hx,hy) heading, pitch=deg)  two-bone IK
   fist_L / fist_R : 0 = open hand (rest), 1 = closed fist (default 1). Finger bones curl about their local X.
 Every control is optional; missing bones keep the rotation they inherit from their parent.
@@ -55,6 +56,25 @@ class Poser:
         out.translation = m.translation
         return out
 
+    def _forearm_roll(self, s, posed, spec, knuckles):
+        """Forearm roll (deg, within the anatomical +-120) that turns the index-to-little knuckle line toward `knuckles`."""
+        rest_h = self.rest[f"{s}Hand"]
+        line = rest_h.to_3x3().inverted() @ (self.rest[f"{s}IndexProximal"].translation
+                                             - self.rest[f"{s}LittleProximal"].translation)
+        target = knuckles.normalized()
+        lo0 = self._inherit(f"{s}LowerArm", posed)
+        hd = spec.get("hand", spec.get("lower"))
+        best = (-2.0, 0.0)
+        for tw in range(-120, 121, 2):
+            lo = self._with_rot(lo0, _aim(lo0.to_3x3(), spec["lower"], tw))
+            trial = dict(posed); trial[f"{s}LowerArm"] = lo
+            h = self._inherit(f"{s}Hand", trial)
+            h = self._with_rot(h, _aim(h.to_3x3(), hd, 0.0))
+            score = (h.to_3x3() @ line).normalized().dot(target)
+            if score > best[0]:
+                best = (score, tw)
+        return best[1]
+
     def solve(self, pose):
         """Returns {bone: armature-space pose matrix} for every bone in the rig."""
         posed = {}
@@ -89,13 +109,18 @@ class Poser:
                 wrist = sh + u * d
                 spec["upper"] = tuple(elbow - sh)
                 spec["lower"] = tuple(wrist - elbow)
+            knuckles = spec.get("knuckles")
             for part, bone in (("upper", "UpperArm"), ("lower", "LowerArm"), ("hand", "Hand")):
                 m = self._inherit(f"{s}{bone}", posed)
                 d = spec.get(part)
                 if d is None and part == "hand":
                     d = spec.get("lower")
                 if d is not None:
-                    m = self._with_rot(m, _aim(m.to_3x3(), d, spec.get("twist", 0.0) if part != "upper" else 0.0))
+                    if knuckles is not None:  # the forearm rolls (wrist cannot); solve the roll from the knuckle line
+                        tw = self._forearm_roll(s, posed, spec, Vector(knuckles)) if part == "lower" else 0.0
+                    else:
+                        tw = spec.get("twist", 0.0) if part != "upper" else 0.0
+                    m = self._with_rot(m, _aim(m.to_3x3(), d, tw))
                 posed[f"{s}{bone}"] = m
         for s in ("Left", "Right"):
             spec = pose.get("leg_L" if s == "Left" else "leg_R", {})
@@ -200,7 +225,9 @@ def merged(base, **over):
         if isinstance(v, dict) and isinstance(base.get(k), dict):
             b = dict(base[k])
             if ("upper" in v or "lower" in v) and "reach" not in v:  # aimed arm replaces an IK arm
-                b.pop("reach", None); b.pop("elbow", None)
+                b.pop("reach", None); b.pop("elbow", None); b.pop("knuckles", None)
+            if "twist" in v and "knuckles" not in v:  # an explicit twist replaces a solved roll
+                b.pop("knuckles", None)
             if "reach" in v:  # IK arm replaces aimed segments
                 b.pop("upper", None); b.pop("lower", None)
             out[k] = {**b, **v}
