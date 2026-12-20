@@ -29,7 +29,7 @@ MP_CHAMBER = merged(STANCE, hips_rot=(0, 0, -30), chest=(3, 0, -8),
 MP_OUT = merged(STANCE, hips=(0.0, -0.02, -0.12), hips_rot=(0, 0, 0), spine=(8, 0, 6), chest=(4, 0, 10),
                 upperchest=(2, 0, 4), neck=(-4, 0, -4), head=(-4, 0, -2),
                 arm_L=CHIN_GUARD_L,
-                arm_R=dict(reach=(-0.02, -0.80, 1.30), elbow=(-0.6, 0.0, -1), hand=(0.0, -1.0, 0.0), knuckles=(1, 0, 0.15),
+                arm_R=dict(reach=(-0.02, -0.80, 1.30), elbow=(-0.6, 0.0, -1), hand=(0.0, -1.0, 0.2), knuckles=(1, 0, 0.15),
                            shrug=(0, 0, 10)),
                 leg_R=dict(foot=(-0.2, -1.0), pitch=30))
 HP_CHAMBER = merged(STANCE, hips=(0.0, 0.05, -0.12), hips_rot=(0, 0, -38), spine=(4, 0, -10), chest=(2, 0, -10),
@@ -37,7 +37,7 @@ HP_CHAMBER = merged(STANCE, hips=(0.0, 0.05, -0.12), hips_rot=(0, 0, -38), spine
 HP_OUT = merged(STANCE, hips=(0.0, -0.09, -0.15), hips_rot=(0, 0, 8), spine=(12, 0, 8), chest=(4, 0, 12),
                 upperchest=(2, 0, 6), neck=(-6, 0, -8), head=(-6, 0, -6),
                 arm_L=dict(CHIN_GUARD_L, reach=(0.21, -0.46, 1.38)),
-                arm_R=dict(reach=(0.0, -0.92, 1.42), elbow=(-0.6, 0.0, -1), hand=(0.0, -1.0, 0.08), knuckles=(1, 0, 0.15),
+                arm_R=dict(reach=(0.0, -0.92, 1.42), elbow=(-0.6, 0.0, -1), hand=(0.0, -1.0, 0.28), knuckles=(1, 0, 0.15),
                            shrug=(0, 0, 14)),
                 leg_L=dict(ankle=(0.05, -0.36, 0.0)), leg_R=dict(ankle=(-0.08, 0.30, 0.0), foot=(-0.2, -1.0), pitch=35))
 
@@ -69,13 +69,13 @@ HK_OUT = merged(STANCE, hips=(0.0, 0.05, -0.06), hips_rot=(0, 0, 45), spine=(-16
 CROUCH_CHIN_L = dict(reach=(0.08, -0.36, 1.13), elbow=(0.8, -0.2, -1), hand=(-0.05, -0.8, 0.6), knuckles=(-0.25, 0.4, 1))
 C2LP_CHAMBER = merged(CROUCH, arm_L=dict(reach=(0.10, -0.60, 1.10), hand=(-0.05, -0.9, 0.4), knuckles=(-0.6, 0, 0.8)))
 C2LP_OUT = merged(CROUCH, chest=(6, 0, -10), neck=(-10, 0, 18), head=(-10, 0, 20),
-                  arm_L=dict(reach=(0.06, -0.86, 1.08), elbow=(0.6, 0.0, -1), hand=(0.0, -1.0, 0.0), knuckles=(-1, 0, 0.15),
+                  arm_L=dict(reach=(0.06, -0.86, 1.08), elbow=(0.6, 0.0, -1), hand=(0.0, -1.0, 0.2), knuckles=(-1, 0, 0.15),
                              shrug=(0, 0, -10)))
 C2MP_CHAMBER = merged(CROUCH, chest=(6, 0, -8),
                       arm_R=dict(reach=(-0.10, -0.30, 1.06), elbow=(-1, 0.4, -0.6), hand=(0.1, -0.9, 0.42), knuckles=(0.6, 0, 0.8)))
 C2MP_OUT = merged(CROUCH, hips_rot=(0, 0, -6), spine=(18, 0, 6), chest=(6, 0, 10), neck=(-10, 0, 0), head=(-10, 0, 2),
                   arm_L=CROUCH_CHIN_L,
-                  arm_R=dict(reach=(-0.02, -0.84, 1.06), elbow=(-0.6, 0.0, -1), hand=(0.0, -1.0, 0.0), knuckles=(1, 0, 0.15),
+                  arm_R=dict(reach=(-0.02, -0.84, 1.06), elbow=(-0.6, 0.0, -1), hand=(0.0, -1.0, 0.2), knuckles=(1, 0, 0.15),
                              shrug=(0, 0, 10)))
 # Uppercut: sink low, then the body rises and turns while the rear fist drives up in front of the face.
 C2HP_CHAMBER = merged(CROUCH, hips=(0.0, 0.08, -0.36), chest=(8, 0, -12),

@@ -27,7 +27,7 @@ JAB_CHAMBER = merged(STANCE, chest=(3, 0, -7), arm_L=dict(reach=(0.10, -0.56, 1.
 JAB_OUT = merged(
     STANCE, hips=(0.0, 0.01, -0.11), hips_rot=(0, 0, -32), spine=(8, 0, -8), chest=(4, 0, -14), upperchest=(2, 0, -6),
     neck=(-2, 0, 22), head=(-2, 0, 24),
-    arm_L=dict(reach=(0.05, -0.84, 1.40), elbow=(0.6, 0.0, -1), hand=(0.0, -1.0, 0.04), knuckles=(-1, 0, 0.15), shrug=(0, 0, -12)),
+    arm_L=dict(reach=(0.05, -0.84, 1.40), elbow=(0.6, 0.0, -1), hand=(0.0, -1.0, 0.24), knuckles=(-1, 0, 0.15), shrug=(0, 0, -12)),
 )
 CLIPS = {
     "Idle": dict(frames=48, loop=True, keys=[(0, STANCE), (24, IDLE_DOWN), (48, STANCE)]),
