@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c2e0bb3de3808341b9fab0491cb5652, type: 3}
+  m_Name: VfxLibrary
+  m_EditorClassIdentifier: 
+  entries:
+  - id: Hit_Light
+    prefab: {fileID: 3533089753132928407, guid: 96f5f7556f63e04439f3c491d7b38527, type: 3}
+  - id: Hit_Medium
+    prefab: {fileID: 4151273809481939641, guid: ed469a14bfd86ee41be9d1bf4ee0f3b7, type: 3}
+  - id: Hit_Heavy
+    prefab: {fileID: 2264182270937738263, guid: 130496d6136f47845a6723d9b95010ca, type: 3}
+  - id: Hit_Counter
+    prefab: {fileID: 7410858156711565322, guid: 598588adf9599db4aa009db2d9e59652, type: 3}
+  - id: Hit_Punish
+    prefab: {fileID: 8937221956307176327, guid: db2b5f3c7fb687f41bb947b041f03c14, type: 3}
+  - id: Block
+    prefab: {fileID: 2642426122871975745, guid: 362c295a3533cb546a4e5bd162449513, type: 3}
+  - id: ThrowTech
+    prefab: {fileID: 4138164279115642830, guid: c404e3d825914ef4b9eedc6c112ed861, type: 3}
+  - id: Dust_Land
+    prefab: {fileID: 1451021758187910936, guid: 9e0e225a5d1733345bdfec6b7a4dda22, type: 3}
+  - id: Dust_Knockdown
+    prefab: {fileID: 765660619931193239, guid: 525fb27bf8b5863468179b20decb0742, type: 3}
+  - id: KO_Burst
+    prefab: {fileID: 6917969693751942467, guid: 86c386d694c1c914391509780b2ab055, type: 3}
+  - id: Projectile_Clash
+    prefab: {fileID: 2791560212768874971, guid: 23922dd6e3e15224383f7ce012fcfcb6, type: 3}
+  - id: Drive_ImpactAura
+    prefab: {fileID: 8418084822434847354, guid: 99b5f863bb0bd2a468c5f27c4498cad7, type: 3}
+  - id: Drive_ImpactSplash
+    prefab: {fileID: 6470083758901336913, guid: 8cf2eade69f3d50419e3800a9f65cdd3, type: 3}
+  - id: Drive_Parry
+    prefab: {fileID: 3381199236699125218, guid: 59e4cbb8110dcd54b8c2c4ae25e6e4a2, type: 3}
+  - id: Drive_Rush
+    prefab: {fileID: 3229990023062840654, guid: 387d2f74009450441a6e76eac060ff84, type: 3}
+  - id: Burnout
+    prefab: {fileID: 2993891865565255476, guid: 8f34cef76238b1544b08f201c04c0bef, type: 3}
+  - id: Kaito_KiCharge
+    prefab: {fileID: 9011597078403711681, guid: fd3b0d5cdacf9d34aa39c5c800fac9cf, type: 3}
+  - id: Kaito_KiOrb
+    prefab: {fileID: 3765795832265077837, guid: e3ee649fb90818343afd715d3e1147d9, type: 3}
+  - id: Kaito_KiMuzzle
+    prefab: {fileID: 4017819032417203020, guid: 32e740ef1ad3fcb43967cb5672090daa, type: 3}
+  - id: Kaito_KiDissipate
+    prefab: {fileID: 1247735697919538863, guid: 90c37521a930f8c46b8de3ef151c9a15, type: 3}
+  - id: Kaito_RisingFist
+    prefab: {fileID: 6601441461237223407, guid: 5ff9bf569baea0844aac9461401db991, type: 3}
+  - id: Kaito_CycloneKick
+    prefab: {fileID: 6756756003577425251, guid: 5186179550efb8142b48be50a4bd128a, type: 3}
+  - id: Kaito_StormFocus
+    prefab: {fileID: 3917104214207823118, guid: e6a2c1c05ae5e714a8635799a3da2667, type: 3}
+  - id: Kaito_ThunderPalm
+    prefab: {fileID: 3124488106970734152, guid: 8c3697c489141ac4dbc2b68a84543547, type: 3}
+  - id: Ren_FlameOrb
+    prefab: {fileID: 6490592198284597949, guid: 935c88ee91feebd49894010ff61b06d1, type: 3}
+  - id: Ren_FlameMuzzle
+    prefab: {fileID: 1394341696115418631, guid: dbc700cb347c00d4a8350f0a7aa7cd43, type: 3}
+  - id: Ren_FlameDissipate
+    prefab: {fileID: 530364908822362724, guid: 751b885b847d82c43aadafa76dc93b3f, type: 3}
+  - id: Ren_RisingFlame
+    prefab: {fileID: 8643286847938565370, guid: 9b011e9176ea6ac45915d141937ddf6c, type: 3}
+  - id: Ren_DragonHeel
+    prefab: {fileID: 4888754079801180553, guid: 8d0d7925913e8ea40bee69a9ce9a0888, type: 3}
+  - id: Ren_CycloneKick
+    prefab: {fileID: 62098303129279130, guid: 19318a6fe17227749a591bb1f4261b05, type: 3}
+  - id: Ren_Burn
+    prefab: {fileID: 5392178525000824889, guid: d6d087e578ccf014cb22d090ac070691, type: 3}
+  - id: Ren_GroundFire
+    prefab: {fileID: 5439664743379617102, guid: 2134f48c3e312da46978f9d37f7d5b42, type: 3}
