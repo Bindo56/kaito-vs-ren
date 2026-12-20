@@ -26,11 +26,24 @@ namespace ConceptHaus.Fighting.View
 
         Camera cam;
         Vector3 velocity;
+        Vector3 basePosition;
+        bool hasBase;
+        float shakeAmplitude, shakeTime, shakeDuration;
 
         public void SetTargets(Transform a, Transform b) { fighterA = a; fighterB = b; }
         public void SetStageLimits(float minX, float maxX) { stageMinX = minX; stageMaxX = maxX; }
 
         void Awake() => cam = GetComponent<Camera>();
+
+        /// <summary>Shakes the view for impact; a stronger shake replaces a weaker one still running.</summary>
+        public void Shake(float amplitude, float seconds)
+        {
+            float remaining = shakeDuration > 0 ? shakeAmplitude * (1f - shakeTime / shakeDuration) : 0f;
+            if (amplitude < remaining) return;
+            shakeAmplitude = amplitude;
+            shakeDuration = seconds;
+            shakeTime = 0f;
+        }
 
         void LateUpdate()
         {
@@ -46,7 +59,18 @@ namespace ConceptHaus.Fighting.View
             midX = minX < maxX ? Mathf.Clamp(midX, minX, maxX) : (stageMinX + stageMaxX) * 0.5f;
 
             var target = new Vector3(midX, height, -distance);
-            transform.position = Vector3.SmoothDamp(transform.position, target, ref velocity, smoothTime);
+            if (!hasBase) { basePosition = transform.position; hasBase = true; }
+            basePosition = Vector3.SmoothDamp(basePosition, target, ref velocity, smoothTime);
+
+            Vector3 offset = Vector3.zero;
+            if (shakeTime < shakeDuration)
+            {
+                shakeTime += Time.unscaledDeltaTime;
+                float strength = shakeAmplitude * (1f - Mathf.Clamp01(shakeTime / shakeDuration));
+                float t = Time.unscaledTime * 60f;
+                offset = new Vector3(Mathf.PerlinNoise(t, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, t) - 0.5f, 0f) * (2f * strength);
+            }
+            transform.position = basePosition + offset;
             transform.rotation = Quaternion.identity;
         }
     }
