@@ -4,7 +4,8 @@ A pose is a dict of armature-space controls, so a key reads like a description o
   hips      : (dx, dy, dz) metres from rest, and hips_rot (rx, ry, rz) degrees about armature axes
   spine/chest/upperchest/neck/head : (rx, ry, rz) degrees, added on top of the parent's rotation
                                      (+rx leans forward, -rz turns the left shoulder toward the opponent)
-  arm_L / arm_R : dict(upper=dir, lower=dir, hand=dir, twist=deg, shrug=(rx,ry,rz))  aim directions, armature space
+  arm_L / arm_R : dict(upper=dir, lower=dir, hand=dir, twist=deg, shrug=(rx,ry,rz))  aim directions, armature space,
+                  or reach=(x,y,z) wrist point in armature space + elbow=pole dir (two-bone IK; hand/twist still apply)
   leg_L / leg_R : dict(ankle=(dx,dy,dz) from rest ankle, pole=dir, foot=(hx,hy) heading, pitch=deg)  two-bone IK
   fist_L / fist_R : 0 = open hand (rest), 1 = closed fist (default 1). Finger bones curl about their local X.
 Every control is optional; missing bones keep the rotation they inherit from their parent.
@@ -70,6 +71,24 @@ class Poser:
             m = self._inherit(f"{s}Shoulder", posed)
             m = self._with_rot(m, _rot(spec.get("shrug", (0, 0, 0))) @ m.to_3x3())
             posed[f"{s}Shoulder"] = m
+            if "reach" in spec:  # two-bone IK: put the wrist on a point, elbow toward the pole
+                spec = dict(spec)
+                up = self._inherit(f"{s}UpperArm", posed)
+                sh = up.translation
+                r_el = self.rest[f"{s}LowerArm"].translation
+                l1 = (r_el - self.rest[f"{s}UpperArm"].translation).length
+                l2 = (self.rest[f"{s}Hand"].translation - r_el).length
+                d_vec = Vector(spec["reach"]) - sh
+                d = min(d_vec.length, (l1 + l2) * 0.9995)
+                u = d_vec.normalized()
+                pole = Vector(spec.get("elbow", (0, 0.3, -1))).normalized()
+                v = (pole - u * pole.dot(u)).normalized()
+                x = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+                h = math.sqrt(max(l1 * l1 - x * x, 0.0))
+                elbow = sh + u * x + v * h
+                wrist = sh + u * d
+                spec["upper"] = tuple(elbow - sh)
+                spec["lower"] = tuple(wrist - elbow)
             for part, bone in (("upper", "UpperArm"), ("lower", "LowerArm"), ("hand", "Hand")):
                 m = self._inherit(f"{s}{bone}", posed)
                 d = spec.get(part)
@@ -178,5 +197,13 @@ def merged(base, **over):
     """Copy of base with some controls replaced (dicts are merged one level deep)."""
     out = dict(base)
     for k, v in over.items():
-        out[k] = {**base.get(k, {}), **v} if isinstance(v, dict) and isinstance(base.get(k), dict) else v
+        if isinstance(v, dict) and isinstance(base.get(k), dict):
+            b = dict(base[k])
+            if ("upper" in v or "lower" in v) and "reach" not in v:  # aimed arm replaces an IK arm
+                b.pop("reach", None); b.pop("elbow", None)
+            if "reach" in v:  # IK arm replaces aimed segments
+                b.pop("upper", None); b.pop("lower", None)
+            out[k] = {**b, **v}
+        else:
+            out[k] = v
     return out

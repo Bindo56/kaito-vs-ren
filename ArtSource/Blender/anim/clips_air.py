@@ -6,11 +6,12 @@ from clips_core import CROUCH, HIT_SNAP
 
 # ---------------------------------------------------------------- jumps
 DIP = merged(STANCE, hips=(0.0, 0.04, -0.22), spine=(12, 0, -4), chest=(4, 0, -4),
-             arm_L=dict(upper=(0.3, -0.35, -0.89), hand=(-0.2, -0.5, 0.84)),
-             arm_R=dict(upper=(-0.25, 0.0, -0.97), hand=(0.35, -0.5, 0.79)))
+             arm_L=dict(reach=(0.14, -0.46, 1.16), hand=(-0.2, -0.5, 0.84)),
+             arm_R=dict(reach=(-0.08, -0.38, 1.20), hand=(0.2, -0.6, 0.77)))
 TAKEOFF = merged(STANCE, hips=(0.0, 0.0, -0.02), spine=(2, 0, -2), head=(-8, 0, 12),
                  leg_L=dict(ankle=(0.05, -0.12, -0.02), pitch=-45), leg_R=dict(ankle=(-0.08, 0.12, -0.02), pitch=-45))
 TUCK = merged(STANCE, hips=(0.0, 0.0, -0.05), spine=(14, 0, -4), chest=(6, 0, -4), head=(-12, 0, 12),
+              arm_L=dict(reach=(0.12, -0.48, 1.30)), arm_R=dict(reach=(-0.06, -0.39, 1.34)),
               leg_L=dict(ankle=(0.06, -0.12, 0.40), pole=(0.2, -1, 0.6), pitch=-20),
               leg_R=dict(ankle=(-0.08, 0.05, 0.34), pole=(-0.2, -1, 0.6), pitch=-20))
 FALL = merged(STANCE, hips=(0.0, 0.0, -0.04), spine=(6, 0, -4), head=(-8, 0, 12),
@@ -18,6 +19,7 @@ FALL = merged(STANCE, hips=(0.0, 0.0, -0.04), spine=(6, 0, -4), head=(-8, 0, 12)
               leg_R=dict(ankle=(-0.08, 0.18, 0.06), pole=(-0.3, -1, 0.2)))
 # Forward jump: tight tuck with the chest driving over the knees.
 TUCK_F = merged(TUCK, spine=(26, 0, -4), chest=(10, 0, -4), head=(-24, 0, 12),
+                arm_L=dict(reach=(0.12, -0.60, 1.22)), arm_R=dict(reach=(-0.06, -0.52, 1.26)),
                 leg_L=dict(ankle=(0.06, -0.20, 0.48)), leg_R=dict(ankle=(-0.08, -0.06, 0.44)))
 # Back jump: lean away, legs trail toward the opponent.
 TUCK_B = merged(TUCK, spine=(-8, 0, -4), chest=(-4, 0, -4), head=(4, 0, 12),
