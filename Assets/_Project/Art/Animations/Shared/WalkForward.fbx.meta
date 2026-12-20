@@ -563,12 +563,12 @@ ModelImporter:
       scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltL_1
       parentName: 
-      position: {x: -0.04, y: 0.083, z: 0.1902}
+      position: {x: -0.04, y: 0.083, z: 0.1903}
       rotation: {x: 0.9715, y: -0.1623, z: -0.1623, w: 0.0592}
       scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltL_2
       parentName: 
-      position: {x: 0, y: 0.0529, z: 0}
+      position: {x: -0, y: 0.0529, z: -0}
       rotation: {x: 0.0252, y: 0.0311, z: -0.0355, w: 0.9986}
       scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltL_3
@@ -583,17 +583,17 @@ ModelImporter:
       scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltR_1
       parentName: 
-      position: {x: 0.04, y: 0.083, z: 0.1902}
+      position: {x: 0.04, y: 0.083, z: 0.1903}
       rotation: {x: 0.9715, y: 0.1623, z: 0.1623, w: 0.0592}
       scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltR_2
       parentName: 
-      position: {x: -0, y: 0.0529, z: 0}
+      position: {x: 0, y: 0.0529, z: -0}
       rotation: {x: 0.0252, y: -0.0311, z: 0.0355, w: 0.9986}
       scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltR_3
       parentName: 
-      position: {x: -0, y: 0.0534, z: 0}
+      position: {x: 0, y: 0.0534, z: 0}
       rotation: {x: 0.0208, y: -0.0155, z: 0.0198, w: 0.9995}
       scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltR_4

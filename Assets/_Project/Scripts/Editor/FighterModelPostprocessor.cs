@@ -108,7 +108,11 @@ namespace ConceptHaus.Fighting.Editor
             }
         }
 
-        static float Q(float v, float steps) => Mathf.Round(v * steps) / steps;
+        static float Q(float v, float steps)
+        {
+            float r = Mathf.Round(v * steps) / steps;
+            return r == 0f ? 0f : r; // -0 compares equal to 0; store +0 so the meta text is stable
+        }
 
         static Vector3 Quantize(Vector3 v, float steps) => new Vector3(Q(v.x, steps), Q(v.y, steps), Q(v.z, steps));
 
