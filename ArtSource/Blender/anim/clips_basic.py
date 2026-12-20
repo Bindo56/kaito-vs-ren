@@ -7,8 +7,10 @@ STANCE = dict(
     hips=(0.0, 0.03, -0.11), hips_rot=(0, 0, -25),
     spine=(6, 0, -4), chest=(3, 0, -4), upperchest=(2, 0, 0),
     neck=(-4, 0, 12), head=(-4, 0, 14),
-    arm_L=dict(upper=(0.25, -0.55, -0.80), lower=(-0.25, -0.40, 0.88), hand=(-0.2, -0.6, 0.77), twist=0),
-    arm_R=dict(upper=(-0.20, -0.20, -0.96), lower=(0.45, -0.40, 0.80), hand=(0.35, -0.60, 0.72), twist=0),
+    # Fists are placed in space (wrist points, rig space: -Y is toward the opponent, Z up) so they stay in front
+    # of the body: lead fist at shoulder height out front, rear fist in front of the chin.
+    arm_L=dict(reach=(0.12, -0.42, 1.30), elbow=(0.5, -0.2, -1), hand=(-0.15, -0.6, 0.78), twist=0),
+    arm_R=dict(reach=(-0.06, -0.31, 1.36), elbow=(-0.6, 0.1, -1), hand=(0.15, -0.7, 0.7), twist=0),
     leg_L=dict(ankle=(0.05, -0.29, 0.0), pole=(0.35, -1, 0.0), foot=(0.25, -1.0)),
     leg_R=dict(ankle=(-0.08, 0.27, 0.0), pole=(-0.45, -1, 0.0), foot=(-0.75, -0.65)),
 )
@@ -16,18 +18,17 @@ STANCE = dict(
 # Breathing / bounce: weight sinks and the guard dips a little, once per 48 frames.
 IDLE_DOWN = merged(
     STANCE, hips=(0.0, 0.03, -0.127), spine=(8, 0, -4), upperchest=(3, 0, 0),
-    arm_L=dict(lower=(-0.25, -0.42, 0.86)), arm_R=dict(lower=(0.45, -0.42, 0.78)),
+    arm_L=dict(reach=(0.12, -0.42, 1.285)), arm_R=dict(reach=(-0.06, -0.31, 1.345)),
 )
 
-# Jab: lead shoulder drives forward, rear hand stays home.
+# Jab: the lead fist travels in a straight line to face height while the lead shoulder rolls forward and the
+# chin tucks behind it; the rear fist stays parked at the chin.
+JAB_CHAMBER = merged(STANCE, chest=(3, 0, -7), arm_L=dict(reach=(0.10, -0.56, 1.36), hand=(-0.05, -0.9, 0.4)))
 JAB_OUT = merged(
-    STANCE, hips_rot=(0, 0, -30), spine=(7, 0, -8), chest=(4, 0, -12), upperchest=(2, 0, -6),
-    neck=(-4, 0, 22), head=(-6, 0, 24),
-    arm_L=dict(upper=(-0.04, -0.97, 0.22), lower=(-0.04, -0.97, 0.22), hand=(-0.04, -0.96, 0.26), twist=-70,
-               shrug=(0, 0, -12)),
+    STANCE, hips=(0.0, 0.01, -0.11), hips_rot=(0, 0, -32), spine=(8, 0, -8), chest=(4, 0, -14), upperchest=(2, 0, -6),
+    neck=(-2, 0, 22), head=(-2, 0, 24),
+    arm_L=dict(reach=(0.05, -0.84, 1.40), elbow=(0.6, 0.0, -1), hand=(0.0, -1.0, 0.04), twist=-80, shrug=(0, 0, -12)),
 )
-JAB_CHAMBER = merged(STANCE, arm_L=dict(upper=(0.22, -0.65, -0.72), lower=(-0.15, -0.85, 0.50), hand=(-0.12, -0.9, 0.42)))
-
 CLIPS = {
     "Idle": dict(frames=48, loop=True, keys=[(0, STANCE), (24, IDLE_DOWN), (48, STANCE)]),
     # Sim stretches move clips over startup + active - 1 + recovery = 13 frames; sim frame N samples clip
