@@ -133,6 +133,16 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             });
         }
 
+        /// <summary>Fighter body overlay used by FighterTint; its look is set per fighter at runtime.</summary>
+        public static Material BodyTintMaterial(string name)
+        {
+            return SaveMaterial(name, Shader.Find("ConceptHaus/VFX/BodyTint"), m =>
+            {
+                m.SetTexture("_NoiseTex", VfxTextureGen.Load("T_Noise"));
+                m.renderQueue = 2990;
+            });
+        }
+
         // ------------------------------------------------------------------ meshes
 
         /// <summary>Flat arc ribbon. uv.x runs from a0 to a1 (degrees, 0 = +X, CCW), uv.y inner to outer.</summary>

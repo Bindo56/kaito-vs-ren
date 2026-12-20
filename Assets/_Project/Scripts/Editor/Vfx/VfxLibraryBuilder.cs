@@ -51,8 +51,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             {
                 HitLight, HitMedium, HitHeavy, HitCounter, HitPunish, Block, ThrowTech, DustLand, DustKnockdown, KoBurst, ProjectileClash,
                 DriveImpactAura, DriveImpactSplash, DriveParry, DriveRush, Burnout,
-                KaitoKiCharge, KaitoKiOrb, KaitoKiMuzzle, KaitoKiDissipate, KaitoRisingFist, KaitoCycloneKick, KaitoStormFocus, KaitoThunderPalm,
-                RenFlameOrb, RenFlameMuzzle, RenFlameDissipate, RenRisingFlame, RenDragonHeel, RenCycloneKick, RenBurn, RenGroundFire,
+                KaitoKiCharge, KaitoKiOrb, KaitoKiMuzzle, KaitoKiDissipate, KaitoRisingFist, KaitoCycloneKick, KaitoStormFocus, KaitoThunderPalm, KaitoSuperAura,
+                RenFlameOrb, RenFlameMuzzle, RenFlameDissipate, RenRisingFlame, RenDragonHeel, RenCycloneKick, RenBurn, RenGroundFire, RenSuperAura,
             };
 
             var entries = new List<VfxLibrary.Entry>();
@@ -72,6 +72,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 AssetDatabase.CreateAsset(lib, LibraryPath);
             }
             lib.SetEntries(entries);
+            lib.SetBodyTint(BodyTintMaterial("M_BodyTint"));
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
             Debug.Log($"VFX library built: {entries.Count} effects.");
@@ -971,6 +972,107 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             glow.OverLife(Fade((0f, 0f), (0.9f, 0.1f), (0.7f, 0.7f), (0f, 1f)));
 
             LightFlash(root, new Vector3(0.6f, 0.4f, -0.6f), FireOrange, 3.5f, 3f, 0.3f, sustain: 0.7f, flicker: 0.4f);
+            return root;
+        }
+
+        // ================================================================== 5. super body auras
+
+        static GameObject KaitoSuperAura()
+        {
+            var root = Begin(VfxIds.KaitoSuperAura, 1f, loop: true, linger: 0.5f);
+            var ki = Grad((Hdr(KiCore, 1.8f), 0f), (Hdr(KiBlue, 1.8f), 1f));
+            Lightning(root, "BodyArcs", Vector3.zero, MBeam, ki, VfxLightning.Shape.Around, 4, 0.42f, 0.85f, 1.65f, 0.035f, jitter: 0.1f);
+            Lightning(root, "ArmTendrils", new Vector3(0.22f, 1.2f, 0f), MBeam, Grad((Hdr(KiCore, 2f), 0f), (Hdr(KiPurple, 1.8f), 1f)),
+                VfxLightning.Shape.Beam, 2, 0.25f, 0f, 0f, 0.03f, length: 0.7f, showChance: 0.6f, jitter: 0.12f);
+            Lightning(root, "ArmTendrilsBack", new Vector3(-0.22f, 1.2f, 0f), MBeam, ki,
+                VfxLightning.Shape.Around, 2, 0.32f, -0.1f, 0.25f, 0.025f, showChance: 0.5f, jitter: 0.1f);
+
+            var ink = Sys(root, "PurpleInk", MInk);
+            ink.Looping(26f);
+            ink.Life(0.35f, 0.6f);
+            ink.Size(0.45f, 0.85f);
+            ink.Rotation();
+            ink.Spin(-90f, 90f);
+            ink.ColorBetween(Hdr(KiPurple, 1.1f), Hdr(new Color(0.35f, 0.2f, 0.8f), 1f));
+            ink.ShapeBox(new Vector3(0.6f, 1.5f, 0.3f), new Vector3(0f, 0.95f, 0f));
+            ink.SheetRandom(2);
+            ink.Velocity(new Vector3(0f, 1.1f, 0f), orbitalY: 1.5f);
+            ink.OverLife(Fade((0f, 0f), (0.8f, 0.25f), (0f, 1f)));
+            ink.SizeOverLife((0f, 0.6f), (1f, 1.3f));
+
+            var wisps = Sys(root, "BlueWisps", MSmokeAdd);
+            wisps.Looping(30f);
+            wisps.Life(0.3f, 0.5f);
+            wisps.Size(0.3f, 0.55f);
+            wisps.Rotation();
+            wisps.Tint(Hdr(KiBlue, 1.2f));
+            wisps.ShapeBox(new Vector3(0.5f, 1.6f, 0.3f), new Vector3(0f, 0.9f, 0f));
+            wisps.SheetRandom(2);
+            wisps.Velocity(new Vector3(0f, 1.6f, 0f));
+            wisps.OverLife(Fade((0f, 0f), (0.7f, 0.3f), (0f, 1f)));
+
+            var sparks = Sys(root, "Sparks", MSpark);
+            sparks.Looping(45f);
+            sparks.Life(0.3f, 0.6f);
+            sparks.Size(0.025f, 0.055f);
+            sparks.ColorBetween(Hdr(KiCore, 2f), Hdr(KiBlue, 2f));
+            sparks.ShapeBox(new Vector3(0.7f, 1.6f, 0.3f), new Vector3(0f, 0.9f, 0f));
+            sparks.Velocity(new Vector3(0f, 2.2f, 0f));
+            sparks.Stretch(0.4f, 0.04f);
+
+            GroundGlow(root, Hdr(KiBlue, 1.2f), 2.2f, 0.6f, loop: true);
+            LightFlash(root, new Vector3(0f, 1.1f, -0.7f), KiBlue, 4f, 4f, 0.08f, sustain: 0.8f, flicker: 0.4f);
+            return root;
+        }
+
+        static GameObject RenSuperAura()
+        {
+            var root = Begin(VfxIds.RenSuperAura, 1f, loop: true, linger: 0.7f);
+            var shoulders = Sys(root, "ShoulderFlames", MFlame);
+            shoulders.Looping(70f);
+            shoulders.Life(0.25f, 0.4f);
+            shoulders.Size(0.3f, 0.55f);
+            shoulders.Rotation(-20f, 20f);
+            shoulders.ColorBetween(Hdr(FireOrange, 1.6f), Hdr(FireCore, 1.6f));
+            shoulders.ShapeBox(new Vector3(0.55f, 0.12f, 0.3f), new Vector3(0f, 1.42f, 0f));
+            shoulders.SheetAnimate(4);
+            shoulders.Velocity(new Vector3(0f, 1.8f, 0f));
+            shoulders.OverLife(Fade((0f, 0f), (1f, 0.15f), (0f, 1f)));
+
+            var licks = Sys(root, "BodyLicks", MFlame);
+            licks.Looping(28f);
+            licks.Life(0.2f, 0.32f);
+            licks.Size(0.25f, 0.45f);
+            licks.Rotation(-20f, 20f);
+            licks.ColorBetween(Hdr(FireRed, 1.5f), Hdr(FireOrange, 1.5f));
+            licks.ShapeBox(new Vector3(0.5f, 1.3f, 0.3f), new Vector3(0f, 0.75f, 0f));
+            licks.SheetAnimate(4);
+            licks.Velocity(new Vector3(0f, 1.2f, 0f));
+
+            var storm = Sys(root, "EmberStorm", MSpark);
+            storm.Looping(90f);
+            storm.Life(0.6f, 1.1f);
+            storm.Size(0.025f, 0.06f);
+            storm.ColorBetween(Hdr(FireOrange, 2.5f), Hdr(FireCore, 2.5f));
+            storm.ShapeGroundCircle(0.75f, 0.6f);
+            storm.Velocity(new Vector3(0f, 1.8f, 0f), orbitalY: 3f);
+            storm.Noise(0.8f);
+            storm.OverLife(Fade((1f, 0f), (1f, 0.6f), (0f, 1f)));
+
+            var smoke = Sys(root, "HeatSmoke", MSmoke);
+            smoke.Looping(8f);
+            smoke.Life(0.8f, 1.2f);
+            smoke.Size(0.5f, 0.9f);
+            smoke.Rotation();
+            smoke.Tint(new Color(0.18f, 0.13f, 0.12f, 0.4f));
+            smoke.ShapeBox(new Vector3(0.4f, 0.2f, 0.3f), new Vector3(0f, 1.6f, 0f));
+            smoke.SheetRandom(2);
+            smoke.Velocity(new Vector3(0f, 0.9f, 0f));
+            smoke.SizeOverLife((0f, 0.6f), (1f, 1.6f));
+            smoke.OverLife(Fade((0f, 0f), (0.8f, 0.3f), (0f, 1f)));
+
+            GroundGlow(root, Hdr(FireOrange, 1.2f), 2.4f, 0.6f, loop: true);
+            LightFlash(root, new Vector3(0f, 1.1f, -0.7f), FireOrange, 4f, 4f, 0.08f, sustain: 0.8f, flicker: 0.5f);
             return root;
         }
     }

@@ -19,6 +19,12 @@ namespace ConceptHaus.Fighting.View.Vfx
         }
 
         [SerializeField] List<Entry> entries = new List<Entry>();
+        [Tooltip("Overlay material for FighterTint (Burnout, burn, super glow).")]
+        [SerializeField] Material bodyTint;
+
+        public Material BodyTint => bodyTint;
+
+        public void SetBodyTint(Material material) => bodyTint = material;
 
         Dictionary<string, VfxEffect> _byId;
 
@@ -74,6 +80,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string KaitoCycloneKick = "Kaito_CycloneKick";
         public const string KaitoStormFocus = "Kaito_StormFocus";
         public const string KaitoThunderPalm = "Kaito_ThunderPalm";
+        public const string KaitoSuperAura = "Kaito_SuperAura";
 
         // Ren: fire
         public const string RenFlameOrb = "Ren_FlameOrb";
@@ -84,5 +91,6 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string RenCycloneKick = "Ren_CycloneKick";
         public const string RenBurn = "Ren_Burn";
         public const string RenGroundFire = "Ren_GroundFire";
+        public const string RenSuperAura = "Ren_SuperAura";
     }
 }
