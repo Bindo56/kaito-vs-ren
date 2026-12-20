@@ -12,6 +12,8 @@ namespace ConceptHaus.Fighting.Sim
         public FighterState P2;
         public ProjectileSet Projectiles;
         public uint Rng;
+        /// <summary>Frames left of a super freeze: nothing moves, inputs are still recorded.</summary>
+        public byte SuperFreeze;
 
         /// <summary>A new match, starting in the Ready phase of round 1.</summary>
         public static GameState Create(RulesTable rules, uint seed = 1)
@@ -42,6 +44,7 @@ namespace ConceptHaus.Fighting.Sim
             var h = StateHasher.Create();
             h.Add(s.Frame);
             h.Add(s.Rng);
+            h.Add(s.SuperFreeze);
             s.Round.Hash(ref h);
             s.P1.Hash(ref h);
             s.P2.Hash(ref h);

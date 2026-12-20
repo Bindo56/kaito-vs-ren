@@ -61,6 +61,9 @@ namespace ConceptHaus.Fighting.Data
         [Header("Super gauge")]
         [Min(1)] public int superBar = 10_000;
         [Min(1)] public int superBars = 3;
+        [Tooltip("Frames the fight stops for when a super starts.")]
+        [Min(0)] public int superFreezeFrames = 30;
+        [Min(0)] public int criticalArtFreezeFrames = 45;
         [Tooltip("verify")] public int superGainOnHitPercent = 150;
         [Tooltip("verify")] public int superGainOnBlockPercent = 50;
         [Tooltip("verify")] public int superGainWhenHitPercent = 25;
@@ -180,6 +183,8 @@ namespace ConceptHaus.Fighting.Data
             BurnoutStunFrames = burnoutStunFrames,
             SuperBar = superBar,
             SuperBars = superBars,
+            SuperFreezeFrames = superFreezeFrames,
+            CriticalArtFreezeFrames = criticalArtFreezeFrames,
             SuperGainOnHitPercent = superGainOnHitPercent,
             SuperGainOnBlockPercent = superGainOnBlockPercent,
             SuperGainWhenHitPercent = superGainWhenHitPercent,

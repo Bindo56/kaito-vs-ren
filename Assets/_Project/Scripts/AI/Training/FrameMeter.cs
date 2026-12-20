@@ -25,6 +25,8 @@ namespace ConceptHaus.Fighting.AI
         bool _connectedSinceStart;
         bool _measuring;
         bool _pendingBlock;
+        int _frozenSinceStart;
+        byte _prevFreeze;
         int _measureFrom;
         int _freeP1 = -1, _freeP2 = -1;
 
@@ -42,6 +44,10 @@ namespace ConceptHaus.Fighting.AI
         /// <summary>Call once per tick, after the tick ran, with the events it produced.</summary>
         public void Step(in GameState s, SimEvents events)
         {
+            // A tick that ran while the fight was frozen for a super flash is not part of startup.
+            if (_prevFreeze > 0) _frozenSinceStart++;
+            _prevFreeze = s.SuperFreeze;
+
             for (int i = 0; i < events.Count; i++)
             {
                 var e = events[i];
@@ -50,11 +56,12 @@ namespace ConceptHaus.Fighting.AI
                     case SimEventType.MoveStart when e.Player == 0:
                         _moveStart = e.Frame;
                         _connectedSinceStart = false;
+                        _frozenSinceStart = 0;
                         break;
                     case SimEventType.Hit:
                     case SimEventType.Block:
                         if (e.Player != 0) break;
-                        if (_moveStart >= 0 && !_connectedSinceStart) Startup = e.Frame - _moveStart + 1;
+                        if (_moveStart >= 0 && !_connectedSinceStart) Startup = e.Frame - _moveStart + 1 - _frozenSinceStart;
                         _connectedSinceStart = true;
                         _pendingBlock = e.Type == SimEventType.Block;
                         if (!_pendingBlock) LastDamage = e.Value;

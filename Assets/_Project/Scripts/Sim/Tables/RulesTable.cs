@@ -63,6 +63,8 @@ namespace ConceptHaus.Fighting.Sim
                 throw new ArgumentException("DriveRushScalingPercent must be 1 to 100");
             if (c.RoundsToWin < 1 || c.RoundTimerCounts < 1 || c.FramesPerTimerCount < 1)
                 throw new ArgumentException("Round settings must be positive");
+            if (c.SuperFreezeFrames < 0 || c.SuperFreezeFrames > 255 || c.CriticalArtFreezeFrames < 0 || c.CriticalArtFreezeFrames > 255)
+                throw new ArgumentException("Super freeze frames must be 0 to 255");
         }
 
         uint ComputeChecksum()
@@ -89,6 +91,7 @@ namespace ConceptHaus.Fighting.Sim
             h.Add(c.JuggleGravity); h.Add(c.KnockdownFrames); h.Add(c.ThrowTechFrames); h.Add(c.ThrowTechPushback);
             h.Add(c.ThrowHoldFrames); h.Add(c.BackDashThrowInvulnFrames); h.Add(c.RoundReadyFrames); h.Add(c.RoundEndFrames);
             h.Add(c.RoundTimerCounts); h.Add(c.FramesPerTimerCount); h.Add(c.RoundsToWin);
+            h.Add(c.SuperFreezeFrames); h.Add(c.CriticalArtFreezeFrames);
             h.Add(c.InputBufferFrames); h.Add(c.MotionWindow); h.Add(c.SuperMotionWindow);
             h.Add(c.ButtonAfterMotionWindow); h.Add(c.DashInputWindow); h.Add(c.TwoButtonWindow);
             h.Add(c.WalkForwardSpeed); h.Add(c.WalkBackSpeed); h.Add(c.PreJumpFrames); h.Add(c.JumpAirFrames);

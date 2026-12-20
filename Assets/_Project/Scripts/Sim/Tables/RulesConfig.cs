@@ -63,6 +63,9 @@ namespace ConceptHaus.Fighting.Sim
         // Super gauge
         public int SuperBar;
         public int SuperBars;
+        /// <summary>Frames the whole fight stops for when a super starts (the flash); not counted in startup.</summary>
+        public int SuperFreezeFrames;
+        public int CriticalArtFreezeFrames;
         /// <summary>Super gain as a percentage of damage: attacker on hit and block, defender when hit.</summary>
         public int SuperGainOnHitPercent;
         public int SuperGainOnBlockPercent;
@@ -174,6 +177,8 @@ namespace ConceptHaus.Fighting.Sim
 
             SuperBar = 10_000,
             SuperBars = 3,
+            SuperFreezeFrames = 30,
+            CriticalArtFreezeFrames = 45,
             SuperGainOnHitPercent = 150,    // verify
             SuperGainOnBlockPercent = 50,   // verify
             SuperGainWhenHitPercent = 25,   // verify

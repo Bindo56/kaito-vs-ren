@@ -63,12 +63,14 @@ namespace ConceptHaus.Fighting.Tests
             int blockDir = height == HitHeight.Low ? 1 : 4;
             int pressTick = sim.State.Frame + 1;
             var r = new Result();
-            int attackerFree = -1, victimFree = -1, contactTick = -1;
+            int attackerFree = -1, victimFree = -1, contactTick = -1, frozen = 0;
             for (int i = 0; i < 300 && (attackerFree < 0 || victimFree < 0); i++)
             {
                 var p1 = i == 0 ? sim.P1Dir(pressDir, buttons) : sim.P1Dir(5);
                 // The defender holds back only from the contact frame on, so they don't walk out of range.
-                bool holdBack = block && sim.State.Frame + 1 >= pressTick + move.Startup - 1;
+                bool holdBack = block && sim.State.Frame + 1 - frozen >= pressTick + move.Startup - 1;
+                // Super freeze ticks are not part of startup, as in published frame data.
+                if (sim.State.SuperFreeze > 0 && contactTick < 0) frozen++;
                 sim.Step(p1, sim.P2Dir(holdBack ? blockDir : 5));
 
                 if (contactTick < 0 && (sim.P2.ComboHits > 0 || sim.P2.ActionId.IsBlockstun()))
@@ -77,7 +79,7 @@ namespace ConceptHaus.Fighting.Tests
                 if (contactTick >= 0 && victimFree < 0 && sim.P2.ActionId.IsNeutral()) victimFree = sim.State.Frame;
             }
             r.Contact = contactTick >= 0;
-            r.Startup = contactTick - pressTick + 1;
+            r.Startup = contactTick - pressTick + 1 - frozen;
             r.Advantage = victimFree - attackerFree;
             return r;
         }

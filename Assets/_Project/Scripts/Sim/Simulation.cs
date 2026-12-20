@@ -1,3 +1,5 @@
+using System;
+
 namespace ConceptHaus.Fighting.Sim
 {
     /// <summary>
@@ -17,6 +19,14 @@ namespace ConceptHaus.Fighting.Sim
         {
             var rules = data.Rules;
             s.Frame++;
+            if (s.SuperFreeze > 0)
+            {
+                // The flash: time stops, but presses still go into the history so a reversal can be buffered.
+                s.SuperFreeze--;
+                s.P1.Input.Push(p1);
+                s.P2.Input.Push(p2);
+                return;
+            }
             RoundLogic.PreTick(ref s, ref p1, ref p2, rules.Config);
             s.P1.Input.Push(p1);
             s.P2.Input.Push(p2);
@@ -28,6 +38,7 @@ namespace ConceptHaus.Fighting.Sim
 
             FighterLogic.Tick(ref s.P1, 0, s.Frame, data, events);
             FighterLogic.Tick(ref s.P2, 1, s.Frame, data, events);
+            StartSuperFreeze(ref s, data);
             Throws.Update(ref s.P1, ref s.P2, 0, s.Frame, rules, events);
             Throws.Update(ref s.P2, ref s.P1, 1, s.Frame, rules, events);
 
@@ -42,6 +53,21 @@ namespace ConceptHaus.Fighting.Sim
             HitResolver.Run(ref s, data, events);
             Positioning.UpdateFacing(ref s.P1, ref s.P2);
             RoundLogic.PostTick(ref s, rules.Config, events);
+        }
+
+        /// <summary>A super that started this tick stops the fight for its flash.</summary>
+        static void StartSuperFreeze(ref GameState s, SimData data)
+        {
+            int frames = Math.Max(SuperFreezeOf(in s.P1, data.P1, data.Rules.Config), SuperFreezeOf(in s.P2, data.P2, data.Rules.Config));
+            if (frames > s.SuperFreeze) s.SuperFreeze = (byte)frames;
+        }
+
+        static int SuperFreezeOf(in FighterState f, CharacterTable table, in RulesConfig c)
+        {
+            if (!f.InMove || f.ActionFrame != 1 || f.MoveIndex >= table.Moves.Length) return 0;
+            var cmd = table.Moves[f.MoveIndex].Command;
+            if (cmd.SuperCost == 0) return 0;
+            return cmd.CriticalArt ? c.CriticalArtFreezeFrames : c.SuperFreezeFrames;
         }
     }
 }
