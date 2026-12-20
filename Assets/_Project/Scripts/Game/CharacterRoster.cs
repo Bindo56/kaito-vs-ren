@@ -15,6 +15,8 @@ namespace ConceptHaus.Fighting.Game
             public string displayName;
             [Tooltip("Shown under the name in the round 1 intro.")]
             public string tagline;
+            [Tooltip("Profile lines on the walk-in card: height, weight, style and so on.")]
+            [TextArea(2, 6)] public string profile;
             public CharacterData character;
             [Tooltip("Humanoid model; empty shows the greybox capsule.")]
             public GameObject model;

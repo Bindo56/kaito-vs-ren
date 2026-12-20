@@ -73,6 +73,7 @@ namespace ConceptHaus.Fighting.Editor
             {
                 displayName = "Kaito",
                 tagline = "The storm in a closed fist",
+                profile = "Height  178 cm      Weight  76 kg\nStyle  Storm-fist karate\nLikes  Mountain training at dawn\nDislikes  Shortcuts",
                 character = kaito,
                 model = includeModels ? AssetDatabase.LoadAssetAtPath<GameObject>(KaitoModelPath) : null,
                 animations = AnimationSetGenerator.GetOrCreate(kaito),
@@ -83,6 +84,7 @@ namespace ConceptHaus.Fighting.Editor
             {
                 displayName = "Ren",
                 tagline = "Fire that answers every challenge",
+                profile = "Height  180 cm      Weight  79 kg\nStyle  Flame-heel karate\nLikes  A loud crowd\nDislikes  Losing to Kaito",
                 character = ren,
                 model = includeModels ? AssetDatabase.LoadAssetAtPath<GameObject>(RenModelPath) : null,
                 animations = AnimationSetGenerator.GetOrCreate(ren),

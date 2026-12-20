@@ -113,6 +113,19 @@ namespace ConceptHaus.Fighting.View
             RenderGreybox(f, character, feet, yaw);
         }
 
+        /// <summary>
+        /// Places and poses the fighter away from its sim state, for staged shots (the walk-in): feet at
+        /// <paramref name="feet"/>, turned to <paramref name="yaw"/>, posed from <paramref name="key"/> (or
+        /// <paramref name="fallback"/> when the set lacks it) at <paramref name="seconds"/>.
+        /// </summary>
+        public void RenderStaged(Vector3 feet, float yaw, string key, string fallback, float seconds)
+        {
+            if (model != null && greybox != null && greybox.gameObject.activeSelf) greybox.gameObject.SetActive(false);
+            if (_animator != null && !_animator.PoseAt(key, seconds) && fallback != null) _animator.PoseAt(fallback, seconds);
+            transform.localScale = _baseScale;
+            transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, yaw, 0f));
+        }
+
         void RenderGreybox(in FighterState f, CharacterTable character, Vector3 feet, float yaw)
         {
             bool down = f.ActionId == ActionId.Knockdown || f.ActionId == ActionId.KO && !f.Airborne;

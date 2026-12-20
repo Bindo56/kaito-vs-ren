@@ -42,8 +42,10 @@ namespace ConceptHaus.Fighting.Game
         [SerializeField] FightCamera fightCamera;
 
         [Header("Presentation")]
-        [Tooltip("Length of the round 1 intro (camera close-ups and entrance poses) before ROUND 1. 0 turns it off.")]
-        [Range(0f, 8f)] [SerializeField] float introSeconds = 4f;
+        [Tooltip("Play the walk-in (both fighters walk up to the camera, close-ups, VS) before round 1.")]
+        [SerializeField] bool playIntro = true;
+        [Tooltip("Main light strength during the walk-in, as a share of its normal strength.")]
+        [Range(0f, 1f)] [SerializeField] float introLightScale = 0.45f;
         [Tooltip("Sim frames after a deciding K.O. or time over before the winner strikes a victory pose.")]
         [Range(0, 120)] [SerializeField] int winPoseDelayFrames = 60;
         [Tooltip("Seconds the camera stays pushed in on the match winner.")]
@@ -74,6 +76,11 @@ namespace ConceptHaus.Fighting.Game
         int _frameEventCount;
         bool _running;
         float _introElapsed = -1f;
+        Light _sun;
+        ConceptHaus.Fighting.View.Vfx.VfxSpawner _vfx;
+        ConceptHaus.Fighting.View.Vfx.VfxEffect _haze;
+        bool _vsFired;
+        float _sunIntensity;
         int _winner;
         float _winStart = -1f;
         LoopbackNetwork _network;
@@ -117,7 +124,7 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>True while the round 1 intro plays; the sim waits at frame 0 until it ends or is skipped.</summary>
         public bool InIntro => _introElapsed >= 0f;
         /// <summary>Intro progress from 0 to 1 (1 once it is over).</summary>
-        public float IntroProgress => InIntro && introSeconds > 0f ? Mathf.Clamp01(_introElapsed / introSeconds) : 1f;
+        public float IntroTime => InIntro ? _introElapsed : MatchIntro.Length;
         /// <summary>1 or 2 while that player's victory pose plays at the end of the match, otherwise 0.</summary>
         public int PosingWinner => _winStart >= 0f ? _winner : 0;
 
@@ -140,6 +147,8 @@ namespace ConceptHaus.Fighting.Game
             _events = new SimEvents();
             ResetMatch();
             _running = autoStart;
+            foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (light.type == LightType.Directional) { _sun = light; _sunIntensity = light.intensity; break; }
             if (!_running) EndIntro(); // the menus start it when a match is configured
             _setup = new MatchSetup { Mode = p2CpuLevel > 0 ? GameMode.VsCpu : GameMode.Versus, CpuLevel = p2CpuLevel, P2Character = 1 };
 
@@ -206,17 +215,51 @@ namespace ConceptHaus.Fighting.Game
         {
             _winStart = -1f;
             _winner = 0;
-            bool intro = introSeconds > 0f && _setup.Mode != GameMode.Training && !loopbackRollback;
+            bool intro = playIntro && _setup.Mode != GameMode.Training && !loopbackRollback;
             _introElapsed = intro ? 0f : -1f;
-            if (fightCamera == null) return;
-            if (intro) fightCamera.ShowIntro(0f);
-            else fightCamera.StopIntro();
+            if (!intro) { EndIntro(); return; }
+            _vsFired = false;
+            var vfx = Vfx;
+            if (vfx == null) return;
+            // From the menus into the venue: a white-out, then haze hanging over the stage for the walk-in.
+            if (vfx.Library != null) ConceptHaus.Fighting.View.Vfx.ScreenFx.Ensure(vfx.Library).Flash(Color.white, 0.4f);
+            if (_haze == null) _haze = vfx.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.IntroHaze, new Vector3(0f, 0f, 1f));
         }
+
+        ConceptHaus.Fighting.View.Vfx.VfxSpawner Vfx =>
+            _vfx != null ? _vfx : (_vfx = FindFirstObjectByType<ConceptHaus.Fighting.View.Vfx.VfxSpawner>());
+
+        /// <summary>The character name ("Kaito", "Ren") a player is fighting as.</summary>
+        string CharacterName(int player) => (player == 1 ? _data?.P1 : _data?.P2)?.Name;
 
         void EndIntro()
         {
             _introElapsed = -1f;
-            if (fightCamera != null) fightCamera.StopIntro();
+            if (_haze != null) { _haze.Stop(); _haze = null; }
+            if (fightCamera != null) fightCamera.ClearOverride();
+            if (_sun != null) _sun.intensity = _sunIntensity;
+        }
+
+        /// <summary>Camera and lighting for the walk-in at the current intro time.</summary>
+        void StageIntro()
+        {
+            float t = _introElapsed;
+            if (!_vsFired && MatchIntro.ShotAt(t) == MatchIntro.Shot.Versus)
+            {
+                _vsFired = true;
+                Vfx?.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.VsFireworks, new Vector3(0f, 1.2f, 1.5f));
+            }
+            if (fightCamera != null)
+            {
+                if (MatchIntro.Camera(t, out var pos, out var rot)) fightCamera.SetOverride(pos, rot);
+                else fightCamera.ClearOverride();
+            }
+            if (_sun != null)
+            {
+                // Dim for the walk-in, back to full for the VS cut.
+                float lit = Mathf.InverseLerp(MatchIntro.CutTime - 0.3f, MatchIntro.CutTime, t);
+                _sun.intensity = _sunIntensity * Mathf.Lerp(introLightScale, 1f, lit);
+            }
         }
 
         static bool SkipPressed()
@@ -244,7 +287,7 @@ namespace ConceptHaus.Fighting.Game
         void Update()
         {
             _frameEventCount = 0;
-            if (InIntro && fightCamera != null) fightCamera.ShowIntro(IntroProgress);
+            if (InIntro) StageIntro();
             if (!Running)
             {
                 _accumulator = 0;
@@ -255,8 +298,8 @@ namespace ConceptHaus.Fighting.Game
             {
                 // The sim holds at frame 0 so both machines start the round together whatever the intro did.
                 _introElapsed += Time.unscaledDeltaTime;
-                if (_introElapsed >= introSeconds || SkipPressed()) EndIntro();
-                else if (fightCamera != null) fightCamera.ShowIntro(IntroProgress);
+                if (_introElapsed >= MatchIntro.Length || SkipPressed()) EndIntro();
+                else StageIntro();
                 _accumulator = 0;
                 Render();
                 return;
@@ -341,17 +384,25 @@ namespace ConceptHaus.Fighting.Game
         {
             ref readonly var s = ref State;
             UpdateWinPose(s);
-            if (p1View != null) p1View.Render(s.P1, _data.P1, _rules.Config, PoseKey(1), PoseSeconds());
-            if (p2View != null) p2View.Render(s.P2, _data.P2, _rules.Config, PoseKey(2), PoseSeconds());
+            RenderFighter(p1View, 1, s.P1, _data.P1);
+            RenderFighter(p2View, 2, s.P2, _data.P2);
+        }
+
+        void RenderFighter(FighterView view, int player, in FighterState f, CharacterTable table)
+        {
+            if (view == null) return;
+            if (InIntro && MatchIntro.Fighter(_introElapsed, player, out var p))
+                view.RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds);
+            else
+                view.Render(f, table, _rules.Config, PoseKey(player), PoseSeconds());
         }
 
         string PoseKey(int player)
         {
-            if (InIntro) return FighterAnimationSet.Keys.Intro;
             return PosingWinner == player ? FighterAnimationSet.Keys.Win : null;
         }
 
-        float PoseSeconds() => InIntro ? _introElapsed : _winStart >= 0f ? Time.unscaledTime - _winStart : 0f;
+        float PoseSeconds() => _winStart >= 0f ? Time.unscaledTime - _winStart : 0f;
 
         /// <summary>
         /// Starts the winner's victory pose (and a camera push-in) once the deciding round is over and the
@@ -380,6 +431,9 @@ namespace ConceptHaus.Fighting.Game
             _winStart = Time.unscaledTime;
             var view = winner == 1 ? p1View : p2View;
             if (fightCamera != null && view != null) fightCamera.Focus(view.transform, winFocusSeconds);
+            if (view != null)
+                Vfx?.Spawn(CharacterName(winner) == "Ren" ? ConceptHaus.Fighting.View.Vfx.VfxIds.WinRen : ConceptHaus.Fighting.View.Vfx.VfxIds.WinKaito,
+                    view.transform.position, f.Facing < 0, view.transform);
         }
 
         void OnDestroy() => SetInputSources(null, null);

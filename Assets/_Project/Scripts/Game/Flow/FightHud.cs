@@ -32,8 +32,10 @@ namespace ConceptHaus.Fighting.Game
         CanvasGroup _group;
         RectTransform _bars;
         Side _p1, _p2;
-        Text _timer, _call, _introName, _introTag;
-        RectTransform _introBanner;
+        Text _timer, _call, _introHeader, _introName, _introTag, _introProfile, _vs;
+        RectTransform _introCard, _intro, _barTop, _barBottom;
+        Image _flash;
+        string _p1Profile = "", _p2Profile = "";
         string _p1Name = "KAITO", _p2Name = "REN", _p1Tag = "", _p2Tag = "";
         string _lastCall;
         float _callSince;
@@ -48,6 +50,13 @@ namespace ConceptHaus.Fighting.Game
             _p2Tag = p2Tagline ?? "";
             if (_p1 != null) _p1.Name.text = p1;
             if (_p2 != null) _p2.Name.text = p2;
+        }
+
+        /// <summary>Profile lines for the walk-in cards (height, weight, style...), one per line.</summary>
+        public void SetProfiles(string p1, string p2)
+        {
+            _p1Profile = p1 ?? "";
+            _p2Profile = p2 ?? "";
         }
 
         void OnEnable()
@@ -106,18 +115,7 @@ namespace ConceptHaus.Fighting.Game
             outline.effectColor = new Color(0f, 0f, 0f, 0.9f);
             outline.effectDistance = new Vector2(5f, -5f);
 
-            // Lower-third name banner for the intro close-ups.
-            _introBanner = Box(_canvas.transform, "Intro Banner", new Vector2(0f, 0f), new Vector2(0f, 150f), new Vector2(900f, 170f), new Color(0f, 0f, 0f, 0.55f));
-            _introName = Text(_introBanner, "", 110, UiKit.Ink, TextAnchor.UpperLeft);
-            _introName.rectTransform.anchorMin = new Vector2(0f, 0.35f);
-            _introName.rectTransform.anchorMax = new Vector2(1f, 1f);
-            _introName.rectTransform.offsetMin = new Vector2(50f, 0f);
-            _introName.rectTransform.offsetMax = new Vector2(-50f, 0f);
-            _introTag = Text(_introBanner, "", 34, UiKit.Accent, TextAnchor.LowerLeft);
-            _introTag.rectTransform.anchorMin = new Vector2(0f, 0f);
-            _introTag.rectTransform.anchorMax = new Vector2(1f, 0.38f);
-            _introTag.rectTransform.offsetMin = new Vector2(54f, 14f);
-            _introTag.rectTransform.offsetMax = new Vector2(-50f, 0f);
+            BuildIntro(_canvas.transform);
         }
 
         Side BuildSide(Transform root, bool left, string name)
@@ -198,7 +196,7 @@ namespace ConceptHaus.Fighting.Game
             // Hidden for the intro close-ups (bar the name banner), fading in for ROUND 1.
             float target = runner.InIntro ? 0f : 1f;
             _group.alpha = Mathf.MoveTowards(_group.alpha, target, Time.unscaledDeltaTime * 3f);
-            UpdateIntroBanner();
+            UpdateIntro();
 
             UpdateSide(_p1, s.P1, s.P2.ComboHits, s.Round.P1Wins, c);
             UpdateSide(_p2, s.P2, s.P1.ComboHits, s.Round.P2Wins, c);
@@ -211,22 +209,92 @@ namespace ConceptHaus.Fighting.Game
             UpdateCall(s, c);
         }
 
-        void UpdateIntroBanner()
+        /// <summary>Walk-in overlay: letterbox bars, a profile card per close-up, and the VS flash at the cut.</summary>
+        void BuildIntro(Transform canvas)
         {
-            bool show = runner.InIntro && runner.IntroProgress < 0.8f;
-            _introBanner.gameObject.SetActive(show);
-            if (!show) return;
-            bool first = runner.IntroProgress < 0.4f;
-            float local = first ? runner.IntroProgress / 0.4f : (runner.IntroProgress - 0.4f) / 0.4f;
-            _introName.text = first ? _p1Name : _p2Name;
-            _introName.color = first ? P1Color : P2Color;
-            _introTag.text = (first ? _p1Tag : _p2Tag).ToUpperInvariant();
-            // Slides in from its own side of the screen.
-            _introBanner.anchorMin = _introBanner.anchorMax = _introBanner.pivot = new Vector2(first ? 0f : 1f, 0f);
-            _introName.alignment = first ? TextAnchor.UpperLeft : TextAnchor.UpperRight;
-            _introTag.alignment = first ? TextAnchor.LowerLeft : TextAnchor.LowerRight;
-            float slide = 1f - Mathf.Clamp01(local / 0.15f);
-            _introBanner.anchoredPosition = new Vector2((first ? -1f : 1f) * slide * 900f, 150f);
+            _intro = new GameObject("Intro", typeof(RectTransform)).GetComponent<RectTransform>();
+            _intro.SetParent(canvas, false);
+            Stretch(_intro);
+
+            _barTop = Box(_intro, "Letterbox Top", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(4000f, 120f), Color.black);
+            _barBottom = Box(_intro, "Letterbox Bottom", new Vector2(0.5f, 0f), Vector2.zero, new Vector2(4000f, 120f), Color.black);
+
+            _introCard = Box(_intro, "Profile Card", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(760f, 420f), new Color(0f, 0f, 0f, 0.5f));
+            _introHeader = CardText(_introCard, 30, UiKit.Accent, 0.84f, 1f);
+            _introName = CardText(_introCard, 110, UiKit.Ink, 0.5f, 0.86f);
+            _introTag = CardText(_introCard, 30, UiKit.Ink, 0.4f, 0.52f);
+            _introProfile = CardText(_introCard, 30, new Color(0.85f, 0.87f, 0.92f), 0.02f, 0.4f);
+            _introProfile.verticalOverflow = VerticalWrapMode.Overflow;
+
+            var flash = Box(_intro, "Flash", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.clear);
+            Stretch(flash);
+            _flash = flash.GetComponent<Image>();
+            _vs = Text(_intro, "VS", 300, UiKit.Accent, TextAnchor.MiddleCenter);
+            _vs.rectTransform.anchorMin = _vs.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            _vs.rectTransform.sizeDelta = new Vector2(1200f, 420f);
+            var o = _vs.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color(0.6f, 0.1f, 0f, 0.95f);
+            o.effectDistance = new Vector2(8f, -8f);
+        }
+
+        Text CardText(RectTransform card, int size, Color color, float yMin, float yMax)
+        {
+            var t = Text(card, "", size, color, TextAnchor.UpperLeft);
+            var rt = t.rectTransform;
+            rt.anchorMin = new Vector2(0f, yMin);
+            rt.anchorMax = new Vector2(1f, yMax);
+            rt.offsetMin = new Vector2(40f, 0f);
+            rt.offsetMax = new Vector2(-40f, 0f);
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            return t;
+        }
+
+        void UpdateIntro()
+        {
+            bool active = runner.InIntro;
+            _intro.gameObject.SetActive(active);
+            if (!active) return;
+            float t = runner.IntroTime;
+            var shot = ConceptHaus.Fighting.View.MatchIntro.ShotAt(t);
+            float k = ConceptHaus.Fighting.View.MatchIntro.ShotProgress(t);
+            float cut = ConceptHaus.Fighting.View.MatchIntro.CutTime;
+
+            // Letterbox slides in at the start and out at the cut.
+            float bars = Mathf.Clamp01(t / 0.4f) * (1f - Mathf.InverseLerp(cut - 0.2f, cut, t));
+            _barTop.anchoredPosition = new Vector2(0f, (1f - bars) * 120f);
+            _barBottom.anchoredPosition = new Vector2(0f, -(1f - bars) * 120f);
+
+            bool card = shot == ConceptHaus.Fighting.View.MatchIntro.Shot.P1Close || shot == ConceptHaus.Fighting.View.MatchIntro.Shot.P2Close;
+            _introCard.gameObject.SetActive(card);
+            if (card)
+            {
+                bool first = shot == ConceptHaus.Fighting.View.MatchIntro.Shot.P1Close;
+                // Each card sits on the side away from its fighter's face and slides in from that edge.
+                var anchor = new Vector2(first ? 1f : 0f, 0.5f);
+                _introCard.anchorMin = _introCard.anchorMax = _introCard.pivot = anchor;
+                float slide = 1f - Smooth01(k / 0.18f);
+                _introCard.anchoredPosition = new Vector2((first ? -80f : 80f) + (first ? 1f : -1f) * slide * 900f, -40f);
+                var align = first ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
+                foreach (var text in new[] { _introHeader, _introName, _introTag, _introProfile }) text.alignment = align;
+                _introHeader.text = first ? "PLAYER 1" : "PLAYER 2";
+                _introName.text = first ? _p1Name : _p2Name;
+                _introName.color = first ? P1Color : P2Color;
+                _introTag.text = (first ? _p1Tag : _p2Tag).ToUpperInvariant();
+                _introProfile.text = first ? _p1Profile : _p2Profile;
+            }
+
+            // VS slams in over the two-shot's end; a white-orange flash peaks on the cut.
+            bool versus = shot == ConceptHaus.Fighting.View.MatchIntro.Shot.Versus;
+            _vs.gameObject.SetActive(versus);
+            if (versus) _vs.rectTransform.localScale = Vector3.one * Mathf.Lerp(2.2f, 1f, Smooth01(k * 3f));
+            float flash = 1f - Mathf.Abs(t - cut) / 0.25f;
+            _flash.color = new Color(1f, 0.85f, 0.55f, Mathf.Clamp01(flash));
+        }
+
+        static float Smooth01(float x)
+        {
+            x = Mathf.Clamp01(x);
+            return x * x * (3f - 2f * x);
         }
 
         void UpdateSide(Side side, in FighterState f, int comboAgainst, int wins, in RulesConfig c)

@@ -35,25 +35,30 @@ namespace ConceptHaus.Fighting.View
         [SerializeField] float focusDistance = 3.2f;
         [SerializeField] float focusHeight = 1.3f;
 
-        [Header("Round 1 intro")]
-        [Tooltip("Distance of the close-up on each fighter during the intro.")]
-        [SerializeField] float introCloseDistance = 2.6f;
-        [Tooltip("Share of the intro spent on each fighter's close-up; the rest pulls back to the fight view.")]
-        [Range(0.2f, 0.5f)] [SerializeField] float introShotShare = 0.4f;
-        float introProgress = -1f;
-
-        /// <summary>True while the round 1 intro shots are showing.</summary>
-        public bool IntroPlaying => introProgress >= 0f;
+        bool hasOverride;
+        Vector3 overridePosition;
+        Quaternion overrideRotation;
 
         public void SetTargets(Transform a, Transform b) { fighterA = a; fighterB = b; }
 
-        /// <summary>
-        /// Round 1 intro at <paramref name="progress"/> (0 to 1): a slow close-up on the left fighter, a cut to
-        /// the right one, then a pull back into the fight framing. The match drives it; <see cref="StopIntro"/> ends it.
-        /// </summary>
-        public void ShowIntro(float progress) => introProgress = Mathf.Clamp01(progress);
+        /// <summary>Holds the camera on a staged shot (the walk-in) until <see cref="ClearOverride"/>.</summary>
+        public void SetOverride(Vector3 position, Quaternion rotation)
+        {
+            hasOverride = true;
+            overridePosition = position;
+            overrideRotation = rotation;
+        }
 
-        public void StopIntro() => introProgress = -1f;
+        /// <summary>Back to framing the fighters; the cut is immediate.</summary>
+        public void ClearOverride()
+        {
+            if (!hasOverride) return;
+            hasOverride = false;
+            hasBase = false;
+            snapNext = true;
+        }
+
+        bool snapNext;
         public void SetStageLimits(float minX, float maxX) { stageMinX = minX; stageMaxX = maxX; }
 
         void Awake() => cam = GetComponent<Camera>();
@@ -89,13 +94,19 @@ namespace ConceptHaus.Fighting.View
             midX = minX < maxX ? Mathf.Clamp(midX, minX, maxX) : (stageMinX + stageMaxX) * 0.5f;
 
             var target = new Vector3(midX, height, -distance);
-            if (IntroPlaying)
+            if (hasOverride)
             {
-                IntroShot(introProgress, target, out var pos, out var rot);
-                transform.SetPositionAndRotation(pos, rot);
-                basePosition = pos;
-                velocity = Vector3.zero;
+                transform.SetPositionAndRotation(overridePosition, overrideRotation);
                 return;
+            }
+            if (snapNext)
+            {
+                // A hard cut into the fight view, not a swoop from the last staged shot.
+                snapNext = false;
+                basePosition = target;
+                velocity = Vector3.zero;
+                hasBase = true;
+                transform.rotation = Quaternion.identity;
             }
             if (focus != null && Time.unscaledTime < focusUntil)
                 target = new Vector3(focus.position.x, focusHeight, -focusDistance);
@@ -113,41 +124,6 @@ namespace ConceptHaus.Fighting.View
             transform.position = basePosition + offset;
             // Eases back to the side view after the intro's angled shots; the fight view is always square on.
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.identity, 1f - Mathf.Exp(-Time.unscaledDeltaTime / Mathf.Max(0.01f, smoothTime)));
-        }
-
-        /// <summary>Camera for intro progress t: close-up on A, cut to B, then a pull back to the fight view.</summary>
-        void IntroShot(float t, Vector3 fightView, out Vector3 position, out Quaternion rotation)
-        {
-            float share = introShotShare;
-            if (t < share * 2f)
-            {
-                bool first = t < share;
-                var who = first ? fighterA : fighterB;
-                var other = first ? fighterB : fighterA;
-                float local = first ? t / share : (t - share) / share;
-                float facing = Mathf.Sign(other.position.x - who.position.x);
-                if (facing == 0f) facing = first ? 1f : -1f;
-                // Slow drift round the front of the fighter, rising from chest to head height.
-                float angle = Mathf.Lerp(55f, 25f, Smooth(local)) * Mathf.Deg2Rad;
-                var look = who.position + Vector3.up * Mathf.Lerp(1.0f, 1.35f, local);
-                var dir = new Vector3(Mathf.Sin(angle) * facing, 0f, -Mathf.Cos(angle));
-                position = look + dir * Mathf.Lerp(introCloseDistance, introCloseDistance * 1.15f, local) + Vector3.up * 0.1f;
-                rotation = Quaternion.LookRotation(look - position);
-                return;
-            }
-            // Pull back from a raised three-quarter view to the fight framing, ending square on.
-            float k = Smooth((t - share * 2f) / Mathf.Max(0.01f, 1f - share * 2f));
-            var pivot = new Vector3(fightView.x, height, 0f);
-            float yaw = Mathf.Lerp(28f, 0f, k);
-            float radius = Mathf.Lerp(-fightView.z * 0.6f, -fightView.z, k);
-            position = pivot + Quaternion.Euler(Mathf.Lerp(12f, 0f, k), yaw, 0f) * new Vector3(0f, 0f, -radius);
-            rotation = Quaternion.LookRotation(pivot - position);
-        }
-
-        static float Smooth(float x)
-        {
-            x = Mathf.Clamp01(x);
-            return x * x * (3f - 2f * x);
         }
     }
 }

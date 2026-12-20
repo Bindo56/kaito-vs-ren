@@ -196,6 +196,7 @@ namespace ConceptHaus.Fighting.Game
             if (hud != null)
                 hud.SetNames(NameOf(_setup.P1Character).ToUpperInvariant(), NameOf(_setup.P2Character).ToUpperInvariant(),
                     TaglineOf(_setup.P1Character), TaglineOf(_setup.P2Character));
+            if (hud != null) hud.SetProfiles(ProfileOf(_setup.P1Character), ProfileOf(_setup.P2Character));
             var s = Open("VS", Screen.Vs, 0.55f);
             string p2 = NameOf(_setup.P2Character) + (_setup.P2IsCpu ? $"  (CPU {_setup.CpuLevel})" : "");
             UiKit.Label(s, NameOf(_setup.P1Character).ToUpperInvariant(), 96, new Color(0.45f, 0.7f, 1f));
@@ -284,6 +285,8 @@ namespace ConceptHaus.Fighting.Game
             var e = runner.Roster != null ? runner.Roster.Get(index) : null;
             return e != null && !string.IsNullOrEmpty(e.displayName) ? e.displayName : index == 0 ? "Kaito" : "Ren";
         }
+
+        string ProfileOf(int index) => runner.Roster != null ? runner.Roster.Get(index)?.profile ?? "" : "";
 
         string TaglineOf(int index) => runner.Roster != null ? runner.Roster.Get(index)?.tagline ?? "" : "";
 
