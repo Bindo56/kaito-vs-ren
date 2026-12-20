@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using ConceptHaus.Fighting.View;
 using UnityEditor;
 using UnityEngine;
@@ -7,16 +8,21 @@ namespace ConceptHaus.Fighting.Editor
 {
     /// <summary>
     /// Import rules for clip FBX files under Art/Animations (exported by ArtSource/Blender/anim/build_clips.py):
-    /// Humanoid (same rig as the models) so every clip retargets to both fighters, one clip per file named after the
-    /// file, root motion baked into the pose (the sim moves fighters, clips only pose them).
+    /// Humanoid on Kaito's avatar (fingers included), so every clip retargets to both fighters; one clip per
+    /// file, named after the file; root motion baked into the pose (the sim moves fighters, clips only pose them).
     /// The file name is the animation-set key: a state ("Idle") or a move id ("5LP").
     /// </summary>
     public class FighterAnimationPostprocessor : AssetPostprocessor
     {
         public const string AnimationsRoot = "Assets/_Project/Art/Animations/";
+        /// <summary>The model whose avatar every clip uses. Clip files share its hierarchy (file root > armature > Hips).</summary>
+        public const string SourceAvatarModel = "Assets/_Project/Art/Characters/Kaito/Kaito.fbx";
 
         static bool IsClip(string path) =>
             path.StartsWith(AnimationsRoot) && path.EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase);
+
+        public static Avatar SourceAvatar() =>
+            AssetDatabase.LoadAllAssetsAtPath(SourceAvatarModel).OfType<Avatar>().FirstOrDefault();
 
         void OnPreprocessModel()
         {
@@ -24,7 +30,7 @@ namespace ConceptHaus.Fighting.Editor
             var importer = (ModelImporter)assetImporter;
             importer.globalScale = 1f;
             importer.useFileScale = true;
-            importer.bakeAxisConversion = true; // same as the character models
+            importer.bakeAxisConversion = false; // must match the character model import, or bone frames differ
             importer.importBlendShapes = false;
             importer.importCameras = false;
             importer.importLights = false;
@@ -33,10 +39,18 @@ namespace ConceptHaus.Fighting.Editor
             importer.animationType = ModelImporterAnimationType.Human;
             importer.resampleCurves = false; // keys are already baked per frame at 60 fps
 
-            // The clip files carry the same armature (same names, same rest pose) as the character models, so an
-            // avatar built from the clip file maps the same muscles. CopyFromOther is not used: it demands the
-            // FBX root carry the model's name, and Blender names the root after the file.
-            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            var avatar = SourceAvatar();
+            if (avatar != null)
+            {
+                importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
+                importer.sourceAvatar = avatar;
+            }
+            else
+            {
+                // a fresh checkout can import clips before the model; "Reimport Clips" fixes them afterwards
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                Debug.LogWarning($"{assetPath}: {SourceAvatarModel} has no avatar yet, reimport the clip after it");
+            }
         }
 
         void OnPreprocessAnimation()
@@ -55,12 +69,24 @@ namespace ConceptHaus.Fighting.Editor
             clip.lockRootHeightY = true;
             clip.lockRootPositionXZ = true;
             clip.keepOriginalOrientation = true;
-            // Blender's -Y (the rig's front) lands on Unity -Z with these export axes; turn the body round so the
-            // clip faces the model's +Z, which FighterView points at the opponent. Keeps the stance's 3/4 turn.
-            clip.rotationOffset = 180f;
             clip.keepOriginalPositionY = true;
             clip.keepOriginalPositionXZ = true;
             importer.clipAnimations = new[] { clip };
+        }
+
+        /// <summary>Reimports every clip, e.g. after the source model's avatar changed.</summary>
+        [MenuItem("Concept Haus/Animation/Reimport Clips")]
+        public static int ReimportClips()
+        {
+            int count = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { AnimationsRoot.TrimEnd('/') }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!IsClip(path)) continue;
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                count++;
+            }
+            return count;
         }
     }
 }
