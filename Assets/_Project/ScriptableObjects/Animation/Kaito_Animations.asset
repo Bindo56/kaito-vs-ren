@@ -102,47 +102,47 @@ MonoBehaviour:
     loop: 0
     timing: 0
   - key: 5LK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 17753135e44e09f4681b46a8d97a8ccb, type: 3}
     loop: 0
     timing: 0
   - key: 5MP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 31d53c73adfcf15489ef2c12b259cd2e, type: 3}
     loop: 0
     timing: 0
   - key: 5MK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: b0889f5c469502f42b66ac9dc3ab443f, type: 3}
     loop: 0
     timing: 0
   - key: 5HP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: f2f1c1820112775439ca41e3a1d23763, type: 3}
     loop: 0
     timing: 0
   - key: 5HK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 862d9025c357b194b92d73f57e9835da, type: 3}
     loop: 0
     timing: 0
   - key: 2LP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 8b4e980772cbf2c448c63f3fa2493f58, type: 3}
     loop: 0
     timing: 0
   - key: 2LK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: da25428bb7d5c2144a448aa32f671952, type: 3}
     loop: 0
     timing: 0
   - key: 2MP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 0f90f0e755b485148af8c2cf935c1c30, type: 3}
     loop: 0
     timing: 0
   - key: 2MK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 9d159e3328c27754789c1cc670bc005b, type: 3}
     loop: 0
     timing: 0
   - key: 2HP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 47a92734acd881246ae879ab908dea93, type: 3}
     loop: 0
     timing: 0
   - key: 2HK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 1a86d77d6ce3c6e4b97ac82d0cbce47e, type: 3}
     loop: 0
     timing: 0
   - key: j.LP
