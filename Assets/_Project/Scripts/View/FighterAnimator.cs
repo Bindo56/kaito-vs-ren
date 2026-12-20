@@ -44,19 +44,39 @@ namespace ConceptHaus.Fighting.View
             if (!_set.TryGet(key, out var entry) && !_set.TryGet(FighterAnimationSet.Keys.Idle, out entry))
                 return false;
 
-            if (entry.clip != _current)
-            {
-                if (_playable.IsValid()) _playable.Destroy();
-                _playable = AnimationClipPlayable.Create(_graph, entry.clip);
-                _playable.SetApplyFootIK(false);
-                _graph.GetOutput(0).SetSourcePlayable(_playable);
-                _current = entry.clip;
-            }
+            Bind(entry.clip);
             CurrentKey = key;
 
             _playable.SetTime(ClipTime(entry, f, character, rules));
             _graph.Evaluate(0f);
             return true;
+        }
+
+        /// <summary>
+        /// Samples the clip for <paramref name="key"/> at <paramref name="seconds"/> into it, held on its last
+        /// frame unless it loops. For poses the sim has no state for (intros, win poses). False without a clip.
+        /// </summary>
+        public bool PoseAt(string key, float seconds)
+        {
+            if (!_set.TryGet(key, out var entry)) return false;
+            Bind(entry.clip);
+            CurrentKey = key;
+            double length = Mathf.Max(entry.clip.length, 1f / 60f);
+            double time = Mathf.Max(0f, seconds);
+            time = entry.loop ? time % length : System.Math.Min(time, length - 1e-4);
+            _playable.SetTime(time);
+            _graph.Evaluate(0f);
+            return true;
+        }
+
+        void Bind(AnimationClip clip)
+        {
+            if (clip == _current) return;
+            if (_playable.IsValid()) _playable.Destroy();
+            _playable = AnimationClipPlayable.Create(_graph, clip);
+            _playable.SetApplyFootIK(false);
+            _graph.GetOutput(0).SetSourcePlayable(_playable);
+            _current = clip;
         }
 
         static double ClipTime(in FighterAnimationSet.Entry e, in FighterState f, CharacterTable t, in RulesConfig c)

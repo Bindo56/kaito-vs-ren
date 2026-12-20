@@ -89,12 +89,20 @@ namespace ConceptHaus.Fighting.View
             if (animations != null) _animator = new FighterAnimator(model, animations);
         }
 
-        public void Render(in FighterState f, CharacterTable character, in RulesConfig rules)
+        public void Render(in FighterState f, CharacterTable character, in RulesConfig rules) =>
+            Render(f, character, rules, null, 0f);
+
+        /// <summary>
+        /// As <see cref="Render(in FighterState, CharacterTable, in RulesConfig)"/>, but posed from the clip for
+        /// <paramref name="poseKey"/> at <paramref name="poseSeconds"/> when the set has one (intros, win poses).
+        /// </summary>
+        public void Render(in FighterState f, CharacterTable character, in RulesConfig rules, string poseKey, float poseSeconds)
         {
             Vector3 feet = SimSpace.ToWorld(f.X, f.Y);
             float yaw = f.Facing > 0 ? 90f : -90f;
 
-            bool posed = _animator != null && _animator.Pose(f, character, rules);
+            bool posed = _animator != null &&
+                         (poseKey != null && _animator.PoseAt(poseKey, poseSeconds) || _animator.Pose(f, character, rules));
             if (model != null && greybox != null && greybox.gameObject.activeSelf) greybox.gameObject.SetActive(false);
             if (posed)
             {
