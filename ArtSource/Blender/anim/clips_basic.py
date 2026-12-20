@@ -21,9 +21,10 @@ IDLE_DOWN = merged(
 
 # Jab: lead shoulder drives forward, rear hand stays home.
 JAB_OUT = merged(
-    STANCE, hips_rot=(0, 0, -27), spine=(7, 0, -6), chest=(4, 0, -7), neck=(-4, 0, 15), head=(-4, 0, 17),
-    arm_L=dict(upper=(-0.06, -0.99, 0.10), lower=(-0.08, -0.99, 0.10), hand=(-0.08, -0.94, 0.33), twist=0,
-               shrug=(0, 0, -6)),
+    STANCE, hips_rot=(0, 0, -30), spine=(7, 0, -8), chest=(4, 0, -12), upperchest=(2, 0, -6),
+    neck=(-4, 0, 22), head=(-6, 0, 24),
+    arm_L=dict(upper=(-0.04, -0.97, 0.22), lower=(-0.04, -0.97, 0.22), hand=(-0.04, -0.96, 0.26), twist=-70,
+               shrug=(0, 0, -12)),
 )
 JAB_CHAMBER = merged(STANCE, arm_L=dict(upper=(0.22, -0.65, -0.72), lower=(-0.15, -0.85, 0.50), hand=(-0.12, -0.9, 0.42)))
 
