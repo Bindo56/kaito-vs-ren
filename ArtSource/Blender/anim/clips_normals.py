@@ -58,7 +58,7 @@ HK_CHAMBER = merged(STANCE, hips=(0.0, 0.03, -0.08), hips_rot=(0, 0, 10), spine=
                     arm_R=dict(reach=(-0.22, -0.36, 1.26), elbow=(-1, 0.3, -0.6)), arm_L=dict(reach=(0.20, -0.46, 1.24)),
                     leg_L=dict(foot=(0.7, -0.7)),
                     leg_R=dict(ankle=(-0.30, -0.15, 0.55), pole=(-0.8, -0.4, 0.4), foot=(-0.3, -1.0)))
-HK_OUT = merged(STANCE, hips=(0.0, 0.05, -0.10), hips_rot=(0, 0, 45), spine=(-16, 0, 10), chest=(-6, 0, 8),
+HK_OUT = merged(STANCE, hips=(0.0, 0.05, -0.10), hips_rot=(0, 0, 70), spine=(-16, 0, 10), chest=(-6, 0, 8),
                 neck=(6, 0, -10), head=(6, 0, -12),
                 arm_L=dict(reach=(0.50, -0.38, 1.18), elbow=(1, 0.2, -0.5), hand=(0.2, -0.8, 0.55)),
                 arm_R=dict(upper=(-0.7, 0.5, -0.5), lower=(-0.5, 0.6, -0.6), hand=(-0.5, 0.6, -0.6)),
