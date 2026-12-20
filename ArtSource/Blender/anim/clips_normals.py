@@ -49,6 +49,7 @@ LK_OUT = merged(STANCE, hips=(0.0, 0.07, -0.09), spine=(-4, 0, -4), chest=(0, 0,
 MK_CHAMBER = merged(STANCE, hips=(0.0, 0.02, -0.08), hips_rot=(0, 0, -5), spine=(0, 0, 0),
                     leg_R=dict(ankle=(-0.05, -0.10, 0.40), pole=(0.0, -1, 0.5), foot=(0.0, -1.0)))
 MK_OUT = merged(STANCE, hips=(0.0, 0.04, -0.07), hips_rot=(0, 0, 15), spine=(-8, 0, 4), chest=(-2, 0, 4),
+                arm_L=dict(reach=(0.22, -0.44, 1.28)),
                 arm_R=dict(reach=(-0.20, -0.36, 1.28), elbow=(-1, 0.3, -0.6), hand=(0.2, -0.6, 0.77)),
                 leg_L=dict(foot=(0.5, -0.85)),
                 leg_R=dict(ankle=(0.0, -0.78, 0.42), pole=(0.0, -0.5, 1.0), foot=(0.0, -1.0), pitch=20))
@@ -57,7 +58,7 @@ HK_CHAMBER = merged(STANCE, hips=(0.0, 0.03, -0.08), hips_rot=(0, 0, 10), spine=
                     leg_R=dict(ankle=(-0.30, -0.15, 0.55), pole=(-0.8, -0.4, 0.4), foot=(-0.3, -1.0)))
 HK_OUT = merged(STANCE, hips=(0.0, 0.05, -0.06), hips_rot=(0, 0, 45), spine=(-16, 0, 10), chest=(-6, 0, 8),
                 neck=(6, 0, -10), head=(6, 0, -12),
-                arm_L=dict(upper=(0.6, -0.2, -0.77), lower=(0.1, -0.6, 0.79), hand=(0.0, -0.7, 0.7)),
+                arm_L=dict(reach=(0.45, -0.30, 1.16), elbow=(1, 0.2, -0.5), hand=(0.2, -0.8, 0.55)),
                 arm_R=dict(upper=(-0.7, 0.5, -0.5), lower=(-0.5, 0.6, -0.6), hand=(-0.5, 0.6, -0.6)),
                 leg_L=dict(foot=(0.9, -0.4)),
                 leg_R=dict(ankle=(0.05, -0.70, 0.78), pole=(-1.0, 0.0, 0.3), foot=(0.6, -0.8), pitch=10))
@@ -79,8 +80,10 @@ C2HP_CHAMBER = merged(CROUCH, hips=(0.0, 0.08, -0.36), chest=(8, 0, -12),
                       arm_R=dict(reach=(-0.10, -0.26, 0.86), elbow=(-0.8, 0.5, -0.5), hand=(0.1, -0.6, 0.8)))
 C2HP_OUT = merged(CROUCH, hips=(0.0, 0.0, -0.18), hips_rot=(0, 0, 0), spine=(-2, 0, 8), chest=(-6, 0, 10),
                   neck=(4, 0, -4), head=(8, 0, -4),
-                  arm_L=CHIN_GUARD_L,
-                  arm_R=dict(reach=(-0.03, -0.46, 1.62), elbow=(-0.4, 0.4, -1), hand=(0.0, -0.15, 0.99), knuckles=(1, 0, 0),
+                  # the other fist pulls down and back to the waist to drive the turn
+                  arm_L=dict(reach=(0.28, -0.14, 0.98), elbow=(0.5, 0.8, -0.4), hand=(0.05, -0.9, 0.4),
+                             knuckles=(-0.2, 0, 1)),
+                  arm_R=dict(reach=(0.0, -0.44, 1.64), elbow=(-0.4, 0.4, -1), hand=(0.0, -0.15, 0.99), knuckles=(1, 0, 0),
                              shrug=(0, 0, 8)),
                   leg_L=dict(ankle=(0.10, -0.30, 0.0)), leg_R=dict(ankle=(-0.12, 0.25, 0.0), pitch=20))
 C2LK_CHAMBER = merged(CROUCH, leg_L=dict(ankle=(0.10, -0.38, 0.12)))
@@ -97,7 +100,7 @@ C2HK_CHAMBER = merged(CROUCH, hips=(0.0, 0.05, -0.42), hips_rot=(0, 0, -50), spi
                       leg_R=dict(ankle=(-0.45, 0.15, 0.03), pole=(-1, 0, 0.3)))
 C2HK_OUT = merged(CROUCH, hips=(0.0, 0.0, -0.44), hips_rot=(0, 0, 20), spine=(26, 0, 6), chest=(6, 0, 6),
                   arm_R=dict(reach=(-0.28, -0.40, 0.90), elbow=(-1, 0.2, -0.4)),
-                  arm_L=dict(upper=(0.2, -0.3, -0.93), lower=(0.2, -0.3, -0.93), hand=(0.2, -0.3, -0.93)),
+                  arm_L=dict(reach=(0.32, -0.50, 0.72), elbow=(1, 0, -0.3), hand=(0.2, -0.5, -0.84)),
                   leg_L=dict(ankle=(0.10, -0.10, 0.0)),
                   leg_R=dict(ankle=(0.10, -0.95, 0.03), pole=(0.0, 0.0, 1.0), foot=(0.6, -0.8), pitch=-10))
 
