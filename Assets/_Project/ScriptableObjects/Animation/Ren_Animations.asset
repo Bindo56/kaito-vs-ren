@@ -278,10 +278,14 @@ MonoBehaviour:
     loop: 0
     timing: 0
   - key: Intro
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: e12af83b7c3941c4ea5cd00cf9fd43bb, type: 3}
     loop: 0
     timing: 0
   - key: Win
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: cde514d02713f414cbdd62fd4bf6e8d0, type: 3}
     loop: 0
     timing: 0
+  - key: WalkIn
+    clip: {fileID: -623603649343465320, guid: d29e524ca284a2043b6b6a7fec723281, type: 3}
+    loop: 1
+    timing: 1

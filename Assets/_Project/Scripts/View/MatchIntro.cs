@@ -19,8 +19,8 @@ namespace ConceptHaus.Fighting.View
 
         // Walk-in path: from the back of the stage towards the camera, ending in front of the fight line.
         const float StartZ = 2.6f, StopZ = -0.6f, WalkEnd = 3.6f, HalfGap = 0.6f;
-        /// <summary>Ground speed the walk clip was authored for (the sim's forward walk), so the feet stay planted.</summary>
-        const float ClipWalkSpeed = 2.4f;
+        /// <summary>Ground speed the walk-in clip was authored for (0.6 m a step, a step every 32 frames), so the feet stay planted.</summary>
+        const float WalkInSpeed = 0.6f / (32f / 60f);
 
         public struct Placement
         {
@@ -63,9 +63,9 @@ namespace ConceptHaus.Fighting.View
             p.Yaw = 180f; // facing the camera
             if (t < WalkEnd)
             {
-                p.Key = FighterAnimationSet.Keys.WalkForward;
-                p.Fallback = FighterAnimationSet.Keys.Idle;
-                p.Seconds = walked / ClipWalkSpeed;
+                p.Key = FighterAnimationSet.Keys.WalkIn;
+                p.Fallback = FighterAnimationSet.Keys.WalkForward;
+                p.Seconds = walked / WalkInSpeed;
             }
             else
             {

@@ -57,6 +57,8 @@ namespace ConceptHaus.Fighting.View
             public const string DriveRush = "DriveRush";
             public const string Crumple = "Crumple";
             public const string WallSplat = "WallSplat";
+            /// <summary>Upright, relaxed walk on the spot for the match walk-in, before the entrance.</summary>
+            public const string WalkIn = "WalkIn";
             /// <summary>Round 1 entrance, sampled by time while the match intro plays.</summary>
             public const string Intro = "Intro";
             /// <summary>Victory pose for the match winner, sampled by time once the deciding round is won.</summary>
@@ -66,12 +68,12 @@ namespace ConceptHaus.Fighting.View
             {
                 Idle, WalkForward, WalkBack, Crouch, PreJump, JumpNeutral, JumpForward, JumpBack, Landing,
                 DashForward, DashBack, BlockStand, BlockCrouch, HitStand, HitCrouch, AirHit, Knockdown,
-                Thrown, ThrowHold, ThrowTech, KO, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, Intro, Win,
+                Thrown, ThrowHold, ThrowTech, KO, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Win,
             };
 
             /// <summary>Loops by default: everything else plays once over the action.</summary>
             public static bool LoopsByDefault(string key) =>
-                key == Idle || key == WalkForward || key == WalkBack || key == Crouch || key == AirHit ||
+                key == Idle || key == WalkForward || key == WalkIn || key == WalkBack || key == Crouch || key == AirHit ||
                 key == BlockStand || key == BlockCrouch || key == Parry || key == DriveRush;
         }
 
