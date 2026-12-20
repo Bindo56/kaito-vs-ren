@@ -41,6 +41,14 @@ namespace ConceptHaus.Fighting.Game
         [SerializeField] FighterView p2View;
         [SerializeField] FightCamera fightCamera;
 
+        [Header("Presentation")]
+        [Tooltip("Length of the round 1 intro (camera close-ups and entrance poses) before ROUND 1. 0 turns it off.")]
+        [Range(0f, 8f)] [SerializeField] float introSeconds = 4f;
+        [Tooltip("Sim frames after a deciding K.O. or time over before the winner strikes a victory pose.")]
+        [Range(0, 120)] [SerializeField] int winPoseDelayFrames = 60;
+        [Tooltip("Seconds the camera stays pushed in on the match winner.")]
+        [SerializeField] float winFocusSeconds = 6f;
+
         [Header("Debug")]
         [Tooltip("Roll back and re-simulate every tick, logging any state hash mismatch.")]
         [SerializeField] bool syncTest;
@@ -65,6 +73,9 @@ namespace ConceptHaus.Fighting.Game
         readonly SimEvent[] _frameEvents = new SimEvent[256];
         int _frameEventCount;
         bool _running;
+        float _introElapsed = -1f;
+        int _winner;
+        float _winStart = -1f;
         LoopbackNetwork _network;
         SimRunner _netP1, _netP2;
         RollbackSession _sessionP1, _sessionP2;
@@ -103,6 +114,13 @@ namespace ConceptHaus.Fighting.Game
         public bool Running => _running && !Paused;
         public bool Paused { get; set; }
 
+        /// <summary>True while the round 1 intro plays; the sim waits at frame 0 until it ends or is skipped.</summary>
+        public bool InIntro => _introElapsed >= 0f;
+        /// <summary>Intro progress from 0 to 1 (1 once it is over).</summary>
+        public float IntroProgress => InIntro && introSeconds > 0f ? Mathf.Clamp01(_introElapsed / introSeconds) : 1f;
+        /// <summary>1 or 2 while that player's victory pose plays at the end of the match, otherwise 0.</summary>
+        public int PosingWinner => _winStart >= 0f ? _winner : 0;
+
         /// <summary>Replaces the input sources (CPU, replay, remote). Call before or during the match.</summary>
         public void SetInputSources(IInputSource p1, IInputSource p2)
         {
@@ -122,6 +140,7 @@ namespace ConceptHaus.Fighting.Game
             _events = new SimEvents();
             ResetMatch();
             _running = autoStart;
+            if (!_running) EndIntro(); // the menus start it when a match is configured
             _setup = new MatchSetup { Mode = p2CpuLevel > 0 ? GameMode.VsCpu : GameMode.Versus, CpuLevel = p2CpuLevel, P2Character = 1 };
 
             if (_p1Input == null && controls != null)
@@ -179,6 +198,35 @@ namespace ConceptHaus.Fighting.Game
             _accumulator = 0;
             _loggedMismatches = 0;
             StateHash = GameState.Hash(ref _state);
+            StartIntro();
+        }
+
+        /// <summary>Round 1 intro for a fresh match; not in Training, where the fight starts at once.</summary>
+        void StartIntro()
+        {
+            _winStart = -1f;
+            _winner = 0;
+            bool intro = introSeconds > 0f && _setup.Mode != GameMode.Training && !loopbackRollback;
+            _introElapsed = intro ? 0f : -1f;
+            if (fightCamera == null) return;
+            if (intro) fightCamera.ShowIntro(0f);
+            else fightCamera.StopIntro();
+        }
+
+        void EndIntro()
+        {
+            _introElapsed = -1f;
+            if (fightCamera != null) fightCamera.StopIntro();
+        }
+
+        static bool SkipPressed()
+        {
+            var kb = Keyboard.current;
+            if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.uKey.wasPressedThisFrame ||
+                               kb.numpadEnterKey.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame)) return true;
+            foreach (var pad in Gamepad.all)
+                if (pad.buttonSouth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame) return true;
+            return false;
         }
 
         void StartLoopback()
@@ -196,8 +244,19 @@ namespace ConceptHaus.Fighting.Game
         void Update()
         {
             _frameEventCount = 0;
+            if (InIntro && fightCamera != null) fightCamera.ShowIntro(IntroProgress);
             if (!Running)
             {
+                _accumulator = 0;
+                Render();
+                return;
+            }
+            if (InIntro)
+            {
+                // The sim holds at frame 0 so both machines start the round together whatever the intro did.
+                _introElapsed += Time.unscaledDeltaTime;
+                if (_introElapsed >= introSeconds || SkipPressed()) EndIntro();
+                else if (fightCamera != null) fightCamera.ShowIntro(IntroProgress);
                 _accumulator = 0;
                 Render();
                 return;
@@ -281,8 +340,46 @@ namespace ConceptHaus.Fighting.Game
         void Render()
         {
             ref readonly var s = ref State;
-            if (p1View != null) p1View.Render(s.P1, _data.P1, _rules.Config);
-            if (p2View != null) p2View.Render(s.P2, _data.P2, _rules.Config);
+            UpdateWinPose(s);
+            if (p1View != null) p1View.Render(s.P1, _data.P1, _rules.Config, PoseKey(1), PoseSeconds());
+            if (p2View != null) p2View.Render(s.P2, _data.P2, _rules.Config, PoseKey(2), PoseSeconds());
+        }
+
+        string PoseKey(int player)
+        {
+            if (InIntro) return FighterAnimationSet.Keys.Intro;
+            return PosingWinner == player ? FighterAnimationSet.Keys.Win : null;
+        }
+
+        float PoseSeconds() => InIntro ? _introElapsed : _winStart >= 0f ? Time.unscaledTime - _winStart : 0f;
+
+        /// <summary>
+        /// Starts the winner's victory pose (and a camera push-in) once the deciding round is over and the
+        /// winner is back on their feet; ends it when a new match starts. Presentation only: the sim never knows.
+        /// </summary>
+        void UpdateWinPose(in GameState s)
+        {
+            var r = s.Round;
+            var c = _rules.Config;
+            int winner = 0;
+            if (r.Phase == RoundPhase.MatchOver) winner = r.MatchWinner is 1 or 2 ? r.MatchWinner : 0;
+            else if ((r.Phase == RoundPhase.KO || r.Phase == RoundPhase.TimeOver) && r.PhaseFrame >= winPoseDelayFrames &&
+                     (r.LastWinner == 1 && r.P1Wins + 1 >= c.RoundsToWin || r.LastWinner == 2 && r.P2Wins + 1 >= c.RoundsToWin))
+                winner = r.LastWinner;
+
+            if (winner == 0 || _setup.Mode == GameMode.Training)
+            {
+                _winStart = -1f;
+                _winner = 0;
+                return;
+            }
+            if (_winStart >= 0f) return;
+            var f = winner == 1 ? s.P1 : s.P2;
+            if (!f.ActionId.IsNeutral() || f.Airborne) return;
+            _winner = winner;
+            _winStart = Time.unscaledTime;
+            var view = winner == 1 ? p1View : p2View;
+            if (fightCamera != null && view != null) fightCamera.Focus(view.transform, winFocusSeconds);
         }
 
         void OnDestroy() => SetInputSources(null, null);
