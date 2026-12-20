@@ -59,6 +59,9 @@ namespace ConceptHaus.Fighting.View
 
         public void SetVfx(VfxSpawner spawner) => vfx = spawner;
 
+        /// <summary>Screen-space cinematic effects (round wipe, super backdrop, K.O. flash), when the library has them.</summary>
+        ScreenFx Cine => vfx != null && vfx.Library != null ? ScreenFx.Ensure(vfx.Library) : null;
+
         public void Bind(IMatchEventSource source, FightCamera cam, Material spark, Transform fighter1 = null, Transform fighter2 = null)
         {
             p1 = fighter1;
@@ -128,10 +131,17 @@ namespace ConceptHaus.Fighting.View
                     break;
                 case SimEventType.KO:
                     Shake(0.22f, 0.45f);
-                    Flash(new Color(1f, 1f, 1f, 0.5f), 0.25f);
+                    if (Cine != null) Cine.KoFlash(1.6f);
+                    else Flash(new Color(1f, 1f, 1f, 0.5f), 0.25f);
+                    break;
+                case SimEventType.RoundStart:
+                    if (Cine != null) Cine.RoundStartWipe(0.9f);
                     break;
                 case SimEventType.SuperStart:
-                    Flash(new Color(0f, 0f, 0f, 0.6f), superFlashSeconds);
+                    if (Cine != null)
+                        Cine.SuperBackdrop(Character(e.Player) == "Ren" ? ScreenFx.Backdrop.Ren : ScreenFx.Backdrop.Kaito,
+                            CurrentMove(e.Player) == "CA" ? superFlashSeconds * 1.5f : superFlashSeconds);
+                    else Flash(new Color(0f, 0f, 0f, 0.6f), superFlashSeconds);
                     if (fightCamera != null && (e.Player == 0 ? p1 : p2) is Transform who) fightCamera.Focus(who, superFlashSeconds);
                     break;
                 case SimEventType.Burnout:
