@@ -16,7 +16,7 @@ namespace ConceptHaus.Fighting.Game
     /// latency, jitter and loss, and the screen shows P1's machine: online play without a second PC.
     /// </summary>
     [DefaultExecutionOrder(-100)]
-    public sealed class MatchRunner : MonoBehaviour, IMatchStateProvider, IMatchStateSource
+    public sealed class MatchRunner : MonoBehaviour, IMatchStateProvider, IMatchStateSource, IMatchEventSource
     {
         const double TickSeconds = 1.0 / Simulation.TicksPerSecond;
         const int MaxTicksPerFrame = 4;
@@ -61,6 +61,8 @@ namespace ConceptHaus.Fighting.Game
         double _accumulator;
         int _loggedMismatches;
         MatchSetup _setup;
+        readonly SimEvent[] _frameEvents = new SimEvent[256];
+        int _frameEventCount;
         bool _running;
         LoopbackNetwork _network;
         SimRunner _netP1, _netP2;
@@ -87,6 +89,8 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>P1's rollback session in loopback mode, otherwise null.</summary>
         public RollbackSession Session => _sessionP1;
         public LoopbackNetwork Network => _network;
+        public int FrameEventCount => _frameEventCount;
+        public SimEvent FrameEvent(int index) => _frameEvents[index];
         public CharacterRoster Roster => roster;
         public MatchSetup Setup => _setup;
         /// <summary>False before the first match is configured, and while paused.</summary>
@@ -184,6 +188,7 @@ namespace ConceptHaus.Fighting.Game
 
         void Update()
         {
+            _frameEventCount = 0;
             if (!Running)
             {
                 _accumulator = 0;
@@ -195,6 +200,7 @@ namespace ConceptHaus.Fighting.Game
             while (_accumulator >= TickSeconds && ticks < MaxTicksPerFrame)
             {
                 Tick();
+                CollectEvents(Events);
                 _accumulator -= TickSeconds;
                 ticks++;
             }
@@ -232,6 +238,13 @@ namespace ConceptHaus.Fighting.Game
                 StateHash = GameState.Hash(ref _state);
                 if (_setup.Mode == GameMode.Training) TrainingUpkeep(ref _state);
             }
+        }
+
+        /// <summary>Keeps the events of every tick run this rendered frame, not just the last one.</summary>
+        void CollectEvents(SimEvents events)
+        {
+            for (int i = 0; i < events.Count && _frameEventCount < _frameEvents.Length; i++)
+                _frameEvents[_frameEventCount++] = events[i];
         }
 
         /// <summary>
