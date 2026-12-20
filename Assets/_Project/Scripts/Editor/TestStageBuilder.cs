@@ -13,7 +13,8 @@ namespace ConceptHaus.Fighting.Editor
     /// <summary>
     /// Builds (or rebuilds) the greybox test stage: floor sized to the sim stage, side-view camera,
     /// lighting, two capsule fighters drawn from the sim, and the MatchRunner that ticks it all.
-    /// Menu: Concept Haus > Build Test Stage.
+    /// Menu: Concept Haus > Build Test Stage. The same stage with the menu flow is the game's Main scene
+    /// (Concept Haus > Build Main Scene); there the fighters come from the character roster at runtime.
     /// </summary>
     public static class TestStageBuilder
     {
@@ -33,7 +34,65 @@ namespace ConceptHaus.Fighting.Editor
         /// Non-interactive entry point (used from the CLI). <paramref name="includeModels"/> false builds the
         /// greybox-only stage, which needs no imported character art.
         /// </summary>
-        public static string BuildScene(bool includeModels = true)
+        public static string BuildScene(bool includeModels = true) => BuildStage(includeModels, ScenePath, false);
+
+        public const string MainScenePath = "Assets/_Project/Scenes/Main.unity";
+        public const string RosterPath = "Assets/_Project/ScriptableObjects/Characters/Roster.asset";
+
+        [MenuItem("Concept Haus/Build Main Scene")]
+        public static void BuildMain()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            BuildMainScene();
+        }
+
+        /// <summary>
+        /// The game's first scene: the stage with title, menus, character select and results. Fighter models
+        /// are not in the scene; the roster supplies them (<paramref name="includeModels"/> false leaves the
+        /// roster's model slots empty, which shows the greybox).
+        /// </summary>
+        public static string BuildMainScene(bool includeModels = true)
+        {
+            GetOrCreateRoster(includeModels);
+            return BuildStage(false, MainScenePath, true);
+        }
+
+        /// <summary>Kaito and Ren with their data, clips and (when imported) models.</summary>
+        public static CharacterRoster GetOrCreateRoster(bool includeModels = true)
+        {
+            var roster = AssetDatabase.LoadAssetAtPath<CharacterRoster>(RosterPath);
+            if (roster == null)
+            {
+                roster = ScriptableObject.CreateInstance<CharacterRoster>();
+                AssetDatabase.CreateAsset(roster, RosterPath);
+            }
+            var kaito = AssetDatabase.LoadAssetAtPath<CharacterData>(MoveSets.MoveSetGenerator.KaitoCharacterPath) ?? MoveSets.MoveSetGenerator.GenerateKaito();
+            var ren = AssetDatabase.LoadAssetAtPath<CharacterData>(MoveSets.MoveSetGenerator.RenCharacterPath) ?? MoveSets.MoveSetGenerator.GenerateRen();
+            roster.entries.Clear();
+            roster.entries.Add(new CharacterRoster.Entry
+            {
+                displayName = "Kaito",
+                character = kaito,
+                model = includeModels ? AssetDatabase.LoadAssetAtPath<GameObject>(KaitoModelPath) : null,
+                animations = AnimationSetGenerator.GetOrCreate(kaito),
+                greyboxColor = new Color(0.2f, 0.45f, 0.95f),
+                alternateTint = new Color(0.65f, 0.65f, 0.7f),
+            });
+            roster.entries.Add(new CharacterRoster.Entry
+            {
+                displayName = "Ren",
+                character = ren,
+                model = includeModels ? AssetDatabase.LoadAssetAtPath<GameObject>(RenModelPath) : null,
+                animations = AnimationSetGenerator.GetOrCreate(ren),
+                greyboxColor = new Color(0.9f, 0.22f, 0.2f),
+                alternateTint = new Color(0.5f, 0.7f, 1f),
+            });
+            EditorUtility.SetDirty(roster);
+            AssetDatabase.SaveAssets();
+            return roster;
+        }
+
+        static string BuildStage(bool includeModels, string scenePath, bool withFlow)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var rules = GetOrCreateGameRules();
@@ -125,13 +184,22 @@ namespace ConceptHaus.Fighting.Editor
             var hud = match.AddComponent<MatchHud>();
             hud.SetProvider(runner);
             hud.SetNames("KAITO", "REN");
+            if (withFlow)
+            {
+                so = new SerializedObject(runner);
+                so.FindProperty("roster").objectReferenceValue = AssetDatabase.LoadAssetAtPath<CharacterRoster>(RosterPath);
+                so.FindProperty("autoStart").boolValue = false;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                var flow = new GameObject("Game Flow").AddComponent<GameFlow>();
+                flow.Bind(runner, hud);
+            }
             var projectiles = new GameObject("Projectiles").AddComponent<ProjectileView>();
             projectiles.SetProvider(runner);
 
             EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            AddToBuildSettings(ScenePath);
-            return ScenePath;
+            EditorSceneManager.SaveScene(scene, scenePath);
+            AddToBuildSettings(scenePath);
+            return scenePath;
         }
 
         public const string KaitoModelPath = "Assets/_Project/Art/Characters/Kaito/Kaito.fbx";
