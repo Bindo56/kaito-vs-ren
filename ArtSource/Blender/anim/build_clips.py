@@ -58,10 +58,12 @@ for clip_name, clip in clips.items():
     log.write(f"{clip_name}: {len(clip['keys'])} keys, {clip['frames']} frames\n")
 
     if PREVIEW:
+        # every key frame (so strike poses are always rendered), plus a coarse sweep for the in-betweens
         step = 2 if clip["frames"] <= 20 else 6
+        shots = sorted({k for k, _ in clip["keys"]} | set(range(0, clip["frames"] + 1, step)))
         for cam_name, cam in cams.items():
             scene.camera = cam
-            for f in range(0, clip["frames"] + 1, step):
+            for f in shots:
                 scene.frame_set(f)
                 scene.render.filepath = os.path.join(OUT, "preview", clip_name, cam_name, f"f{f:03d}.png")
                 bpy.ops.render.render(write_still=True)
