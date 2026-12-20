@@ -76,7 +76,31 @@ class Poser:
         return best[1]
 
     def solve(self, pose):
-        """Returns {bone: armature-space pose matrix} for every bone in the rig."""
+        """Returns {bone: armature-space pose matrix} for every bone in the rig.
+        Balance: when a foot leaves the ground, the hips slide (feet stay planted) until the whole-body centre of
+        mass sits over the planted foot. pose["balance"] scales it (1 = full, 0 = off, e.g. lying on the floor)."""
+        from balance import com, support_target
+        weight = pose.get("balance", 1.0)
+        m = self._solve(pose)
+        if weight <= 0:
+            return m
+        shift = Vector((0.0, 0.0))
+        for _ in range(6):
+            tgt, dist, feet = support_target(m, self.rest)
+            if tgt is None or dist <= 0.005:
+                break
+            c = com(m)
+            shift += tgt - Vector((c.x, c.y))
+            m = self._shifted(pose, shift)
+        if weight < 1 and shift.length > 0:
+            m = self._shifted(pose, shift * weight)
+        return m
+
+    def _shifted(self, pose, shift):
+        hx, hy, hz = pose.get("hips", (0, 0, 0))
+        return self._solve({**pose, "hips": (hx + shift.x, hy + shift.y, hz)})
+
+    def _solve(self, pose):
         posed = {}
         for n in SPINE:
             m = self._inherit(n, posed)

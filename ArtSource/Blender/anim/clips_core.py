@@ -5,21 +5,21 @@ from clips_basic import STANCE
 
 # ---------------------------------------------------------------- walks (the sim moves the body; feet shuffle)
 # Forward: lead foot slides out first, rear foot follows. 32-frame cycle.
-WF_LEAD_UP = merged(STANCE, hips=(0.0, 0.02, -0.10),
+WF_LEAD_UP = merged(STANCE, balance=0.5, hips=(0.0, 0.02, -0.10),
                     leg_L=dict(ankle=(0.05, -0.40, 0.07)), leg_R=dict(ankle=(-0.08, 0.30, 0.0)))
 WF_WIDE = merged(STANCE, hips=(0.0, 0.03, -0.13), spine=(7, 0, -4),
                  leg_L=dict(ankle=(0.05, -0.42, 0.0)), leg_R=dict(ankle=(-0.08, 0.33, 0.0)))
-WF_REAR_UP = merged(STANCE, hips=(0.0, 0.02, -0.10),
+WF_REAR_UP = merged(STANCE, balance=0.5, hips=(0.0, 0.02, -0.10),
                     leg_L=dict(ankle=(0.05, -0.30, 0.0)), leg_R=dict(ankle=(-0.08, 0.17, 0.07)))
 
 # Back: rear foot reaches back first, lead foot follows; guard a little higher, weight back.
 WB_BASE = merged(STANCE, spine=(3, 0, -4), head=(-2, 0, 14),
                  arm_L=dict(hand=(-0.2, -0.55, 0.81)), arm_R=dict(hand=(0.35, -0.55, 0.76)))
-WB_REAR_UP = merged(WB_BASE, hips=(0.0, 0.05, -0.10),
+WB_REAR_UP = merged(WB_BASE, balance=0.5, hips=(0.0, 0.05, -0.10),
                     leg_L=dict(ankle=(0.05, -0.31, 0.0)), leg_R=dict(ankle=(-0.08, 0.40, 0.07)))
 WB_WIDE = merged(WB_BASE, hips=(0.0, 0.06, -0.13),
                  leg_L=dict(ankle=(0.05, -0.33, 0.0)), leg_R=dict(ankle=(-0.08, 0.40, 0.0)))
-WB_LEAD_UP = merged(WB_BASE, hips=(0.0, 0.04, -0.10),
+WB_LEAD_UP = merged(WB_BASE, balance=0.5, hips=(0.0, 0.04, -0.10),
                     leg_L=dict(ankle=(0.05, -0.19, 0.06)), leg_R=dict(ankle=(-0.08, 0.30, 0.0)))
 
 # ---------------------------------------------------------------- crouch and guards
