@@ -43,7 +43,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             {
                 if (entry.prefab == null) continue;
                 if (!string.IsNullOrEmpty(filter) && !entry.id.Contains(filter)) continue;
-                bool isRen = entry.id.StartsWith("Ren_");
+                bool isRen = entry.id.StartsWith("Ren_") || entry.id == VfxIds.WinRen;
                 ShowOnly(isRen ? ren : kaito, kaito, ren);
                 var look = entry.id == VfxIds.KaitoSuperAura ? FighterTint.Look.SuperKaito
                     : entry.id == VfxIds.RenSuperAura ? FighterTint.Look.SuperRen : FighterTint.Look.None;
@@ -75,13 +75,38 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 }
             }
 
+            if (string.IsNullOrEmpty(filter) || "Screen".Contains(filter))
+            {
+                var screen = ScreenFx.Ensure(lib);
+                var shots = new (string name, System.Action start, float length, GameObject body)[]
+                {
+                    ("Screen_RoundStartWipe", () => screen.RoundStartWipe(0.9f), 0.9f, kaito),
+                    ("Screen_SuperKaito", () => screen.SuperBackdrop(ScreenFx.Backdrop.Kaito, 0.6f), 0.6f, kaito),
+                    ("Screen_SuperRen", () => screen.SuperBackdrop(ScreenFx.Backdrop.Ren, 0.6f), 0.6f, ren),
+                    ("Screen_KoFlash", () => screen.KoFlash(1.6f), 1.6f, kaito),
+                };
+                foreach (var shot in shots)
+                {
+                    ShowOnly(shot.body, kaito, ren);
+                    screen.StopAll();
+                    screen.SetClock(0f);
+                    shot.start();
+                    float[] times = shot.name.Contains("Wipe") ? new[] { 0.2f, 0.5f, 0.75f } : new[] { 0.04f, 0.3f, 0.6f };
+                    SaveStrip(outDir, $"{count:00}_{shot.name}", cam, rt, tile, times, t => screen.SetClock(t * shot.length), screen);
+                    count++;
+                }
+                screen.StopAll();
+                screen.SetClock(null);
+                Object.DestroyImmediate(screen.gameObject);
+            }
+
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(tile);
             return $"Captured {count} strips to {outDir}";
         }
 
-        static void SaveStrip(string outDir, string name, Camera cam, RenderTexture rt, Texture2D tile, float[] times, System.Action<float> pose)
+        static void SaveStrip(string outDir, string name, Camera cam, RenderTexture rt, Texture2D tile, float[] times, System.Action<float> pose, ScreenFx overlay = null)
         {
             var strip = new Texture2D(TileW * times.Length, TileH, TextureFormat.RGB24, false);
             for (int i = 0; i < times.Length; i++)
@@ -90,6 +115,13 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 Shader.SetGlobalVector("_Time", new Vector4(times[i] / 20f, times[i], times[i] * 2f, times[i] * 3f));
                 cam.Render();
                 RenderTexture.active = rt;
+                if (overlay != null)
+                {
+                    GL.PushMatrix();
+                    GL.LoadPixelMatrix(0f, TileW, TileH, 0f);
+                    overlay.Draw(new Rect(0f, 0f, TileW, TileH));
+                    GL.PopMatrix();
+                }
                 tile.ReadPixels(new Rect(0, 0, TileW, TileH), 0, 0);
                 tile.Apply();
                 strip.SetPixels(i * TileW, 0, TileW, TileH, tile.GetPixels());

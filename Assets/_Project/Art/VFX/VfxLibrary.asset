@@ -63,6 +63,14 @@ MonoBehaviour:
     prefab: {fileID: 3124488106970734152, guid: 8c3697c489141ac4dbc2b68a84543547, type: 3}
   - id: Kaito_SuperAura
     prefab: {fileID: 4170206028389050384, guid: c6871dd3f48443648a11ab6bb6fbf537, type: 3}
+  - id: Cine_VsFireworks
+    prefab: {fileID: 3057184217266409442, guid: 529faecbeab36bd4aa459f2e6cec4c82, type: 3}
+  - id: Cine_IntroHaze
+    prefab: {fileID: 6955117431373130411, guid: c5f9701576c7dd04088dde0975015365, type: 3}
+  - id: Cine_WinKaito
+    prefab: {fileID: 4914666760748234887, guid: fa5a8a33942efa64ab0459ad3eba2e65, type: 3}
+  - id: Cine_WinRen
+    prefab: {fileID: 2393878764209139433, guid: e285ea6d165cdee4bbd6a3cdb6f6a6c9, type: 3}
   - id: Ren_FlameOrb
     prefab: {fileID: 6490592198284597949, guid: 935c88ee91feebd49894010ff61b06d1, type: 3}
   - id: Ren_FlameMuzzle
@@ -82,3 +90,5 @@ MonoBehaviour:
   - id: Ren_SuperAura
     prefab: {fileID: 3594068819603825856, guid: f7b136c7c1061b54b9aa31e6f5196595, type: 3}
   bodyTint: {fileID: 2100000, guid: 64e601f0d98a6744485c32e885f98867, type: 2}
+  screenInkWipe: {fileID: 2100000, guid: 2598ed24cbcb64342b5fadc7dce4a0d8, type: 2}
+  screenSpeedLines: {fileID: 2100000, guid: 6d0b3d93469ff4248a55618a0211444c, type: 2}

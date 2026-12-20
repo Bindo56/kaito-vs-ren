@@ -52,6 +52,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 HitLight, HitMedium, HitHeavy, HitCounter, HitPunish, Block, ThrowTech, DustLand, DustKnockdown, KoBurst, ProjectileClash,
                 DriveImpactAura, DriveImpactSplash, DriveParry, DriveRush, Burnout,
                 KaitoKiCharge, KaitoKiOrb, KaitoKiMuzzle, KaitoKiDissipate, KaitoRisingFist, KaitoCycloneKick, KaitoStormFocus, KaitoThunderPalm, KaitoSuperAura,
+                CineVsFireworks, CineIntroHaze, CineWinKaito, CineWinRen,
                 RenFlameOrb, RenFlameMuzzle, RenFlameDissipate, RenRisingFlame, RenDragonHeel, RenCycloneKick, RenBurn, RenGroundFire, RenSuperAura,
             };
 
@@ -73,6 +74,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             }
             lib.SetEntries(entries);
             lib.SetBodyTint(BodyTintMaterial("M_BodyTint"));
+            lib.SetScreenMaterials(ScreenMaterial("M_ScreenInkWipe", "ConceptHaus/Screen/InkWipe", "T_InkWipe"),
+                ScreenMaterial("M_ScreenSpeedLines", "ConceptHaus/Screen/SpeedLines", "T_SpeedLines"));
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
             Debug.Log($"VFX library built: {entries.Count} effects.");
@@ -1073,6 +1076,131 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
             GroundGlow(root, Hdr(FireOrange, 1.2f), 2.4f, 0.6f, loop: true);
             LightFlash(root, new Vector3(0f, 1.1f, -0.7f), FireOrange, 4f, 4f, 0.08f, sustain: 0.8f, flicker: 0.5f);
+            return root;
+        }
+
+        // ================================================================== 6. cinematic
+
+        static void Firework(GameObject root, Vector3 at, Color c, float delay, int count = 60)
+        {
+            Flash(root, at, Hdr(UnityEngine.Color.Lerp(c, UnityEngine.Color.white, 0.5f), 1.5f), 1.6f, 0.12f, delay);
+            var ps = Sys(root, "Firework", MSpark, at);
+            ps.Life(0.8f, 1.2f);
+            ps.Speed(4.5f, 6f);
+            ps.Size(0.07f, 0.11f);
+            ps.ColorBetween(Hdr(c, 2.5f), Hdr(UnityEngine.Color.Lerp(c, UnityEngine.Color.white, 0.4f), 2.5f));
+            ps.AddBurst(count, delay);
+            ps.ShapeSphere(0.05f);
+            ps.Gravity(0.35f);
+            ps.Drag(0.25f);
+            ps.Stretch(1.2f, 0.06f);
+            ps.OverLife(Fade((1f, 0f), (1f, 0.5f), (0f, 1f)));
+            var glitter = Sys(root, "Glitter", MSpark, at);
+            glitter.Life(0.4f, 0.8f);
+            glitter.Speed(1.5f, 3f);
+            glitter.Size(0.02f, 0.04f);
+            glitter.Tint(Hdr(UnityEngine.Color.white, 2f));
+            glitter.AddBurst(count / 2, delay + 0.35f);
+            glitter.ShapeSphere(0.6f);
+            glitter.Gravity(0.5f);
+            glitter.Noise(0.6f, 4f);
+            glitter.OverLife(Fade((0f, 0f), (1f, 0.2f), (0f, 1f)));
+        }
+
+        /// <summary>C03: firework bursts behind the VS splash.</summary>
+        static GameObject CineVsFireworks()
+        {
+            var root = Begin(VfxIds.VsFireworks, 2f);
+            Firework(root, new Vector3(-0.8f, 2.4f, 1.5f), new Color(1f, 0.75f, 0.2f), 0f);
+            Firework(root, new Vector3(1.9f, 2.6f, 1.5f), new Color(0.3f, 0.6f, 1f), 0.2f);
+            Firework(root, new Vector3(0.6f, 2.1f, 2f), new Color(1f, 0.35f, 0.6f), 0.45f, 80);
+            Firework(root, new Vector3(-1.4f, 1.8f, 2f), new Color(1f, 0.5f, 0.15f), 0.7f, 40);
+            Firework(root, new Vector3(2.6f, 1.9f, 2f), new Color(0.6f, 0.9f, 1f), 0.85f, 40);
+            return root;
+        }
+
+        /// <summary>C02: venue haze for the intro: low smoke, a spotlight shaft and dust motes in the light.</summary>
+        static GameObject CineIntroHaze()
+        {
+            var root = Begin(VfxIds.IntroHaze, 1f, loop: true, linger: 1.5f);
+            var haze = Sys(root, "FloorHaze", MSmoke, new Vector3(0.6f, 0.25f, 0.8f));
+            haze.Looping(6f);
+            haze.Life(3f, 4f);
+            haze.Size(1.6f, 2.6f);
+            haze.Rotation();
+            haze.Spin(-8f, 8f);
+            haze.Tint(new Color(0.6f, 0.62f, 0.75f, 0.22f));
+            haze.ShapeBox(new Vector3(6f, 0.3f, 2f));
+            haze.SheetRandom(2);
+            haze.Velocity(new Vector3(0.15f, 0.03f, 0f));
+            haze.OverLife(Fade((0f, 0f), (1f, 0.3f), (1f, 0.7f), (0f, 1f)));
+            var shaft = Sys(root, "SpotShaft", MGlow, new Vector3(0f, 2.2f, 0.4f));
+            var main = shaft.main;
+            main.loop = true;
+            main.duration = 1f;
+            shaft.Life(1.2f, 1.2f);
+            shaft.Size3D(new Vector3(1.4f, 5f, 1f));
+            shaft.Tint(new Color(0.75f, 0.8f, 1f, 0.18f));
+            shaft.AddBurst(1);
+            shaft.OverLife(Fade((0f, 0f), (1f, 0.3f), (1f, 0.7f), (0f, 1f)));
+            var motes = Sys(root, "DustMotes", MSpark, new Vector3(0f, 1.4f, 0.2f));
+            motes.Looping(14f);
+            motes.Life(2f, 3f);
+            motes.Size(0.015f, 0.03f);
+            motes.Tint(new Color(1f, 0.95f, 0.85f, 0.7f));
+            motes.ShapeBox(new Vector3(1.2f, 2.6f, 0.8f));
+            motes.Noise(0.12f, 0.6f);
+            motes.OverLife(Fade((0f, 0f), (1f, 0.3f), (1f, 0.7f), (0f, 1f)));
+            return root;
+        }
+
+        /// <summary>C11: Kaito's win burst, ki erupting off the body.</summary>
+        static GameObject CineWinKaito()
+        {
+            var root = Begin(VfxIds.WinKaito, 1.8f);
+            Ring(root, new Vector3(0f, 0.03f, 0f), Hdr(KiBlue, 1.8f), 3.2f, 0.45f, 0f, ground: true);
+            var wisps = Sys(root, "KiErupt", MSmokeAdd, new Vector3(0f, 0.4f, 0f));
+            wisps.Stream(70f, 0.6f);
+            wisps.Life(0.5f, 0.8f);
+            wisps.Speed(1f, 2f);
+            wisps.Size(0.5f, 0.9f);
+            wisps.Rotation();
+            wisps.ColorBetween(Hdr(KiBlue, 1.3f), Hdr(KiPurple, 1.2f));
+            wisps.ShapeConeUp(20f, 0.35f);
+            wisps.SheetRandom(2);
+            wisps.Velocity(new Vector3(0f, 1.5f, 0f), orbitalY: 2f);
+            wisps.OverLife(Fade((0f, 0f), (0.9f, 0.2f), (0f, 1f)));
+            Embers(root, new Vector3(0f, 0.8f, 0f), Hdr(KiCore, 2.5f), 50, 2f, 5f, -0.4f, 1f);
+            Lightning(root, "Arcs", Vector3.zero, MBeam, Grad((Hdr(KiCore, 1.8f), 0f), (Hdr(KiBlue, 1.8f), 1f)),
+                VfxLightning.Shape.Around, 3, 0.5f, 0.2f, 1.9f, 0.035f, lifetime: 0.7f);
+            LightFlash(root, new Vector3(0f, 1.2f, -0.7f), KiBlue, 5f, 6f, 0.6f, sustain: 0.4f);
+            return root;
+        }
+
+        /// <summary>C11: Ren's win burst, a ring of fire and an ember storm.</summary>
+        static GameObject CineWinRen()
+        {
+            var root = Begin(VfxIds.WinRen, 2f);
+            Ring(root, new Vector3(0f, 0.03f, 0f), Hdr(FireOrange, 1.8f), 3.2f, 0.45f, 0f, ground: true);
+            var ring = Sys(root, "FireRing", MFlame, new Vector3(0f, 0.05f, 0f));
+            ring.Stream(90f, 0.7f);
+            ring.Life(0.3f, 0.5f);
+            ring.Size(0.4f, 0.7f);
+            ring.ColorBetween(Hdr(FireOrange, 1.6f), Hdr(FireCore, 1.6f));
+            ring.ShapeGroundCircle(0.8f, 0f);
+            ring.SheetAnimate(4);
+            ring.Velocity(new Vector3(0f, 1.4f, 0f));
+            var storm = Sys(root, "EmberStorm", MSpark, new Vector3(0f, 0.1f, 0f));
+            storm.Stream(160f, 0.9f);
+            storm.Life(0.8f, 1.4f);
+            storm.Size(0.025f, 0.06f);
+            storm.ColorBetween(Hdr(FireOrange, 2.5f), Hdr(FireCore, 2.5f));
+            storm.ShapeGroundCircle(1f, 1f);
+            storm.Velocity(new Vector3(0f, 2.4f, 0f), orbitalY: 2.5f);
+            storm.Noise(0.8f);
+            storm.OverLife(Fade((1f, 0f), (1f, 0.6f), (0f, 1f)));
+            SmokePuffs(root, new Vector3(0f, 1.6f, 0f), new Color(0.2f, 0.15f, 0.13f, 0.35f), 6, 1f, 0.6f, 1.4f, delay: 0.3f);
+            LightFlash(root, new Vector3(0f, 1.1f, -0.7f), FireOrange, 5f, 6f, 0.6f, sustain: 0.6f, flicker: 0.4f);
             return root;
         }
     }

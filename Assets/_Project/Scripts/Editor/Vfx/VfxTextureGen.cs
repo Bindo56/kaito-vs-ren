@@ -30,6 +30,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             Save("T_Splat", 256, Sheet(2, (x, y, i) => Mono(Splat(x, y, i))));
             Save("T_Shard", 128, Sheet(2, (x, y, i) => Mono(Shard(x, y, i))));
             Save("T_Ink", 256, Sheet(2, (x, y, i) => Mono(Ink(x, y, i))));
+            Save("T_InkWipe", 512, InkWipe, linear: true);
+            Save("T_SpeedLines", 512, (x, y) => Mono(SpeedLines(x, y)));
             AssetDatabase.Refresh();
         }
 
@@ -198,6 +200,35 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             }
         }
 
+        /// <summary>Screen-wide brush band for the round-start wipe. R: ink coverage (ragged top and bottom,
+        /// dry-brush streaks). G: when each pixel is reached by the sweep (x with a ragged leading edge).</summary>
+        static Color InkWipe(float x, float y)
+        {
+            float edgeN = Fbm(x * 6f, y * 2f, 4, 0, 151);
+            float top = 0.93f - edgeN * 0.12f, bottom = 0.07f + Fbm(x * 6f + 9f, 3f, 4, 0, 157) * 0.12f;
+            float body = Mathf.Clamp01((y - bottom) * 25f) * Mathf.Clamp01((top - y) * 25f);
+            float streak = Fbm(x * 1.5f, y * 55f, 3, 0, 163);
+            float r = Mathf.Clamp01(body * (0.55f + streak * 0.8f));
+            float g = Mathf.Clamp01(x * 0.85f + (Fbm(x * 3f, y * 9f, 4, 0, 167) - 0.5f) * 0.22f + 0.075f);
+            return new Color(r, g, 0f, 1f);
+        }
+
+        /// <summary>Radial speed lines for the super backdrop: thin spokes, clear in the middle.</summary>
+        static float SpeedLines(float x, float y)
+        {
+            float cx = x - 0.5f, cy = y - 0.5f;
+            float r = Mathf.Sqrt(cx * cx + cy * cy) * 2f;
+            float th = (Mathf.Atan2(cy, cx) / (2f * Mathf.PI) + 0.5f) * 180f;
+            int bin = Mathf.FloorToInt(th);
+            float f = th - bin;
+            float h = Hash(bin, 7, 173);
+            float width = 0.15f + h * 0.35f;
+            float line = Mathf.Clamp01(1f - Mathf.Abs(f - 0.5f) / (width * 0.5f));
+            float start = 0.3f + Hash(bin, 3, 179) * 0.35f;
+            float radial = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((r - start) * 4f));
+            return h > 0.35f ? line * radial : 0f;
+        }
+
         static float ValueNoise(float x, float y, int period, int seed)
         {
             int x0 = Mathf.FloorToInt(x), y0 = Mathf.FloorToInt(y);
@@ -241,7 +272,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             };
         }
 
-        static void Save(string name, int size, Func<float, float, Color> pixel, bool wrap = false)
+        static void Save(string name, int size, Func<float, float, Color> pixel, bool wrap = false, bool linear = false)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
             var px = new Color[size * size];
@@ -257,8 +288,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             importer.textureType = TextureImporterType.Default;
-            importer.alphaIsTransparency = true;
-            importer.sRGBTexture = true;
+            importer.alphaIsTransparency = !linear;
+            importer.sRGBTexture = !linear;
             importer.mipmapEnabled = true;
             importer.wrapMode = wrap ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             importer.textureCompression = TextureImporterCompression.CompressedHQ;

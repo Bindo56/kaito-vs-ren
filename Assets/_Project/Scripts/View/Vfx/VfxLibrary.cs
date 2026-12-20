@@ -26,6 +26,20 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         public void SetBodyTint(Material material) => bodyTint = material;
 
+        [Tooltip("ScreenFx: round-start ink brush wipe.")]
+        [SerializeField] Material screenInkWipe;
+        [Tooltip("ScreenFx: super backdrop speed lines.")]
+        [SerializeField] Material screenSpeedLines;
+
+        public Material ScreenInkWipe => screenInkWipe;
+        public Material ScreenSpeedLines => screenSpeedLines;
+
+        public void SetScreenMaterials(Material inkWipe, Material speedLines)
+        {
+            screenInkWipe = inkWipe;
+            screenSpeedLines = speedLines;
+        }
+
         Dictionary<string, VfxEffect> _byId;
 
         public IReadOnlyList<Entry> Entries => entries;
@@ -92,5 +106,11 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string RenBurn = "Ren_Burn";
         public const string RenGroundFire = "Ren_GroundFire";
         public const string RenSuperAura = "Ren_SuperAura";
+
+        // cinematic
+        public const string VsFireworks = "Cine_VsFireworks";
+        public const string IntroHaze = "Cine_IntroHaze";
+        public const string WinKaito = "Cine_WinKaito";
+        public const string WinRen = "Cine_WinRen";
     }
 }
