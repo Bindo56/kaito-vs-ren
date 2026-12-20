@@ -63,3 +63,9 @@ Desktop.ini
 # ---- Local working notes (not part of the project) ----
 /Docs/
 *.local.md
+
+# Blender backups, build logs, preview renders and superseded build scripts
+*.blend1
+ArtSource/Blender/out/*.png
+ArtSource/Blender/out/*.txt
+ArtSource/Blender/*_v[0-9].py
