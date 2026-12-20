@@ -537,358 +537,358 @@ ModelImporter:
     - name: Kaito
       parentName: 
       position: {x: -0, y: 0, z: 0}
-      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071067}
+      rotation: {x: -0.7071, y: 0, z: -0, w: 0.7071}
       scale: {x: 1, y: 1, z: 1}
     - name: Hips
       parentName: 
       position: {x: -0, y: 0, z: 0.87}
-      rotation: {x: 0.7071068, y: 0, z: -0, w: 0.7071067}
+      rotation: {x: 0.7071, y: 0, z: -0, w: 0.7071}
       scale: {x: 1, y: 1, z: 1}
     - name: LeftUpperLeg
       parentName: 
       position: {x: -0.09, y: 0, z: 0}
-      rotation: {x: 0.99903613, y: 0.0000000018626454, z: -0.04389558, w: 0}
-      scale: {x: 1.0000147, y: 0.9999998, z: 1.0000004}
+      rotation: {x: 0.999, y: 0, z: -0.0439, w: 0}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftLowerLeg
       parentName: 
-      position: {x: -0.0000000027066562, y: 0.40155938, z: -4.656613e-10}
-      rotation: {x: -0.00000009713903, y: -0.016607383, z: -0.00000017471861, w: 0.9998621}
-      scale: {x: 1, y: 1, z: 0.9999999}
+      position: {x: -0, y: 0.4016, z: -0}
+      rotation: {x: -0, y: -0.0166, z: -0, w: 0.9999}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftFoot
       parentName: 
-      position: {x: -0.0000000041909516, y: 0.38756815, z: 0.000000004656613}
-      rotation: {x: -0.53474593, y: -0.1772843, z: 0.27494514, w: 0.77911633}
-      scale: {x: 1, y: 0.99999976, z: 0.99999994}
+      position: {x: -0, y: 0.3876, z: 0}
+      rotation: {x: -0.5347, y: -0.1773, z: 0.2749, w: 0.7791}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftToes
       parentName: 
-      position: {x: 0.000000018626451, y: 0.16135058, z: 0.0000000018626451}
-      rotation: {x: -0.04559949, y: -0.3573306, z: 0.10952799, w: 0.926412}
-      scale: {x: 1.0000001, y: 1, z: 0.99999994}
+      position: {x: 0, y: 0.1614, z: 0}
+      rotation: {x: -0.0456, y: -0.3573, z: 0.1095, w: 0.9264}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltL_1
       parentName: 
-      position: {x: -0.04, y: 0.083000004, z: 0.19022308}
-      rotation: {x: 0.9715121, y: -0.16227196, z: -0.16227233, w: 0.05915929}
-      scale: {x: 0.999999, y: 0.9999998, z: 0.99999964}
+      position: {x: -0.04, y: 0.083, z: 0.1902}
+      rotation: {x: 0.9715, y: -0.1623, z: -0.1623, w: 0.0592}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltL_2
       parentName: 
-      position: {x: 0.000000022351742, y: 0.052937783, z: 0.000000009313226}
-      rotation: {x: 0.025248034, y: 0.031133693, z: -0.035509873, w: 0.99856514}
-      scale: {x: 1, y: 0.99999994, z: 1}
+      position: {x: 0, y: 0.0529, z: 0}
+      rotation: {x: 0.0252, y: 0.0311, z: -0.0355, w: 0.9986}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltL_3
       parentName: 
-      position: {x: -0, y: 0.053363644, z: 0.000000026077032}
-      rotation: {x: 0.020815209, y: 0.015539628, z: -0.019821918, w: 0.99946606}
-      scale: {x: 0.9999999, y: 0.99999994, z: 1}
+      position: {x: -0, y: 0.0534, z: 0}
+      rotation: {x: 0.0208, y: 0.0155, z: -0.0198, w: 0.9995}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltL_4
       parentName: 
-      position: {x: 0.000000014901161, y: 0.057578035, z: 0.0000000018235369}
-      rotation: {x: 0.013066537, y: 0.0070062187, z: -0.009764772, w: 0.99984246}
-      scale: {x: 0.99999994, y: 1, z: 1}
+      position: {x: 0, y: 0.0576, z: 0}
+      rotation: {x: 0.0131, y: 0.007, z: -0.0098, w: 0.9998}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltR_1
       parentName: 
-      position: {x: 0.04, y: 0.083000004, z: 0.19022308}
-      rotation: {x: 0.9715121, y: 0.16227196, z: 0.16227233, w: 0.05915929}
-      scale: {x: 0.999999, y: 0.9999998, z: 0.99999964}
+      position: {x: 0.04, y: 0.083, z: 0.1902}
+      rotation: {x: 0.9715, y: 0.1623, z: 0.1623, w: 0.0592}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltR_2
       parentName: 
-      position: {x: -0.000000022351742, y: 0.052937783, z: 0.000000009313226}
-      rotation: {x: 0.025248034, y: -0.031133693, z: 0.035509873, w: 0.99856514}
-      scale: {x: 1, y: 0.99999994, z: 1}
+      position: {x: -0, y: 0.0529, z: 0}
+      rotation: {x: 0.0252, y: -0.0311, z: 0.0355, w: 0.9986}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltR_3
       parentName: 
-      position: {x: -0, y: 0.053363644, z: 0.000000026077032}
-      rotation: {x: 0.020815209, y: -0.015539628, z: 0.019821918, w: 0.99946606}
-      scale: {x: 0.9999999, y: 0.99999994, z: 1}
+      position: {x: -0, y: 0.0534, z: 0}
+      rotation: {x: 0.0208, y: -0.0155, z: 0.0198, w: 0.9995}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BeltR_4
       parentName: 
-      position: {x: -0.000000014901161, y: 0.057578035, z: 0.0000000018235369}
-      rotation: {x: 0.013066537, y: -0.0070062187, z: 0.009764772, w: 0.99984246}
-      scale: {x: 0.99999994, y: 1, z: 1}
+      position: {x: -0, y: 0.0576, z: 0}
+      rotation: {x: 0.0131, y: -0.007, z: 0.0098, w: 0.9998}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightUpperLeg
       parentName: 
       position: {x: 0.09, y: 0, z: 0}
-      rotation: {x: 0.99903613, y: -0.0000000018626454, z: 0.04389558, w: 0}
-      scale: {x: 1.0000147, y: 0.9999998, z: 1.0000004}
+      rotation: {x: 0.999, y: -0, z: 0.0439, w: 0}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightLowerLeg
       parentName: 
-      position: {x: 0.0000000027066562, y: 0.40155938, z: -4.656613e-10}
-      rotation: {x: -0.00000009713903, y: 0.016607383, z: 0.00000017471861, w: 0.9998621}
-      scale: {x: 1, y: 1, z: 0.9999999}
+      position: {x: 0, y: 0.4016, z: -0}
+      rotation: {x: -0, y: 0.0166, z: 0, w: 0.9999}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightFoot
       parentName: 
-      position: {x: 0.0000000041909516, y: 0.38756815, z: 0.000000004656613}
-      rotation: {x: -0.53474593, y: 0.1772843, z: -0.27494514, w: 0.77911633}
-      scale: {x: 1, y: 0.99999976, z: 0.99999994}
+      position: {x: 0, y: 0.3876, z: 0}
+      rotation: {x: -0.5347, y: 0.1773, z: -0.2749, w: 0.7791}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightToes
       parentName: 
-      position: {x: -0.000000018626451, y: 0.16135058, z: 0.0000000018626451}
-      rotation: {x: -0.04559949, y: 0.3573306, z: -0.10952799, w: 0.926412}
-      scale: {x: 1.0000001, y: 1, z: 0.99999994}
+      position: {x: -0, y: 0.1614, z: 0}
+      rotation: {x: -0.0456, y: 0.3573, z: -0.1095, w: 0.9264}
+      scale: {x: 1, y: 1, z: 1}
     - name: Spine
       parentName: 
-      position: {x: -0, y: 0.110000014, z: 0}
+      position: {x: -0, y: 0.11, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: Chest
       parentName: 
-      position: {x: -0, y: 0.120000005, z: 0}
+      position: {x: -0, y: 0.12, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: UpperChest
       parentName: 
-      position: {x: -0, y: 0.13999999, z: 0}
+      position: {x: -0, y: 0.14, z: 0}
       rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: LeftShoulder
       parentName: 
-      position: {x: -0.03, y: 0.15999997, z: 0.01}
-      rotation: {x: 0.63411546, y: -0.44059342, z: -0.44059345, w: -0.45787817}
-      scale: {x: 0.99999994, y: 0.9999999, z: 1}
+      position: {x: -0.03, y: 0.16, z: 0.01}
+      rotation: {x: -0.6341, y: 0.4406, z: 0.4406, w: 0.4579}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftUpperArm
       parentName: 
-      position: {x: -0.000000009313226, y: 0.15588458, z: 0.00000008265488}
-      rotation: {x: 0.029535715, y: 0.37709847, z: 0.13417284, w: 0.91592693}
-      scale: {x: 0.99999994, y: 1, z: 1.0000001}
+      position: {x: -0, y: 0.1559, z: 0}
+      rotation: {x: 0.0295, y: 0.3771, z: 0.1342, w: 0.9159}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftLowerArm
       parentName: 
-      position: {x: -0.00000014528632, y: 0.28640008, z: -0.000000059604645}
-      rotation: {x: -0.00000021420419, y: 0.05121973, z: 0.00000007636845, w: 0.99868745}
+      position: {x: -0, y: 0.2864, z: -0}
+      rotation: {x: -0, y: 0.0512, z: 0, w: 0.9987}
       scale: {x: 1, y: 1, z: 1}
     - name: LeftHand
       parentName: 
-      position: {x: -0.000000016763806, y: 0.27004635, z: -0.000000021187589}
-      rotation: {x: 0.050515335, y: 0.2072508, z: -0.100625865, w: 0.9717869}
+      position: {x: -0, y: 0.27, z: -0}
+      rotation: {x: 0.0505, y: 0.2073, z: -0.1006, w: 0.9718}
       scale: {x: 1, y: 1, z: 1}
     - name: LeftIndexProximal
       parentName: 
-      position: {x: -0.019127004, y: 0.09611054, z: -0.03405744}
-      rotation: {x: 0.10592167, y: 0.75871104, z: -0.11365024, w: 0.6326308}
-      scale: {x: 1.0000001, y: 1.0000002, z: 1}
+      position: {x: -0.0191, y: 0.0961, z: -0.0341}
+      rotation: {x: 0.1059, y: 0.7587, z: -0.1137, w: 0.6326}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftIndexIntermediate
       parentName: 
-      position: {x: -0.000000014833933, y: 0.030951995, z: 0.000000023050234}
-      rotation: {x: 0.0000004961621, y: -0.00000005180931, z: 0.00000015209568, w: 1}
-      scale: {x: 1, y: 1, z: 0.99999994}
+      position: {x: -0, y: 0.031, z: 0}
+      rotation: {x: 0, y: -0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftIndexDistal
       parentName: 
-      position: {x: -0.000000005494794, y: 0.020634739, z: 0}
-      rotation: {x: 0.00000009476207, y: -0.0000000064935852, z: -0.00000023270734, w: 1}
-      scale: {x: 0.99999994, y: 1.0000001, z: 0.99999994}
+      position: {x: -0, y: 0.0206, z: 0}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftLittleProximal
       parentName: 
-      position: {x: -0.0011338266, y: 0.0907342, z: 0.046486594}
-      rotation: {x: 0.32978556, y: 0.73924065, z: -0.05393613, w: 0.58468425}
-      scale: {x: 1.0000001, y: 1.0000001, z: 1}
+      position: {x: -0.0011, y: 0.0907, z: 0.0465}
+      rotation: {x: 0.3298, y: 0.7392, z: -0.0539, w: 0.5847}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftLittleIntermediate
       parentName: 
-      position: {x: 0.0000000046705964, y: 0.018521225, z: 0.000000041312887}
-      rotation: {x: 0.0000018486751, y: 0.00000007778851, z: 0.00000009792047, w: 1}
-      scale: {x: 1.0000001, y: 1.0000001, z: 1.0000001}
+      position: {x: 0, y: 0.0185, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftLittleDistal
       parentName: 
-      position: {x: 0.000000032381163, y: 0.012347454, z: 0.000000046245987}
-      rotation: {x: -0.0000025439076, y: 0.00000012405006, z: 0.00000014136576, w: 1}
-      scale: {x: 1.0000001, y: 1.0000001, z: 1}
+      position: {x: 0, y: 0.0123, z: 0}
+      rotation: {x: -0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftMiddleProximal
       parentName: 
-      position: {x: -0.016175129, y: 0.09027446, z: -0.012957044}
-      rotation: {x: 0.1864139, y: 0.75413126, z: -0.04680224, w: 0.6279693}
+      position: {x: -0.0162, y: 0.0903, z: -0.013}
+      rotation: {x: 0.1864, y: 0.7541, z: -0.0468, w: 0.628}
       scale: {x: 1, y: 1, z: 1}
     - name: LeftMiddleIntermediate
       parentName: 
-      position: {x: -0.000000008382507, y: 0.038807068, z: 0.00000004033791}
-      rotation: {x: -0.00000045805797, y: -0.00000014206768, z: 0.00000008617914, w: 1}
-      scale: {x: 1, y: 0.99999994, z: 0.9999999}
+      position: {x: -0, y: 0.0388, z: 0}
+      rotation: {x: -0, y: -0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftMiddleDistal
       parentName: 
-      position: {x: -0.0000000036212207, y: 0.02587143, z: -0.00000002575689}
-      rotation: {x: 0.00000063338666, y: 0.00000007057085, z: -0.00000023969127, w: 1}
-      scale: {x: 1, y: 1, z: 0.99999994}
+      position: {x: -0, y: 0.0259, z: -0}
+      rotation: {x: 0, y: 0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftRingProximal
       parentName: 
-      position: {x: -0.008832106, y: 0.08953167, z: 0.01661539}
-      rotation: {x: 0.24978143, y: 0.74780566, z: -0.044884942, w: 0.6134992}
+      position: {x: -0.0088, y: 0.0895, z: 0.0166}
+      rotation: {x: 0.2498, y: 0.7478, z: -0.0449, w: 0.6135}
       scale: {x: 1, y: 1, z: 1}
     - name: LeftRingIntermediate
       parentName: 
-      position: {x: -0.000000010231691, y: 0.031429168, z: -0.000000007450581}
-      rotation: {x: 0.0000008228235, y: 0.00000011634447, z: 0.000000278246, w: 1}
+      position: {x: -0, y: 0.0314, z: -0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: LeftRingDistal
       parentName: 
-      position: {x: -0.0000000024968685, y: 0.02095277, z: 0.000000008032657}
-      rotation: {x: -0.0000011746306, y: -0.00000017790379, z: -0.0000004001801, w: 1}
+      position: {x: -0, y: 0.021, z: 0}
+      rotation: {x: -0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: LeftThumbProximal
       parentName: 
-      position: {x: 0.0070056412, y: 0.02060327, z: -0.035375476}
-      rotation: {x: -0.11718331, y: 0.6448661, z: -0.26747784, w: 0.7063083}
-      scale: {x: 0.99999994, y: 0.9999999, z: 1.0000001}
+      position: {x: 0.007, y: 0.0206, z: -0.0354}
+      rotation: {x: -0.1172, y: 0.6449, z: -0.2675, w: 0.7063}
+      scale: {x: 1, y: 1, z: 1}
     - name: LeftThumbIntermediate
       parentName: 
-      position: {x: -0.000000059604645, y: 0.03217456, z: -0.000000020489097}
-      rotation: {x: 0.0000001238659, y: -0.000000081025064, z: 0.000000057742, w: 1}
+      position: {x: -0, y: 0.0322, z: -0}
+      rotation: {x: 0, y: -0, z: 0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: LeftThumbDistal
       parentName: 
-      position: {x: 0.000000067055225, y: 0.025739655, z: 0.000000026077032}
-      rotation: {x: 0.00000037695287, y: 0.00000004121103, z: -0.00000047031796, w: 1}
-      scale: {x: 0.99999994, y: 0.9999999, z: 0.99999994}
+      position: {x: 0, y: 0.0257, z: 0}
+      rotation: {x: 0, y: 0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: Neck
       parentName: 
-      position: {x: -0, y: 0.20000005, z: 0.005}
-      rotation: {x: 0.06771208, y: 0, z: -0, w: 0.9977049}
-      scale: {x: 1, y: 0.99999994, z: 0.99999994}
+      position: {x: -0, y: 0.2, z: 0.005}
+      rotation: {x: 0.0677, y: 0, z: -0, w: 0.9977}
+      scale: {x: 1, y: 1, z: 1}
     - name: Head
       parentName: 
-      position: {x: -0, y: 0.11101785, z: -0.0000000037252903}
-      rotation: {x: -0.06771208, y: 0, z: -0, w: 0.9977049}
-      scale: {x: 1, y: 0.99999994, z: 0.99999994}
+      position: {x: -0, y: 0.111, z: -0}
+      rotation: {x: -0.0677, y: 0, z: -0, w: 0.9977}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BandL_1
       parentName: 
-      position: {x: -0.012, y: 0.13100016, z: -0.125}
-      rotation: {x: -0.7926857, y: 0.22428872, z: 0.22428882, w: 0.5206136}
-      scale: {x: 1, y: 0.99999994, z: 1}
+      position: {x: -0.012, y: 0.131, z: -0.125}
+      rotation: {x: -0.7927, y: 0.2243, z: 0.2243, w: 0.5206}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BandL_2
       parentName: 
-      position: {x: 0.000000011175871, y: 0.06753369, z: 0.000000054948032}
-      rotation: {x: -0.2799873, y: 0.10467538, z: -0.04364292, w: 0.95328146}
-      scale: {x: 0.99999994, y: 1, z: 1}
+      position: {x: 0, y: 0.0675, z: 0}
+      rotation: {x: -0.28, y: 0.1047, z: -0.0436, w: 0.9533}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BandL_3
       parentName: 
-      position: {x: 0.000000014901161, y: 0.07041033, z: -0.00000010244548}
-      rotation: {x: -0.1276584, y: 0.05944705, z: -0.040685374, w: 0.98919874}
-      scale: {x: 1, y: 0.9999999, z: 1}
+      position: {x: 0, y: 0.0704, z: -0}
+      rotation: {x: -0.1277, y: 0.0594, z: -0.0407, w: 0.9892}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BandL_4
       parentName: 
-      position: {x: -0.000000026077032, y: 0.062766954, z: -0.000000013038516}
-      rotation: {x: -0.052749395, y: 0.030671949, z: -0.024888143, w: 0.99782634}
-      scale: {x: 0.99999994, y: 0.99999994, z: 1}
+      position: {x: -0, y: 0.0628, z: -0}
+      rotation: {x: -0.0527, y: 0.0307, z: -0.0249, w: 0.9978}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BandL_5
       parentName: 
-      position: {x: 0.000000007450581, y: 0.06462248, z: 0.000000039115548}
-      rotation: {x: -0.0171925, y: 0.0145499995, z: -0.01349966, w: 0.9996552}
-      scale: {x: 0.99999994, y: 0.99999994, z: 0.99999994}
+      position: {x: 0, y: 0.0646, z: 0}
+      rotation: {x: -0.0172, y: 0.0146, z: -0.0135, w: 0.9997}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BandR_1
       parentName: 
-      position: {x: 0.012, y: 0.13100016, z: -0.125}
-      rotation: {x: -0.7926857, y: -0.22428872, z: -0.22428882, w: 0.5206136}
-      scale: {x: 1, y: 0.99999994, z: 1}
+      position: {x: 0.012, y: 0.131, z: -0.125}
+      rotation: {x: -0.7927, y: -0.2243, z: -0.2243, w: 0.5206}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BandR_2
       parentName: 
-      position: {x: -0.000000011175871, y: 0.06753369, z: 0.000000054948032}
-      rotation: {x: -0.2799873, y: -0.10467538, z: 0.04364292, w: 0.95328146}
-      scale: {x: 0.99999994, y: 1, z: 1}
+      position: {x: -0, y: 0.0675, z: 0}
+      rotation: {x: -0.28, y: -0.1047, z: 0.0436, w: 0.9533}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BandR_3
       parentName: 
-      position: {x: -0.000000014901161, y: 0.07041033, z: -0.00000010244548}
-      rotation: {x: -0.1276584, y: -0.05944705, z: 0.040685374, w: 0.98919874}
-      scale: {x: 1, y: 0.9999999, z: 1}
+      position: {x: -0, y: 0.0704, z: -0}
+      rotation: {x: -0.1277, y: -0.0594, z: 0.0407, w: 0.9892}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BandR_4
       parentName: 
-      position: {x: 0.000000026077032, y: 0.062766954, z: -0.000000013038516}
-      rotation: {x: -0.052749395, y: -0.030671949, z: 0.024888143, w: 0.99782634}
-      scale: {x: 0.99999994, y: 0.99999994, z: 1}
+      position: {x: 0, y: 0.0628, z: -0}
+      rotation: {x: -0.0527, y: -0.0307, z: 0.0249, w: 0.9978}
+      scale: {x: 1, y: 1, z: 1}
     - name: Phys_BandR_5
       parentName: 
-      position: {x: -0.000000007450581, y: 0.06462248, z: 0.000000039115548}
-      rotation: {x: -0.0171925, y: -0.0145499995, z: 0.01349966, w: 0.9996552}
-      scale: {x: 0.99999994, y: 0.99999994, z: 0.99999994}
+      position: {x: -0, y: 0.0646, z: 0}
+      rotation: {x: -0.0172, y: -0.0146, z: 0.0135, w: 0.9997}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightShoulder
       parentName: 
-      position: {x: 0.03, y: 0.15999997, z: 0.01}
-      rotation: {x: 0.63411546, y: 0.44059342, z: 0.44059345, w: -0.45787817}
-      scale: {x: 0.99999994, y: 0.9999999, z: 1}
+      position: {x: 0.03, y: 0.16, z: 0.01}
+      rotation: {x: -0.6341, y: -0.4406, z: -0.4406, w: 0.4579}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightUpperArm
       parentName: 
-      position: {x: 0.000000009313226, y: 0.15588458, z: 0.00000008265488}
-      rotation: {x: 0.029535715, y: -0.37709847, z: -0.13417284, w: 0.91592693}
-      scale: {x: 0.99999994, y: 1, z: 1.0000001}
+      position: {x: 0, y: 0.1559, z: 0}
+      rotation: {x: 0.0295, y: -0.3771, z: -0.1342, w: 0.9159}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightLowerArm
       parentName: 
-      position: {x: 0.00000014528632, y: 0.28640008, z: -0.000000059604645}
-      rotation: {x: -0.00000021420419, y: -0.05121973, z: -0.00000007636845, w: 0.99868745}
+      position: {x: 0, y: 0.2864, z: -0}
+      rotation: {x: -0, y: -0.0512, z: -0, w: 0.9987}
       scale: {x: 1, y: 1, z: 1}
     - name: RightHand
       parentName: 
-      position: {x: 0.000000016763806, y: 0.27004635, z: -0.000000021187589}
-      rotation: {x: 0.050515335, y: -0.2072508, z: 0.100625865, w: 0.9717869}
+      position: {x: 0, y: 0.27, z: -0}
+      rotation: {x: 0.0505, y: -0.2073, z: 0.1006, w: 0.9718}
       scale: {x: 1, y: 1, z: 1}
     - name: RightIndexProximal
       parentName: 
-      position: {x: 0.019127004, y: 0.09611054, z: -0.03405744}
-      rotation: {x: 0.10592167, y: -0.75871104, z: 0.11365024, w: 0.6326308}
-      scale: {x: 1.0000001, y: 1.0000002, z: 1}
+      position: {x: 0.0191, y: 0.0961, z: -0.0341}
+      rotation: {x: 0.1059, y: -0.7587, z: 0.1137, w: 0.6326}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightIndexIntermediate
       parentName: 
-      position: {x: 0.000000014833933, y: 0.030951995, z: 0.000000023050234}
-      rotation: {x: 0.0000004961621, y: 0.00000005180931, z: -0.00000015209568, w: 1}
-      scale: {x: 1, y: 1, z: 0.99999994}
+      position: {x: 0, y: 0.031, z: 0}
+      rotation: {x: 0, y: 0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightIndexDistal
       parentName: 
-      position: {x: 0.000000005494794, y: 0.020634739, z: 0}
-      rotation: {x: 0.00000009476207, y: 0.0000000064935852, z: 0.00000023270734, w: 1}
-      scale: {x: 0.99999994, y: 1.0000001, z: 0.99999994}
+      position: {x: 0, y: 0.0206, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightLittleProximal
       parentName: 
-      position: {x: 0.0011338266, y: 0.0907342, z: 0.046486594}
-      rotation: {x: 0.32978556, y: -0.73924065, z: 0.05393613, w: 0.58468425}
-      scale: {x: 1.0000001, y: 1.0000001, z: 1}
+      position: {x: 0.0011, y: 0.0907, z: 0.0465}
+      rotation: {x: 0.3298, y: -0.7392, z: 0.0539, w: 0.5847}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightLittleIntermediate
       parentName: 
-      position: {x: -0.0000000046705964, y: 0.018521225, z: 0.000000041312887}
-      rotation: {x: 0.0000018486751, y: -0.00000007778851, z: -0.00000009792047, w: 1}
-      scale: {x: 1.0000001, y: 1.0000001, z: 1.0000001}
+      position: {x: -0, y: 0.0185, z: 0}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightLittleDistal
       parentName: 
-      position: {x: -0.000000032381163, y: 0.012347454, z: 0.000000046245987}
-      rotation: {x: -0.0000025439076, y: -0.00000012405006, z: -0.00000014136576, w: 1}
-      scale: {x: 1.0000001, y: 1.0000001, z: 1}
+      position: {x: -0, y: 0.0123, z: 0}
+      rotation: {x: -0, y: -0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightMiddleProximal
       parentName: 
-      position: {x: 0.016175129, y: 0.09027446, z: -0.012957044}
-      rotation: {x: 0.1864139, y: -0.75413126, z: 0.04680224, w: 0.6279693}
+      position: {x: 0.0162, y: 0.0903, z: -0.013}
+      rotation: {x: 0.1864, y: -0.7541, z: 0.0468, w: 0.628}
       scale: {x: 1, y: 1, z: 1}
     - name: RightMiddleIntermediate
       parentName: 
-      position: {x: 0.000000008382507, y: 0.038807068, z: 0.00000004033791}
-      rotation: {x: -0.00000045805797, y: 0.00000014206768, z: -0.00000008617914, w: 1}
-      scale: {x: 1, y: 0.99999994, z: 0.9999999}
+      position: {x: 0, y: 0.0388, z: 0}
+      rotation: {x: -0, y: 0, z: -0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightMiddleDistal
       parentName: 
-      position: {x: 0.0000000036212207, y: 0.02587143, z: -0.00000002575689}
-      rotation: {x: 0.00000063338666, y: -0.00000007057085, z: 0.00000023969127, w: 1}
-      scale: {x: 1, y: 1, z: 0.99999994}
+      position: {x: 0, y: 0.0259, z: -0}
+      rotation: {x: 0, y: -0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightRingProximal
       parentName: 
-      position: {x: 0.008832106, y: 0.08953167, z: 0.01661539}
-      rotation: {x: 0.24978143, y: -0.74780566, z: 0.044884942, w: 0.6134992}
+      position: {x: 0.0088, y: 0.0895, z: 0.0166}
+      rotation: {x: 0.2498, y: -0.7478, z: 0.0449, w: 0.6135}
       scale: {x: 1, y: 1, z: 1}
     - name: RightRingIntermediate
       parentName: 
-      position: {x: 0.000000010231691, y: 0.031429168, z: -0.000000007450581}
-      rotation: {x: 0.0000008228235, y: -0.00000011634447, z: -0.000000278246, w: 1}
+      position: {x: 0, y: 0.0314, z: -0}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: RightRingDistal
       parentName: 
-      position: {x: 0.0000000024968685, y: 0.02095277, z: 0.000000008032657}
-      rotation: {x: -0.0000011746306, y: 0.00000017790379, z: 0.0000004001801, w: 1}
+      position: {x: 0, y: 0.021, z: 0}
+      rotation: {x: -0, y: 0, z: 0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: RightThumbProximal
       parentName: 
-      position: {x: -0.0070056412, y: 0.02060327, z: -0.035375476}
-      rotation: {x: -0.11718331, y: -0.6448661, z: 0.26747784, w: 0.7063083}
-      scale: {x: 0.99999994, y: 0.9999999, z: 1.0000001}
+      position: {x: -0.007, y: 0.0206, z: -0.0354}
+      rotation: {x: -0.1172, y: -0.6449, z: 0.2675, w: 0.7063}
+      scale: {x: 1, y: 1, z: 1}
     - name: RightThumbIntermediate
       parentName: 
-      position: {x: 0.000000059604645, y: 0.03217456, z: -0.000000020489097}
-      rotation: {x: 0.0000001238659, y: 0.000000081025064, z: -0.000000057742, w: 1}
+      position: {x: 0, y: 0.0322, z: -0}
+      rotation: {x: 0, y: 0, z: -0, w: 1}
       scale: {x: 1, y: 1, z: 1}
     - name: RightThumbDistal
       parentName: 
-      position: {x: -0.000000067055225, y: 0.025739655, z: 0.000000026077032}
-      rotation: {x: 0.00000037695287, y: -0.00000004121103, z: 0.00000047031796, w: 1}
-      scale: {x: 0.99999994, y: 0.9999999, z: 0.99999994}
+      position: {x: -0, y: 0.0257, z: 0}
+      rotation: {x: 0, y: -0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
     - name: Kaito_Mesh
       parentName: 
       position: {x: -0, y: 0, z: 0}

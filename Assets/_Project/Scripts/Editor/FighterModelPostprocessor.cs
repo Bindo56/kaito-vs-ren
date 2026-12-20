@@ -86,8 +86,12 @@ namespace ConceptHaus.Fighting.Editor
                     for (int i = 0; i < cloneTransforms.Length; i++)
                     {
                         var t = cloneTransforms[i];
-                        skeleton[i] = new SkeletonBone { name = i == 0 ? model.name : t.name, position = t.localPosition,
-                                                         rotation = t.localRotation, scale = t.localScale };
+                        // Quantized so the avatar, and every clip meta that copies it, is byte-stable: copies of
+                        // the same FBX in different folders import with ~1e-5 float noise otherwise.
+                        skeleton[i] = new SkeletonBone { name = i == 0 ? model.name : t.name,
+                                                         position = Quantize(t.localPosition, 1e4f),
+                                                         rotation = Quantize(t.localRotation),
+                                                         scale = Quantize(t.localScale, 1e4f) };
                     }
                     var hd0 = importer.humanDescription;
                     hd0.skeleton = skeleton;
@@ -102,6 +106,16 @@ namespace ConceptHaus.Fighting.Editor
                 importer.SaveAndReimport();
                 Debug.Log($"{path}: mapped {human.Count} Humanoid bones");
             }
+        }
+
+        static float Q(float v, float steps) => Mathf.Round(v * steps) / steps;
+
+        static Vector3 Quantize(Vector3 v, float steps) => new Vector3(Q(v.x, steps), Q(v.y, steps), Q(v.z, steps));
+
+        static Quaternion Quantize(Quaternion q)
+        {
+            if (q.w < 0f) q = new Quaternion(-q.x, -q.y, -q.z, -q.w); // one sign convention
+            return new Quaternion(Q(q.x, 1e4f), Q(q.y, 1e4f), Q(q.z, 1e4f), Q(q.w, 1e4f));
         }
 
         static void Align(System.Collections.Generic.Dictionary<string, Transform> b, string bone, string child, Vector3 dir)
