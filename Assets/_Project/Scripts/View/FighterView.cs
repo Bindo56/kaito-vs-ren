@@ -42,6 +42,53 @@ namespace ConceptHaus.Fighting.View
 
         void OnDestroy() => _animator?.Dispose();
 
+        /// <summary>
+        /// Swaps in another fighter at runtime (character select): replaces the model with an instance of
+        /// <paramref name="modelPrefab"/> (or none, showing the greybox), tints it, and rebinds the clips.
+        /// </summary>
+        public void SetCharacter(GameObject modelPrefab, FighterAnimationSet set, Color greyboxColor, Color tint)
+        {
+            _animator?.Dispose();
+            _animator = null;
+            if (model != null) Destroy(model.gameObject);
+            model = null;
+            animations = set;
+            transform.localScale = _baseScale == Vector3.zero ? Vector3.one : _baseScale;
+
+            if (greybox != null)
+            {
+                greybox.gameObject.SetActive(true);
+                var block = new MaterialPropertyBlock();
+                block.SetColor("_BaseColor", greyboxColor);
+                greybox.SetPropertyBlock(block);
+            }
+            if (modelPrefab == null) return;
+
+            var instance = Instantiate(modelPrefab, transform);
+            instance.name = "Model";
+            instance.transform.localPosition = Vector3.zero;
+            instance.transform.localRotation = Quaternion.identity;
+            model = instance.GetComponent<Animator>() ?? instance.AddComponent<Animator>();
+            model.applyRootMotion = false;
+            model.runtimeAnimatorController = null;
+            if (tint != Color.white)
+            {
+                var block = new MaterialPropertyBlock();
+                foreach (var r in instance.GetComponentsInChildren<Renderer>())
+                {
+                    for (int i = 0; i < r.sharedMaterials.Length; i++)
+                    {
+                        var mat = r.sharedMaterials[i];
+                        if (mat == null || !mat.HasProperty("_BaseColor")) continue;
+                        r.GetPropertyBlock(block, i);
+                        block.SetColor("_BaseColor", mat.GetColor("_BaseColor") * tint);
+                        r.SetPropertyBlock(block, i);
+                    }
+                }
+            }
+            if (animations != null) _animator = new FighterAnimator(model, animations);
+        }
+
         public void Render(in FighterState f, CharacterTable character, in RulesConfig rules)
         {
             Vector3 feet = SimSpace.ToWorld(f.X, f.Y);

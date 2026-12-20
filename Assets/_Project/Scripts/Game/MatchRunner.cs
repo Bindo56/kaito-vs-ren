@@ -30,6 +30,10 @@ namespace ConceptHaus.Fighting.Game
 
         [Tooltip("0: P2 is played from the keyboard. 1 to 8: P2 is the CPU at that level.")]
         [Range(0, 8)] [SerializeField] int p2CpuLevel;
+        [Tooltip("Selectable fighters, for Configure (character select).")]
+        [SerializeField] CharacterRoster roster;
+        [Tooltip("Start fighting as soon as the scene loads (test stage). Off when a menu flow configures the match.")]
+        [SerializeField] bool autoStart = true;
 
         [Header("Views")]
         [SerializeField] FighterView p1View;
@@ -56,6 +60,8 @@ namespace ConceptHaus.Fighting.Game
         IInputSource _p1Input, _p2Input;
         double _accumulator;
         int _loggedMismatches;
+        MatchSetup _setup;
+        bool _running;
         LoopbackNetwork _network;
         SimRunner _netP1, _netP2;
         RollbackSession _sessionP1, _sessionP2;
@@ -81,6 +87,11 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>P1's rollback session in loopback mode, otherwise null.</summary>
         public RollbackSession Session => _sessionP1;
         public LoopbackNetwork Network => _network;
+        public CharacterRoster Roster => roster;
+        public MatchSetup Setup => _setup;
+        /// <summary>False before the first match is configured, and while paused.</summary>
+        public bool Running => _running && !Paused;
+        public bool Paused { get; set; }
 
         /// <summary>Replaces the input sources (CPU, replay, remote). Call before or during the match.</summary>
         public void SetInputSources(IInputSource p1, IInputSource p2)
@@ -100,6 +111,8 @@ namespace ConceptHaus.Fighting.Game
                 p2Character != null ? p2Character.Bake() : null);
             _events = new SimEvents();
             ResetMatch();
+            _running = autoStart;
+            _setup = new MatchSetup { Mode = p2CpuLevel > 0 ? GameMode.VsCpu : GameMode.Versus, CpuLevel = p2CpuLevel, P2Character = 1 };
 
             if (_p1Input == null && controls != null)
                 SetInputSources(new DeviceInputSource(controls, p1Scheme),
@@ -110,6 +123,38 @@ namespace ConceptHaus.Fighting.Game
                 float halfWidth = SimSpace.ToMeters(_rules.Config.StageHalfWidth);
                 fightCamera.SetStageLimits(-halfWidth, halfWidth);
             }
+        }
+
+        /// <summary>
+        /// Sets up a new match from the menus: both fighters from the roster (with an alternate colour for
+        /// P2 in a mirror match), the CPU or a second player on P2, then resets and starts it.
+        /// </summary>
+        public void Configure(MatchSetup setup)
+        {
+            _setup = setup;
+            var e1 = roster != null ? roster.Get(setup.P1Character) : null;
+            var e2 = roster != null ? roster.Get(setup.P2Character) : null;
+            if (e1 != null) p1Character = e1.character;
+            if (e2 != null) p2Character = e2.character;
+            _data = new SimData(_rules,
+                p1Character != null ? p1Character.Bake() : null,
+                p2Character != null ? p2Character.Bake() : null);
+
+            if (e1 != null && p1View != null) p1View.SetCharacter(e1.model, e1.animations, e1.greyboxColor, Color.white);
+            if (e2 != null && p2View != null)
+                p2View.SetCharacter(e2.model, e2.animations, setup.Mirror ? e2.greyboxColor * e2.alternateTint : e2.greyboxColor,
+                    setup.Mirror ? e2.alternateTint : Color.white);
+
+            if (controls != null)
+            {
+                IInputSource p2 = setup.P2IsCpu
+                    ? new CpuInputSource(this, _data, 1, Mathf.Clamp(setup.CpuLevel, 1, 8), (uint)Random.Range(1, int.MaxValue))
+                    : setup.Mode == GameMode.Training ? new IdleInputSource() : new DeviceInputSource(controls, p2Scheme);
+                SetInputSources(new DeviceInputSource(controls, p1Scheme), p2);
+            }
+            ResetMatch();
+            Paused = false;
+            _running = true;
         }
 
         public void ResetMatch()
@@ -139,6 +184,12 @@ namespace ConceptHaus.Fighting.Game
 
         void Update()
         {
+            if (!Running)
+            {
+                _accumulator = 0;
+                Render();
+                return;
+            }
             _accumulator += Time.unscaledDeltaTime;
             int ticks = 0;
             while (_accumulator >= TickSeconds && ticks < MaxTicksPerFrame)
@@ -179,7 +230,28 @@ namespace ConceptHaus.Fighting.Game
                 _events.Clear();
                 Simulation.Step(ref _state, p1, p2, _data, _events);
                 StateHash = GameState.Hash(ref _state);
+                if (_setup.Mode == GameMode.Training) TrainingUpkeep(ref _state);
             }
+        }
+
+        /// <summary>
+        /// Training mode: once a combo is over, health and gauges refill and the clock stays full. Offline
+        /// only, so changing the state outside the sim is safe here.
+        /// </summary>
+        void TrainingUpkeep(ref GameState s)
+        {
+            var c = _rules.Config;
+            s.Round.Timer = c.RoundTimerCounts * c.FramesPerTimerCount;
+            Refill(ref s.P1, s.P2.ComboHits == 0, c);
+            Refill(ref s.P2, s.P1.ComboHits == 0, c);
+        }
+
+        static void Refill(ref FighterState f, bool comboOver, in RulesConfig c)
+        {
+            if (!comboOver || f.ActionId.IsReaction()) return;
+            f.Health = c.MaxHealth;
+            f.Super = c.SuperBar * c.SuperBars;
+            if (!f.Burnout) f.Drive = c.DriveMax;
         }
 
         void Render()
