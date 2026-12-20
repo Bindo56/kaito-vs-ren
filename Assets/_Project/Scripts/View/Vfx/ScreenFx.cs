@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
 
 namespace ConceptHaus.Fighting.View.Vfx
 {
@@ -9,13 +10,21 @@ namespace ConceptHaus.Fighting.View.Vfx
     /// backdrop (dim, vignette and character speed lines), the KO flash and drain, and white flashes.
     /// Only the look lives here: cameras, freezes and slow motion stay with whoever calls these.
     /// Runs on unscaled time so it keeps playing through hit-stop, super freeze and KO slow motion.
-    /// Overlays are drawn in OnGUI; saturation and vignette go through a runtime URP Volume.
+    /// Overlays are uGUI images on two overlay canvases: dim, speed lines and ink sit under the fight HUD
+    /// (sort order 5) so health bars stay readable; full-screen flashes sit above every menu.
+    /// Saturation and vignette go through a runtime URP Volume.
     /// </summary>
     public sealed class ScreenFx : MonoBehaviour
     {
         public enum Backdrop { Kaito, Ren }
 
         static ScreenFx _instance;
+
+        /// <summary>Canvas sort orders: under the fight HUD (5) for backdrops, above menus (10) for flashes.</summary>
+        public const int BackdropSortOrder = 1;
+        public const int FlashSortOrder = 20;
+
+        RawImage _dimImage, _linesImage, _inkImage, _flashImage;
 
         Material _inkWipe, _speedLines, _solid;
         Texture _inkTex, _linesTex;
@@ -71,6 +80,39 @@ namespace ConceptHaus.Fighting.View.Vfx
             _vignette = profile.Add<Vignette>(true);
             _vignette.smoothness.Override(0.6f);
             _volume.sharedProfile = profile;
+
+            var back = MakeCanvas("ScreenFx Backdrop", BackdropSortOrder);
+            _dimImage = MakeImage(back, "Dim", null, null);
+            _linesImage = MakeImage(back, "SpeedLines", _linesTex, _speedLines);
+            _inkImage = MakeImage(back, "InkWipe", _inkTex, _inkWipe);
+            _flashImage = MakeImage(MakeCanvas("ScreenFx Flash", FlashSortOrder), "Flash", null, null);
+            Evaluate();
+        }
+
+        Transform MakeCanvas(string name, int order)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(transform, false);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = order;
+            return go.transform;
+        }
+
+        static RawImage MakeImage(Transform canvas, string name, Texture tex, Material mat)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(canvas, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            var img = go.AddComponent<RawImage>();
+            img.raycastTarget = false;
+            if (tex != null) img.texture = tex;
+            if (mat != null) img.material = mat;
+            img.enabled = false;
+            return img;
         }
 
         // ------------------------------------------------------------------ triggers
@@ -139,6 +181,7 @@ namespace ConceptHaus.Fighting.View.Vfx
                 _vignette.intensity.Override(_vig);
                 _vignette.color.Override(_vigColor);
             }
+            UpdateImages();
         }
 
         bool Active(float start, float length, out float t)
@@ -154,13 +197,31 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         // ------------------------------------------------------------------ drawing
 
-        void OnGUI()
+        /// <summary>Pushes the evaluated layers onto the canvas images.</summary>
+        void UpdateImages()
         {
-            if (Event.current.type != EventType.Repaint) return;
-            Draw(new Rect(0f, 0f, Screen.width, Screen.height));
+            if (_dimImage == null) return;
+            _dimImage.enabled = _dim > 0.001f;
+            if (_dimImage.enabled) _dimImage.color = new Color(0f, 0f, 0f, _dim);
+
+            _linesImage.enabled = _lines > 0.001f && _speedLines != null && _linesTex != null;
+            if (_linesImage.enabled)
+            {
+                var c = _linesColor;
+                c.a *= _lines;
+                _speedLines.SetColor("_Color", c);
+                _speedLines.SetFloat("_Aspect", Screen.width / Mathf.Max(1f, Screen.height));
+                _speedLines.SetFloat("_Frame", Mathf.Floor(Now * 12f));
+            }
+
+            _inkImage.enabled = _ink > -1f && _inkWipe != null && _inkTex != null;
+            if (_inkImage.enabled) _inkWipe.SetFloat("_Progress", _ink);
+
+            _flashImage.enabled = _flash > 0.001f;
+            if (_flashImage.enabled) _flashImage.color = new Color(_flashColor.r, _flashColor.g, _flashColor.b, _flash * _flashColor.a);
         }
 
-        /// <summary>Draws the overlay layers into the current target (OnGUI, or a preview render texture).</summary>
+        /// <summary>Draws the overlay layers into the current render target (editor previews; at runtime the canvases draw them).</summary>
         public void Draw(Rect screen)
         {
             if (_dim > 0.001f) Solid(screen, new Color(0f, 0f, 0f, _dim));
