@@ -26,7 +26,7 @@ log = open(os.path.join(OUT, "build_log.txt"), "w")
 scene.render.engine = 'BLENDER_WORKBENCH'
 scene.display.shading.light = 'STUDIO'
 scene.display.shading.color_type = 'MATERIAL'
-scene.render.resolution_x, scene.render.resolution_y = 360, 480
+scene.render.resolution_x, scene.render.resolution_y = 540, 720
 scene.render.film_transparent = False
 target = bpy.data.objects.new("PreviewTarget", None); scene.collection.objects.link(target)
 target.location = (0, 0, 0.9)
@@ -40,6 +40,11 @@ for name, loc in (("side", (4.0, 0.0, 0.95)), ("front", (1.6, -3.2, 1.05))):
 for o in scene.objects:  # hide build-time cameras/lights from older scripts
     if o.type == 'CAMERA' and o.name not in ("Prev_side", "Prev_front"):
         o.hide_render = True
+
+# A second root object keeps the armature from being collapsed into the FBX root on import, so a clip file
+# has the same hierarchy as the character model (file root > armature > Hips) and can share its avatar.
+anchor = bpy.data.objects.new("ClipAnchor", None)
+scene.collection.objects.link(anchor)
 
 for clip_name, clip in clips.items():
     act = bpy.data.actions.new(clip_name)
@@ -62,9 +67,9 @@ for clip_name, clip in clips.items():
                 bpy.ops.render.render(write_still=True)
 
     bpy.ops.object.select_all(action='DESELECT')
-    rig.select_set(True); bpy.context.view_layer.objects.active = rig
+    rig.select_set(True); anchor.select_set(True); bpy.context.view_layer.objects.active = rig
     bpy.ops.export_scene.fbx(
-        filepath=os.path.join(FBX_DIR, f"{clip_name}.fbx"), use_selection=True, object_types={'ARMATURE'},
+        filepath=os.path.join(FBX_DIR, f"{clip_name}.fbx"), use_selection=True, object_types={'ARMATURE', 'EMPTY'},
         apply_scale_options='FBX_SCALE_ALL', axis_forward='-Z', axis_up='Y', bake_space_transform=True,
         add_leaf_bones=False, use_armature_deform_only=True, bake_anim=True, bake_anim_use_all_actions=False,
         bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True, bake_anim_step=1.0,

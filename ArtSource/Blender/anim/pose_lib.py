@@ -6,12 +6,17 @@ A pose is a dict of armature-space controls, so a key reads like a description o
                                      (+rx leans forward, -rz turns the left shoulder toward the opponent)
   arm_L / arm_R : dict(upper=dir, lower=dir, hand=dir, twist=deg, shrug=(rx,ry,rz))  aim directions, armature space
   leg_L / leg_R : dict(ankle=(dx,dy,dz) from rest ankle, pole=dir, foot=(hx,hy) heading, pitch=deg)  two-bone IK
+  fist_L / fist_R : 0 = open hand (rest), 1 = closed fist (default 1). Finger bones curl about their local X.
 Every control is optional; missing bones keep the rotation they inherit from their parent.
 """
 import math
 from mathutils import Quaternion, Vector, Euler
 
 SPINE = ["Hips", "Spine", "Chest", "UpperChest", "Neck", "Head"]
+FINGERS = ("Thumb", "Index", "Middle", "Ring", "Little")
+# full-fist curl per segment, radians about the bone's local X (the rig rolls finger bones so +X curls to the palm)
+CURL = {"Proximal": 1.2, "Intermediate": 1.4, "Distal": 1.0}
+THUMB_SCALE = 0.6
 POSE_KEY = {"Spine": "spine", "Chest": "chest", "UpperChest": "upperchest", "Neck": "neck", "Head": "head"}
 
 
@@ -110,6 +115,15 @@ class Poser:
                     posed[n] = self._inherit(n, posed)
         return posed
 
+    @staticmethod
+    def _curl(name, pose):
+        parts = _finger_parts(name)
+        if parts is None:
+            return 0.0
+        side, finger, seg = parts
+        amount = pose.get("fist_L" if side == "Left" else "fist_R", 1.0)
+        return CURL[seg] * amount * (THUMB_SCALE if finger == "Thumb" else 1.0)
+
     def apply(self, pose, frame):
         """Write the pose into the rig's current action as keys on `frame`."""
         posed = self.solve(pose)
@@ -119,12 +133,27 @@ class Poser:
             pb = self.rig.pose.bones[b.name]
             inherited = self._inherit(b.name, posed)
             loc, rot, _ = (inherited.inverted() @ posed[b.name]).decompose()
+            curl = self._curl(b.name, pose)
+            if curl:
+                rot = rot @ Euler((curl, 0.0, 0.0), 'XYZ').to_quaternion()
             pb.rotation_mode = 'QUATERNION'
             pb.rotation_quaternion = rot
             pb.keyframe_insert("rotation_quaternion", frame=frame)
             if b.name == "Hips":
                 pb.location = loc
                 pb.keyframe_insert("location", frame=frame)
+
+
+def _finger_parts(name):
+    for side in ("Left", "Right"):
+        if not name.startswith(side):
+            continue
+        rest = name[len(side):]
+        for f in FINGERS:
+            for seg in CURL:
+                if rest == f + seg:
+                    return side, f, seg
+    return None
 
 
 def blend(a, b, t):
