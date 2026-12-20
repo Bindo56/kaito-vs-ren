@@ -18,15 +18,15 @@ MonoBehaviour:
     loop: 1
     timing: 1
   - key: WalkForward
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 025940064463ca84396f2f7190de9f54, type: 3}
     loop: 1
     timing: 1
   - key: WalkBack
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 3b76da402c608ec40a131495b90b70a1, type: 3}
     loop: 1
     timing: 1
   - key: Crouch
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: d354b3d20c6fbbc459ad59e270f376a7, type: 3}
     loop: 1
     timing: 1
   - key: PreJump
@@ -58,19 +58,19 @@ MonoBehaviour:
     loop: 0
     timing: 0
   - key: BlockStand
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 7217b7cfec24a8548bb3f6e1d45306e0, type: 3}
     loop: 1
     timing: 1
   - key: BlockCrouch
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: c20300d76bcee9a41b4984f7bacb886d, type: 3}
     loop: 1
     timing: 1
   - key: HitStand
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: c5e2d858f10e41345b03d2131ada0693, type: 3}
     loop: 0
     timing: 0
   - key: HitCrouch
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 70add431549179549a66299864e5e837, type: 3}
     loop: 0
     timing: 0
   - key: AirHit
