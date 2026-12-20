@@ -26,14 +26,14 @@ TUCK_B = merged(TUCK, spine=(-8, 0, -4), chest=(-4, 0, -4), head=(4, 0, 12),
                 leg_L=dict(ankle=(0.06, -0.30, 0.30)), leg_R=dict(ankle=(-0.08, -0.12, 0.30)))
 
 # ---------------------------------------------------------------- knockdown and KO
-FALLING = merged(STANCE, hips=(0.0, 0.25, -0.42), hips_rot=(-40, 0, -15), spine=(-6, 0, 0), chest=(-6, 0, 0),
+FALLING = merged(STANCE, balance=0, hips=(0.0, 0.25, -0.42), hips_rot=(-40, 0, -15), spine=(-6, 0, 0), chest=(-6, 0, 0),
                  neck=(8, 0, 8), head=(10, 0, 10),
                  arm_L=dict(upper=(0.7, 0.2, 0.68), lower=(0.6, 0.0, 0.8), hand=(0.6, 0.0, 0.8)),
                  arm_R=dict(upper=(-0.7, 0.3, 0.65), lower=(-0.6, 0.1, 0.79), hand=(-0.6, 0.1, 0.79)),
                  leg_L=dict(ankle=(0.05, -0.30, 0.18), pole=(0.2, -0.6, 1.0)),
                  leg_R=dict(ankle=(-0.08, -0.12, 0.26), pole=(-0.2, -0.6, 1.0)),
                  fist_L=0.4, fist_R=0.4)
-LYING = merged(STANCE, hips=(0.0, 0.42, -0.74), hips_rot=(-84, 0, -5), spine=(-4, 0, 0), chest=(-2, 0, 0),
+LYING = merged(STANCE, balance=0, hips=(0.0, 0.42, -0.74), hips_rot=(-84, 0, -5), spine=(-4, 0, 0), chest=(-2, 0, 0),
                upperchest=(0, 0, 0), neck=(10, 0, 4), head=(14, 0, 6),
                arm_L=dict(upper=(0.92, 0.35, -0.15), lower=(0.85, 0.5, -0.1), hand=(0.85, 0.5, -0.1)),
                arm_R=dict(upper=(-0.9, 0.4, -0.15), lower=(-0.8, 0.6, -0.1), hand=(-0.8, 0.6, -0.1)),
@@ -41,7 +41,7 @@ LYING = merged(STANCE, hips=(0.0, 0.42, -0.74), hips_rot=(-84, 0, -5), spine=(-4
                leg_R=dict(ankle=(-0.16, -0.28, 0.06), pole=(-0.3, 0.0, 1.0), foot=(-0.3, -1.0), pitch=60),
                fist_L=0.3, fist_R=0.3)
 LYING_SETTLE = merged(LYING, hips=(0.0, 0.42, -0.76), neck=(4, 0, 4), head=(6, 0, 6))
-SITTING_UP = merged(CROUCH, hips=(0.0, 0.20, -0.50), hips_rot=(-20, 0, -20), spine=(24, 0, -4),
+SITTING_UP = merged(CROUCH, balance=0, hips=(0.0, 0.20, -0.50), hips_rot=(-20, 0, -20), spine=(24, 0, -4),
                     leg_L=dict(ankle=(0.12, -0.30, 0.0)), leg_R=dict(ankle=(-0.14, 0.05, 0.0)))
 
 CLIPS = {
