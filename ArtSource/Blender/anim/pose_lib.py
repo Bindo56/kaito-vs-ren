@@ -97,9 +97,15 @@ class Poser:
         return m
 
     def _shifted(self, pose, shift):
-        """The pose with the hips slid by `shift` (xy); fist targets ride along with the body, feet stay put."""
+        """The pose with the hips slid by `shift` (xy). Fist targets and lifted feet ride along with the
+        body, so a kick keeps its line to the target; only feet on the floor stay put."""
         hx, hy, hz = pose.get("hips", (0, 0, 0))
         out = {**pose, "hips": (hx + shift.x, hy + shift.y, hz)}
+        for leg in ("leg_L", "leg_R"):
+            spec = pose.get(leg)
+            if spec and spec.get("ankle", (0, 0, 0))[2] > 0.03:
+                x, y, z = spec["ankle"]
+                out[leg] = {**spec, "ankle": (x + shift.x, y + shift.y, z)}
         for arm in ("arm_L", "arm_R"):
             spec = pose.get(arm)
             if spec and "reach" in spec:
