@@ -17,9 +17,11 @@ namespace ConceptHaus.Fighting.Game
         public enum Screen { Title, ModeSelect, CharacterSelect, Vs, Fight, Paused, Results }
 
         [SerializeField] MatchRunner runner;
-        [SerializeField] MatchHud hud;
+        [SerializeField] FightHud hud;
         [Tooltip("Seconds the VS screen stays up.")]
         [SerializeField] float vsSeconds = 2.2f;
+        [Tooltip("Sim frames of the winner's victory pose after the match ends, before the results screen.")]
+        [SerializeField] int resultsDelayFrames = 150;
 
         Canvas _canvas;
         RectTransform _current;
@@ -30,7 +32,7 @@ namespace ConceptHaus.Fighting.Game
         public Screen Current { get; private set; }
         public MatchSetup Setup => _setup;
 
-        public void Bind(MatchRunner matchRunner, MatchHud matchHud)
+        public void Bind(MatchRunner matchRunner, FightHud matchHud)
         {
             runner = matchRunner;
             hud = matchHud;
@@ -39,7 +41,6 @@ namespace ConceptHaus.Fighting.Game
         void Start()
         {
             _canvas = UiKit.CreateCanvas(transform, 10);
-            if (hud != null) hud.ShowMatchOverText = false;
             ShowTitle();
         }
 
@@ -52,12 +53,20 @@ namespace ConceptHaus.Fighting.Game
                     break;
                 case Screen.Fight:
                     if (PausePressed()) ShowPause();
-                    else if (runner.State.Round.Phase == RoundPhase.MatchOver) ShowResults();
+                    else if (MatchOverShown()) ShowResults();
                     break;
                 case Screen.Paused:
                     if (PausePressed()) Resume();
                     break;
             }
+        }
+
+        /// <summary>The match is over and the winner has had their moment (a draw goes straight to results).</summary>
+        bool MatchOverShown()
+        {
+            var r = runner.State.Round;
+            if (r.Phase != RoundPhase.MatchOver) return false;
+            return r.PhaseFrame >= (r.MatchWinner == 3 ? 60 : resultsDelayFrames);
         }
 
         static bool PausePressed()
@@ -184,7 +193,9 @@ namespace ConceptHaus.Fighting.Game
         {
             runner.Configure(_setup);
             runner.Paused = true;
-            if (hud != null) hud.SetNames(NameOf(_setup.P1Character).ToUpperInvariant(), NameOf(_setup.P2Character).ToUpperInvariant());
+            if (hud != null)
+                hud.SetNames(NameOf(_setup.P1Character).ToUpperInvariant(), NameOf(_setup.P2Character).ToUpperInvariant(),
+                    TaglineOf(_setup.P1Character), TaglineOf(_setup.P2Character));
             var s = Open("VS", Screen.Vs, 0.55f);
             string p2 = NameOf(_setup.P2Character) + (_setup.P2IsCpu ? $"  (CPU {_setup.CpuLevel})" : "");
             UiKit.Label(s, NameOf(_setup.P1Character).ToUpperInvariant(), 96, new Color(0.45f, 0.7f, 1f));
@@ -273,6 +284,8 @@ namespace ConceptHaus.Fighting.Game
             var e = runner.Roster != null ? runner.Roster.Get(index) : null;
             return e != null && !string.IsNullOrEmpty(e.displayName) ? e.displayName : index == 0 ? "Kaito" : "Ren";
         }
+
+        string TaglineOf(int index) => runner.Roster != null ? runner.Roster.Get(index)?.tagline ?? "" : "";
 
         static void Quit()
         {

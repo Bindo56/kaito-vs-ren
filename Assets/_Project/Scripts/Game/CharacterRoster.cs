@@ -13,6 +13,8 @@ namespace ConceptHaus.Fighting.Game
         public sealed class Entry
         {
             public string displayName;
+            [Tooltip("Shown under the name in the round 1 intro.")]
+            public string tagline;
             public CharacterData character;
             [Tooltip("Humanoid model; empty shows the greybox capsule.")]
             public GameObject model;

@@ -72,6 +72,7 @@ namespace ConceptHaus.Fighting.Editor
             roster.entries.Add(new CharacterRoster.Entry
             {
                 displayName = "Kaito",
+                tagline = "The storm in a closed fist",
                 character = kaito,
                 model = includeModels ? AssetDatabase.LoadAssetAtPath<GameObject>(KaitoModelPath) : null,
                 animations = AnimationSetGenerator.GetOrCreate(kaito),
@@ -81,6 +82,7 @@ namespace ConceptHaus.Fighting.Editor
             roster.entries.Add(new CharacterRoster.Entry
             {
                 displayName = "Ren",
+                tagline = "Fire that answers every challenge",
                 character = ren,
                 model = includeModels ? AssetDatabase.LoadAssetAtPath<GameObject>(RenModelPath) : null,
                 animations = AnimationSetGenerator.GetOrCreate(ren),
@@ -181,8 +183,8 @@ namespace ConceptHaus.Fighting.Editor
 
             var debugView = match.AddComponent<BoxDebugView>();
             debugView.SetProvider(runner);
-            var hud = match.AddComponent<MatchHud>();
-            hud.SetProvider(runner);
+            var hud = match.AddComponent<FightHud>();
+            hud.Bind(runner);
             hud.SetNames("KAITO", "REN");
             if (withFlow)
             {
