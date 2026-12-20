@@ -143,6 +143,12 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             });
         }
 
+        /// <summary>Full-screen overlay material for ScreenFx.</summary>
+        public static Material ScreenMaterial(string name, string shader, string texture)
+        {
+            return SaveMaterial(name, Shader.Find(shader), m => m.mainTexture = VfxTextureGen.Load(texture));
+        }
+
         // ------------------------------------------------------------------ meshes
 
         /// <summary>Flat arc ribbon. uv.x runs from a0 to a1 (degrees, 0 = +X, CCW), uv.y inner to outer.</summary>
