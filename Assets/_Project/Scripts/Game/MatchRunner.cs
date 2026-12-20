@@ -430,7 +430,7 @@ namespace ConceptHaus.Fighting.Game
             _winner = winner;
             _winStart = Time.unscaledTime;
             var view = winner == 1 ? p1View : p2View;
-            if (fightCamera != null && view != null) fightCamera.Focus(view.transform, winFocusSeconds);
+            if (fightCamera != null && view != null) fightCamera.Focus(view.transform, winFocusSeconds, 4.3f, 1.05f); // whole body in frame
             if (view != null)
                 Vfx?.Spawn(CharacterName(winner) == "Ren" ? ConceptHaus.Fighting.View.Vfx.VfxIds.WinRen : ConceptHaus.Fighting.View.Vfx.VfxIds.WinKaito,
                     view.transform.position, f.Facing < 0, view.transform);

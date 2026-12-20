@@ -370,6 +370,10 @@ namespace ConceptHaus.Fighting.Game
             _call.gameObject.SetActive(call != null);
             if (call == null) return;
             _call.text = call;
+            // The winner is centred by the camera, so their name goes beside them rather than over their head.
+            int posing = runner.PosingWinner;
+            _call.rectTransform.anchorMin = _call.rectTransform.anchorMax =
+                posing == 1 ? new Vector2(0.74f, 0.55f) : posing == 2 ? new Vector2(0.26f, 0.55f) : new Vector2(0.5f, 0.7f);
             // Slams in from large and settles.
             float t = Mathf.Clamp01((Time.unscaledTime - _callSince) / 0.18f);
             _call.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.8f, 1f, 1f - (1f - t) * (1f - t));

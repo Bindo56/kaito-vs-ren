@@ -34,6 +34,7 @@ namespace ConceptHaus.Fighting.View
         [Header("Super focus")]
         [SerializeField] float focusDistance = 3.2f;
         [SerializeField] float focusHeight = 1.3f;
+        float focusDistanceNow = 3.2f, focusHeightNow = 1.3f;
 
         bool hasOverride;
         Vector3 overridePosition;
@@ -64,8 +65,13 @@ namespace ConceptHaus.Fighting.View
         void Awake() => cam = GetComponent<Camera>();
 
         /// <summary>Pushes in on one fighter for a moment (super flash); framing resumes afterwards.</summary>
-        public void Focus(Transform target, float seconds)
+        public void Focus(Transform target, float seconds) => Focus(target, seconds, focusDistance, focusHeight);
+
+        /// <summary>As <see cref="Focus(Transform, float)"/> at a chosen distance and height (a full-body win shot).</summary>
+        public void Focus(Transform target, float seconds, float distance, float height)
         {
+            focusDistanceNow = distance;
+            focusHeightNow = height;
             focus = target;
             focusUntil = Time.unscaledTime + seconds;
         }
@@ -109,7 +115,7 @@ namespace ConceptHaus.Fighting.View
                 transform.rotation = Quaternion.identity;
             }
             if (focus != null && Time.unscaledTime < focusUntil)
-                target = new Vector3(focus.position.x, focusHeight, -focusDistance);
+                target = new Vector3(focus.position.x, focusHeightNow, -focusDistanceNow);
             if (!hasBase) { basePosition = transform.position; hasBase = true; }
             basePosition = Vector3.SmoothDamp(basePosition, target, ref velocity, smoothTime);
 
