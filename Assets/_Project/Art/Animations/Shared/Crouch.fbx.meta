@@ -544,12 +544,12 @@ ModelImporter:
     - name: LeftUpperLeg
       parentName: 
       position: {x: -0.09, y: 0, z: 0}
-      rotation: {x: 0.9980657, y: -0.043854296, z: -0.043852936, w: 0.004310876}
+      rotation: {x: 0.99903613, y: 0.0000000018626454, z: -0.04389558, w: 0}
       scale: {x: 1.0000147, y: 0.9999998, z: 1.0000004}
     - name: LeftLowerLeg
       parentName: 
       position: {x: -0.0000000027066562, y: 0.40155938, z: -4.656613e-10}
-      rotation: {x: 0.08524219, y: -0.016546259, z: 0.008945115, w: 0.99618274}
+      rotation: {x: -0.00000009713903, y: -0.016607383, z: -0.00000017471861, w: 0.9998621}
       scale: {x: 1, y: 1, z: 0.9999999}
     - name: LeftFoot
       parentName: 
@@ -604,12 +604,12 @@ ModelImporter:
     - name: RightUpperLeg
       parentName: 
       position: {x: 0.09, y: 0, z: 0}
-      rotation: {x: 0.9980657, y: 0.043854296, z: 0.043852936, w: 0.004310876}
+      rotation: {x: 0.99903613, y: -0.0000000018626454, z: 0.04389558, w: 0}
       scale: {x: 1.0000147, y: 0.9999998, z: 1.0000004}
     - name: RightLowerLeg
       parentName: 
       position: {x: 0.0000000027066562, y: 0.40155938, z: -4.656613e-10}
-      rotation: {x: 0.08524219, y: 0.016546259, z: -0.008945115, w: 0.99618274}
+      rotation: {x: -0.00000009713903, y: 0.016607383, z: 0.00000017471861, w: 0.9998621}
       scale: {x: 1, y: 1, z: 0.9999999}
     - name: RightFoot
       parentName: 
@@ -644,17 +644,17 @@ ModelImporter:
     - name: LeftUpperArm
       parentName: 
       position: {x: -0.000000009313226, y: 0.15588458, z: 0.00000008265488}
-      rotation: {x: -0.35121098, y: 0.31085187, z: -0.17003052, w: 0.866667}
+      rotation: {x: 0.029535715, y: 0.37709847, z: 0.13417284, w: 0.91592693}
       scale: {x: 0.99999994, y: 1, z: 1.0000001}
     - name: LeftLowerArm
       parentName: 
       position: {x: -0.00000014528632, y: 0.28640008, z: -0.000000059604645}
-      rotation: {x: -0.17401324, y: 0.050378054, z: 0.04806756, w: 0.98227847}
+      rotation: {x: -0.00000021420419, y: 0.05121973, z: 0.00000007636845, w: 0.99868745}
       scale: {x: 1, y: 1, z: 1}
     - name: LeftHand
       parentName: 
       position: {x: -0.000000016763806, y: 0.27004635, z: -0.000000021187589}
-      rotation: {x: -0.00095019053, y: 0.19726077, z: -0.16678676, w: 0.96605873}
+      rotation: {x: 0.050515335, y: 0.2072508, z: -0.100625865, w: 0.9717869}
       scale: {x: 1, y: 1, z: 1}
     - name: LeftIndexProximal
       parentName: 
@@ -799,17 +799,17 @@ ModelImporter:
     - name: RightUpperArm
       parentName: 
       position: {x: 0.000000009313226, y: 0.15588458, z: 0.00000008265488}
-      rotation: {x: -0.35121098, y: -0.31085187, z: 0.17003052, w: 0.866667}
+      rotation: {x: 0.029535715, y: -0.37709847, z: -0.13417284, w: 0.91592693}
       scale: {x: 0.99999994, y: 1, z: 1.0000001}
     - name: RightLowerArm
       parentName: 
       position: {x: 0.00000014528632, y: 0.28640008, z: -0.000000059604645}
-      rotation: {x: -0.17401324, y: -0.050378054, z: -0.04806756, w: 0.98227847}
+      rotation: {x: -0.00000021420419, y: -0.05121973, z: -0.00000007636845, w: 0.99868745}
       scale: {x: 1, y: 1, z: 1}
     - name: RightHand
       parentName: 
       position: {x: 0.000000016763806, y: 0.27004635, z: -0.000000021187589}
-      rotation: {x: -0.00095019053, y: -0.19726077, z: 0.16678676, w: 0.96605873}
+      rotation: {x: 0.050515335, y: -0.2072508, z: 0.100625865, w: 0.9717869}
       scale: {x: 1, y: 1, z: 1}
     - name: RightIndexProximal
       parentName: 

@@ -1,4 +1,4 @@
-using UnityEditor;
+﻿using UnityEditor;
 using UnityEngine;
 
 namespace ConceptHaus.Fighting.Editor
@@ -40,6 +40,91 @@ namespace ConceptHaus.Fighting.Editor
                 if (root.GetComponent<ConceptHaus.Fighting.View.SpringBoneChain>() == null)
                     root.AddComponent<ConceptHaus.Fighting.View.SpringBoneChain>();
                 break;
+            }
+        }
+
+        /// <summary>
+        /// Rebuilds the Humanoid mapping of every fighter FBX from bone names (the rig uses Unity's
+        /// Humanoid names without spaces, fingers included). Eyes are left unmapped on purpose: the
+        /// auto-mapper would otherwise take the headband rope bones as eyes. Run after adding bones.
+        /// </summary>
+        [MenuItem("Concept Haus/Remap Fighter Avatars")]
+        public static void RemapFighterAvatars()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { CharactersRoot.TrimEnd('/') }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith(".fbx")) continue;
+                var importer = (ModelImporter)AssetImporter.GetAtPath(path);
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (importer == null || model == null || importer.animationType != ModelImporterAnimationType.Human) continue;
+
+                var transforms = model.GetComponentsInChildren<Transform>(true);
+                var names = new System.Collections.Generic.HashSet<string>();
+                foreach (var t in transforms) names.Add(t.name);
+                var human = new System.Collections.Generic.List<HumanBone>();
+                foreach (var humanName in HumanTrait.BoneName)
+                {
+                    var boneName = humanName.Replace(" ", "");
+                    if (!names.Contains(boneName)) continue;
+                    human.Add(new HumanBone { humanName = humanName, boneName = boneName,
+                                              limit = new HumanLimit { useDefaultValues = true } });
+                }
+                // The fighters are modelled in an A-pose (upper arms ~55 degrees down). Humanoid retargeting
+                // treats the skeleton's rest pose as the T-pose, so the rest pose handed to the avatar is
+                // straightened into a true T-pose first: arms horizontal, legs vertical. Without this every
+                // retargeted arm motion lands ~55 degrees low and guards and punches sink into the body.
+                var clone = Object.Instantiate(model);
+                clone.hideFlags = HideFlags.HideAndDontSave;
+                try
+                {
+                    var bones = new System.Collections.Generic.Dictionary<string, Transform>();
+                    foreach (var t in clone.GetComponentsInChildren<Transform>(true)) bones[t.name] = t;
+                    EnforceTPose(bones);
+                    var cloneTransforms = clone.GetComponentsInChildren<Transform>(true);
+                    var skeleton = new SkeletonBone[cloneTransforms.Length];
+                    for (int i = 0; i < cloneTransforms.Length; i++)
+                    {
+                        var t = cloneTransforms[i];
+                        skeleton[i] = new SkeletonBone { name = i == 0 ? model.name : t.name, position = t.localPosition,
+                                                         rotation = t.localRotation, scale = t.localScale };
+                    }
+                    var hd0 = importer.humanDescription;
+                    hd0.skeleton = skeleton;
+                    importer.humanDescription = hd0;
+                }
+                finally { Object.DestroyImmediate(clone); }
+                var hd = importer.humanDescription;
+                hd.human = human.ToArray();
+                importer.humanDescription = hd;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.autoGenerateAvatarMappingIfUnspecified = false;
+                importer.SaveAndReimport();
+                Debug.Log($"{path}: mapped {human.Count} Humanoid bones");
+            }
+        }
+
+        static void Align(System.Collections.Generic.Dictionary<string, Transform> b, string bone, string child, Vector3 dir)
+        {
+            if (!b.TryGetValue(bone, out var t) || !b.TryGetValue(child, out var c)) return;
+            var cur = c.position - t.position;
+            if (cur.sqrMagnitude < 1e-8f) return;
+            t.rotation = Quaternion.FromToRotation(cur, dir) * t.rotation;
+        }
+
+        static void EnforceTPose(System.Collections.Generic.Dictionary<string, Transform> b)
+        {
+            var root = b["Hips"].root;
+            var down = -root.up;
+            foreach (var side in new[] { "Left", "Right" })
+            {
+                // outward = the direction this side's arm already points, flattened onto the root's right axis
+                var outward = Vector3.Project(b[side + "LowerArm"].position - b[side + "UpperArm"].position, root.right).normalized;
+                Align(b, side + "UpperArm", side + "LowerArm", outward);
+                Align(b, side + "LowerArm", side + "Hand", outward);
+                Align(b, side + "Hand", side + "MiddleProximal", outward);
+                Align(b, side + "UpperLeg", side + "LowerLeg", down);
+                Align(b, side + "LowerLeg", side + "Foot", down);
             }
         }
     }
