@@ -61,6 +61,8 @@ MonoBehaviour:
     prefab: {fileID: 3917104214207823118, guid: e6a2c1c05ae5e714a8635799a3da2667, type: 3}
   - id: Kaito_ThunderPalm
     prefab: {fileID: 3124488106970734152, guid: 8c3697c489141ac4dbc2b68a84543547, type: 3}
+  - id: Kaito_SuperAura
+    prefab: {fileID: 4170206028389050384, guid: c6871dd3f48443648a11ab6bb6fbf537, type: 3}
   - id: Ren_FlameOrb
     prefab: {fileID: 6490592198284597949, guid: 935c88ee91feebd49894010ff61b06d1, type: 3}
   - id: Ren_FlameMuzzle
@@ -77,3 +79,6 @@ MonoBehaviour:
     prefab: {fileID: 5392178525000824889, guid: d6d087e578ccf014cb22d090ac070691, type: 3}
   - id: Ren_GroundFire
     prefab: {fileID: 5439664743379617102, guid: 2134f48c3e312da46978f9d37f7d5b42, type: 3}
+  - id: Ren_SuperAura
+    prefab: {fileID: 3594068819603825856, guid: f7b136c7c1061b54b9aa31e6f5196595, type: 3}
+  bodyTint: {fileID: 2100000, guid: 64e601f0d98a6744485c32e885f98867, type: 2}

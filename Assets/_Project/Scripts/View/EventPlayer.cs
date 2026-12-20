@@ -46,6 +46,10 @@ namespace ConceptHaus.Fighting.View
         }
         readonly System.Collections.Generic.List<Aura> _auras = new System.Collections.Generic.List<Aura>();
         readonly long[] _played = new long[Remembered];
+        readonly FighterTint[] _tints = new FighterTint[2];
+        readonly float[] _burnUntil = new float[2];
+        readonly float[] _superUntil = new float[2];
+        readonly short[] _superAction = new short[2];
         int _playedNext;
         ParticleSystem[] _pool;
         int _poolNext;
@@ -83,7 +87,7 @@ namespace ConceptHaus.Fighting.View
                 Play(e);
                 if (vfx != null) PlayVfx(e);
             }
-            if (vfx != null) { UpdateOrbs(); UpdateAuras(); }
+            if (vfx != null) { UpdateOrbs(); UpdateAuras(); UpdateTints(); }
         }
 
         bool FirstTime(in SimEvent e)
@@ -171,7 +175,10 @@ namespace ConceptHaus.Fighting.View
                 case SimEventType.Hit:
                     Fx(e.Value >= 1100 ? VfxIds.HitHeavy : e.Value >= 700 ? VfxIds.HitMedium : VfxIds.HitLight, at, e.Player);
                     if (Character(e.Player) == "Ren" && IsFireMove(CurrentMove(e.Player)))
+                    {
                         AddAura(VfxIds.RenBurn, 1 - e.Player, _ => true, false, 0.6f);
+                        _burnUntil[1 - e.Player] = Time.time + 0.6f;
+                    }
                     break;
                 case SimEventType.Block: Fx(VfxIds.Block, at, e.Player); break;
                 case SimEventType.Parry: AddAura(VfxIds.DriveParry, e.Player, f => f.ActionId == ActionId.Parry, false, 0.4f); break;
@@ -211,6 +218,10 @@ namespace ConceptHaus.Fighting.View
 
         void SuperVfx(bool kaito, int player, short action, Transform who)
         {
+            // body aura and glow for as long as the super's action runs (capped, in case the action id is reused)
+            _superAction[player] = action;
+            _superUntil[player] = Time.time + 4f;
+            AddAura(kaito ? VfxIds.KaitoSuperAura : VfxIds.RenSuperAura, player, f => f.Action == action, false, 4f);
             if (kaito) AddAura(VfxIds.KaitoStormFocus, player, f => f.Action == action, false, 1.2f);
             else Fx(VfxIds.RenGroundFire, Feet(who), player);
         }
@@ -239,6 +250,31 @@ namespace ConceptHaus.Fighting.View
                     continue;
                 }
                 a.Fx.transform.position = a.Feet ? Feet(who) : Body(who);
+            }
+        }
+
+        /// <summary>Body tint per fighter: super glow over burn over Burnout grey-out.</summary>
+        void UpdateTints()
+        {
+            var template = vfx.Library != null ? vfx.Library.BodyTint : null;
+            if (template == null || _state == null) return;
+            for (int p = 0; p < 2; p++)
+            {
+                Transform who = p == 0 ? p1 : p2;
+                if (who == null) continue;
+                if (_tints[p] == null)
+                {
+                    _tints[p] = who.GetComponent<FighterTint>();
+                    if (_tints[p] == null) _tints[p] = who.gameObject.AddComponent<FighterTint>();
+                    _tints[p].Init(template);
+                }
+                var f = p == 0 ? _state.State.P1 : _state.State.P2;
+                var look = FighterTint.Look.None;
+                if (Time.time < _superUntil[p] && f.Action == _superAction[p])
+                    look = Character(p) == "Kaito" ? FighterTint.Look.SuperKaito : FighterTint.Look.SuperRen;
+                else if (Time.time < _burnUntil[p]) look = FighterTint.Look.Burn;
+                else if (f.Burnout) look = FighterTint.Look.Burnout;
+                _tints[p].Show(look);
             }
         }
 
