@@ -44,21 +44,21 @@ HP_OUT = merged(STANCE, hips=(0.0, -0.09, -0.15), hips_rot=(0, 0, 8), spine=(12,
 # ---------------------------------------------------------------- standing kicks
 LK_CHAMBER = merged(STANCE, hips=(0.0, 0.05, -0.10), spine=(2, 0, -4),
                     leg_L=dict(ankle=(0.05, -0.12, 0.30), pole=(0.2, -1, 0.3)))
-LK_OUT = merged(STANCE, hips=(0.0, 0.07, -0.09), spine=(-4, 0, -4), chest=(0, 0, -4),
+LK_OUT = merged(STANCE, hips=(0.0, 0.07, -0.13), spine=(-12, 0, -4), chest=(-4, 0, -4), head=(6, 0, 14),
                 leg_L=dict(ankle=(0.05, -0.62, 0.22), pole=(0.1, -1, 0.6), foot=(0.0, -1.0), pitch=30))
 MK_CHAMBER = merged(STANCE, hips=(0.0, 0.02, -0.08), hips_rot=(0, 0, -5), spine=(0, 0, 0),
                     arm_R=dict(reach=(-0.22, -0.36, 1.26), elbow=(-1, 0.3, -0.6)), arm_L=dict(reach=(0.20, -0.46, 1.24)),
                     leg_R=dict(ankle=(-0.05, -0.10, 0.40), pole=(0.0, -1, 0.5), foot=(0.0, -1.0)))
-MK_OUT = merged(STANCE, hips=(0.0, 0.04, -0.07), hips_rot=(0, 0, 15), spine=(-8, 0, 4), chest=(-2, 0, 4),
+MK_OUT = merged(STANCE, hips=(0.0, 0.04, -0.11), hips_rot=(0, 0, 15), spine=(-16, 0, 4), chest=(-6, 0, 4), head=(10, 0, 6),
                 arm_L=dict(reach=(0.22, -0.44, 1.28)),
-                arm_R=dict(reach=(-0.20, -0.36, 1.28), elbow=(-1, 0.3, -0.6), hand=(0.2, -0.6, 0.77)),
+                arm_R=dict(reach=(-0.38, 0.02, 1.02), elbow=(-0.6, 0.6, -0.6), hand=(-0.2, 0.3, -0.9)),
                 leg_L=dict(foot=(0.5, -0.85)),
                 leg_R=dict(ankle=(0.0, -0.78, 0.42), pole=(0.0, -0.5, 1.0), foot=(0.0, -1.0), pitch=20))
 HK_CHAMBER = merged(STANCE, hips=(0.0, 0.03, -0.08), hips_rot=(0, 0, 10), spine=(-4, 0, 4),
                     arm_R=dict(reach=(-0.22, -0.36, 1.26), elbow=(-1, 0.3, -0.6)), arm_L=dict(reach=(0.20, -0.46, 1.24)),
                     leg_L=dict(foot=(0.7, -0.7)),
                     leg_R=dict(ankle=(-0.30, -0.15, 0.55), pole=(-0.8, -0.4, 0.4), foot=(-0.3, -1.0)))
-HK_OUT = merged(STANCE, hips=(0.0, 0.05, -0.06), hips_rot=(0, 0, 45), spine=(-16, 0, 10), chest=(-6, 0, 8),
+HK_OUT = merged(STANCE, hips=(0.0, 0.05, -0.10), hips_rot=(0, 0, 45), spine=(-16, 0, 10), chest=(-6, 0, 8),
                 neck=(6, 0, -10), head=(6, 0, -12),
                 arm_L=dict(reach=(0.50, -0.38, 1.18), elbow=(1, 0.2, -0.5), hand=(0.2, -0.8, 0.55)),
                 arm_R=dict(upper=(-0.7, 0.5, -0.5), lower=(-0.5, 0.6, -0.6), hand=(-0.5, 0.6, -0.6)),
