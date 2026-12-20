@@ -97,8 +97,15 @@ class Poser:
         return m
 
     def _shifted(self, pose, shift):
+        """The pose with the hips slid by `shift` (xy); fist targets ride along with the body, feet stay put."""
         hx, hy, hz = pose.get("hips", (0, 0, 0))
-        return self._solve({**pose, "hips": (hx + shift.x, hy + shift.y, hz)})
+        out = {**pose, "hips": (hx + shift.x, hy + shift.y, hz)}
+        for arm in ("arm_L", "arm_R"):
+            spec = pose.get(arm)
+            if spec and "reach" in spec:
+                x, y, z = spec["reach"]
+                out[arm] = {**spec, "reach": (x + shift.x, y + shift.y, z)}
+        return self._solve(out)
 
     def _solve(self, pose):
         posed = {}
