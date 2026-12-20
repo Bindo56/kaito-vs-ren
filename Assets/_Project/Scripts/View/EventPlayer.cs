@@ -18,11 +18,14 @@ namespace ConceptHaus.Fighting.View
         [SerializeField] FightCamera fightCamera;
         [Tooltip("Additive particle material for sparks.")]
         [SerializeField] Material sparkMaterial;
+        [Tooltip("Fighter roots, for the camera push-in on a super.")]
+        [SerializeField] Transform p1, p2;
 
         [Header("Feel")]
         [SerializeField] float heavyHitDamage = 900f;
         [SerializeField] float shakePerDamage = 0.00006f;
-        [SerializeField] float superFlashSeconds = 0.45f;
+        [Tooltip("Matches the sim's super freeze (30 frames).")]
+        [SerializeField] float superFlashSeconds = 0.5f;
 
         IMatchEventSource _source;
         readonly long[] _played = new long[Remembered];
@@ -33,8 +36,10 @@ namespace ConceptHaus.Fighting.View
         Color _flashColor;
         Texture2D _white;
 
-        public void Bind(IMatchEventSource source, FightCamera cam, Material spark)
+        public void Bind(IMatchEventSource source, FightCamera cam, Material spark, Transform fighter1 = null, Transform fighter2 = null)
         {
+            p1 = fighter1;
+            p2 = fighter2;
             eventSource = source as MonoBehaviour;
             _source = source;
             fightCamera = cam;
@@ -100,6 +105,7 @@ namespace ConceptHaus.Fighting.View
                     break;
                 case SimEventType.SuperStart:
                     Flash(new Color(0f, 0f, 0f, 0.6f), superFlashSeconds);
+                    if (fightCamera != null && (e.Player == 0 ? p1 : p2) is Transform who) fightCamera.Focus(who, superFlashSeconds);
                     break;
                 case SimEventType.Burnout:
                     Flash(new Color(0.3f, 0.3f, 0.3f, 0.35f), 0.2f);

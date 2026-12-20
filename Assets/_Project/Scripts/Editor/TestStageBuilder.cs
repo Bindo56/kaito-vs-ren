@@ -194,7 +194,7 @@ namespace ConceptHaus.Fighting.Editor
                 flow.Bind(runner, hud);
             }
             var effects = new GameObject("Effects").AddComponent<EventPlayer>();
-            effects.Bind(runner, fightCam, GetOrCreateSparkMaterial());
+            effects.Bind(runner, fightCam, GetOrCreateSparkMaterial(), p1.transform, p2.transform);
             var projectiles = new GameObject("Projectiles").AddComponent<ProjectileView>();
             projectiles.SetProvider(runner);
 

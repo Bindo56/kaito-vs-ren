@@ -29,11 +29,23 @@ namespace ConceptHaus.Fighting.View
         Vector3 basePosition;
         bool hasBase;
         float shakeAmplitude, shakeTime, shakeDuration;
+        Transform focus;
+        float focusUntil;
+        [Header("Super focus")]
+        [SerializeField] float focusDistance = 3.2f;
+        [SerializeField] float focusHeight = 1.3f;
 
         public void SetTargets(Transform a, Transform b) { fighterA = a; fighterB = b; }
         public void SetStageLimits(float minX, float maxX) { stageMinX = minX; stageMaxX = maxX; }
 
         void Awake() => cam = GetComponent<Camera>();
+
+        /// <summary>Pushes in on one fighter for a moment (super flash); framing resumes afterwards.</summary>
+        public void Focus(Transform target, float seconds)
+        {
+            focus = target;
+            focusUntil = Time.unscaledTime + seconds;
+        }
 
         /// <summary>Shakes the view for impact; a stronger shake replaces a weaker one still running.</summary>
         public void Shake(float amplitude, float seconds)
@@ -59,6 +71,8 @@ namespace ConceptHaus.Fighting.View
             midX = minX < maxX ? Mathf.Clamp(midX, minX, maxX) : (stageMinX + stageMaxX) * 0.5f;
 
             var target = new Vector3(midX, height, -distance);
+            if (focus != null && Time.unscaledTime < focusUntil)
+                target = new Vector3(focus.position.x, focusHeight, -focusDistance);
             if (!hasBase) { basePosition = transform.position; hasBase = true; }
             basePosition = Vector3.SmoothDamp(basePosition, target, ref velocity, smoothTime);
 
