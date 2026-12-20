@@ -39,18 +39,15 @@ namespace ConceptHaus.Fighting.Editor
             importer.animationType = ModelImporterAnimationType.Human;
             importer.resampleCurves = false; // keys are already baked per frame at 60 fps
 
+            // Deterministic on a fresh import: the clip always copies Kaito's avatar and never builds its own,
+            // so Unity's auto-mapper (which takes headband bones for eyes) never runs and the meta never changes.
+            // The artifact dependency imports Kaito.fbx first and reimports every clip when its avatar changes.
+            context.DependsOnArtifact(SourceAvatarModel);
+            importer.autoGenerateAvatarMappingIfUnspecified = false;
+            importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
             var avatar = SourceAvatar();
-            if (avatar != null)
-            {
-                importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
-                importer.sourceAvatar = avatar;
-            }
-            else
-            {
-                // a fresh checkout can import clips before the model; "Reimport Clips" fixes them afterwards
-                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
-                Debug.LogWarning($"{assetPath}: {SourceAvatarModel} has no avatar yet, reimport the clip after it");
-            }
+            if (avatar != null) importer.sourceAvatar = avatar;
+            // else: keep the source avatar reference stored in the meta; it resolves once Kaito.fbx is imported
         }
 
         void OnPreprocessAnimation()
