@@ -1,3 +1,4 @@
+using ConceptHaus.Fighting.AI;
 using ConceptHaus.Fighting.Sim;
 using ConceptHaus.Fighting.View;
 using UnityEngine;
@@ -24,6 +25,7 @@ namespace ConceptHaus.Fighting.Game
         RectTransform _current;
         MatchSetup _setup = new MatchSetup { P1Character = 0, P2Character = 1, CpuLevel = 4 };
         float _vsUntil;
+        TrainingPanel _training;
 
         public Screen Current { get; private set; }
         public MatchSetup Setup => _setup;
@@ -77,6 +79,7 @@ namespace ConceptHaus.Fighting.Game
             bg.a = shade;
             _current = UiKit.Screen(_canvas.transform, name, bg);
             if (hud != null) hud.enabled = screen == Screen.Fight || screen == Screen.Paused || screen == Screen.Results;
+            ShowTrainingPanel(screen == Screen.Fight || screen == Screen.Paused);
             return _current;
         }
 
@@ -197,6 +200,7 @@ namespace ConceptHaus.Fighting.Game
             Close();
             Current = Screen.Fight;
             if (hud != null) hud.enabled = true;
+            ShowTrainingPanel(true);
             runner.Paused = false;
         }
 
@@ -206,10 +210,34 @@ namespace ConceptHaus.Fighting.Game
             var s = Open("Pause", Screen.Paused, 0.6f);
             UiKit.Label(s, "PAUSED", 80, UiKit.Accent);
             var resume = UiKit.Button(s, "RESUME", Resume);
+            if (_setup.Mode == GameMode.Training)
+            {
+                var d = runner.Dummy;
+                CycleButton(s, "DUMMY", () => "DUMMY: " + TrainingPanel.Name(d.Stance).ToUpperInvariant(),
+                    () => d.Stance = (DummyStance)(((int)d.Stance + 1) % 3));
+                CycleButton(s, "GUARD", () => "GUARD: " + TrainingPanel.Name(d.Guard).ToUpperInvariant(),
+                    () => d.Guard = (DummyGuard)(((int)d.Guard + 1) % 4));
+            }
             UiKit.Button(s, _setup.Mode == GameMode.Training ? "RESET POSITIONS" : "RESTART MATCH", Rematch);
             UiKit.Button(s, "CHARACTER SELECT", () => ShowCharacterSelect(0));
             UiKit.Button(s, "QUIT TO TITLE", ShowTitle);
             UiKit.Select(resume);
+        }
+
+        /// <summary>A button that changes a setting in place and shows its new value.</summary>
+        static void CycleButton(Transform parent, string name, System.Func<string> label, System.Action next)
+        {
+            Text text = null;
+            var b = UiKit.Button(parent, label(), () => { next(); text.text = label(); });
+            b.name = "Button " + name;
+            text = b.GetComponentInChildren<Text>();
+        }
+
+        void ShowTrainingPanel(bool show)
+        {
+            show &= _setup.Mode == GameMode.Training;
+            if (show && _training == null) _training = TrainingPanel.Create(_canvas.transform, runner);
+            if (_training != null) _training.gameObject.SetActive(show);
         }
 
         void Resume()

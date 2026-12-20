@@ -1,3 +1,4 @@
+using ConceptHaus.Fighting.AI;
 using ConceptHaus.Fighting.Data;
 using ConceptHaus.Fighting.Net;
 using ConceptHaus.Fighting.Sim;
@@ -89,6 +90,11 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>P1's rollback session in loopback mode, otherwise null.</summary>
         public RollbackSession Session => _sessionP1;
         public LoopbackNetwork Network => _network;
+        /// <summary>Training dummy behaviour, changed from the pause menu.</summary>
+        public DummySettings Dummy { get; } = new DummySettings();
+        /// <summary>Training readout: startup, frame advantage and damage.</summary>
+        public FrameMeter Meter { get; } = new FrameMeter();
+
         public int FrameEventCount => _frameEventCount;
         public SimEvent FrameEvent(int index) => _frameEvents[index];
         public CharacterRoster Roster => roster;
@@ -153,7 +159,7 @@ namespace ConceptHaus.Fighting.Game
             {
                 IInputSource p2 = setup.P2IsCpu
                     ? new CpuInputSource(this, _data, 1, Mathf.Clamp(setup.CpuLevel, 1, 8), (uint)Random.Range(1, int.MaxValue))
-                    : setup.Mode == GameMode.Training ? new IdleInputSource() : new DeviceInputSource(controls, p2Scheme);
+                    : setup.Mode == GameMode.Training ? new TrainingDummyInput(this, _data, 1, Dummy) : new DeviceInputSource(controls, p2Scheme);
                 SetInputSources(new DeviceInputSource(controls, p1Scheme), p2);
             }
             ResetMatch();
@@ -163,7 +169,8 @@ namespace ConceptHaus.Fighting.Game
 
         public void ResetMatch()
         {
-            _state = GameState.Create(_rules);
+            _state = _setup.Mode == GameMode.Training ? GameState.CreateFighting(_rules) : GameState.Create(_rules);
+            Meter.Reset();
             _syncTester = syncTest && !loopbackRollback ? new SyncTester(_state, _data, syncTestDepth) : null;
             _network = null;
             _netP1 = _netP2 = null;
@@ -236,7 +243,11 @@ namespace ConceptHaus.Fighting.Game
                 _events.Clear();
                 Simulation.Step(ref _state, p1, p2, _data, _events);
                 StateHash = GameState.Hash(ref _state);
-                if (_setup.Mode == GameMode.Training) TrainingUpkeep(ref _state);
+                if (_setup.Mode == GameMode.Training)
+                {
+                    Meter.Step(in _state, _events);
+                    TrainingUpkeep(ref _state);
+                }
             }
         }
 
