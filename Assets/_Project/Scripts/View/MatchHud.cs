@@ -25,6 +25,9 @@ namespace ConceptHaus.Fighting.View
             stateProvider = provider as MonoBehaviour;
         }
 
+        /// <summary>Off when a results screen takes over from the "wins, press Start" text.</summary>
+        public bool ShowMatchOverText { get; set; } = true;
+
         public void SetNames(string p1, string p2)
         {
             p1Name = p1;
@@ -98,6 +101,7 @@ namespace ConceptHaus.Fighting.View
                 case RoundPhase.TimeOver:
                     return r.LastWinner == 3 ? "TIME OVER - DRAW" : "TIME OVER";
                 case RoundPhase.MatchOver:
+                    if (!ShowMatchOverText) return null;
                     string winner = r.MatchWinner == 1 ? p1Name : r.MatchWinner == 2 ? p2Name : "NOBODY";
                     return $"{winner} WINS\n<size=24>Press Start to play again</size>";
                 default:
