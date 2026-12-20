@@ -30,23 +30,23 @@ MonoBehaviour:
     loop: 1
     timing: 1
   - key: PreJump
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: dcf8d52d398f69448a5bd5217f542170, type: 3}
     loop: 0
     timing: 0
   - key: JumpNeutral
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 5b3efcf1365878743a99b336acfcee99, type: 3}
     loop: 0
     timing: 0
   - key: JumpForward
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: eedffdcf95ffe01468c8a0a419b91900, type: 3}
     loop: 0
     timing: 0
   - key: JumpBack
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 3a8fc3c87b4a4564eb7b68c2265f1640, type: 3}
     loop: 0
     timing: 0
   - key: Landing
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 40bb075e2e8aa384bbf64b4b6486389b, type: 3}
     loop: 0
     timing: 0
   - key: DashForward
@@ -78,7 +78,7 @@ MonoBehaviour:
     loop: 1
     timing: 1
   - key: Knockdown
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: b37400b826d23964f82364bc201bc6ec, type: 3}
     loop: 0
     timing: 0
   - key: Thrown
@@ -94,7 +94,7 @@ MonoBehaviour:
     loop: 0
     timing: 0
   - key: KO
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: f5ecf77b6faffe74f959243a2a0ed365, type: 3}
     loop: 0
     timing: 0
   - key: 5LP
