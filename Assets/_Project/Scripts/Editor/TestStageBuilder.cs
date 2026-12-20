@@ -198,11 +198,23 @@ namespace ConceptHaus.Fighting.Editor
             var projectiles = new GameObject("Projectiles").AddComponent<ProjectileView>();
             projectiles.SetProvider(runner);
 
+            // The effect library, when built, replaces the placeholder sparks and projectile spheres.
+            var library = AssetDatabase.LoadAssetAtPath<ConceptHaus.Fighting.View.Vfx.VfxLibrary>(VfxLibraryPath);
+            if (library != null)
+            {
+                var spawner = new GameObject("VFX").AddComponent<ConceptHaus.Fighting.View.Vfx.VfxSpawner>();
+                spawner.Library = library;
+                effects.SetVfx(spawner);
+                projectiles.enabled = false;
+            }
+
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, scenePath);
             AddToBuildSettings(scenePath);
             return scenePath;
         }
+
+        public const string VfxLibraryPath = "Assets/_Project/Art/VFX/VfxLibrary.asset";
 
         public const string KaitoModelPath = "Assets/_Project/Art/Characters/Kaito/Kaito.fbx";
         public const string RenModelPath = "Assets/_Project/Art/Characters/Ren/Ren.fbx";

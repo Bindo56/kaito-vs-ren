@@ -1,4 +1,5 @@
 using ConceptHaus.Fighting.Sim;
+using ConceptHaus.Fighting.View.Vfx;
 using UnityEngine;
 
 namespace ConceptHaus.Fighting.View
@@ -20,6 +21,8 @@ namespace ConceptHaus.Fighting.View
         [SerializeField] Material sparkMaterial;
         [Tooltip("Fighter roots, for the camera push-in on a super.")]
         [SerializeField] Transform p1, p2;
+        [Tooltip("Effect library spawner. Without one, the built-in sparks play instead.")]
+        [SerializeField] VfxSpawner vfx;
 
         [Header("Feel")]
         [SerializeField] float heavyHitDamage = 900f;
@@ -28,6 +31,20 @@ namespace ConceptHaus.Fighting.View
         [SerializeField] float superFlashSeconds = 0.5f;
 
         IMatchEventSource _source;
+        IMatchStateProvider _state;
+        readonly VfxEffect[] _orbs = new VfxEffect[ProjectileSet.Capacity];
+        readonly string[] _orbIds = new string[ProjectileSet.Capacity];
+
+        /// <summary>A looping effect on a fighter, kept while its condition holds (or until a time).</summary>
+        struct Aura
+        {
+            public VfxEffect Fx;
+            public int Player;
+            public System.Func<FighterState, bool> Keep;
+            public bool Feet;
+            public float Until;
+        }
+        readonly System.Collections.Generic.List<Aura> _auras = new System.Collections.Generic.List<Aura>();
         readonly long[] _played = new long[Remembered];
         int _playedNext;
         ParticleSystem[] _pool;
@@ -36,10 +53,13 @@ namespace ConceptHaus.Fighting.View
         Color _flashColor;
         Texture2D _white;
 
+        public void SetVfx(VfxSpawner spawner) => vfx = spawner;
+
         public void Bind(IMatchEventSource source, FightCamera cam, Material spark, Transform fighter1 = null, Transform fighter2 = null)
         {
             p1 = fighter1;
             p2 = fighter2;
+            _state = source as IMatchStateProvider;
             eventSource = source as MonoBehaviour;
             _source = source;
             fightCamera = cam;
@@ -49,6 +69,7 @@ namespace ConceptHaus.Fighting.View
         void Awake()
         {
             _source ??= eventSource as IMatchEventSource;
+            _state ??= eventSource as IMatchStateProvider;
             for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue;
         }
 
@@ -60,7 +81,9 @@ namespace ConceptHaus.Fighting.View
                 var e = _source.FrameEvent(i);
                 if (!FirstTime(e)) continue;
                 Play(e);
+                if (vfx != null) PlayVfx(e);
             }
+            if (vfx != null) { UpdateOrbs(); UpdateAuras(); }
         }
 
         bool FirstTime(in SimEvent e)
@@ -136,11 +159,157 @@ namespace ConceptHaus.Fighting.View
             GUI.color = Color.white;
         }
 
+        // ------------------------------------------------------------------ effect library
+
+        void PlayVfx(in SimEvent e)
+        {
+            Vector3 at = SimSpace.ToWorld(e.X, e.Y) + new Vector3(0f, 0f, -0.3f);
+            Transform who = e.Player == 0 ? p1 : p2;
+            Transform other = e.Player == 0 ? p2 : p1;
+            switch (e.Type)
+            {
+                case SimEventType.Hit:
+                    Fx(e.Value >= 1100 ? VfxIds.HitHeavy : e.Value >= 700 ? VfxIds.HitMedium : VfxIds.HitLight, at, e.Player);
+                    if (Character(e.Player) == "Ren" && IsFireMove(CurrentMove(e.Player)))
+                        AddAura(VfxIds.RenBurn, 1 - e.Player, _ => true, false, 0.6f);
+                    break;
+                case SimEventType.Block: Fx(VfxIds.Block, at, e.Player); break;
+                case SimEventType.Parry: AddAura(VfxIds.DriveParry, e.Player, f => f.ActionId == ActionId.Parry, false, 0.4f); break;
+                case SimEventType.Armor: Fx(VfxIds.DriveImpactSplash, at, e.Player); break;
+                case SimEventType.ThrowTech: Fx(VfxIds.ThrowTech, Mid(), e.Player); break;
+                case SimEventType.Land: Fx(VfxIds.DustLand, Feet(who), e.Player); break;
+                case SimEventType.Knockdown: Fx(VfxIds.DustKnockdown, Feet(who), e.Player); break;
+                case SimEventType.WallSplat:
+                case SimEventType.Crumple: Fx(VfxIds.DriveImpactSplash, Body(who), e.Player); break;
+                case SimEventType.KO: Fx(VfxIds.KoBurst, Body(who), e.Player); break;
+                case SimEventType.DriveRush: AddAura(VfxIds.DriveRush, e.Player, f => f.ActionId == ActionId.DriveRush, true); break;
+                case SimEventType.Burnout: AddAura(VfxIds.Burnout, e.Player, f => f.Burnout, false); break;
+                case SimEventType.MoveStart: MoveStartVfx(e.Player, MoveId(e.Player, e.Value), who); break;
+            }
+        }
+
+        void MoveStartVfx(int player, string id, Transform who)
+        {
+            if (string.IsNullOrEmpty(id) || who == null) return;
+            bool kaito = Character(player) == "Kaito";
+            short action = (player == 0 ? _state.State.P1 : _state.State.P2).Action;
+            if (id == "DI") { AddAura(VfxIds.DriveImpactAura, player, f => f.Action == action, false); return; }
+            if (id.StartsWith("236") && id.EndsWith("P"))
+                Fx(kaito ? VfxIds.KaitoKiMuzzle : VfxIds.RenFlameMuzzle, Body(who) + Forward(player) * 0.5f, player);
+            else if (id.StartsWith("623")) Fx(kaito ? VfxIds.KaitoRisingFist : VfxIds.RenRisingFlame, Body(who), player, who);
+            else if (id.StartsWith("214")) Fx(kaito ? VfxIds.KaitoCycloneKick : VfxIds.RenCycloneKick, Body(who), player, who);
+            else if (id == "236LK" || id == "236MK" || id == "236HK" || id == "236KK")
+            { if (!kaito) Fx(VfxIds.RenDragonHeel, Body(who), player, who); }
+            else if (id == "SA1" || id == "SA2" || id == "SA3")
+                SuperVfx(kaito, player, action, who);
+            else if (id == "CA")
+            {
+                SuperVfx(kaito, player, action, who);
+                if (kaito) Fx(VfxIds.KaitoThunderPalm, Body(who) + Forward(player) * 0.6f, player);
+            }
+        }
+
+        void SuperVfx(bool kaito, int player, short action, Transform who)
+        {
+            if (kaito) AddAura(VfxIds.KaitoStormFocus, player, f => f.Action == action, false, 1.2f);
+            else Fx(VfxIds.RenGroundFire, Feet(who), player);
+        }
+
+        void AddAura(string id, int player, System.Func<FighterState, bool> keep, bool feet, float seconds = 0f)
+        {
+            Transform who = player == 0 ? p1 : p2;
+            if (who == null) return;
+            var fx = vfx.Spawn(id, feet ? Feet(who) : Body(who), Forward(player).x < 0f);
+            if (fx == null) return;
+            _auras.Add(new Aura { Fx = fx, Player = player, Keep = keep, Feet = feet, Until = seconds > 0f ? Time.time + seconds : float.MaxValue });
+        }
+
+        void UpdateAuras()
+        {
+            for (int i = _auras.Count - 1; i >= 0; i--)
+            {
+                var a = _auras[i];
+                Transform who = a.Player == 0 ? p1 : p2;
+                var f = _state != null ? (a.Player == 0 ? _state.State.P1 : _state.State.P2) : default;
+                bool alive = a.Fx != null && a.Fx.gameObject.activeSelf && who != null && Time.time < a.Until && (_state == null || a.Keep(f));
+                if (!alive)
+                {
+                    if (a.Fx != null) a.Fx.Stop();
+                    _auras.RemoveAt(i);
+                    continue;
+                }
+                a.Fx.transform.position = a.Feet ? Feet(who) : Body(who);
+            }
+        }
+
+        /// <summary>Projectile slots get a ki or flame orb that follows them, and burst when they end.</summary>
+        void UpdateOrbs()
+        {
+            if (_state == null) return;
+            var set = _state.State.Projectiles;
+            for (int i = 0; i < ProjectileSet.Capacity; i++)
+            {
+                var p = ProjectileSet.At(ref set, i);
+                if (p.Active)
+                {
+                    var pos = SimSpace.ToWorld(p.X, p.Y) + new Vector3(0f, 0f, -0.1f);
+                    if (_orbs[i] == null)
+                    {
+                        bool kaito = Character(p.Owner) == "Kaito";
+                        _orbIds[i] = kaito ? VfxIds.KaitoKiDissipate : VfxIds.RenFlameDissipate;
+                        _orbs[i] = vfx.Spawn(kaito ? VfxIds.KaitoKiOrb : VfxIds.RenFlameOrb, pos, p.Facing < 0);
+                    }
+                    if (_orbs[i] != null) _orbs[i].transform.position = pos;
+                }
+                else if (_orbs[i] != null)
+                {
+                    var last = _orbs[i].transform.position;
+                    _orbs[i].Stop();
+                    _orbs[i] = null;
+                    vfx.Spawn(_orbIds[i], last);
+                }
+            }
+        }
+
+        // follow: reserved for effects that should track the fighter; spawned in place for now.
+        void Fx(string id, Vector3 at, int player, Transform follow = null)
+        {
+            vfx.Spawn(id, at, Forward(player).x < 0f);
+        }
+
+        Vector3 Body(Transform t) => t != null ? t.position + Vector3.up * 1.0f + new Vector3(0f, 0f, -0.3f) : Vector3.zero;
+        Vector3 Feet(Transform t) => t != null ? t.position + new Vector3(0f, 0.05f, -0.2f) : Vector3.zero;
+        Vector3 Mid() => p1 != null && p2 != null ? (Body(p1) + Body(p2)) * 0.5f : Vector3.zero;
+
+        Vector3 Forward(int player)
+        {
+            if (_state == null) return Vector3.right;
+            var s = _state.State;
+            return (player == 0 ? s.P1.Facing : s.P2.Facing) < 0 ? Vector3.left : Vector3.right;
+        }
+
+        string Character(int player) => _state?.Data?.Character(player).Name;
+
+        string MoveId(int player, int row)
+        {
+            var table = _state?.Data?.Character(player);
+            return table != null && row >= 0 && row < table.Moves.Length ? table.Moves[row].Id : null;
+        }
+
+        string CurrentMove(int player)
+        {
+            if (_state == null) return null;
+            var f = player == 0 ? _state.State.P1 : _state.State.P2;
+            return f.InMove ? MoveId(player, f.MoveIndex) : null;
+        }
+
+        static bool IsFireMove(string id) => id != null && (id.StartsWith("236") || id.StartsWith("623") || id.StartsWith("SA") || id == "CA");
+
         // ------------------------------------------------------------------ sparks
 
         void Spark(Vector3 at, Color color, float size, int count)
         {
-            if (sparkMaterial == null) return;
+            if (sparkMaterial == null || vfx != null) return;
             _pool ??= BuildPool();
             var ps = _pool[_poolNext];
             _poolNext = (_poolNext + 1) % PoolSize;
