@@ -27,7 +27,7 @@ CROUCH = merged(STANCE, hips=(0.0, 0.08, -0.32), hips_rot=(0, 0, -30), spine=(16
                 neck=(-10, 0, 12), head=(-10, 0, 14),
                 leg_L=dict(ankle=(0.10, -0.30, 0.0), pole=(0.6, -1, 0.0)),
                 leg_R=dict(ankle=(-0.12, 0.25, 0.0), pole=(-0.6, -1, 0.0)),
-                arm_L=dict(reach=(0.12, -0.47, 1.08), hand=(-0.2, -0.7, 0.68)), arm_R=dict(reach=(-0.06, -0.36, 1.13)))
+                arm_L=dict(reach=(0.13, -0.47, 0.99), hand=(-0.2, -0.7, 0.68)), arm_R=dict(reach=(-0.12, -0.31, 1.10)))
 CROUCH_DOWN = merged(CROUCH, hips=(0.0, 0.08, -0.335), spine=(18, 0, -4))
 
 # Standing guard: forearms up in front of the face, chin tucked, weight a little back.

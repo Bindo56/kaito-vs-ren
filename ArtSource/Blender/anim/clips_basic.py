@@ -8,9 +8,9 @@ STANCE = dict(
     spine=(6, 0, -4), chest=(3, 0, -4), upperchest=(2, 0, 0),
     neck=(-4, 0, 12), head=(-4, 0, 14),
     # Fists are placed in space (wrist points, rig space: -Y is toward the opponent, Z up) so they stay in front
-    # of the body: lead fist at shoulder height out front, rear fist in front of the chin.
-    arm_L=dict(reach=(0.12, -0.42, 1.30), elbow=(0.5, -0.2, -1), hand=(-0.1, -0.85, 0.5), knuckles=(-0.25, 0.4, 1)),
-    arm_R=dict(reach=(-0.06, -0.31, 1.36), elbow=(-0.6, 0.1, -1), hand=(0.1, -0.85, 0.5), knuckles=(0.25, 0.4, 1)),
+    # of the body, elbows tucked down to the ribs: lead fist at shoulder height, rear fist at the chin.
+    arm_L=dict(reach=(0.14, -0.44, 1.24), elbow=(0.2, -0.1, -1), hand=(-0.1, -0.85, 0.5), knuckles=(-0.25, 0.4, 1)),
+    arm_R=dict(reach=(-0.12, -0.30, 1.29), elbow=(-0.55, -0.1, -1), hand=(0.1, -0.85, 0.5), knuckles=(0.25, 0.4, 1)),
     leg_L=dict(ankle=(0.05, -0.29, 0.0), pole=(0.35, -1, 0.0), foot=(0.25, -1.0)),
     leg_R=dict(ankle=(-0.08, 0.27, 0.0), pole=(-0.45, -1, 0.0), foot=(-0.75, -0.65)),
 )
@@ -18,7 +18,7 @@ STANCE = dict(
 # Breathing / bounce: weight sinks and the guard dips a little, once per 48 frames.
 IDLE_DOWN = merged(
     STANCE, hips=(0.0, 0.03, -0.127), spine=(8, 0, -4), upperchest=(3, 0, 0),
-    arm_L=dict(reach=(0.12, -0.42, 1.285)), arm_R=dict(reach=(-0.06, -0.31, 1.345)),
+    arm_L=dict(reach=(0.14, -0.44, 1.225)), arm_R=dict(reach=(-0.12, -0.30, 1.275)),
 )
 
 # Jab: the lead fist travels in a straight line to face height while the lead shoulder rolls forward and the
