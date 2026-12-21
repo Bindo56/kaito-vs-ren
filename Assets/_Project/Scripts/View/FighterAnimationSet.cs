@@ -26,6 +26,27 @@ namespace ConceptHaus.Fighting.View
             public AnimationClip clip;
             public bool loop;
             public Timing timing;
+
+            // Phase markers, in clip frames at 60 fps. Flags rather than -1 sentinels so entries saved before the
+            // markers existed (all zeros) keep the plain behaviour.
+            [Tooltip("The clip has strike markers: startup, active and recovery are each fitted to their own span of the clip.")]
+            public bool strikeMarkers;
+            [Tooltip("Clip frame where the strike pose is reached; shown on the move's first active frame.")]
+            public int strikeStart;
+            [Tooltip("Clip frame where the strike pose is left; shown on the move's last active frame.")]
+            public int strikeEnd;
+            [Tooltip("Clip frame shown on the action's first frame, for reactions that open on the impact pose. 0: the clip's start.")]
+            public int startFrame;
+            [Tooltip("Use blendIn instead of the blend table for crossfades into this clip.")]
+            public bool overrideBlend;
+            [Tooltip("Crossfade frames into this clip when overrideBlend is on. 0 snaps.")]
+            public int blendIn;
+
+            /// <summary>Strike markers are set and ordered.</summary>
+            public bool HasStrikeMarkers => strikeMarkers && strikeStart >= 0 && strikeEnd >= strikeStart;
+
+            /// <summary>Blend-in override in frames, or -1 when the blend table decides.</summary>
+            public int BlendInOverride => overrideBlend ? Mathf.Max(0, blendIn) : -1;
         }
 
         /// <summary>Universal state keys, in the order the editor lists them.</summary>
@@ -78,6 +99,12 @@ namespace ConceptHaus.Fighting.View
         }
 
         public List<Entry> entries = new List<Entry>();
+
+        [Tooltip("Optional additive breathing loop (chest, upper chest and neck only), layered over walk, long recoveries and held poses.")]
+        public AnimationClip breathing;
+
+        [Tooltip("Crossfade lengths between states. Empty: the built-in defaults.")]
+        public AnimationBlendTable blendTable;
 
         Dictionary<string, int> _lookup;
 

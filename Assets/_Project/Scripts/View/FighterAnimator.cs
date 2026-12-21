@@ -6,20 +6,59 @@ using UnityEngine.Playables;
 namespace ConceptHaus.Fighting.View
 {
     /// <summary>
-    /// Poses a Humanoid model straight from the sim: picks the clip for the fighter's state and samples it at
-    /// the time the sim frame implies, through a manually evaluated PlayableGraph. No Animator Controller,
-    /// no blending state of its own, so a rollback that rewinds the sim rewinds the pose exactly.
+    /// Poses a Humanoid model straight from the sim through a manually evaluated PlayableGraph (no Animator
+    /// Controller, no Unity-owned time):
+    /// <code>
+    ///  [from clip, frozen] ─┐
+    ///                       ├─ mixer (crossfade, weight from ActionFrame) ─┐
+    ///  [to clip, sim time] ─┘                                              ├─ layer mixer ─ output
+    ///                                      [breathing, additive, per state] ┘
+    /// </code>
+    /// The current clip is always sampled at the time the sim frame implies, piecewise by startup, active and
+    /// recovery when the clip has strike markers. The only memory is the pose last shown: when the state
+    /// changes it is held frozen and faded out over a few sim frames (the blend table), so hitstop and the super
+    /// freeze stop the fade with the body, and a rollback that changes the state blends from what was on screen.
     /// </summary>
     public sealed class FighterAnimator
     {
+        /// <summary>Move recoveries at least this long fade the breathing layer in.</summary>
+        public const int LongRecoveryFrames = 15;
+        /// <summary>Breathing weight reached in long recoveries and on the floor.</summary>
+        public const float RecoveryBreath = 0.5f;
+        /// <summary>Breathing weight while walking (the walk clip only moves the legs and hips much).</summary>
+        public const float WalkBreath = 0.6f;
+
         readonly Animator _animator;
         readonly FighterAnimationSet _set;
         PlayableGraph _graph;
-        AnimationClipPlayable _playable;
-        AnimationClip _current;
+        AnimationMixerPlayable _mixer;
+        AnimationLayerMixerPlayable _layers;
+        AnimationClipPlayable _breath;
+        readonly AnimationClipPlayable[] _slots = new AnimationClipPlayable[2];
+        readonly AnimationClip[] _slotClips = new AnimationClip[2];
+        int _to; // mixer input with the current clip; the other one holds the frozen from-pose
 
+        // What was shown last, kept by the view only (the sim never sees it).
+        bool _shown;
+        short _lastAction;
+        short _lastActionFrame;
+        string _lastStateKey;
+        BlendCategory _lastCategory;
+        float _lastBreath;
+        float _fromBreath;
+
+        /// <summary>Animation set key for the state on screen (its clip may be the Idle fallback).</summary>
         public string CurrentKey { get; private set; }
-        public bool HasClip => _current != null;
+        public bool HasClip => _slotClips[_to] != null;
+        /// <summary>Crossfade length of the current transition in sim frames; 0 means it snapped.</summary>
+        public int BlendFrames { get; private set; }
+        /// <summary>Weight of the current clip, 0 to 1; the frozen from-pose has the rest.</summary>
+        public float BlendWeight { get; private set; } = 1f;
+        /// <summary>Key of the frozen pose being faded out, or null.</summary>
+        public string FromKey { get; private set; }
+        public float BreathWeight { get; private set; }
+        /// <summary>Clip time of the current clip in seconds, as last sampled.</summary>
+        public double CurrentTime { get; private set; }
 
         public FighterAnimator(Animator animator, FighterAnimationSet set)
         {
@@ -29,7 +68,22 @@ namespace ConceptHaus.Fighting.View
             _animator.runtimeAnimatorController = null;
             _graph = PlayableGraph.Create($"{animator.name} Fighter");
             _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
-            AnimationPlayableOutput.Create(_graph, "Pose", _animator);
+
+            _mixer = AnimationMixerPlayable.Create(_graph, 2);
+            _layers = AnimationLayerMixerPlayable.Create(_graph, 2);
+            _graph.Connect(_mixer, 0, _layers, 0);
+            _layers.SetInputWeight(0, 1f);
+            _layers.SetLayerAdditive(1, true);
+            if (set != null && set.breathing != null)
+            {
+                _breath = AnimationClipPlayable.Create(_graph, set.breathing);
+                _breath.SetApplyFootIK(false);
+                _graph.Connect(_breath, 0, _layers, 1);
+            }
+            _layers.SetInputWeight(1, 0f);
+
+            var output = AnimationPlayableOutput.Create(_graph, "Pose", _animator);
+            output.SetSourcePlayable(_layers);
         }
 
         public void Dispose()
@@ -37,64 +91,214 @@ namespace ConceptHaus.Fighting.View
             if (_graph.IsValid()) _graph.Destroy();
         }
 
+        AnimationBlendTable Table => _set != null && _set.blendTable != null ? _set.blendTable : AnimationBlendTable.Defaults;
+
         /// <summary>Samples the pose for this state. Returns false when the set has no clip for it.</summary>
         public bool Pose(in FighterState f, CharacterTable character, in RulesConfig rules)
         {
-            string key = KeyFor(f, character);
-            if (!_set.TryGet(key, out var entry) && !_set.TryGet(FighterAnimationSet.Keys.Idle, out entry))
+            string stateKey = KeyFor(f, character);
+            if (!_set.TryGet(stateKey, out var entry) && !_set.TryGet(FighterAnimationSet.Keys.Idle, out entry))
                 return false;
 
-            Bind(entry.clip);
-            CurrentKey = key;
+            var category = AnimationBlendTable.CategoryOf(f);
+            bool started = !_shown || f.Action != _lastAction || f.ActionFrame < _lastActionFrame || stateKey != _lastStateKey;
+            if (started)
+            {
+                int frames = _shown ? BlendFramesFor(_lastCategory, _lastStateKey, category, stateKey, entry, f, character, Table) : 0;
+                Begin(frames);
+            }
 
-            _playable.SetTime(ClipTime(entry, f, character, rules));
-            _graph.Evaluate(0f);
+            float breath = BreathFor(f, character);
+            Show(stateKey, entry, ClipTime(entry, f, character, rules), BlendWeightAt(f.ActionFrame, BlendFrames), breath, f.ActionFrame);
+
+            _lastAction = f.Action;
+            _lastActionFrame = f.ActionFrame;
+            _lastStateKey = stateKey;
+            _lastCategory = category;
             return true;
         }
 
         /// <summary>
         /// Samples the clip for <paramref name="key"/> at <paramref name="seconds"/> into it, held on its last
-        /// frame unless it loops. For poses the sim has no state for (intros, win poses). False without a clip.
+        /// frame unless it loops. For poses the sim has no state for (walk-in, intros, win poses): these snap, and
+        /// the first sim state after them blends out of the pose. False without a clip.
         /// </summary>
         public bool PoseAt(string key, float seconds)
         {
             if (!_set.TryGet(key, out var entry)) return false;
-            Bind(entry.clip);
-            CurrentKey = key;
+            if (!_shown || _lastStateKey != key || _lastAction != PoseAction) Begin(0);
+
             double length = Mathf.Max(entry.clip.length, 1f / 60f);
             double time = Mathf.Max(0f, seconds);
             time = entry.loop ? time % length : System.Math.Min(time, length - 1e-4);
-            _playable.SetTime(time);
-            _graph.Evaluate(0f);
+            Show(key, entry, time, 1f, 0f, 0);
+
+            _lastAction = PoseAction;
+            _lastActionFrame = 0;
+            _lastStateKey = key;
+            _lastCategory = BlendCategory.Pose;
             return true;
         }
 
-        void Bind(AnimationClip clip)
+        /// <summary>Not a sim action: marks the last thing shown as a staged pose.</summary>
+        const short PoseAction = -1;
+
+        /// <summary>Starts a transition: the clip on screen becomes the frozen from-pose unless it snaps.</summary>
+        void Begin(int frames)
         {
-            if (clip == _current) return;
-            if (_playable.IsValid()) _playable.Destroy();
-            _playable = AnimationClipPlayable.Create(_graph, clip);
-            _playable.SetApplyFootIK(false);
-            _graph.GetOutput(0).SetSourcePlayable(_playable);
-            _current = clip;
+            BlendFrames = frames;
+            _fromBreath = _lastBreath;
+            if (frames > 0 && _shown && _slotClips[_to] != null)
+            {
+                FromKey = CurrentKey;
+                _to = 1 - _to; // the old current slot keeps its clip and time: that is the frozen pose
+            }
+            else
+            {
+                FromKey = null;
+                BlendFrames = 0;
+            }
         }
 
-        static double ClipTime(in FighterAnimationSet.Entry e, in FighterState f, CharacterTable t, in RulesConfig c)
+        void Show(string key, in FighterAnimationSet.Entry entry, double time, float weight, float breath, int actionFrame)
+        {
+            Bind(_to, entry.clip);
+            CurrentKey = key;
+            CurrentTime = time;
+            _slots[_to].SetTime(time);
+
+            if (weight >= 1f) FromKey = null;
+            BlendWeight = FromKey == null ? 1f : weight;
+            _mixer.SetInputWeight(_to, BlendWeight);
+            _mixer.SetInputWeight(1 - _to, 1f - BlendWeight);
+
+            BreathWeight = FromKey == null ? breath : Mathf.Lerp(_fromBreath, breath, BlendWeight);
+            _lastBreath = breath;
+            if (_breath.IsValid())
+            {
+                _layers.SetInputWeight(1, BreathWeight);
+                double length = Mathf.Max(_set.breathing.length, 1f / 60f);
+                _breath.SetTime(Mathf.Max(0, actionFrame - 1) / (double)Simulation.TicksPerSecond % length);
+            }
+
+            _shown = true;
+            _graph.Evaluate(0f);
+        }
+
+        void Bind(int slot, AnimationClip clip)
+        {
+            if (_slotClips[slot] == clip && _slots[slot].IsValid()) return;
+            if (_slots[slot].IsValid())
+            {
+                _graph.Disconnect(_mixer, slot);
+                _slots[slot].Destroy();
+            }
+            _slots[slot] = AnimationClipPlayable.Create(_graph, clip);
+            _slots[slot].SetApplyFootIK(false);
+            _graph.Connect(_slots[slot], 0, _mixer, slot);
+            _slotClips[slot] = clip;
+        }
+
+        // ------------------------------------------------------------------ blending
+
+        /// <summary>
+        /// Weight of the new clip on <paramref name="actionFrame"/> (1-based) of a crossfade lasting
+        /// <paramref name="frames"/>: frames / N, full on frame N. Driven by sim frames, so hitstop freezes it.
+        /// </summary>
+        public static float BlendWeightAt(int actionFrame, int frames) =>
+            frames <= 0 ? 1f : Mathf.Clamp01(actionFrame / (float)frames);
+
+        /// <summary>
+        /// Crossfade length into a state: the entry's override or the table, then clamped under the move's
+        /// startup so the strike pose is at full weight by the first active frame.
+        /// </summary>
+        public static int BlendFramesFor(BlendCategory from, string fromKey, BlendCategory to, string toKey,
+                                         in FighterAnimationSet.Entry entry, in FighterState f, CharacterTable t,
+                                         AnimationBlendTable table)
+        {
+            int frames = entry.BlendInOverride >= 0 ? entry.BlendInOverride : table.FramesFor(from, fromKey, to, toKey);
+            if (f.InMove && t.IsMove(f.Action)) frames = ClampToStartup(frames, t.MoveFor(f.Action).Startup);
+            return Mathf.Max(0, frames);
+        }
+
+        /// <summary>Longest blend that still has the new clip at full weight on the first active frame.</summary>
+        public static int ClampToStartup(int frames, int startup) => Mathf.Min(frames, Mathf.Max(0, startup - 1));
+
+        /// <summary>
+        /// Additive breathing weight for a state: walking, long recoveries (fading in over the first half of the
+        /// recovery) and lying on the floor. 0 where the clip already breathes (idle, crouch, guard) or where the
+        /// pose has to read exactly (startup, active, reactions).
+        /// </summary>
+        public static float BreathFor(in FighterState f, CharacterTable t)
+        {
+            if (f.InMove)
+            {
+                if (!t.IsMove(f.Action)) return 0f;
+                var m = t.MoveFor(f.Action);
+                if (m.Recovery < LongRecoveryFrames) return 0f;
+                int intoRecovery = f.ActionFrame - (m.Startup + m.Active - 1);
+                if (intoRecovery <= 0) return 0f;
+                return RecoveryBreath * Mathf.Clamp01(intoRecovery / (m.Recovery * 0.5f));
+            }
+            switch (f.ActionId)
+            {
+                case ActionId.WalkForward:
+                case ActionId.WalkBack:
+                    return WalkBreath;
+                case ActionId.Knockdown:
+                    return RecoveryBreath;
+                default:
+                    return 0f;
+            }
+        }
+
+        // ------------------------------------------------------------------ clip time
+
+        /// <summary>Clip time in seconds for this state's frame.</summary>
+        public static double ClipTime(in FighterAnimationSet.Entry e, in FighterState f, CharacterTable t, in RulesConfig c)
         {
             float length = Mathf.Max(e.clip.length, 1f / 60f);
+            double clipFrames = length * Simulation.TicksPerSecond;
             int elapsed = Mathf.Max(0, f.ActionFrame - 1);
-            double time;
+            double frame;
             if (e.timing == FighterAnimationSet.Timing.Native)
             {
-                time = elapsed / (double)Simulation.TicksPerSecond;
+                frame = elapsed;
+            }
+            else if (e.HasStrikeMarkers && f.InMove && t.IsMove(f.Action))
+            {
+                var m = t.MoveFor(f.Action);
+                frame = StrikePhaseFrame(elapsed, m.Startup, m.Active, m.Total, e.strikeStart, e.strikeEnd, clipFrames);
             }
             else
             {
                 int frames = Mathf.Max(1, DurationFrames(f, t, c));
-                time = elapsed / (double)frames * length;
+                double start = System.Math.Min(Mathf.Max(0, e.startFrame), clipFrames);
+                frame = start + elapsed / (double)frames * (clipFrames - start);
             }
+            double time = frame / Simulation.TicksPerSecond;
             if (e.loop) return time % length;
             return time < length ? time : length - 1e-4;
+        }
+
+        /// <summary>
+        /// Piecewise retiming: startup frames map onto clip [0, strikeStart], active frames onto
+        /// [strikeStart, strikeEnd] and recovery onto [strikeEnd, clip end], so the strike pose is on screen on
+        /// the first active frame whatever the move's frame data. <paramref name="elapsed"/> is ActionFrame - 1.
+        /// </summary>
+        public static double StrikePhaseFrame(int elapsed, int startup, int active, int total,
+                                              double strikeStart, double strikeEnd, double clipEnd)
+        {
+            strikeEnd = System.Math.Min(strikeEnd, clipEnd);
+            strikeStart = System.Math.Min(strikeStart, strikeEnd);
+            int firstActive = Mathf.Max(0, startup - 1);         // elapsed on the first active frame
+            int lastActive = firstActive + Mathf.Max(0, active - 1);
+            if (elapsed <= firstActive)
+                return firstActive == 0 ? strikeStart : elapsed / (double)firstActive * strikeStart;
+            if (elapsed <= lastActive)
+                return strikeStart + (elapsed - firstActive) / (double)(lastActive - firstActive) * (strikeEnd - strikeStart);
+            int span = Mathf.Max(1, total - lastActive);
+            return strikeEnd + System.Math.Min(1.0, (elapsed - lastActive) / (double)span) * (clipEnd - strikeEnd);
         }
 
         /// <summary>How long the current action lasts in sim frames, for clips retimed to frame data.</summary>
