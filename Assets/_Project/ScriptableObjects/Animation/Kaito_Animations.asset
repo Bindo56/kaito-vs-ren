@@ -17,275 +17,691 @@ MonoBehaviour:
     clip: {fileID: -623603649343465320, guid: 902aa23c0d3de79418f705aed5efa4ab, type: 3}
     loop: 1
     timing: 1
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: WalkForward
     clip: {fileID: -623603649343465320, guid: 025940064463ca84396f2f7190de9f54, type: 3}
     loop: 1
     timing: 1
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: WalkBack
     clip: {fileID: -623603649343465320, guid: 3b76da402c608ec40a131495b90b70a1, type: 3}
     loop: 1
     timing: 1
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: Crouch
     clip: {fileID: -623603649343465320, guid: d354b3d20c6fbbc459ad59e270f376a7, type: 3}
     loop: 1
     timing: 1
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: PreJump
     clip: {fileID: -623603649343465320, guid: dcf8d52d398f69448a5bd5217f542170, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: JumpNeutral
     clip: {fileID: -623603649343465320, guid: 5b3efcf1365878743a99b336acfcee99, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: JumpForward
     clip: {fileID: -623603649343465320, guid: eedffdcf95ffe01468c8a0a419b91900, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: JumpBack
     clip: {fileID: -623603649343465320, guid: 3a8fc3c87b4a4564eb7b68c2265f1640, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: Landing
     clip: {fileID: -623603649343465320, guid: 40bb075e2e8aa384bbf64b4b6486389b, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: DashForward
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: DashBack
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: BlockStand
     clip: {fileID: -623603649343465320, guid: 7217b7cfec24a8548bb3f6e1d45306e0, type: 3}
     loop: 1
     timing: 1
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: BlockCrouch
     clip: {fileID: -623603649343465320, guid: c20300d76bcee9a41b4984f7bacb886d, type: 3}
     loop: 1
     timing: 1
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: HitStand
     clip: {fileID: -623603649343465320, guid: c5e2d858f10e41345b03d2131ada0693, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 2
+    overrideBlend: 0
+    blendIn: 0
   - key: HitCrouch
     clip: {fileID: -623603649343465320, guid: 70add431549179549a66299864e5e837, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 2
+    overrideBlend: 0
+    blendIn: 0
   - key: AirHit
     clip: {fileID: 0}
     loop: 1
     timing: 1
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: Knockdown
     clip: {fileID: -623603649343465320, guid: b37400b826d23964f82364bc201bc6ec, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: Thrown
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: ThrowHold
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: ThrowTech
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: KO
     clip: {fileID: -623603649343465320, guid: f5ecf77b6faffe74f959243a2a0ed365, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 5LP
     clip: {fileID: -623603649343465320, guid: 163126f6adf851746ab22dd4c188a798, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 1
+    strikeStart: 3
+    strikeEnd: 5
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 5LK
     clip: {fileID: -623603649343465320, guid: 17753135e44e09f4681b46a8d97a8ccb, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 1
+    strikeStart: 4
+    strikeEnd: 6
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 5MP
     clip: {fileID: -623603649343465320, guid: 31d53c73adfcf15489ef2c12b259cd2e, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 1
+    strikeStart: 5
+    strikeEnd: 8
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 5MK
     clip: {fileID: -623603649343465320, guid: b0889f5c469502f42b66ac9dc3ab443f, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 1
+    strikeStart: 8
+    strikeEnd: 10
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 5HP
     clip: {fileID: -623603649343465320, guid: f2f1c1820112775439ca41e3a1d23763, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 1
+    strikeStart: 9
+    strikeEnd: 13
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 5HK
     clip: {fileID: -623603649343465320, guid: 862d9025c357b194b92d73f57e9835da, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 1
+    strikeStart: 11
+    strikeEnd: 14
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 2LP
     clip: {fileID: -623603649343465320, guid: 8b4e980772cbf2c448c63f3fa2493f58, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 1
+    strikeStart: 3
+    strikeEnd: 4
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 2LK
     clip: {fileID: -623603649343465320, guid: da25428bb7d5c2144a448aa32f671952, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 1
+    strikeStart: 4
+    strikeEnd: 5
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 2MP
     clip: {fileID: -623603649343465320, guid: 0f90f0e755b485148af8c2cf935c1c30, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 1
+    strikeStart: 5
+    strikeEnd: 8
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 2MK
     clip: {fileID: -623603649343465320, guid: 9d159e3328c27754789c1cc670bc005b, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 1
+    strikeStart: 7
+    strikeEnd: 9
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 2HP
     clip: {fileID: -623603649343465320, guid: 47a92734acd881246ae879ab908dea93, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 1
+    strikeStart: 8
+    strikeEnd: 13
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 2HK
     clip: {fileID: -623603649343465320, guid: 1a86d77d6ce3c6e4b97ac82d0cbce47e, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 1
+    strikeStart: 8
+    strikeEnd: 10
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: j.LP
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: j.LK
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: j.MP
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: j.MK
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: j.HP
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: j.HK
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: Throw
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: BackThrow
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 236LP
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 236MP
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 236HP
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 236PP
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 623LP
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 623MP
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 623HP
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 623PP
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 214LK
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 214MK
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 214HK
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 214KK
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 236LK
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 236MK
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 236HK
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: 236KK
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: Parry
     clip: {fileID: 0}
     loop: 1
     timing: 1
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: ParryRecovery
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: DriveRush
     clip: {fileID: 0}
     loop: 1
     timing: 1
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: Crumple
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: WallSplat
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: DI
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: SA1
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: SA3
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: CA
     clip: {fileID: 0}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: Intro
     clip: {fileID: -623603649343465320, guid: 518303e447c0aeb438abdf76cf8b603c, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: Win
     clip: {fileID: -623603649343465320, guid: 1acea34b000b48443b375cb0d5e161d9, type: 3}
     loop: 0
     timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
   - key: WalkIn
     clip: {fileID: -623603649343465320, guid: 4d96e52b051916b49b7de065378185a1, type: 3}
     loop: 1
     timing: 1
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
+  breathing: {fileID: 7400000, guid: 104c45d7312f8fb4d839a5ee45535e36, type: 2}
+  blendTable: {fileID: 11400000, guid: 181598656fa67104c8d43518a2e319d8, type: 2}

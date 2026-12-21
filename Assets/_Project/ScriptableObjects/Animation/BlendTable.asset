@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec5b70b4c5f12b248a883ff78879ba9d, type: 3}
+  m_Name: BlendTable
+  m_EditorClassIdentifier: 
+  defaultFrames: 3
+  rules:
+  - from: 0
+    to: 4
+    frames: 0
+  - from: 0
+    to: 2
+    frames: 2
+  - from: 2
+    to: 1
+    frames: 4
+  - from: 2
+    to: 3
+    frames: 2
+  - from: 1
+    to: 1
+    frames: 4
+  - from: 1
+    to: 3
+    frames: 2
+  - from: 3
+    to: 3
+    frames: 2
+  - from: 3
+    to: 1
+    frames: 3
+  - from: 4
+    to: 1
+    frames: 4
+  - from: 4
+    to: 3
+    frames: 2
+  - from: 0
+    to: 5
+    frames: 2
+  - from: 5
+    to: 6
+    frames: 2
+  - from: 5
+    to: 3
+    frames: 1
+  - from: 6
+    to: 1
+    frames: 3
+  - from: 6
+    to: 3
+    frames: 1
+  - from: 0
+    to: 7
+    frames: 2
+  - from: 7
+    to: 1
+    frames: 3
+  - from: 8
+    to: 1
+    frames: 4
+  - from: 8
+    to: 3
+    frames: 2
+  - from: 9
+    to: 0
+    frames: 4
+  keys:
+  - from: WalkForward
+    to: Idle
+    frames: 5
+  - from: WalkBack
+    to: Idle
+    frames: 5
