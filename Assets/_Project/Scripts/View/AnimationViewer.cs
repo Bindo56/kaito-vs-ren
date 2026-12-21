@@ -10,6 +10,9 @@ namespace ConceptHaus.Fighting.View
     /// Animation viewer for the AnimationViewer scene: F2 opens a menu with every clip in the fighters'
     /// animation sets; clicking one plays it on the selected fighters. Speed, pause, frame stepping and
     /// looping are on the menu; Space pauses, Left/Right step one frame (60 fps) while paused.
+    /// Transitions: "From = this frame" freezes the pose on screen; every clip played after that crossfades out
+    /// of it exactly as in a fight (blend weight from the frame, length from the blend table), with the weight
+    /// shown in the header.
     /// </summary>
     public sealed class AnimationViewer : MonoBehaviour
     {
@@ -28,6 +31,8 @@ namespace ConceptHaus.Fighting.View
 
         readonly List<PlayableGraph> _graphs = new List<PlayableGraph>();
         readonly List<AnimationClipPlayable> _playables = new List<AnimationClipPlayable>();
+        readonly List<AnimationClipPlayable> _fromPlayables = new List<AnimationClipPlayable>();
+        readonly List<AnimationMixerPlayable> _mixers = new List<AnimationMixerPlayable>();
         readonly List<string> _keys = new List<string>();
         readonly Dictionary<string, AnimationClip> _clipsByKey = new Dictionary<string, AnimationClip>();
         bool[] _selected;
@@ -38,6 +43,13 @@ namespace ConceptHaus.Fighting.View
         bool _paused, _loop = true;
         Vector2 _scroll;
         GUIStyle _header, _button, _active, _label;
+
+        // Transition preview: a frozen from-pose faded out over _blendFrames, as FighterAnimator does in fights.
+        bool _transition;
+        string _fromKey;
+        double _fromTime;
+        int _blendFrames;
+        bool _blendFromTable = true;
 
         void Awake()
         {
@@ -50,10 +62,14 @@ namespace ConceptHaus.Fighting.View
                 graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
                 _graphs.Add(graph);
                 _playables.Add(default);
+                _fromPlayables.Add(default);
+                var mixer = AnimationMixerPlayable.Create(graph, 2);
+                _mixers.Add(mixer);
                 if (f.animator != null)
                 {
                     f.animator.applyRootMotion = false;
                     f.animator.runtimeAnimatorController = null;
+                    AnimationPlayableOutput.Create(graph, "Pose", f.animator).SetSourcePlayable(mixer);
                 }
             }
             if (_keys.Contains(FighterAnimationSet.Keys.Idle)) Play(FighterAnimationSet.Keys.Idle);
@@ -97,19 +113,75 @@ namespace ConceptHaus.Fighting.View
             {
                 if (!_selected[i] || fighters[i].animator == null) continue;
                 // each fighter plays its own clip for the key when it has one (per-fighter overrides)
-                var clip = fighters[i].animations != null && fighters[i].animations.TryGet(key, out var e) ? e.clip : fallback;
-                var graph = _graphs[i];
-                if (_playables[i].IsValid()) _playables[i].Destroy();
-                var playable = AnimationClipPlayable.Create(graph, clip);
-                playable.SetApplyFootIK(false);
-                var output = graph.GetOutputCount() > 0
-                    ? (AnimationPlayableOutput)graph.GetOutput(0)
-                    : AnimationPlayableOutput.Create(graph, "Pose", fighters[i].animator);
-                output.SetSourcePlayable(playable);
-                _playables[i] = playable;
+                _playables[i] = Rebind(i, _playables[i], ClipFor(i, key, fallback), 1);
             }
+            if (_transition && _blendFromTable) _blendFrames = TableFrames(_fromKey, key);
             Sample();
         }
+
+        AnimationClip ClipFor(int fighter, string key, AnimationClip fallback) =>
+            fighters[fighter].animations != null && fighters[fighter].animations.TryGet(key, out var e) ? e.clip : fallback;
+
+        AnimationClipPlayable Rebind(int fighter, AnimationClipPlayable old, AnimationClip clip, int input)
+        {
+            var graph = _graphs[fighter];
+            if (old.IsValid())
+            {
+                graph.Disconnect(_mixers[fighter], input);
+                old.Destroy();
+            }
+            if (clip == null) return default;
+            var playable = AnimationClipPlayable.Create(graph, clip);
+            playable.SetApplyFootIK(false);
+            graph.Connect(playable, 0, _mixers[fighter], input);
+            return playable;
+        }
+
+        /// <summary>Freezes the current pose as the from-pose; clips played next blend out of it.</summary>
+        public void SetFromHere()
+        {
+            if (_current == null) return;
+            _fromKey = _current;
+            _fromTime = _time;
+            _transition = true;
+            var fallback = _clipsByKey[_current];
+            for (int i = 0; i < fighters.Length; i++)
+            {
+                if (!_selected[i] || fighters[i].animator == null) continue;
+                _fromPlayables[i] = Rebind(i, _fromPlayables[i], ClipFor(i, _current, fallback), 0);
+            }
+            _blendFrames = TableFrames(_fromKey, _current);
+            Sample();
+        }
+
+        public void StopTransition()
+        {
+            _transition = false;
+            _fromKey = null;
+            for (int i = 0; i < _fromPlayables.Count; i++) _fromPlayables[i] = Rebind(i, _fromPlayables[i], null, 0);
+            Sample();
+        }
+
+        /// <summary>
+        /// Blend-table frames for the pair, using the first fighter's table; into a move with strike markers it is
+        /// clamped so the strike is at full weight on its first active frame, as in a fight.
+        /// </summary>
+        int TableFrames(string from, string to)
+        {
+            if (from == null || to == null) return 0;
+            var set = fighters.Length > 0 ? fighters[0].animations : null;
+            var table = set != null && set.blendTable != null ? set.blendTable : AnimationBlendTable.Defaults;
+            int frames = table.FramesFor(AnimationBlendTable.CategoryOf(from), from, AnimationBlendTable.CategoryOf(to), to);
+            if (set != null && set.TryGet(to, out var e))
+            {
+                if (e.BlendInOverride >= 0) frames = e.BlendInOverride;
+                if (e.HasStrikeMarkers) frames = Mathf.Min(frames, e.strikeStart);
+            }
+            return frames;
+        }
+
+        /// <summary>Weight of the played clip: the transition's frame 1 is the first frame shown after the switch.</summary>
+        public float BlendWeight => _transition ? FighterAnimator.BlendWeightAt(CurrentFrame + 1, _blendFrames) : 1f;
 
         void Update()
         {
@@ -138,10 +210,15 @@ namespace ConceptHaus.Fighting.View
 
         void Sample()
         {
+            float w = BlendWeight;
             for (int i = 0; i < _graphs.Count; i++)
             {
                 if (!_playables[i].IsValid()) continue;
                 _playables[i].SetTime(_time);
+                bool from = _transition && _fromPlayables[i].IsValid();
+                if (from) _fromPlayables[i].SetTime(_fromTime);
+                _mixers[i].SetInputWeight(0, from ? 1f - w : 0f);
+                _mixers[i].SetInputWeight(1, from ? w : 1f);
                 _graphs[i].Evaluate(0f);
             }
         }
@@ -157,6 +234,10 @@ namespace ConceptHaus.Fighting.View
             GUI.Label(new Rect(Screen.width - 420, 10, 410, 24),
                       _current == null ? "F2: animations" : $"{_current}   frame {CurrentFrame}/{FrameCount}   x{_speed:0.00}{(_paused ? "   paused" : "")}   (F2 menu)",
                       _label);
+            if (_transition)
+                GUI.Label(new Rect(Screen.width - 420, 34, 410, 24),
+                          $"{_fromKey} @ {Mathf.RoundToInt((float)(_fromTime / FrameTime))} > {_current}   frame {CurrentFrame + 1}/{_blendFrames}   weight {BlendWeight:0.00}",
+                          _label);
             if (!menuOpen) return;
 
             GUILayout.BeginArea(new Rect(10, 10, w, Screen.height - 20), GUI.skin.box);
@@ -191,6 +272,22 @@ namespace ConceptHaus.Fighting.View
             if (GUILayout.Button("Restart") && _current != null) Play(_current);
             GUILayout.EndHorizontal();
             _loop = GUILayout.Toggle(_loop, "Loop");
+
+            GUILayout.Label(_transition ? $"Transition from {_fromKey} (frame {Mathf.RoundToInt((float)(_fromTime / FrameTime))})" : "Transition: off");
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("From = this frame")) { SetFromHere(); _time = 0; _paused = true; Sample(); }
+            if (_transition && GUILayout.Button("Off")) StopTransition();
+            GUILayout.EndHorizontal();
+            if (_transition)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label($"Blend {_blendFrames}f", GUILayout.Width(70));
+                int n = Mathf.RoundToInt(GUILayout.HorizontalSlider(_blendFrames, 0, 12));
+                if (n != _blendFrames) { _blendFrames = n; _blendFromTable = false; }
+                if (GUILayout.Button("Table", GUILayout.Width(60))) { _blendFromTable = true; _blendFrames = TableFrames(_fromKey, _current); }
+                GUILayout.EndHorizontal();
+                GUILayout.Label($"Weight on frame {CurrentFrame + 1}: {BlendWeight:0.00}");
+            }
 
             if (_currentClip != null)
             {

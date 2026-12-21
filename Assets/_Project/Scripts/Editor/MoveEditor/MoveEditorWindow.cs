@@ -321,7 +321,11 @@ namespace ConceptHaus.Fighting.Editor.MoveEditor
             if (_animations != null && _animations.TryGet(move.id, out var entry))
             {
                 clip = entry.clip;
-                clipTime = (_frame - 1) / (float)Mathf.Max(1, move.TotalFrames) * clip.length;
+                // Same retiming as in a fight, so the boxes are drawn over the pose the player sees.
+                clipTime = entry.HasStrikeMarkers
+                    ? (float)FighterAnimator.StrikePhaseFrame(_frame - 1, move.startup, move.active, move.TotalFrames,
+                                                              entry.strikeStart, entry.strikeEnd, clip.length * 60.0) / 60f
+                    : (_frame - 1) / (float)Mathf.Max(1, move.TotalFrames) * clip.length;
             }
             else if (_animations != null && _animations.TryGet(FighterAnimationSet.Keys.Idle, out var idle))
             {
