@@ -39,6 +39,30 @@ if TAG.startswith("skin"):                                    # textured body: o
         shot("nape", (1.8, 2.6, 1.8), (0, .02, 1.5), .45)
         shot("hand", (1.6, -2.5, .85), (.46, -.05, .84), .32)
     sys.exit()
+if TAG.startswith("trousers"):                                # trousersA: standing, trousersB: fight poses
+    for o in bpy.data.objects:
+        if o.name.endswith("_Ren") or o.name == "Shorts":
+            o.hide_render = True
+    b = bpy.data.objects["Body"]; k = b.modifiers.new("Hide", 'MASK'); k.vertex_group = "Under_Trousers"; k.invert_vertex_group = True
+    b.modifiers.move(len(b.modifiers) - 1, 0)
+    if TAG == "trousersC":                                    # close-ups of the waist and hem while bent
+        for n, d, loc, at in (("w1", {"LeftUpperLeg": (-1.9, 0, 0)}, (1.2, -4, 2.6), (.03, 0, .95)), ("w2", {"LeftUpperLeg": (-1.9, 0, 0)}, (2, 4, 1.8), (.03, 0, .95)),
+                              ("w3", {"LeftUpperLeg": (-1.6, 0, 0), "LeftLowerLeg": (1.9, 0, 0), "RightUpperLeg": (-1.4, 0, 0), "RightLowerLeg": (1.9, 0, 0)}, (-.6, -4, 2.8), (0, -.1, .95)),
+                              ("h1", {"LeftUpperLeg": (-1.7, 0, 0), "LeftLowerLeg": (2.0, 0, 0)}, (4, 1.5, .5), (.15, -.2, .75))):
+            pose(d); shot(n, loc, at, .75)
+        sys.exit()
+    if TAG == "trousersA":
+        shot("front", (0, -6, .9), (0, 0, .92), 1.9)
+        shot("34", (4, -4.5, 1.1), (0, 0, .92), 1.9)
+        shot("back", (-2.5, 6, 1.1), (0, 0, .92), 1.9)
+        shot("hem", (1.6, -4, .7), (.05, 0, .34), .62)
+    else:
+        P = {"crouch": {"LeftUpperLeg": (-1.6, 0, 0), "LeftLowerLeg": (1.9, 0, 0), "RightUpperLeg": (-1.4, 0, 0), "RightLowerLeg": (1.9, 0, 0)},
+             "kick": {"LeftUpperLeg": (-1.9, 0, 0)}, "knee": {"LeftUpperLeg": (-1.7, 0, 0), "LeftLowerLeg": (2.0, 0, 0)}}
+        for n, d in P.items():
+            pose(d); shot(n, (4, -4.5, 1.1), (0, 0, .95), 2.0)
+        pose({"LeftUpperLeg": (-.7, 0, 0), "LeftLowerLeg": (.5, 0, 0), "RightUpperLeg": (.45, 0, 0), "RightLowerLeg": (.35, 0, 0)}); shot("step", (5, -3, 1), (0, 0, .85), 1.9)
+    sys.exit()
 if TAG in ("kaito", "ren"):                                   # one fighter's face parts and hair
     for o in bpy.data.objects:
         if o.name.lower().endswith("_ren" if TAG == "kaito" else "_kaito"):

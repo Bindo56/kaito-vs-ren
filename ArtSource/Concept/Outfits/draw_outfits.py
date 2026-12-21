@@ -327,3 +327,8 @@ def sheet(who):
 for who in SPEC:
     with open(os.path.join(OUT, who + ".html"), "w", encoding="utf8") as f:
         f.write(sheet(who))
+# repeating strip of Kaito's trouser waves for the cloth texture: 8 waves = 592 mm once round the leg, 240 mm up from the hem
+strip_w = SCALES.replace('id="scales"', 'id="scales" patternTransform="scale(1.0068 1)"')
+with open(os.path.join(OUT, "waves.html"), "w", encoding="utf8") as f:
+    f.write(f'<!doctype html><style>body{{margin:0}}svg{{display:block}}</style><svg xmlns="http://www.w3.org/2000/svg" width="1776" height="720" viewBox="0 0 592 240">'
+            f'<defs>{strip_w}</defs>{waves(-222, 814, 138, 74, K["navy"], K["sea"], K["foam"])}</svg>')
