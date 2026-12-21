@@ -24,6 +24,21 @@ def pose(d):
     for n, e in d.items():
         rig.pose.bones[n].rotation_mode = 'XYZ'; rig.pose.bones[n].rotation_euler = e
     bpy.context.view_layer.update()
+if TAG.startswith("skin"):                                    # textured body: one half of the shots per run (skinA, skinB)
+    for o in bpy.data.objects:
+        if o.name.endswith("_Ren"):
+            o.hide_render = True
+    if TAG == "skinA":
+        shot("front", (0, -6, .9), (0, 0, .88), 1.9)
+        shot("34", (4, -4.5, 1.1), (0, 0, .88), 1.9)
+        shot("back", (-2.5, 6, 1.1), (0, 0, .88), 1.9)
+        shot("chest", (1.2, -3, 1.4), (0, 0, 1.22), .62)
+    else:
+        shot("face", (1.0, -3, 1.66), (0, -.02, 1.63), .33)
+        shot("neck", (-2.4, -2.2, 1.6), (0, 0, 1.52), .42)
+        shot("nape", (1.8, 2.6, 1.8), (0, .02, 1.5), .45)
+        shot("hand", (1.6, -2.5, .85), (.46, -.05, .84), .32)
+    sys.exit()
 if TAG in ("kaito", "ren"):                                   # one fighter's face parts and hair
     for o in bpy.data.objects:
         if o.name.lower().endswith("_ren" if TAG == "kaito" else "_kaito"):
