@@ -1,6 +1,6 @@
 r"""Step 8: skin textures for the shared body on UV1.
 
-Run: run.ps1 build_skin.py -Blend out\UV.blend <out_dir> <size> [reuse]     writes Skin.blend and textures\T_Skin_*.png
+Run: run.ps1 build_skin.py -Blend out\UV.blend <out_dir> <bake size> [reuse]     writes Skin.blend and textures\T_Skin_*.png
 T_Skin_Color   skin tone, reddened joints, lips, stubble shadow, scalp shadow under the hair
 T_Skin_Normal  muscle shape from BodyHigh.blend plus pores (OpenGL, the way Unity reads it)
 T_Skin_Mask    R metallic (0), G ambient occlusion, B free, A smoothness: Unity's URP Lit packing
@@ -178,6 +178,11 @@ sm = .44 + .05 * n2 + .05 * n3 - .10 * np.clip(.5 - pore, 0, .5)
 sm += .14 * blob((0, -.11, 1.70), (.035, .05, .025)) + .15 * blob((0, -.135, 1.62), (.012, .03, .02)) + .20 * L
 sm += .06 * ramp(z, 1.05, 1.25) * ramp(z, 1.56, 1.46) - .20 * cav - .18 * scalp - .08 * beard
 mask = np.stack([np.zeros_like(sm), ao, np.zeros_like(sm), np.clip(sm, .1, .8)], 2)
+SIZE = 1024                                                 # final texture size; baked larger and averaged down so it stays clean
+def shrink(a):
+    k = N // SIZE; return a.reshape(SIZE, k, SIZE, k, -1).mean((1, 3)) if k > 1 else a
+col, nm, mask = shrink(col), shrink(nm), shrink(mask); N = SIZE
+nm /= np.linalg.norm(nm, axis=2, keepdims=True) + 1e-9
 one = np.ones((N, N, 1), np.float32)
 tc = save_image("T_Skin_Color", np.concatenate((col, one), 2)); tn = save_image("T_Skin_Normal", np.concatenate((nm * .5 + .5, one), 2), 'Non-Color')
 tm = save_image("T_Skin_Mask", mask, 'Non-Color'); log("textures", round(time.time() - T0), "s")
