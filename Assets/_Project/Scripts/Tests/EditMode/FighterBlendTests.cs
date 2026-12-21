@@ -314,6 +314,97 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(0.5f, _bone.localPosition.x, 1e-3f, "half way out of the crouch that was on screen");
         }
 
+        // ------------------------------------------------------------------ blending off, and the viewer's demo
+
+        [TestCase("Kaito")]
+        [TestCase("Ren")]
+        public void BlendingOff_StretchesEveryClipEvenly_LikeBefore(string fighter)
+        {
+            var t = TestCharacters.ByName(fighter);
+            var set = LoadSet(fighter);
+            int compared = 0;
+            foreach (var f in BlendDemo.Build(t).Concat(AnimationPhaseMarkers.Normals.SelectMany(n =>
+                         Enumerable.Range(1, t.Moves[t.IndexOf(n.Key)].Total).Select(i => InMove(t, n.Key, i)))))
+            {
+                if (!set.TryGet(FighterAnimator.KeyFor(f, t), out var e)) continue;
+                // The formula the sampler had before markers existed.
+                float length = Mathf.Max(e.clip.length, 1f / 60f);
+                int elapsed = Mathf.Max(0, f.ActionFrame - 1);
+                double old = e.timing == FighterAnimationSet.Timing.Native
+                    ? elapsed / 60.0
+                    : elapsed / (double)Mathf.Max(1, FighterAnimator.DurationFrames(f, t, Rules)) * length;
+                old = e.loop ? old % length : old < length ? old : length - 1e-4;
+                Assert.AreEqual(old, FighterAnimator.ClipTime(e, f, t, Rules, retime: false), 1e-6, $"{fighter} {e.key} frame {f.ActionFrame}");
+                compared++;
+            }
+            Assert.Greater(compared, 300);
+        }
+
+        [Test]
+        public void BlendingOff_Cuts_AndSwitchesLive()
+        {
+            Assert.IsTrue(_animator.Blending, "on by default");
+            Pose(ActionId.Stand, 30);
+            Pose(ActionId.Crouch, 1);
+            Assert.AreEqual(0.25f, _bone.localPosition.x, 1e-3f);
+            _animator.Blending = false;
+            Pose(ActionId.Crouch, 2); // switched off in the middle of a blend
+            Assert.AreEqual(1f, _bone.localPosition.x, 1e-4f);
+            Pose(ActionId.Stand, 1);
+            Assert.AreEqual(0f, _bone.localPosition.x, 1e-4f);
+            Assert.AreEqual(0f, _animator.BreathWeight);
+            _animator.Blending = true;
+            Pose(ActionId.Crouch, 1);
+            Assert.AreEqual(0.25f, _bone.localPosition.x, 1e-3f);
+        }
+
+        [Test]
+        public void ViewerScene_HasFrameDataForTheDemo_AndItRunsBothWays()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene(AnimationViewerBuilder.ScenePath);
+            try
+            {
+                var viewer = scene.GetRootGameObjects().Select(g => g.GetComponent<AnimationViewer>()).First(v => v != null);
+                var list = new SerializedObject(viewer).FindProperty("fighters");
+                Assert.AreEqual(2, list.arraySize);
+                for (int i = 0; i < 2; i++)
+                {
+                    var el = list.GetArrayElementAtIndex(i);
+                    var animator = (Animator)el.FindPropertyRelative("animator").objectReferenceValue;
+                    var set = (FighterAnimationSet)el.FindPropertyRelative("animations").objectReferenceValue;
+                    var character = (ConceptHaus.Fighting.Data.CharacterData)el.FindPropertyRelative("character").objectReferenceValue;
+                    Assert.IsNotNull(character, "character data");
+                    animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    var table = character.Bake();
+                    float on = LargestHandStep(animator, set, table, true), off = LargestHandStep(animator, set, table, false);
+                    TestContext.WriteLine($"{table.Name}: largest neutral hand step on {on * 100f:0.0} cm, off {off * 100f:0.0} cm");
+                    Assert.Greater(off, 0.1f, "the model is animated, and it pops with blending off");
+                    Assert.Less(on, off * 0.6f, "blending spreads the pop over several frames");
+                }
+            }
+            finally { UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        /// <summary>Largest one-frame move of the right hand between neutral states of the demo.</summary>
+        static float LargestHandStep(Animator animator, FighterAnimationSet set, CharacterTable t, bool blending)
+        {
+            var sampler = new FighterAnimator(animator, set) { Blending = blending };
+            var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            float largest = 0f;
+            Vector3 last = Vector3.zero;
+            bool wasNeutral = false;
+            foreach (var f in BlendDemo.Build(t))
+            {
+                sampler.Pose(f, t, Rules);
+                bool neutral = f.ActionId == ActionId.Stand || f.ActionId == ActionId.Crouch;
+                if (neutral && wasNeutral) largest = Mathf.Max(largest, Vector3.Distance(hand.position, last));
+                last = hand.position;
+                wasNeutral = neutral;
+            }
+            sampler.Dispose();
+            return largest;
+        }
+
         // ------------------------------------------------------------------ breathing and hitstop shake
 
         [Test]

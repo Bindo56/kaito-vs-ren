@@ -57,8 +57,8 @@ namespace ConceptHaus.Fighting.Editor
             var so = new SerializedObject(viewer);
             var list = so.FindProperty("fighters");
             list.arraySize = 2;
-            Fill(list.GetArrayElementAtIndex(0), "Kaito", kaito, KaitoSet);
-            Fill(list.GetArrayElementAtIndex(1), "Ren", ren, RenSet);
+            Fill(list.GetArrayElementAtIndex(0), "Kaito", kaito, KaitoSet, MoveSets.MoveSetGenerator.KaitoCharacterPath);
+            Fill(list.GetArrayElementAtIndex(1), "Ren", ren, RenSet, MoveSets.MoveSetGenerator.RenCharacterPath);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -83,12 +83,14 @@ namespace ConceptHaus.Fighting.Editor
             return animator;
         }
 
-        static void Fill(SerializedProperty element, string name, Animator animator, string setPath)
+        static void Fill(SerializedProperty element, string name, Animator animator, string setPath, string characterPath)
         {
             element.FindPropertyRelative("name").stringValue = name;
             element.FindPropertyRelative("animator").objectReferenceValue = animator;
             element.FindPropertyRelative("animations").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<FighterAnimationSet>(setPath);
+            element.FindPropertyRelative("character").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<ConceptHaus.Fighting.Data.CharacterData>(characterPath);
         }
     }
 }

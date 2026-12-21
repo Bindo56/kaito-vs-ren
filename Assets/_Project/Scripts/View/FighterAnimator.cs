@@ -47,6 +47,12 @@ namespace ConceptHaus.Fighting.View
         float _lastBreath;
         float _fromBreath;
 
+        /// <summary>
+        /// On (the default, and always in fights): crossfades, phase retiming, impact-frame reactions and breathing.
+        /// Off: every clip is stretched uniformly from its first frame and state changes cut, for comparison.
+        /// </summary>
+        public bool Blending { get; set; } = true;
+
         /// <summary>Animation set key for the state on screen (its clip may be the Idle fallback).</summary>
         public string CurrentKey { get; private set; }
         public bool HasClip => _slotClips[_to] != null;
@@ -104,12 +110,13 @@ namespace ConceptHaus.Fighting.View
             bool started = !_shown || f.Action != _lastAction || f.ActionFrame < _lastActionFrame || stateKey != _lastStateKey;
             if (started)
             {
-                int frames = _shown ? BlendFramesFor(_lastCategory, _lastStateKey, category, stateKey, entry, f, character, Table) : 0;
+                int frames = _shown && Blending ? BlendFramesFor(_lastCategory, _lastStateKey, category, stateKey, entry, f, character, Table) : 0;
                 Begin(frames);
             }
 
-            float breath = BreathFor(f, character);
-            Show(stateKey, entry, ClipTime(entry, f, character, rules), BlendWeightAt(f.ActionFrame, BlendFrames), breath, f.ActionFrame);
+            float breath = Blending ? BreathFor(f, character) : 0f;
+            float weight = Blending ? BlendWeightAt(f.ActionFrame, BlendFrames) : 1f;
+            Show(stateKey, entry, ClipTime(entry, f, character, rules, Blending), weight, breath, f.ActionFrame);
 
             _lastAction = f.Action;
             _lastActionFrame = f.ActionFrame;
@@ -254,8 +261,12 @@ namespace ConceptHaus.Fighting.View
 
         // ------------------------------------------------------------------ clip time
 
-        /// <summary>Clip time in seconds for this state's frame.</summary>
-        public static double ClipTime(in FighterAnimationSet.Entry e, in FighterState f, CharacterTable t, in RulesConfig c)
+        /// <summary>
+        /// Clip time in seconds for this state's frame. Without <paramref name="retime"/> the strike markers and
+        /// start frame are ignored and the whole clip is stretched evenly over the action.
+        /// </summary>
+        public static double ClipTime(in FighterAnimationSet.Entry e, in FighterState f, CharacterTable t, in RulesConfig c,
+                                      bool retime = true)
         {
             float length = Mathf.Max(e.clip.length, 1f / 60f);
             double clipFrames = length * Simulation.TicksPerSecond;
@@ -265,7 +276,7 @@ namespace ConceptHaus.Fighting.View
             {
                 frame = elapsed;
             }
-            else if (e.HasStrikeMarkers && f.InMove && t.IsMove(f.Action))
+            else if (retime && e.HasStrikeMarkers && f.InMove && t.IsMove(f.Action))
             {
                 var m = t.MoveFor(f.Action);
                 frame = StrikePhaseFrame(elapsed, m.Startup, m.Active, m.Total, e.strikeStart, e.strikeEnd, clipFrames);
@@ -273,7 +284,7 @@ namespace ConceptHaus.Fighting.View
             else
             {
                 int frames = Mathf.Max(1, DurationFrames(f, t, c));
-                double start = System.Math.Min(Mathf.Max(0, e.startFrame), clipFrames);
+                double start = System.Math.Min(retime ? Mathf.Max(0, e.startFrame) : 0, clipFrames);
                 frame = start + elapsed / (double)frames * (clipFrames - start);
             }
             double time = frame / Simulation.TicksPerSecond;

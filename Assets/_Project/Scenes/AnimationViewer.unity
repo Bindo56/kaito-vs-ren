@@ -550,9 +550,11 @@ MonoBehaviour:
   - name: Kaito
     animator: {fileID: 956267056}
     animations: {fileID: 11400000, guid: 10602f9f19892cf4a88788c430ac03b1, type: 2}
+    character: {fileID: 11400000, guid: 2f717a4414bf7bb429a379e51a8de642, type: 2}
   - name: Ren
     animator: {fileID: 222889659}
     animations: {fileID: 11400000, guid: 3f94d745f9c8be54a90a604f9a636607, type: 2}
+    character: {fileID: 11400000, guid: 74c584893bdbf0e40969d382e76f24de, type: 2}
   menuOpen: 1
 --- !u!4 &2006023771
 Transform:

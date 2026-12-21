@@ -13,7 +13,9 @@ namespace ConceptHaus.Fighting.View
     {
         [SerializeField] float crouchScale = 0.65f;
         [Tooltip("Sideways shake of a fighter being hit or blocking while hitstop holds both bodies, in metres.")]
-        [SerializeField] float hitstopShake = 0.025f;
+        [SerializeField] float hitstopShake = DefaultHitstopShake;
+
+        public const float DefaultHitstopShake = 0.025f;
 
         [Header("Model")]
         [Tooltip("Humanoid model under this object. Its pivot is at the feet and it faces +Z.")]
