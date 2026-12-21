@@ -24,6 +24,19 @@ def pose(d):
     for n, e in d.items():
         rig.pose.bones[n].rotation_mode = 'XYZ'; rig.pose.bones[n].rotation_euler = e
     bpy.context.view_layer.update()
+if TAG.startswith("head"):
+    F = (0, -.03, 1.63)
+    shot("front", (0, -3, 1.63), F, .34)
+    shot("34", (1.9, -2.4, 1.68), F, .34)
+    shot("side", (3, -.03, 1.63), F, .34)
+    shot("neck", (-2.2, 2.4, 1.75), (0, 0, 1.55), .5)
+    pose({"Head": (0.35, 0.5, 0), "Neck": (0.2, 0.2, 0)})
+    shot("turn", (1.2, -2.6, 1.6), (0, -.03, 1.55), .5)
+    pose({})
+    skin = bpy.data.objects["Body"]; skin.hide_render = True
+    shot("mouth", (1.2, -2.6, 1.72), (0, -.06, 1.60), .16)
+    skin.hide_render = False
+    sys.exit()
 shot("front", (0, -6, .9), (0, 0, .88), 1.9)
 shot("34", (4, -4.5, 1.1), (0, 0, .88), 1.9)
 shot("back", (0, 6, .9), (0, 0, .88), 1.9)
