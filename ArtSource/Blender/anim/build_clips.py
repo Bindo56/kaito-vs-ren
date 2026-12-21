@@ -50,8 +50,7 @@ for clip_name, clip in clips.items():
     act = bpy.data.actions.new(clip_name)
     act.use_fake_user = True
     rig.animation_data.action = act
-    for frame, pose in clip["keys"]:
-        poser.apply(pose, frame)
+    poser.write(clip)
     if len(act.slots):
         rig.animation_data.action_slot = act.slots[0]
     scene.frame_start, scene.frame_end = 0, clip["frames"]

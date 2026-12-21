@@ -79,11 +79,15 @@ class Poser:
         """Returns {bone: armature-space pose matrix} for every bone in the rig.
         Balance: when a foot leaves the ground, the hips slide (feet stay planted) until the whole-body centre of
         mass sits over the planted foot. pose["balance"] scales it (1 = full, 0 = off, e.g. lying on the floor)."""
+        return self._solve(self.balanced(pose))
+
+    def balanced(self, pose):
+        """The pose with its balance shift baked into the controls (and balance switched off)."""
         from balance import com, support_target
         weight = pose.get("balance", 1.0)
         m = self._solve(pose)
         if weight <= 0:
-            return m
+            return pose
         shift = Vector((0.0, 0.0))
         for _ in range(6):
             tgt, dist, feet = support_target(m, self.rest)
@@ -91,10 +95,8 @@ class Poser:
                 break
             c = com(m)
             shift += tgt - Vector((c.x, c.y))
-            m = self._shifted(pose, shift)
-        if weight < 1 and shift.length > 0:
-            m = self._shifted(pose, shift * weight)
-        return m
+            m = self._solve(self._shifted(pose, shift))
+        return {**self._shifted(pose, shift * min(weight, 1.0)), "balance": 0.0}
 
     def _shifted(self, pose, shift):
         """The pose with the hips slid by `shift` (xy). Fist targets and lifted feet ride along with the
@@ -111,7 +113,7 @@ class Poser:
             if spec and "reach" in spec:
                 x, y, z = spec["reach"]
                 out[arm] = {**spec, "reach": (x + shift.x, y + shift.y, z)}
-        return self._solve(out)
+        return out
 
     def _solve(self, pose):
         posed = {}
@@ -186,7 +188,16 @@ class Poser:
             hx, hy = spec.get("foot", (rest_dir.x, rest_dir.y))
             hv = Vector((hx, hy)).normalized()
             fdir = Vector((hv.x * math.cos(pitch), hv.y * math.cos(pitch), math.sin(pitch)))
-            posed[f"{s}Foot"] = self._with_rot(ft, _aim(ft.to_3x3(), fdir))
+            foot_rot = _aim(ft.to_3x3(), fdir)
+            # On the floor the sole stays flat however far the shin leans; as the foot lifts it follows the shin again.
+            flat = 1.0 - min(max(spec.get("ankle", (0, 0, 0))[2] / 0.10, 0.0), 1.0)
+            if flat > 0:
+                yaw = math.atan2(hv.y, hv.x) - math.atan2(rest_dir.y, rest_dir.x)
+                side = Vector((-hv.y, hv.x, 0.0))
+                level = (Quaternion(side, -math.radians(spec.get("pitch", 0.0))) @ Quaternion((0, 0, 1), yaw)
+                         @ self.rest[f"{s}Foot"].to_quaternion())
+                foot_rot = foot_rot.to_quaternion().slerp(level, flat).to_matrix()
+            posed[f"{s}Foot"] = self._with_rot(ft, foot_rot)
         for b in self.bones:  # toes, physics chains: follow their parents
             if b.name not in posed:
                 stack, cur = [], b
@@ -204,6 +215,15 @@ class Poser:
         side, finger, seg = parts
         amount = pose.get("fist_L" if side == "Left" else "fist_R", 1.0)
         return CURL[seg] * amount * (THUMB_SCALE if finger == "Thumb" else 1.0)
+
+    def write(self, clip):
+        """Key a whole clip. With clip["planted"] the frames between keys are solved too, from the balanced key
+        poses, so a standing foot stays on its spot instead of dipping while the hips slide over it."""
+        keys = clip["keys"]
+        if clip.get("planted"):
+            keys = dense([(f, self.balanced(p)) for f, p in keys], step=1)
+        for frame, pose in keys:
+            self.apply(pose, frame)
 
     def apply(self, pose, frame):
         """Write the pose into the rig's current action as keys on `frame`."""
@@ -252,6 +272,20 @@ def blend(a, b, t):
             out[k] = tuple(x + (y - x) * t for x, y in zip(va, vb))
         else:
             out[k] = va + (vb - va) * t
+    return out
+
+
+def dense(keys, step=3):
+    """Fill the gaps between keys with eased pose-space in-betweens. Bone rotations blended by Blender swing a
+    forearm through the chest on long moves; blending the controls instead moves the fists along straight lines
+    in space, through the via points the keys set."""
+    out = []
+    for (fa, a), (fb, b) in zip(keys, keys[1:]):
+        out.append((fa, a))
+        for f in range(fa + step, fb - 1, step):
+            t = (f - fa) / (fb - fa)
+            out.append((f, blend(a, b, t * t * (3 - 2 * t))))
+    out.append(keys[-1])
     return out
 
 

@@ -46,8 +46,7 @@ for mod in MODULES:
     for name, clip in clips.items():
         act = bpy.data.actions.new(name)
         rig.animation_data.action = act
-        for frame, pose in clip["keys"]:
-            poser.apply(pose, frame)
+        poser.write(clip)
         if len(act.slots):
             rig.animation_data.action_slot = act.slots[0]
         worst = []
