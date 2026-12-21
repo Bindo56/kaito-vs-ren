@@ -5,7 +5,7 @@ from clips_basic import STANCE
 from clips_core import CROUCH
 
 
-def move(base, chamber, strike, startup, active, recovery, follow=None):
+def move(base, chamber, strike, startup, active, recovery, follow=None, planted=False):
     """Keys: base > chamber > strike (held through the active frames) > follow-through > base."""
     frames = startup + active - 1 + recovery
     hit = startup - 1
@@ -17,7 +17,7 @@ def move(base, chamber, strike, startup, active, recovery, follow=None):
     back = hit + active - 1 + max(2, recovery * 2 // 5)
     keys.append((back, follow or chamber))
     keys.append((frames, base))
-    return dict(frames=frames, loop=False, keys=keys)
+    return dict(frames=frames, loop=False, keys=keys, planted=planted)
 
 
 # ---------------------------------------------------------------- standing punches (rear hand)
@@ -43,19 +43,20 @@ HP_OUT = merged(STANCE, hips=(0.0, -0.09, -0.15), hips_rot=(0, 0, 8), spine=(12,
 
 # ---------------------------------------------------------------- standing kicks
 LK_CHAMBER = merged(STANCE, hips=(0.0, 0.05, -0.07), spine=(2, 0, -4),
-                    leg_R=dict(pole=(-0.75, -0.65, 0.0)),
-                    leg_L=dict(ankle=(0.05, -0.12, 0.30), pole=(0.2, -1, 0.3)))
-LK_OUT = merged(STANCE, hips=(0.0, 0.07, -0.08), spine=(-6, 0, -4), chest=(-2, 0, -4), head=(4, 0, 12),
-                leg_R=dict(pole=(-0.75, -0.65, 0.0)),
-                leg_L=dict(ankle=(0.05, -0.62, 0.22), pole=(0.1, -1, 0.6), foot=(0.0, -1.0), pitch=30))
-MK_CHAMBER = merged(STANCE, hips=(0.0, 0.02, -0.08), hips_rot=(0, 0, -5), spine=(0, 0, 0),
+                    leg_R=dict(pole=(-1.0, -0.45, 0.0), foot=(-0.85, -0.5)),
+                    leg_L=dict(ankle=(0.17, -0.18, 0.30), pole=(0.5, -1, 0.3)))
+LK_OUT = merged(STANCE, hips=(0.0, 0.07, -0.08), hips_rot=(0, 0, -45), spine=(-6, 0, -4), chest=(-2, 0, -4), head=(4, 0, 12),
+                leg_R=dict(pole=(-1.0, -0.45, 0.0), foot=(-0.85, -0.5)),
+                leg_L=dict(ankle=(0.20, -0.62, 0.22), pole=(0.6, -1, 0.5), foot=(0.0, -1.0), pitch=30))
+MK_CHAMBER = merged(STANCE, hips=(0.0, 0.02, -0.08), hips_rot=(0, 0, 10), spine=(0, 0, -6),
+                    leg_L=dict(foot=(0.8, -0.6), pole=(0.9, -0.5, 0.0)),
                     arm_R=dict(reach=(-0.22, -0.36, 1.26), elbow=(-1, 0.3, -0.6)), arm_L=dict(reach=(0.20, -0.46, 1.24)),
-                    leg_R=dict(ankle=(-0.05, -0.10, 0.40), pole=(0.0, -1, 0.5), foot=(0.0, -1.0)))
-MK_OUT = merged(STANCE, hips=(0.0, 0.04, -0.08), hips_rot=(0, 0, 15), spine=(-10, 0, 4), chest=(-4, 0, 4), head=(8, 0, 6),
-                arm_L=dict(reach=(0.22, -0.44, 1.28)),
+                    leg_R=dict(ankle=(-0.16, -0.14, 0.40), pole=(-0.4, -1, 0.5), foot=(0.0, -1.0)))
+MK_OUT = merged(STANCE, hips=(0.0, 0.04, -0.08), hips_rot=(0, 0, 50), spine=(-10, 0, -12), chest=(-4, 0, -8), head=(8, 0, 6),
+                arm_L=dict(reach=(0.30, -0.24, 1.40), elbow=(0.3, 0.3, -1.0), hand=(0.3, -0.4, 0.8)),
                 arm_R=dict(reach=(-0.38, 0.02, 1.02), elbow=(-0.6, 0.6, -0.6), hand=(-0.2, 0.3, -0.9)),
-                leg_L=dict(foot=(0.5, -0.85), pole=(0.5, -0.85, 0.0)),
-                leg_R=dict(ankle=(0.0, -0.78, 0.42), pole=(0.0, -0.5, 1.0), foot=(0.0, -1.0), pitch=20))
+                leg_L=dict(foot=(0.8, -0.6), pole=(0.9, -0.5, 0.0)),
+                leg_R=dict(ankle=(-0.06, -0.78, 0.42), pole=(-0.2, -0.5, 1.0), foot=(0.0, -1.0), pitch=20))
 HK_CHAMBER = merged(STANCE, hips=(0.0, 0.03, -0.08), hips_rot=(0, 0, 10), spine=(-4, 0, 4),
                     arm_R=dict(reach=(-0.22, -0.36, 1.26), elbow=(-1, 0.3, -0.6)), arm_L=dict(reach=(0.20, -0.46, 1.24)),
                     leg_L=dict(foot=(0.7, -0.7), pole=(0.7, -0.7, 0.0)),
@@ -92,34 +93,41 @@ C2HP_OUT = merged(CROUCH, hips=(0.0, 0.0, -0.18), hips_rot=(0, 0, 0), spine=(-2,
                   arm_R=dict(reach=(0.0, -0.44, 1.64), elbow=(-0.4, 0.4, -1), hand=(0.0, -0.15, 0.99), knuckles=(1, 0, 0),
                              shrug=(0, 0, 8)),
                   leg_L=dict(ankle=(0.10, -0.30, 0.0)), leg_R=dict(ankle=(-0.12, 0.25, 0.0), pitch=20))
-C2LK_CHAMBER = merged(CROUCH, leg_L=dict(ankle=(0.10, -0.38, 0.12)))
-C2LK_OUT = merged(CROUCH, hips=(0.0, 0.10, -0.33), spine=(10, 0, -4),
-                  leg_L=dict(ankle=(0.08, -0.62, 0.09), pole=(0.3, -1, 0.3), foot=(0.0, -1.0), pitch=8))
-C2MK_CHAMBER = merged(CROUCH, leg_R=dict(ankle=(-0.05, 0.0, 0.15), pole=(-0.3, -1, 0.0)))
-C2MK_OUT = merged(CROUCH, hips=(0.0, 0.0, -0.36), hips_rot=(0, 0, -10), spine=(20, 0, -2),
+# Crouching kicks skim the floor with the toes up. The support knee turns out so the two thighs stay clear of each other.
+C2LK_CHAMBER = merged(CROUCH, hips=(0.0, 0.10, -0.33),
+                      leg_L=dict(ankle=(0.16, -0.38, 0.06), pole=(0.6, -1, 0.0)),
+                      leg_R=dict(pole=(-1.0, -0.7, 0.0), foot=(-0.8, -0.6)))
+C2LK_OUT = merged(CROUCH, hips=(0.0, 0.10, -0.36), spine=(10, 0, -4),
+                  leg_L=dict(ankle=(0.14, -0.55, 0.045), pole=(0.4, -1, 0.3), foot=(0.0, -1.0), pitch=30),
+                  leg_R=dict(pole=(-1.0, -0.7, 0.0), foot=(-0.8, -0.6)))
+C2MK_CHAMBER = merged(CROUCH, hips=(0.0, 0.05, -0.34), hips_rot=(0, 0, 0),
+                      leg_L=dict(ankle=(0.12, -0.15, 0.0), pole=(1.0, -0.6, 0.0), foot=(0.8, -0.6)),
+                      leg_R=dict(ankle=(-0.14, -0.10, 0.08), pole=(-0.4, -1, 0.0), foot=(0.0, -1.0)))
+C2MK_OUT = merged(CROUCH, hips=(0.0, 0.0, -0.38), hips_rot=(0, 0, 25), spine=(18, 0, -10), chest=(6, 0, -8),
                   arm_R=dict(reach=(-0.10, -0.52, 1.02)), arm_L=dict(reach=(0.14, -0.62, 0.98)),
-                  leg_L=dict(ankle=(0.12, -0.15, 0.0)),
-                  leg_R=dict(ankle=(0.02, -0.92, 0.10), pole=(0.0, -0.3, 1.0), foot=(0.0, -1.0), pitch=8))
+                  leg_L=dict(ankle=(0.12, -0.15, 0.0), pole=(1.0, -0.6, 0.0), foot=(0.8, -0.6)),
+                  leg_R=dict(ankle=(-0.07, -0.72, 0.045), pole=(-0.2, -0.3, 1.0), foot=(0.0, -1.0), pitch=30))
 C2HK_CHAMBER = merged(CROUCH, hips=(0.0, 0.05, -0.42), hips_rot=(0, 0, -50), spine=(24, 0, -10),
                       arm_R=dict(reach=(-0.28, -0.30, 0.90), elbow=(-1, 0.2, -0.4)),
                       arm_L=dict(upper=(0.3, -0.4, -0.87), lower=(0.3, -0.4, -0.87), hand=(0.3, -0.4, -0.87)),
-                      leg_R=dict(ankle=(-0.45, 0.15, 0.03), pole=(-1, 0, 0.3)))
-C2HK_OUT = merged(CROUCH, hips=(0.0, 0.0, -0.44), hips_rot=(0, 0, 20), spine=(26, 0, 6), chest=(6, 0, 6),
+                      leg_L=dict(pole=(1.0, -0.7, 0.0), foot=(0.7, -0.7)),
+                      leg_R=dict(ankle=(-0.45, 0.15, 0.045), pole=(-1, 0, 0.3)))
+C2HK_OUT = merged(CROUCH, hips=(0.0, 0.0, -0.44), hips_rot=(0, 0, 40), spine=(26, 0, -6), chest=(6, 0, -4),
                   arm_R=dict(reach=(-0.28, -0.40, 0.90), elbow=(-1, 0.2, -0.4)),
                   arm_L=dict(reach=(0.32, -0.50, 0.72), elbow=(1, 0, -0.3), hand=(0.2, -0.5, -0.84)),
-                  leg_L=dict(ankle=(0.10, -0.10, 0.0)),
-                  leg_R=dict(ankle=(0.10, -0.95, 0.03), pole=(0.0, 0.0, 1.0), foot=(0.6, -0.8), pitch=-10))
+                  leg_L=dict(ankle=(0.10, -0.10, 0.0), pole=(1.0, -0.5, 0.0), foot=(0.8, -0.6)),
+                  leg_R=dict(ankle=(-0.08, -0.80, 0.045), pole=(-0.2, 0.0, 1.0), foot=(0.6, -0.8), pitch=-10))
 
 CLIPS = {
     "5MP": move(STANCE, MP_CHAMBER, MP_OUT, 6, 4, 11),
     "5HP": move(STANCE, HP_CHAMBER, HP_OUT, 10, 5, 18),
-    "5LK": move(STANCE, LK_CHAMBER, LK_OUT, 5, 3, 11),
-    "5MK": move(STANCE, MK_CHAMBER, MK_OUT, 9, 3, 18),
-    "5HK": move(STANCE, HK_CHAMBER, HK_OUT, 12, 4, 20),
+    "5LK": move(STANCE, LK_CHAMBER, LK_OUT, 5, 3, 11, planted=True),
+    "5MK": move(STANCE, MK_CHAMBER, MK_OUT, 9, 3, 18, planted=True),
+    "5HK": move(STANCE, HK_CHAMBER, HK_OUT, 12, 4, 20, planted=True),
     "2LP": move(CROUCH, C2LP_CHAMBER, C2LP_OUT, 4, 2, 9),
     "2MP": move(CROUCH, C2MP_CHAMBER, C2MP_OUT, 6, 4, 13),
     "2HP": move(CROUCH, C2HP_CHAMBER, C2HP_OUT, 9, 6, 22),
-    "2LK": move(CROUCH, C2LK_CHAMBER, C2LK_OUT, 5, 2, 10),
-    "2MK": move(CROUCH, C2MK_CHAMBER, C2MK_OUT, 8, 3, 19),
-    "2HK": move(CROUCH, C2HK_CHAMBER, C2HK_OUT, 9, 3, 23),
+    "2LK": move(CROUCH, C2LK_CHAMBER, C2LK_OUT, 5, 2, 10, planted=True),
+    "2MK": move(CROUCH, C2MK_CHAMBER, C2MK_OUT, 8, 3, 19, planted=True),
+    "2HK": move(CROUCH, C2HK_CHAMBER, C2HK_OUT, 9, 3, 23, planted=True),
 }

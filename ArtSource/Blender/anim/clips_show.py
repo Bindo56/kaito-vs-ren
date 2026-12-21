@@ -1,20 +1,6 @@
 """Shared poses for the entrance and victory clips: standing tall, arms hanging, and the step into the guard."""
 import math
-from pose_lib import merged, blend
-
-
-def dense(keys, step=3):
-    """Fill the gaps between keys with eased pose-space in-betweens. Bone rotations blended by Blender swing a
-    forearm through the chest on long moves; blending the controls instead moves the fists along straight lines
-    in space, through the via points the keys set."""
-    out = []
-    for (fa, a), (fb, b) in zip(keys, keys[1:]):
-        out.append((fa, a))
-        for f in range(fa + step, fb - 1, step):
-            t = (f - fa) / (fb - fa)
-            out.append((f, blend(a, b, t * t * (3 - 2 * t))))
-    out.append(keys[-1])
-    return out
+from pose_lib import merged, blend, dense
 from clips_basic import STANCE
 
 # Standing tall, feet under the hips, arms hanging loose at the sides.
@@ -31,8 +17,8 @@ UPRIGHT = dict(
 UPRIGHT_FISTS = merged(UPRIGHT, fist_L=1.0, fist_R=1.0)
 # Fists brought up in front of the belly: the way from the sides to the guard, so the forearms pass clear of the chest.
 RISE = merged(UPRIGHT_FISTS, hips=(0.0, 0.0, -0.04),
-              arm_L=dict(reach=(0.27, -0.38, 1.04), elbow=(1, 0.0, -0.6)),
-              arm_R=dict(reach=(-0.27, -0.38, 1.04), elbow=(-1, 0.0, -0.6)))
+              arm_L=dict(reach=(0.27, -0.38, 1.04), elbow=(1, 0.0, -0.6), hand=(-0.1, -0.85, 0.5), knuckles=(-0.25, 0.4, 1)),
+              arm_R=dict(reach=(-0.27, -0.38, 1.04), elbow=(-1, 0.0, -0.6), hand=(0.1, -0.85, 0.5), knuckles=(0.25, 0.4, 1)))
 # Half way into the guard: the lead foot slides forward and the fists come up.
 STEP_IN = merged(STANCE, hips=(0.0, 0.0, -0.06), hips_rot=(0, 0, -20),
                  leg_L=dict(ankle=(0.03, -0.16, 0.06)),
