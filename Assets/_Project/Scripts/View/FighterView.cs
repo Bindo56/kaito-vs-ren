@@ -12,6 +12,8 @@ namespace ConceptHaus.Fighting.View
     public sealed class FighterView : MonoBehaviour
     {
         [SerializeField] float crouchScale = 0.65f;
+        [Tooltip("Sideways shake of a fighter being hit or blocking while hitstop holds both bodies, in metres.")]
+        [SerializeField] float hitstopShake = 0.025f;
 
         [Header("Model")]
         [Tooltip("Humanoid model under this object. Its pivot is at the feet and it faces +Z.")]
@@ -98,7 +100,7 @@ namespace ConceptHaus.Fighting.View
         /// </summary>
         public void Render(in FighterState f, CharacterTable character, in RulesConfig rules, string poseKey, float poseSeconds)
         {
-            Vector3 feet = SimSpace.ToWorld(f.X, f.Y);
+            Vector3 feet = SimSpace.ToWorld(f.X, f.Y) + HitstopShake(f, hitstopShake);
             float yaw = f.Facing > 0 ? 90f : -90f;
 
             bool posed = _animator != null &&
@@ -111,6 +113,19 @@ namespace ConceptHaus.Fighting.View
                 return;
             }
             RenderGreybox(f, character, feet, yaw);
+        }
+
+        /// <summary>
+        /// View-only jitter for the victim of a hit or block during hitstop: alternates sides every sim frame and
+        /// eases off over the last frames of the freeze. Driven by the hitstop counter, not a random source or the
+        /// clock, so a replay or rollback shows the same shake. The attacker (frozen in a move) stays still.
+        /// </summary>
+        public static Vector3 HitstopShake(in FighterState f, float amplitude)
+        {
+            if (f.Hitstop == 0 || amplitude <= 0f || !f.ActionId.IsReaction()) return Vector3.zero;
+            float side = (f.Hitstop & 1) == 0 ? 1f : -1f;
+            float ease = Mathf.Min(1f, f.Hitstop / 4f);
+            return new Vector3(side * amplitude * ease, 0f, 0f);
         }
 
         /// <summary>
