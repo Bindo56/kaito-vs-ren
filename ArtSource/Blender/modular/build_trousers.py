@@ -269,7 +269,7 @@ l2 = me.uv_layers.new(name="UV2_Gradient", do_init=False); l2.data.foreach_set("
 me.uv_layers.active_index = 0; me.uv_layers[0].active_render = True
 # body points the trousers cover, so Unity can hide them (not needed for skinning)
 g = body.vertex_groups.get("Under_Trousers") or body.vertex_groups.new(name="Under_Trousers"); g.remove(range(len(bco)))
-cov = np.nonzero((bco[:, 2] > HEM + .14) & (bco[:, 2] < WAIST - .06 + .058 * ramp(bco[:, 1], -.07, .01)) & (np.abs(bco[:, 0]) < .27))[0]; g.add([int(i) for i in cov], 1, 'REPLACE'); log("body points covered", len(cov))
+cov = np.nonzero((bco[:, 2] > HEM + .14) & (bco[:, 2] < WAIST - .06 + .045 * ramp(bco[:, 1], -.07, .01)) & (np.abs(bco[:, 0]) < .27))[0]; g.add([int(i) for i in cov], 1, 'REPLACE'); log("body points covered", len(cov))
 
 # ================================================================ bakes: folds into the normal map, shade between folds
 s.render.engine = 'CYCLES'; s.cycles.use_denoising = False
