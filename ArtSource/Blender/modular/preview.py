@@ -24,6 +24,18 @@ def pose(d):
     for n, e in d.items():
         rig.pose.bones[n].rotation_mode = 'XYZ'; rig.pose.bones[n].rotation_euler = e
     bpy.context.view_layer.update()
+if TAG in ("kaito", "ren"):                                   # one fighter's face parts and hair
+    for o in bpy.data.objects:
+        if o.name.lower().endswith("_ren" if TAG == "kaito" else "_kaito"):
+            o.hide_render = True
+    F = (0, -.01, 1.64)
+    shot("front", (0, -3, 1.64), F, .36)
+    shot("34", (1.9, -2.4, 1.72), F, .36)
+    shot("side", (3, -.01, 1.64), (0, .03, 1.62), .36)
+    shot("back", (-1.8, 2.6, 1.85), (0, .02, 1.61), .40)
+    shot("eyes", (.35, -3, 1.66), (.0, -.1, 1.642), .10)
+    shot("top", (.9, -2, 3.2), F, .36)
+    sys.exit()
 if TAG.startswith("head"):
     F = (0, -.03, 1.63)
     shot("front", (0, -3, 1.63), F, .34)
