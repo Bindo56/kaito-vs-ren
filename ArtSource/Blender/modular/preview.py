@@ -1,0 +1,35 @@
+"""Clay renders of the opened .blend: turnaround, close-ups and deformation poses.
+Run: run.ps1 preview.py -Blend out\Body.blend <out_dir> <prefix>"""
+import bpy, sys, os, math
+from mathutils import Vector
+OUT, TAG = sys.argv[sys.argv.index("--") + 1:][:2]
+s = bpy.context.scene
+rig = next(o for o in bpy.data.objects if o.type == 'ARMATURE'); rig.hide_render = True
+s.render.engine = 'BLENDER_EEVEE'
+s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = 700, 1000, 100
+s.view_settings.view_transform = 'AgX'
+w = bpy.data.worlds.new("W"); s.world = w; w.use_nodes = True
+w.node_tree.nodes["Background"].inputs[0].default_value = (0.16, 0.17, 0.19, 1)
+for loc, e, size, col in (((-3, -4, 4), 260, 2, (1, .95, .88)), ((4, -2, 2), 90, 3, (.8, .88, 1)), ((1.5, 4, 3), 260, 2, (.85, .92, 1))):
+    l = bpy.data.lights.new("L", 'AREA'); l.energy = e; l.size = size; l.color = col
+    o = bpy.data.objects.new("L", l); s.collection.objects.link(o); o.location = loc
+    o.rotation_euler = (Vector((0, 0, 1)) - o.location).to_track_quat('-Z', 'Y').to_euler()
+cd = bpy.data.cameras.new("C"); cd.type = 'ORTHO'; c = bpy.data.objects.new("C", cd); s.collection.objects.link(c); s.camera = c
+def shot(n, loc, tgt, scale):
+    c.location = loc; cd.ortho_scale = scale
+    c.rotation_euler = (Vector(tgt) - c.location).to_track_quat('-Z', 'Y').to_euler()
+    s.render.filepath = os.path.join(OUT, f"{TAG}_{n}.png"); bpy.ops.render.render(write_still=True)
+def pose(d):
+    for b in rig.pose.bones: b.matrix_basis.identity()
+    for n, e in d.items():
+        rig.pose.bones[n].rotation_mode = 'XYZ'; rig.pose.bones[n].rotation_euler = e
+    bpy.context.view_layer.update()
+shot("front", (0, -6, .9), (0, 0, .88), 1.9)
+shot("34", (4, -4.5, 1.1), (0, 0, .88), 1.9)
+shot("back", (0, 6, .9), (0, 0, .88), 1.9)
+shot("face", (1.2, -3, 1.62), (0, 0, 1.6), .42)
+shot("hand", (1.6, -2.5, .85), (.46, -.05, .84), .32)
+pose({"LeftUpperLeg": (-1.6, 0, 0), "LeftLowerLeg": (1.9, 0, 0), "RightUpperLeg": (-1.4, 0, 0), "RightLowerLeg": (1.9, 0, 0)})
+shot("crouch", (4, -4.5, 1.1), (0, 0, .9), 1.7)
+pose({"LeftUpperLeg": (-1.9, 0, 0), "LeftUpperArm": (0, 0, -.9), "LeftLowerArm": (0, 0, -1.2)})
+shot("kick", (4, -4.5, 1.1), (0, 0, 1), 2.1)
