@@ -24,6 +24,41 @@ def pose(d):
     for n, e in d.items():
         rig.pose.bones[n].rotation_mode = 'XYZ'; rig.pose.bones[n].rotation_euler = e
     bpy.context.view_layer.update()
+def aim(d):
+    """swing bones to point along world directions, parents first"""
+    for n, to in d:
+        b = rig.pose.bones[n]; q = (b.tail - b.head).rotation_difference(Vector(to)); m = b.matrix.copy()
+        r = (q.to_matrix() @ m.to_3x3()).to_4x4(); r.translation = m.translation; b.matrix = r; bpy.context.view_layer.update()
+if TAG.startswith("jacket"):                                  # jacketA: standing, jacketB: fight poses, jacketC and jacketD: close-ups while moving
+    for o in bpy.data.objects:
+        if o.name.endswith("_Ren") or o.name == "Shorts":
+            o.hide_render = True
+    b = bpy.data.objects["Body"]
+    for g in ("Under_Trousers", "Under_Jacket"):
+        k = b.modifiers.new("Hide", 'MASK'); k.vertex_group = g; k.invert_vertex_group = True; b.modifiers.move(len(b.modifiers) - 1, 0)
+    LEG = {"LeftUpperLeg": (-1.6, 0, 0), "LeftLowerLeg": (1.9, 0, 0), "RightUpperLeg": (-1.4, 0, 0), "RightLowerLeg": (1.9, 0, 0)}
+    guard = [("LeftUpperArm", (.35, -.45, -.8)), ("LeftLowerArm", (-.2, -.7, .75)), ("RightUpperArm", (-.45, -.2, -.85)), ("RightLowerArm", (.3, -.7, .7))]
+    punch = [("LeftUpperArm", (.12, -1, -.05)), ("LeftLowerArm", (-.05, -1, .02)), ("RightUpperArm", (-.5, .35, -.8)), ("RightLowerArm", (.25, -.9, .3))]
+    upper = [("LeftUpperArm", (.25, -.35, .9)), ("LeftLowerArm", (-.1, -.2, 1)), ("RightUpperArm", (-.45, -.1, -.85)), ("RightLowerArm", (.3, -.7, .7))]
+    if TAG == "jacketA":
+        shot("front", (0, -6, .9), (0, 0, .92), 1.9)
+        shot("34", (4, -4.5, 1.1), (0, 0, .92), 1.9)
+        shot("back", (-2.5, 6, 1.1), (0, 0, .92), 1.9)
+        shot("chest", (1.2, -4, 1.5), (.02, 0, 1.24), .85)
+    elif TAG == "jacketB":
+        pose({"LeftUpperLeg": (-.5, 0, 0), "LeftLowerLeg": (.5, 0, 0), "RightUpperLeg": (.35, 0, 0), "RightLowerLeg": (.3, 0, 0), "Chest": (0, -.3, 0)}); aim(punch); shot("punch", (4, -4.5, 1.3), (0, -.15, .95), 2.0)
+        pose({"LeftUpperLeg": (-1.9, 0, 0)}); aim(guard); shot("kick", (4, -4.5, 1.1), (0, 0, .95), 2.0)
+        pose(LEG); aim(guard); shot("crouch", (4, -4.5, 1.1), (0, 0, .95), 2.0)
+        pose({"LeftUpperLeg": (-.3, 0, 0)}); aim(upper); shot("upper", (2, -5.5, 1.1), (0, 0, 1.08), 2.2)
+    elif TAG == "jacketC":
+        shot("neck", (-1.8, -3, 2.3), (0, 0, 1.45), .55); shot("nape", (1.5, 4, 2.2), (0, 0, 1.30), .75); shot("collar", (3, 2.4, 2.6), (.03, .03, 1.48), .34)
+        pose({}); aim(punch); shot("arm", (3.5, -2, 1.9), (.12, -.1, 1.33), .75)
+        pose({}); aim(upper); shot("pit", (3.0, -4, 1.0), (.1, 0, 1.3), .8)
+    else:
+        pose({"LeftUpperLeg": (-1.9, 0, 0)}); shot("k1", (1.2, -4, 2.2), (.03, 0, .95), .85); shot("k2", (3, 3, 1.4), (.03, 0, .95), .85)
+        pose(LEG); shot("c1", (2.5, -4, 1.6), (0, 0, .95), .85)
+        pose({"RightUpperLeg": (-1.9, 0, 0)}); shot("k3", (-3.5, -3, 1.6), (0, 0, .95), .85)
+    sys.exit()
 if TAG.startswith("skin"):                                    # textured body: one half of the shots per run (skinA, skinB)
     for o in bpy.data.objects:
         if o.name.endswith("_Ren"):

@@ -332,3 +332,6 @@ strip_w = SCALES.replace('id="scales"', 'id="scales" patternTransform="scale(1.0
 with open(os.path.join(OUT, "waves.html"), "w", encoding="utf8") as f:
     f.write(f'<!doctype html><style>body{{margin:0}}svg{{display:block}}</style><svg xmlns="http://www.w3.org/2000/svg" width="1776" height="720" viewBox="0 0 592 240">'
             f'<defs>{strip_w}</defs>{waves(-222, 814, 138, 74, K["navy"], K["sea"], K["foam"])}</svg>')
+# Kaito's round wave crest alone, for the cloth textures
+with open(os.path.join(OUT, "crest_wave.html"), "w", encoding="utf8") as f:
+    f.write(f'<!doctype html><style>body{{margin:0}}svg{{display:block}}</style><svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="-102 -102 204 204">{crest_wave(0, 0, 100, K["navy"])}</svg>')
