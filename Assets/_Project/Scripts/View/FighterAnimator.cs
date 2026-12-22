@@ -12,7 +12,8 @@ namespace ConceptHaus.Fighting.View
     ///  [from clip, frozen] ─┐
     ///                       ├─ mixer (crossfade, weight from ActionFrame) ─┐
     ///  [to clip, sim time] ─┘                                              ├─ layer mixer ─ output
-    ///                                      [breathing, additive, per state] ┘
+    ///                                      [breathing, additive, per state] ┤
+    ///                                [re-hit flinch, additive, left/right] ┘
     /// </code>
     /// The current clip is always sampled at the time the sim frame implies, piecewise by startup, active and
     /// recovery when the clip has strike markers. The only memory is the pose last shown: when the state
@@ -27,6 +28,13 @@ namespace ConceptHaus.Fighting.View
         public const float RecoveryBreath = 0.5f;
         /// <summary>Breathing weight while walking (the walk clip only moves the legs and hips much).</summary>
         public const float WalkBreath = 0.6f;
+        /// <summary>
+        /// Sim frames a re-hit flinch lasts. The flinch clip peaks on its frame 2 and is back to rest by
+        /// <see cref="RehitClipEnd"/>; the reaction's frame 1 (held through hitstop) shows the peak.
+        /// </summary>
+        public const int RehitFrames = 8;
+        public const int RehitClipPeak = 2;
+        public const int RehitClipEnd = RehitFrames + 1;
 
         readonly Animator _animator;
         readonly FighterAnimationSet _set;
@@ -34,6 +42,9 @@ namespace ConceptHaus.Fighting.View
         AnimationMixerPlayable _mixer;
         AnimationLayerMixerPlayable _layers;
         AnimationClipPlayable _breath;
+        readonly AnimationClipPlayable[] _jolts = new AnimationClipPlayable[2];
+        int _joltSide = -1;   // flinch on screen: 0 or 1, -1 none
+        int _blockRehits;     // alternates block flinches, which have no hit count
         readonly AnimationClipPlayable[] _slots = new AnimationClipPlayable[2];
         readonly AnimationClip[] _slotClips = new AnimationClip[2];
         int _to; // mixer input with the current clip; the other one holds the frozen from-pose
@@ -63,6 +74,10 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Key of the frozen pose being faded out, or null.</summary>
         public string FromKey { get; private set; }
         public float BreathWeight { get; private set; }
+        /// <summary>Weight of the re-hit flinch layer this frame (0 when none is playing).</summary>
+        public float RehitWeight { get; private set; }
+        /// <summary>Side of the current or last re-hit flinch, 0 or 1; -1 before any.</summary>
+        public int RehitSide { get; private set; } = -1;
         /// <summary>Clip time of the current clip in seconds, as last sampled.</summary>
         public double CurrentTime { get; private set; }
 
@@ -76,10 +91,11 @@ namespace ConceptHaus.Fighting.View
             _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
 
             _mixer = AnimationMixerPlayable.Create(_graph, 2);
-            _layers = AnimationLayerMixerPlayable.Create(_graph, 2);
+            _layers = AnimationLayerMixerPlayable.Create(_graph, 4);
             _graph.Connect(_mixer, 0, _layers, 0);
             _layers.SetInputWeight(0, 1f);
             _layers.SetLayerAdditive(1, true);
+            _layers.SetLayerMaskFromAvatarMask(1, UpperBodyMask);
             if (set != null && set.breathing != null)
             {
                 _breath = AnimationClipPlayable.Create(_graph, set.breathing);
@@ -87,6 +103,18 @@ namespace ConceptHaus.Fighting.View
                 _graph.Connect(_breath, 0, _layers, 1);
             }
             _layers.SetInputWeight(1, 0f);
+            var jolts = set != null && set.rehitJolts != null ? set.rehitJolts : new AnimationClip[0];
+            for (int i = 0; i < 2; i++)
+            {
+                _layers.SetLayerAdditive((uint)(2 + i), true);
+                _layers.SetLayerMaskFromAvatarMask((uint)(2 + i), UpperBodyMask);
+                _layers.SetInputWeight(2 + i, 0f);
+                var clip = jolts.Length == 0 ? null : jolts[i % jolts.Length];
+                if (clip == null) continue;
+                _jolts[i] = AnimationClipPlayable.Create(_graph, clip);
+                _jolts[i].SetApplyFootIK(false);
+                _graph.Connect(_jolts[i], 0, _layers, 2 + i);
+            }
 
             var output = AnimationPlayableOutput.Create(_graph, "Pose", _animator);
             output.SetSourcePlayable(_layers);
@@ -95,6 +123,25 @@ namespace ConceptHaus.Fighting.View
         public void Dispose()
         {
             if (_graph.IsValid()) _graph.Destroy();
+        }
+
+        static AvatarMask _upperBody;
+
+        /// <summary>
+        /// Spine, chest, neck and head only. A humanoid is placed by its centre of mass, so an additive bend of the
+        /// upper body would otherwise shift the hips and slide the planted feet; masking out the root keeps the base
+        /// layer's body position.
+        /// </summary>
+        static AvatarMask UpperBodyMask
+        {
+            get
+            {
+                if (_upperBody != null) return _upperBody;
+                _upperBody = new AvatarMask { name = "Upper Body Additive", hideFlags = HideFlags.HideAndDontSave };
+                for (var part = AvatarMaskBodyPart.Root; part < AvatarMaskBodyPart.LastBodyPart; part++)
+                    _upperBody.SetHumanoidBodyPartActive(part, part == AvatarMaskBodyPart.Body || part == AvatarMaskBodyPart.Head);
+                return _upperBody;
+            }
         }
 
         AnimationBlendTable Table => _set != null && _set.blendTable != null ? _set.blendTable : AnimationBlendTable.Defaults;
@@ -112,7 +159,16 @@ namespace ConceptHaus.Fighting.View
             {
                 int frames = _shown && Blending ? BlendFramesFor(_lastCategory, _lastStateKey, category, stateKey, entry, f, character, Table) : 0;
                 Begin(frames);
+                _joltSide = -1;
+                if (_shown && Blending && IsRehit(_lastAction, f))
+                {
+                    _joltSide = RehitSideFor(f, _blockRehits);
+                    if (f.ActionId.IsBlockstun()) _blockRehits++;
+                    RehitSide = _joltSide;
+                }
             }
+            if (!Blending) _joltSide = -1;
+            ShowRehit(f.ActionFrame);
 
             float breath = Blending ? BreathFor(f, character) : 0f;
             float weight = Blending ? BlendWeightAt(f.ActionFrame, BlendFrames) : 1f;
@@ -138,6 +194,8 @@ namespace ConceptHaus.Fighting.View
             double length = Mathf.Max(entry.clip.length, 1f / 60f);
             double time = Mathf.Max(0f, seconds);
             time = entry.loop ? time % length : System.Math.Min(time, length - 1e-4);
+            _joltSide = -1;
+            ShowRehit(0);
             Show(key, entry, time, 1f, 0f, 0);
 
             _lastAction = PoseAction;
@@ -205,6 +263,42 @@ namespace ConceptHaus.Fighting.View
             _graph.Connect(_slots[slot], 0, _mixer, slot);
             _slotClips[slot] = clip;
         }
+
+        void ShowRehit(int actionFrame)
+        {
+            RehitWeight = 0f;
+            for (int i = 0; i < 2; i++)
+            {
+                bool on = i == _joltSide && _jolts[i].IsValid() && actionFrame <= RehitFrames;
+                _layers.SetInputWeight(2 + i, on ? 1f : 0f);
+                if (!on) continue;
+                _jolts[i].SetTime(RehitClipFrame(actionFrame) / (double)Simulation.TicksPerSecond);
+                RehitWeight = 1f;
+            }
+        }
+
+        // ------------------------------------------------------------------ re-hit flinch
+
+        static bool IsStun(ActionId a) =>
+            a == ActionId.Hitstun || a == ActionId.CrouchHitstun || a == ActionId.Blockstun || a == ActionId.CrouchBlockstun;
+
+        /// <summary>
+        /// A new hit or block stun that starts while the fighter was already in one: the next hit of a combo or
+        /// of a blocked string. The first hit has the reaction's own impact pose instead.
+        /// </summary>
+        public static bool IsRehit(short previousAction, in FighterState f) =>
+            previousAction >= 0 && IsStun((ActionId)previousAction) && IsStun(f.ActionId);
+
+        /// <summary>
+        /// Which flinch plays: hits alternate by the combo's hit count, so the same combo always flinches the same
+        /// way (and a rollback replays it); blocks, which keep no count, alternate per blocked hit.
+        /// </summary>
+        public static int RehitSideFor(in FighterState f, int blockedSoFar) =>
+            f.ActionId.IsBlockstun() ? blockedSoFar & 1 : f.ComboHits & 1;
+
+        /// <summary>Flinch clip frame on the reaction's <paramref name="actionFrame"/>: the peak on frame 1.</summary>
+        public static int RehitClipFrame(int actionFrame) =>
+            Mathf.Clamp(actionFrame - 1 + RehitClipPeak, 0, RehitClipEnd);
 
         // ------------------------------------------------------------------ blending
 
