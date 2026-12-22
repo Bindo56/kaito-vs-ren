@@ -24,7 +24,7 @@ MonoBehaviour:
 
       Dislikes  Shortcuts'
     character: {fileID: 11400000, guid: 2f717a4414bf7bb429a379e51a8de642, type: 2}
-    model: {fileID: 919132149155446097, guid: 3dc6d1b261feab844b7c9b5c428deb19, type: 3}
+    model: {fileID: 3866843731617501427, guid: 3fffa2daacc4ef44d8332f79b59fd5f2, type: 3}
     animations: {fileID: 11400000, guid: 10602f9f19892cf4a88788c430ac03b1, type: 2}
     greyboxColor: {r: 0.2, g: 0.45, b: 0.95, a: 1}
     alternateTint: {r: 0.65, g: 0.65, b: 0.7, a: 1}
@@ -39,7 +39,7 @@ MonoBehaviour:
 
       Dislikes  Losing to Kaito'
     character: {fileID: 11400000, guid: 74c584893bdbf0e40969d382e76f24de, type: 2}
-    model: {fileID: 919132149155446097, guid: be432841261e6dc4ea8746f9afbf5c50, type: 3}
+    model: {fileID: 4917659075761835717, guid: 8c389f61d3ae0064b8e581fa66056b6f, type: 3}
     animations: {fileID: 11400000, guid: 3f94d745f9c8be54a90a604f9a636607, type: 2}
     greyboxColor: {r: 0.9, g: 0.22, b: 0.2, a: 1}
     alternateTint: {r: 0.5, g: 0.7, b: 1, a: 1}

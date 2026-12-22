@@ -134,7 +134,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         /// <summary>The character model facing +X at the origin, or a capsule stand-in if it is missing.</summary>
         static GameObject Fighter(string name, Material tint)
         {
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Art/Characters/{name}/{name}.fbx");
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(name == "Ren" ? TestStageBuilder.RenModel : TestStageBuilder.KaitoModel);
             GameObject go;
             if (model != null)
             {
