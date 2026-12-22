@@ -198,8 +198,9 @@ KI_OUT = merged(STANCE, hips=(0.0, -0.08, -0.27), hips_rot=(0, 0, 15), spine=(14
                 neck=(-6, 0, -22), head=(-6, 0, -24),
                 # Reference: wrists together at chest height, both palms flat toward the opponent, the top hand's
                 # fingers up and the bottom hand's fingers down, so the heels of the palms make one cup.
-                arm_L=dict(reach=(0.03, -0.66, 1.19), elbow=(0.8, 0.0, -1), hand=(0.0, -0.3, 0.95), knuckles=(1, 0, 0)),
-                arm_R=dict(reach=(0.03, -0.635, 1.10), elbow=(-0.8, 0.0, -1), hand=(0.0, -0.3, -0.95), knuckles=(1, 0, 0)),
+                # (the solver reads the knuckle line little-to-index; the rear elbow lifts so the bottom palm can turn forward)
+                arm_L=dict(reach=(0.03, -0.66, 1.19), elbow=(0.8, 0.0, -1), hand=(0.0, -0.3, 0.95), knuckles=(-1, 0, 0)),
+                arm_R=dict(reach=(0.03, -0.635, 1.10), elbow=(-0.6, 0.0, 0.6), hand=(0.0, -0.3, -0.95), knuckles=(-1, 0, 0)),
                 leg_L=dict(ankle=(0.15, -0.56, 0.0), pole=(0.8, -1, 0.0), foot=(0.3, -1.0)),
                 leg_R=dict(ankle=(-0.21, 0.44, 0.0), pole=(-0.8, -1, 0.0), foot=(-0.5, -0.85)), **OPEN)
 KI_HOLD = merged(KI_OUT, spine=(10, 0, 12), arm_L=dict(reach=(0.03, -0.63, 1.17)), arm_R=dict(reach=(0.03, -0.605, 1.08)))
