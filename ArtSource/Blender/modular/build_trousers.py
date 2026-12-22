@@ -1,8 +1,10 @@
-r"""Step 9: Kaito's trousers as a separate mesh on the shared skeleton.
+r"""Step 9: Kaito's trousers as a separate mesh on the shared skeleton. Step 17a: Ren's, with char=ren.
 
 Run: run.ps1 build_trousers.py -Blend out\Skin.blend <out_dir> 2 [reuse]      writes Trousers.blend and textures\T_Trousers_*.png
 The cut is a clean quad grid measured from the body. A fine copy of that grid is draped with cloth simulation, then the
 game mesh takes every n-th point of it and the fine folds go into the normal map. "reuse" skips the simulation.
+char=ren: black trousers gathered tight at mid-shin (his shin wraps cover the rest), a puff above the gather, flames on the left leg.
+Ren's run starts from out\Headband.blend and writes Trousers_Ren.blend.
 Keep the detail at 2: at 3 the same cloth settings crinkle like crepe paper.
 """
 import bpy, bmesh, sys, os, math, time
@@ -13,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
 A = sys.argv[sys.argv.index("--") + 1:]; OUT, F = A[0], int(A[1]); REUSE = "reuse" in A
-OPT = dict(x.split("=") for x in A if "=" in x); TAG = OPT.get("tag", "")
+OPT = dict(x.split("=") for x in A if "=" in x); REN = OPT.get("char") == "ren"; TAG = OPT.get("tag", "_Ren" if REN else ""); WHO = "Ren" if REN else "Kaito"
 log = logger(os.path.join(OUT, f"trousers{TAG}_log.txt")); T0 = time.time()
 s = bpy.context.scene; body = bpy.data.objects["Body"]; rig = bpy.data.objects["FighterRig"]
 def ramp(x, a, b):
@@ -23,7 +25,7 @@ def coords(me):
 
 # ================================================================ measure the lower body
 co = coords(body.data)
-WAIST, SPLIT, CROTCH, HEM = .975, .815, .748, .195           # heights in metres
+WAIST, SPLIT, CROTCH, HEM = .975, .815, .748, (.300 if REN else .195)   # heights in metres
 def profile(zs, leg):
     r = []
     for z in zs:
@@ -45,7 +47,10 @@ def leg_ring(z, t):
     r = np.stack([np.interp(z, zl, LEG[:, i]) for i in range(4)], -1)
     out = np.interp(z, [.19, .25, .37, .51, .66, .81], [.276, .280, .266, .253, .248, .222]); inn = np.interp(z, [.19, .29, .43, .56, .69, .78], [.092, .083, .060, .034, .012, .004])
     x0, x1 = np.minimum(inn, r[..., 0] - .008), np.maximum(out, r[..., 1] + .014)
-    ease = np.interp(z, [.19, .35, .55, .8], [.040, .034, .030, .018]); y0, y1 = r[..., 2] - ease, r[..., 3] + ease
+    ease = np.interp(z, [.19, .35, .55, .8], [.040, .034, .030, .018])
+    if REN:                                                    # gathered into a cuff round the shin
+        g = ramp(z, HEM + .12, HEM + .005); x0 = x0 * (1 - g) + (r[..., 0] - .007) * g; x1 = x1 * (1 - g) + (r[..., 1] + .009) * g; ease = ease * (1 - g) + .009 * g
+    y0, y1 = r[..., 2] - ease, r[..., 3] + ease
     th = -math.pi * (1 - MI / N) + t * 2 * math.pi            # inner seam zone is centred on the inside of the leg
     cx, cy, a, b = (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
     c, sn = np.cos(th), np.sin(th); q = .88                    # a little squarer than an ellipse
@@ -137,7 +142,8 @@ else:
     start = P + nrm * (n3 * .003 * ramp(row, 3, 12))[:, None]
     o.data.vertices.foreach_set("co", start.ravel())
     o.shape_key_add(name="Basis"); rest = o.shape_key_add(name="Rest")
-    zz = np.linspace(WAIST, HEM, 400); extra = np.interp(zz, [HEM, .24, .32, .50, .62, .76, .90, WAIST], [1.0, 1.04, 1.11, 1.14, 1.10, 1.08, 1.0, 1.0]); extra = 1 + (extra - 1) * float(OPT.get("extra", 1.2))
+    zz = np.linspace(WAIST, HEM, 400); extra = (np.interp(zz, [HEM, HEM + .03, HEM + .09, .50, .62, .76, .90, WAIST], [1.0, 1.30, 1.22, 1.12, 1.10, 1.08, 1.0, 1.0]) if REN else
+             np.interp(zz, [HEM, .24, .32, .50, .62, .76, .90, WAIST], [1.0, 1.04, 1.11, 1.14, 1.10, 1.08, 1.0, 1.0])); extra = 1 + (extra - 1) * float(OPT.get("extra", 1.2))
     znew = WAIST - np.concatenate(([0], np.cumsum((extra[1:] + extra[:-1]) / 2 * -np.diff(zz))))
     rp = P.copy(); rp[:, 2] = np.interp(P[:, 2], zz[::-1], znew[::-1]); rest.data.foreach_set("co", rp.ravel()); rest.value = 0
     pin = o.vertex_groups.new(name="Pin")
@@ -221,10 +227,10 @@ made = {}
 for side in (0, 1):
     lining([H + L, H + L, H + L - 2, H + L - 5, H + L - 8], [0, .005, .006, .007, .007], side, False)
     lining([0, 0, 2], [0, .003, .004], side, False)
-old = bpy.data.objects.get("Trousers_Kaito")
+old = bpy.data.objects.get(f"Trousers_{WHO}")
 if old:
     bpy.data.objects.remove(old)
-low = mesh("Trousers_Kaito", np.array(verts), quads); me = low.data; src = np.array(src)
+low = mesh(f"Trousers_{WHO}", np.array(verts), quads); me = low.data; src = np.array(src)
 l1 = me.uv_layers.new(name="UV1_Skin"); l1.data.foreach_set("uv", np.array(fuv, np.float32).ravel())
 log("game mesh:", len(verts), "points,", len(quads), "quads =", len(quads) * 2, "triangles")
 
@@ -268,8 +274,9 @@ vi = np.empty(len(me.loops), int); me.loops.foreach_get("vertex_index", vi); z =
 l2 = me.uv_layers.new(name="UV2_Gradient", do_init=False); l2.data.foreach_set("uv", np.stack([np.clip(CU[src], 0, 1)[vi], np.clip(z / 1.82, 0, 1)[vi]], 1).ravel())
 me.uv_layers.active_index = 0; me.uv_layers[0].active_render = True
 # body points the trousers cover, so Unity can hide them (not needed for skinning)
-g = body.vertex_groups.get("Under_Trousers") or body.vertex_groups.new(name="Under_Trousers"); g.remove(range(len(bco)))
-cov = np.nonzero((bco[:, 2] > HEM + .14) & (bco[:, 2] < WAIST - .06 + .045 * ramp(bco[:, 1], -.07, .01)) & (np.abs(bco[:, 0]) < .27))[0]; g.add([int(i) for i in cov], 1, 'REPLACE'); log("body points covered", len(cov))
+UNDER = "Under_Trousers_Ren" if REN else "Under_Trousers"
+g = body.vertex_groups.get(UNDER) or body.vertex_groups.new(name=UNDER); g.remove(range(len(bco)))
+cov = np.nonzero((bco[:, 2] > HEM + (.05 if REN else .14)) & (bco[:, 2] < WAIST - .06 + .045 * ramp(bco[:, 1], -.07, .01)) & (np.abs(bco[:, 0]) < .27))[0]; g.add([int(i) for i in cov], 1, 'REPLACE'); log("body points covered", len(cov))
 
 # ================================================================ bakes: folds into the normal map, shade between folds
 s.render.engine = 'CYCLES'; s.cycles.use_denoising = False
@@ -310,6 +317,8 @@ pu = np.where(right, -col, col) / N % 1 * pw; pv = np.clip(up / .240 * ph, 0, ph
 i0, j0 = np.floor(pu).astype(int) % pw, np.floor(pv).astype(int); fu, fv = (pu % 1)[..., None], (pv % 1)[..., None]; i1, j1 = (i0 + 1) % pw, np.minimum(j0 + 1, ph - 1)
 pat = (px[j0, i0] * (1 - fu) + px[j0, i1] * fu) * (1 - fv) + (px[j1, i0] * (1 - fu) + px[j1, i1] * fu) * fv
 ink = pat[..., 3] * (up < .238); prgb = pat[..., :3]
+if REN:
+    ink = ink * 0; prgb = prgb * 0
 rng = np.random.default_rng(7)
 def blur(a, n, ax):
     for _ in range(3):
@@ -333,16 +342,36 @@ col3 = col3 * (1 - ink[..., None]) + prgb * (1 + .045 * thread + .04 * soft)[...
 def shift(m, rgb):
     global col3
     m = np.clip(m, 0, 1)[..., None]; col3 = col3 * (1 - m) + np.array(rgb, np.float32) * m
-fold_ = np.clip((1 - ao) * 1.5 - .12, 0, 1); shift(.38 * fold_ * (1 - ink), (.60, .53, .47)); col3 *= (1 - .22 * fold_ * ink)[..., None]
-shift(.45 * seam * (1 - ink), (.58, .53, .47)); shift(.75 * stitch * (1 - ink), (.95, .93, .88)); shift(.8 * stitch * ink, (.50, .72, .86))
+if REN:
+    # charcoal-black cotton; flames climb the left leg (side 0, the +X leg) from the cuff, tongues all the way round
+    col3 = np.ones((B, B, 3), np.float32) * np.array((.032, .029, .036), np.float32) * (1 + .05 * thread + .06 * soft)[..., None]
+    fl = np.zeros((B, B), np.float32); amm = col / N * mm; upm = up * 1000
+    tongue = 52.0; k_ = np.floor(amm / tongue); fr = amm / tongue - k_
+    hr = np.random.default_rng(11).uniform(.55, 1, 64)[k_.astype(int) % 64]
+    sway = .16 * np.sin(upm / 38 + k_ * 1.7)                   # tongues lean and curl as they rise
+    prof = np.clip(1 - np.abs(2 * ((fr + sway * upm / 260) % 1) - 1), 0, 1) ** .7
+    for lvl, (hmax, rgb) in enumerate(((360, (.60, .085, .075)), (265, (.80, .25, .055)), (165, (.82, .55, .17)))):
+        h = (hmax * hr * (.35 + .65 * prof)) * (1 + .08 * soft)
+        m = ramp(h - upm, -3, 3) * (~right)
+        shift(m, rgb); fl = np.maximum(fl, m * (lvl + 1) / 3)
+    ink = fl
+fold_ = np.clip((1 - ao) * 1.5 - .12, 0, 1)
+if REN:
+    col3 *= (1 - .45 * fold_)[..., None]
+else:
+    shift(.38 * fold_ * (1 - ink), (.60, .53, .47)); col3 *= (1 - .22 * fold_ * ink)[..., None]
+if REN:
+    shift(.5 * seam, (.012, .011, .014)); shift(.7 * stitch, (.16, .15, .17))
+else:
+    shift(.45 * seam * (1 - ink), (.58, .53, .47)); shift(.75 * stitch * (1 - ink), (.95, .93, .88)); shift(.8 * stitch * ink, (.50, .72, .86))
 sm = .20 + .02 * soft - .03 * thread * .5 + .05 * ink - .08 * fold_
 mask = np.stack([np.zeros_like(sm), ao, np.zeros_like(sm), np.clip(sm, .05, .5)], 2)
 def shrink(a):
     q = B // SIZE; return a.reshape(SIZE, q, SIZE, q, -1).mean((1, 3))
 col3, nm, mask = shrink(col3), shrink(nm), shrink(mask); nm /= np.linalg.norm(nm, axis=2, keepdims=True); one = np.ones((SIZE, SIZE, 1), np.float32)
-tc = save_image("T_Trousers_Kaito_Color", np.concatenate((col3, one), 2)); tn = save_image("T_Trousers_Kaito_Normal", np.concatenate((nm * .5 + .5, one), 2), 'Non-Color'); tm = save_image("T_Trousers_Kaito_Mask", mask, 'Non-Color')
+tc = save_image(f"T_Trousers_{WHO}_Color", np.concatenate((col3, one), 2)); tn = save_image(f"T_Trousers_{WHO}_Normal", np.concatenate((nm * .5 + .5, one), 2), 'Non-Color'); tm = save_image(f"T_Trousers_{WHO}_Mask", mask, 'Non-Color')
 
-m = material("M_Trousers_Kaito", (.89, .86, .80), .8); me.materials.clear(); me.materials.append(m); nt = m.node_tree; p = nt.nodes["Principled BSDF"]
+m = material(f"M_Trousers_{WHO}", (.89, .86, .80), .8); me.materials.clear(); me.materials.append(m); nt = m.node_tree; p = nt.nodes["Principled BSDF"]
 def tex(im):
     t = nt.nodes.new("ShaderNodeTexImage"); t.image = im; u = nt.nodes.new("ShaderNodeUVMap"); u.uv_map = "UV1_Skin"; nt.links.new(u.outputs[0], t.inputs[0]); return t
 nt.links.new(tex(tc).outputs[0], p.inputs["Base Color"]); t = tex(tm); inv = nt.nodes.new("ShaderNodeMath"); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1

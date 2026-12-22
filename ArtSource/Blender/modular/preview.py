@@ -109,6 +109,27 @@ if TAG.startswith(("jacket", "belt", "gloves", "band")):                        
         pose(LEG); shot("c1", (2.5, -4, 1.6), (0, 0, .95), .85)
         pose({"RightUpperLeg": (-1.9, 0, 0)}); shot("k3", (-3.5, -3, 1.6), (0, 0, .95), .85)
     sys.exit()
+if TAG.startswith("ren"):                                     # Ren's outfit: renA standing, renB fight poses
+    names = {o.name for o in bpy.data.objects}
+    for o in bpy.data.objects:
+        if o.name.endswith("_Kaito") or (o.name == "Shorts" and "Trousers_Ren" in names):
+            o.hide_render = True
+    b = bpy.data.objects["Body"]
+    for g in [g.name for g in b.vertex_groups if g.name.startswith("Under_") and g.name.endswith("_Ren")]:
+        k = b.modifiers.new("Hide", 'MASK'); k.vertex_group = g; k.invert_vertex_group = True; b.modifiers.move(len(b.modifiers) - 1, 0)
+    if TAG == "renA":
+        shot("front", (0, -6, .9), (0, 0, .92), 1.95); shot("34", (4, -4.5, 1.1), (0, 0, .92), 1.95)
+        shot("back", (-2.5, 6, 1.1), (0, 0, .92), 1.95); shot("side", (6, 0, 1.0), (0, 0, .92), 1.95)
+        shot("legs", (2.0, -4, .6), (.05, 0, .45), .8); shot("torso", (1.2, -4, 1.5), (0, 0, 1.25), .8)
+    else:
+        P = {"crouch": {"LeftUpperLeg": (-1.6, 0, 0), "LeftLowerLeg": (1.9, 0, 0), "RightUpperLeg": (-1.4, 0, 0), "RightLowerLeg": (1.9, 0, 0)},
+             "kick": {"LeftUpperLeg": (-1.9, 0, 0)}, "knee": {"LeftUpperLeg": (-1.7, 0, 0), "LeftLowerLeg": (2.0, 0, 0)},
+             "step": {"LeftUpperLeg": (-.7, 0, 0), "LeftLowerLeg": (.5, 0, 0), "RightUpperLeg": (.45, 0, 0), "RightLowerLeg": (.35, 0, 0)}}
+        for n, d in P.items():
+            pose(d); shot(n, (4, -4.5, 1.1), (0, 0, .95), 2.0)
+        pose(P["crouch"]); shot("crouchback", (-3, 4.5, 1.4), (0, 0, .8), 1.7)
+        pose({"LeftUpperArm": (0, 0, -1.2), "RightUpperArm": (0, 0, 1.2), "Spine": (.3, 0, 0), "Chest": (.2, 0, .3)}); shot("twist", (3, -5, 1.4), (0, 0, 1.1), 2.0)
+    sys.exit()
 if TAG.startswith("skin"):                                    # textured body: one half of the shots per run (skinA, skinB)
     for o in bpy.data.objects:
         if o.name.endswith("_Ren"):
