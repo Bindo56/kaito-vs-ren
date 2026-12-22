@@ -196,16 +196,16 @@ KI_CHAMBER = merged(STANCE, hips=(0.0, 0.08, -0.22), hips_rot=(0, 0, -55), spine
                     arm_R=dict(reach=(-0.30, -0.22, 1.00), elbow=(-0.8, 0.4, -1), hand=(0.4, -0.3, 0.8)), **OPEN)
 KI_OUT = merged(STANCE, hips=(0.0, -0.08, -0.27), hips_rot=(0, 0, 2), spine=(20, 0, -4), chest=(6, 0, -2),
                 neck=(-6, 0, -22), head=(-6, 0, -24),
-                # Reference: wrists together at chest height, both palms flat toward the opponent, the top hand's
-                # fingers up and the bottom hand's fingers down, so the heels of the palms make one cup.
-                # (the solver reads the knuckle line little-to-index; the rear elbow lifts so the bottom palm can turn forward)
-                arm_L=dict(reach=(0.02, -0.75, 1.13), elbow=(0.8, 0.0, -1), hand=(0.0, -0.3, 0.95), knuckles=(-1, 0, 0)),
-                arm_R=dict(reach=(0.02, -0.74, 1.04), elbow=(-0.6, 0.0, 0.6), hand=(0.0, -0.3, -0.95), knuckles=(-1, 0, 0)),
+                # Reference: arms driven straight out, wrists together, both palms toward the opponent; the rear
+                # (right) hand on top with fingers up, the lead (left) hand below with fingers down, so the arms
+                # don't cross. (The solver reads the knuckle line little-to-index.)
+                arm_L=dict(reach=(0.02, -0.74, 1.04), elbow=(0.2, 0.0, -1), hand=(0.0, -0.3, -0.95), knuckles=(1, 0, 0)),
+                arm_R=dict(reach=(0.02, -0.75, 1.13), elbow=(-0.8, 0.0, -1), hand=(0.0, -0.3, 0.95), knuckles=(1, 0, 0)),
                 # "flower" hands: fingers fanned wide and hooked at the middle and end joints
                 claw_L=(0.3, 0.6, 0.45), claw_R=(0.3, 0.6, 0.45), spread_L=25, spread_R=25,
                 leg_L=dict(ankle=(0.15, -0.56, 0.0), pole=(0.8, -1, 0.0), foot=(0.3, -1.0)),
                 leg_R=dict(ankle=(-0.21, 0.44, 0.0), pole=(-0.8, -1, 0.0), foot=(-0.5, -0.85)), **OPEN)
-KI_HOLD = merged(KI_OUT, spine=(17, 0, -2), arm_L=dict(reach=(0.02, -0.73, 1.11)), arm_R=dict(reach=(0.02, -0.72, 1.02)))
+KI_HOLD = merged(KI_OUT, spine=(17, 0, -2), arm_L=dict(reach=(0.02, -0.72, 1.02)), arm_R=dict(reach=(0.02, -0.73, 1.11)))
 
 # ---------------------------------------------------------------- Rising Fist (623P)
 # Dip with the rear fist low, then drive straight up: rear fist overhead, lead knee high, rear leg hanging.
