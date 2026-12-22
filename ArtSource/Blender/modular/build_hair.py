@@ -3,7 +3,7 @@
 Run: run.ps1 build_hair.py -Blend out\Eyes.blend <out_dir>   writes Hair.blend
 Ren hair only, inside a later stage: run.ps1 build_hair.py -Blend out\Coat_Ren.blend <out_dir> ren_only=Coat_Ren
 Every card is a strip of quads grown along the scalp. The texture is greyscale strands + alpha, tinted per
-material, so Kaito's black and Ren's brown come from the same image.
+material. Ren's hair uses its own copy, T_Hair_Ren, coloured root to tip in sun colours.
 """
 import bpy, sys, os, math
 import numpy as np
@@ -52,6 +52,19 @@ BROWS = 4; bw = N // BROWS
 for k in range(BROWS):
     paint(k * bw + 10, (k + 1) * bw - 10, 8, r0 - 8, 15, .35, 9.0, start=.25, tip=(.6, 1.0), wave=.05, bright=(.55, 1.0), edge=.12)
 atlas = save_image("T_HairCards", np.dstack([val, val, val, alp]))
+# Ren: his own copy of the atlas in sun colours, deep orange at the roots through amber to golden tips (rows: tip at r0, root at the top)
+SUN = [(0.0, (1.00, .86, .44)), (.40, (.98, .66, .20)), (.75, (.86, .40, .08)), (1.0, (.66, .20, .04))]   # (root fraction, sRGB)
+rf = np.zeros(N, np.float32); rf[r0:] = (np.arange(N - r0) + .5) / (N - r0)
+sun = np.stack([np.interp(rf, [k for k, _ in SUN], [c[i] for _, c in SUN]) for i in range(3)], 1)[:, None, :]
+lift_ = np.clip(val[..., None] * 1.25, 0, 1)                  # strands keep their light and dark, on top of the colour
+ren_rgb = sun * (.35 + .65 * lift_); ren_rgb[:r0] = val[:r0, :, None]
+ren_atlas = save_image("T_Hair_Ren", np.dstack([ren_rgb, alp]))
+def sun_material(m):
+    """point a Ren hair material at the sun atlas, untinted"""
+    for n in m.node_tree.nodes:
+        if n.type == 'TEX_IMAGE': n.image = ren_atlas
+        if n.type == 'MIX' and n.data_type == 'RGBA': n.inputs["B"].default_value = (1, 1, 1, 1)
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (1, 1, 1, 1)
 log("atlas coverage", [round(float(alp[r0:, i * cw:(i + 1) * cw].mean()), 2) for i in range(CELLS)])
 def cell_uv(i):
     return (i * cw + 6) / N, ((i + 1) * cw - 6) / N, HAIR_V0, 1.0
@@ -246,7 +259,7 @@ def brows(curve, height, per_row, rows, length, width, name, mat):
     return c.build(name, mat)
 
 if REN_ONLY:                                                   # later stage: swap Hair_Ren in place, keep everything else
-    old = bpy.data.objects.get("Hair_Ren"); mat = old.data.materials[0]; bpy.data.objects.remove(old)
+    old = bpy.data.objects.get("Hair_Ren"); mat = old.data.materials[0]; bpy.data.objects.remove(old); sun_material(mat)
     o = r.build("Hair_Ren", mat); me = o.data; me.uv_layers[0].name = "UV1_Skin"
     from mathutils.kdtree import KDTree
     bd = body.data; bl = np.empty(len(bd.loops), int); bd.loops.foreach_get("vertex_index", bl)
@@ -259,7 +272,7 @@ if REN_ONLY:                                                   # later stage: sw
     bpy.data.orphans_purge(do_recursive=True); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, REN_ONLY + ".blend")); log("Hair_Ren rebuilt into", REN_ONLY); log("DONE"); sys.exit(0)
 mats = {"Kaito": material("Hair_Kaito", (.060, .052, .050), .50, atlas, True),
         "Ren": material("Hair_Ren", (.50, .27, .115), .58, atlas, True)}
-k.build("Hair_Kaito", mats["Kaito"]); r.build("Hair_Ren", mats["Ren"])
+sun_material(mats["Ren"]); k.build("Hair_Kaito", mats["Kaito"]); r.build("Hair_Ren", mats["Ren"])
 brows([(.0115, 1.6535), (.030, 1.6585), (.044, 1.6595), (.055, 1.6555)], .0085, 20, 3, .0095, .0062, "Brows_Kaito", mats["Kaito"])
 brows([(.0130, 1.6525), (.030, 1.6605), (.042, 1.6645), (.056, 1.6580)], .0050, 19, 2, .0085, .0050, "Brows_Ren",
       material("Brows_Ren", (.27, .14, .06), .5, atlas, True))
