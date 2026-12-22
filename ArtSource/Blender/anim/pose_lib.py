@@ -9,6 +9,8 @@ A pose is a dict of armature-space controls, so a key reads like a description o
                   knuckles=dir: index-to-little knuckle line; the forearm roll is solved to match it (replaces twist)
   leg_L / leg_R : dict(ankle=(dx,dy,dz) from rest ankle, pole=dir, foot=(hx,hy) heading, pitch=deg)  two-bone IK
   fist_L / fist_R : 0 = open hand (rest), 1 = closed fist (default 1). Finger bones curl about their local X.
+  claw_L / claw_R : (proximal, intermediate, distal) curl in radians for the four fingers, replacing fist (thumb
+                    keeps the fist curl); spread_L / spread_R : degrees the fingers fan apart at the knuckles.
 Every control is optional; missing bones keep the rotation they inherit from their parent.
 """
 import math
@@ -256,7 +258,19 @@ class Poser:
             return 0.0
         side, finger, seg = parts
         amount = pose.get("fist_L" if side == "Left" else "fist_R", 1.0)
+        claw = pose.get("claw_L" if side == "Left" else "claw_R")
+        if claw is not None and finger != "Thumb":
+            return claw[("Proximal", "Intermediate", "Distal").index(seg)]
         return CURL[seg] * amount * (THUMB_SCALE if finger == "Thumb" else 1.0)
+
+    @staticmethod
+    def _spread(name, pose):
+        parts = _finger_parts(name)
+        if parts is None or parts[2] != "Proximal":
+            return 0.0
+        side, finger, _ = parts
+        fan = {"Index": -1.0, "Middle": -0.35, "Ring": 0.35, "Little": 1.0}.get(finger, 0.0)
+        return math.radians(pose.get("spread_L" if side == "Left" else "spread_R", 0.0)) * fan
 
     def write(self, clip):
         """Key a whole clip. With clip["planted"] the frames between keys are solved too, from the balanced key
@@ -277,8 +291,9 @@ class Poser:
             inherited = self._inherit(b.name, posed)
             loc, rot, _ = (inherited.inverted() @ posed[b.name]).decompose()
             curl = self._curl(b.name, pose)
-            if curl:
-                rot = rot @ Euler((curl, 0.0, 0.0), 'XYZ').to_quaternion()
+            spread = self._spread(b.name, pose)
+            if curl or spread:
+                rot = rot @ Euler((curl, 0.0, spread), 'XYZ').to_quaternion()
             pb.rotation_mode = 'QUATERNION'
             pb.rotation_quaternion = rot
             pb.keyframe_insert("rotation_quaternion", frame=frame)
@@ -304,6 +319,15 @@ def blend(a, b, t):
     out = {}
     for k in set(a) | set(b):
         va, vb = a.get(k), b.get(k)
+        if k.startswith(("claw_", "spread_")) and (va is None) != (vb is None):  # ease a claw in from the fist curl
+            side = k[-1]
+            def eq(p):
+                if k.startswith("spread_"):
+                    return 0.0
+                f = p.get("fist_" + side, 1.0)
+                return (CURL["Proximal"] * f, CURL["Intermediate"] * f, CURL["Distal"] * f)
+            va = eq(a) if va is None else va
+            vb = eq(b) if vb is None else vb
         if va is None:
             out[k] = vb
         elif vb is None:
