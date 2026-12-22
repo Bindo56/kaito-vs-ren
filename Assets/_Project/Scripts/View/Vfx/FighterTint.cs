@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace ConceptHaus.Fighting.View.Vfx
@@ -8,6 +8,8 @@ namespace ConceptHaus.Fighting.View.Vfx
     /// Adds one extra material (ConceptHaus/VFX/BodyTint) on the fighter's body renderers while a look is
     /// active and removes it when the look has faded out, so the fighter's own materials are never changed.
     /// Driven every frame by <see cref="EventPlayer"/> through <see cref="Show"/>.
+    /// On the modular fighter (every mesh has the UV2 body gradient) a new look sweeps over the body instead
+    /// of popping on: up from the feet by default, or out from the chest (<see cref="PlaySweep"/>).
     /// </summary>
     public sealed class FighterTint : MonoBehaviour
     {
@@ -24,6 +26,18 @@ namespace ConceptHaus.Fighting.View.Vfx
         static readonly int NoiseScrollId = Shader.PropertyToID("_NoiseScroll");
         static readonly int NoiseAmountId = Shader.PropertyToID("_NoiseAmount");
         static readonly int WeightId = Shader.PropertyToID("_Weight");
+        static readonly int SweepId = Shader.PropertyToID("_Sweep");
+        static readonly int SweepDirId = Shader.PropertyToID("_SweepDir");
+        static readonly int SweepEdgeColorId = Shader.PropertyToID("_SweepEdgeColor");
+
+        /// <summary>Sweep axes in UV2: up the body from the soles, or out from the chest to the hands and feet.</summary>
+        public static readonly Vector2 FeetToHead = new Vector2(0f, 1f), CoreToLimbs = new Vector2(1f, 0f);
+        const float SweepStart = -0.2f, SweepDone = 1.2f;
+
+        [Tooltip("Seconds a new look takes to sweep over the whole body (0 = appear at once).")]
+        public float sweepTime = 0.3f;
+        float _sweep = SweepDone;
+        Vector2 _sweepDir = FeetToHead;
 
         Material _overlay;
         readonly List<Renderer> _renderers = new List<Renderer>();
@@ -49,6 +63,26 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// <summary>The look wanted this frame. None fades the current one out.</summary>
         public void Show(Look look) => _look = look;
 
+        /// <summary>Restarts the sweep of the current look along a UV2 axis (<see cref="FeetToHead"/>, <see cref="CoreToLimbs"/>).</summary>
+        public void PlaySweep(Vector2 axis)
+        {
+            if (_overlay == null) return;
+            _sweepDir = axis;
+            _sweep = sweepTime > 0f ? SweepStart : SweepDone;
+            _overlay.SetVector(SweepDirId, new Vector4(axis.x, axis.y, 0f, 0f));
+            _overlay.SetFloat(SweepId, _sweep);
+        }
+
+        /// <summary>Editor previews: holds the sweep front at a point (0 = nothing covered, 1 = all).</summary>
+        public void PreviewSweep(float front, Vector2 axis)
+        {
+            if (_overlay == null) return;
+            _sweepDir = axis;
+            _sweep = SweepDone; // LateUpdate leaves it alone
+            _overlay.SetVector(SweepDirId, new Vector4(axis.x, axis.y, 0f, 0f));
+            _overlay.SetFloat(SweepId, front);
+        }
+
         /// <summary>Shows a look at a fixed weight right away (editor previews, where LateUpdate does not run).</summary>
         public void Preview(Look look, float weight)
         {
@@ -66,8 +100,14 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (_overlay == null) return;
             if (_look != Look.None && _look != _shown)
             {
+                if (_weight < 0.01f) PlaySweep(_sweepDir); // a look starting from nothing climbs over the body
                 _shown = _look;
                 Apply(_shown);
+            }
+            if (_sweep < SweepDone)
+            {
+                _sweep = sweepTime > 0f ? Mathf.MoveTowards(_sweep, SweepDone, (SweepDone - SweepStart) / sweepTime * Time.deltaTime) : SweepDone;
+                _overlay.SetFloat(SweepId, _sweep);
             }
             float target = _look == Look.None ? 0f : 1f;
             float rate = target > _weight ? 1f / FadeIn : 1f / FadeOut;
@@ -132,6 +172,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         void Set(Color rim, float power, float strength, Color fill, float fillAmount, float noise, Vector4 scroll)
         {
             _overlay.SetColor(ColorId, rim);
+            _overlay.SetColor(SweepEdgeColorId, rim * 1.6f);
             _overlay.SetFloat(RimPowerId, power);
             _overlay.SetFloat(RimId, strength);
             _overlay.SetColor(FillColorId, fill);

@@ -1,0 +1,196 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ConceptHaus.Fighting.View.Outfit
+{
+    /// <summary>
+    /// Modular fighter: one bare body with the Humanoid skeleton, plus clothing pieces that are skinned to the
+    /// same skeleton. <see cref="Wear"/> binds a piece's skinned meshes to the body's bones (so every piece bends
+    /// with the body and plays every clip), grafts the piece's own extra bones (Phys_* rope tails) onto the body,
+    /// and hides the skin the outfit covers by dropping those body triangles from a per-fighter copy of the mesh.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class ModularOutfit : MonoBehaviour
+    {
+        /// <summary>Body UV channel that carries the hide bits (Blender's UV3_Hide layer).</summary>
+        public const int HideChannel = 2;
+
+        [System.Serializable]
+        public sealed class Worn
+        {
+            public OutfitPiece piece;
+            public GameObject root;
+        }
+
+        [Tooltip("The bare body's skin renderer; its UV3 channel says which outfit areas cover each vertex.")]
+        public SkinnedMeshRenderer body;
+        [Tooltip("Pieces worn now, one per slot.")]
+        public List<Worn> worn = new List<Worn>();
+
+        Mesh _sourceMesh, _maskedMesh;
+        int _appliedMask = -1;
+
+        void Awake() => Refresh();
+
+        /// <summary>Wears a piece, replacing the one in its slot. Returns the new piece's root object.</summary>
+        public GameObject Wear(OutfitPiece piece)
+        {
+            if (piece == null || piece.model == null) return null;
+            Remove(piece.slot);
+
+            var instance = Instantiate(piece.model, transform);
+            instance.name = piece.name;
+            Bind(instance);
+            worn.Add(new Worn { piece = piece, root = instance });
+            Refresh();
+            return instance;
+        }
+
+        /// <summary>Takes off whatever is worn in a slot.</summary>
+        public void Remove(string slot)
+        {
+            for (int i = worn.Count - 1; i >= 0; i--)
+            {
+                if (worn[i].piece != null && worn[i].piece.slot != slot) continue;
+                if (worn[i].root != null) Kill(worn[i].root);
+                worn.RemoveAt(i);
+            }
+            Refresh();
+        }
+
+        public bool IsWorn(string slot) => worn.Exists(w => w.piece != null && w.piece.slot == slot);
+
+        /// <summary>Re-applies piece visibility and the body skin mask after the worn list changed.</summary>
+        public void Refresh()
+        {
+            int mask = 0;
+            var covered = new HashSet<string>();
+            foreach (var w in worn)
+            {
+                if (w.piece == null) continue;
+                mask |= w.piece.hideBits;
+                foreach (var s in w.piece.hidesSlots) covered.Add(s);
+            }
+            foreach (var w in worn)
+                if (w.root != null && w.piece != null) w.root.SetActive(!covered.Contains(w.piece.slot));
+            ApplyMask(mask);
+        }
+
+        // ------------------------------------------------------------------ binding
+
+        void Bind(GameObject instance)
+        {
+            var bones = new Dictionary<string, Transform>();
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+                if (!t.IsChildOf(instance.transform) && !bones.ContainsKey(t.name)) bones[t.name] = t;
+
+            var renderers = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            // Extra bones (rope tails) that the body lacks move onto the body, parents first.
+            foreach (var smr in renderers)
+                foreach (var b in smr.bones)
+                    Graft(b, bones, instance.transform);
+
+            foreach (var smr in renderers)
+            {
+                var src = smr.bones;
+                var dst = new Transform[src.Length];
+                for (int i = 0; i < src.Length; i++)
+                    dst[i] = src[i] != null && bones.TryGetValue(src[i].name, out var t) ? t : null;
+                smr.bones = dst;
+                if (smr.rootBone != null && bones.TryGetValue(smr.rootBone.name, out var root)) smr.rootBone = root;
+                if (body != null) smr.localBounds = body.localBounds;
+                smr.transform.SetParent(instance.transform, false);
+            }
+
+            // The piece's own skeleton copy is no longer used.
+            var dead = new List<GameObject>();
+            foreach (Transform c in instance.transform)
+                if (c.GetComponent<SkinnedMeshRenderer>() == null) dead.Add(c.gameObject);
+            foreach (var d in dead) Kill(d);
+        }
+
+        static void Graft(Transform bone, Dictionary<string, Transform> bones, Transform pieceRoot)
+        {
+            if (bone == null || bones.ContainsKey(bone.name)) return;
+            var parent = bone.parent;
+            if (parent == null || parent == pieceRoot) return;
+            Graft(parent, bones, pieceRoot);
+            if (!bones.TryGetValue(parent.name, out var newParent)) return;
+            bone.SetParent(newParent, true);
+            bones[bone.name] = bone;
+        }
+
+        // ------------------------------------------------------------------ skin mask
+
+        void ApplyMask(int mask)
+        {
+            if (body == null || mask == _appliedMask) return;
+            if (_sourceMesh == null) _sourceMesh = body.sharedMesh;
+            if (_sourceMesh == null) return;
+            _appliedMask = mask;
+            if (mask == 0 || !_sourceMesh.isReadable)
+            {
+                body.sharedMesh = _sourceMesh;
+                return;
+            }
+
+            var uv = new List<Vector2>();
+            _sourceMesh.GetUVs(HideChannel, uv);
+            if (uv.Count != _sourceMesh.vertexCount)
+            {
+                body.sharedMesh = _sourceMesh;
+                return;
+            }
+            var hidden = new bool[uv.Count];
+            for (int i = 0; i < uv.Count; i++)
+                hidden[i] = ((int)Mathf.Round(uv[i].x) & mask) != 0;
+
+            if (_maskedMesh == null)
+            {
+                _maskedMesh = Instantiate(_sourceMesh);
+                _maskedMesh.name = _sourceMesh.name + " (outfit mask)";
+                _maskedMesh.hideFlags = HideFlags.DontSave;
+            }
+            for (int s = 0; s < _sourceMesh.subMeshCount; s++)
+            {
+                var tris = _sourceMesh.GetTriangles(s);
+                var keep = new List<int>(tris.Length);
+                for (int i = 0; i < tris.Length; i += 3)
+                {
+                    // a triangle goes only when all its corners are covered, so the edge of the cut stays under cloth
+                    if (hidden[tris[i]] && hidden[tris[i + 1]] && hidden[tris[i + 2]]) continue;
+                    keep.Add(tris[i]); keep.Add(tris[i + 1]); keep.Add(tris[i + 2]);
+                }
+                _maskedMesh.SetTriangles(keep, s, false);
+            }
+            body.sharedMesh = _maskedMesh;
+        }
+
+        /// <summary>Puts the body's imported mesh back (before saving a prefab: the masked copy is never saved).</summary>
+        public void RestoreSourceMesh()
+        {
+            if (body != null && _sourceMesh != null) body.sharedMesh = _sourceMesh;
+            _appliedMask = -1;
+        }
+
+        /// <summary>Triangles of the body drawn now (for tests and the editor preview).</summary>
+        public int VisibleBodyTriangles => body == null || body.sharedMesh == null ? 0 : CountTriangles(body.sharedMesh);
+
+        static int CountTriangles(Mesh m)
+        {
+            int n = 0;
+            for (int s = 0; s < m.subMeshCount; s++) n += (int)m.GetIndexCount(s) / 3;
+            return n;
+        }
+
+        static void Kill(Object o)
+        {
+            if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);
+        }
+
+        void OnDestroy()
+        {
+            if (_maskedMesh != null) Kill(_maskedMesh);
+        }
+    }
+}
