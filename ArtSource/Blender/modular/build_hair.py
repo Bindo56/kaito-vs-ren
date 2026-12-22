@@ -1,6 +1,7 @@
 """Steps 4-6: eyebrows and hair for both fighters as quad cards that share one strand texture.
 
 Run: run.ps1 build_hair.py -Blend out\Eyes.blend <out_dir>   writes Hair.blend
+Ren hair only, inside a later stage: run.ps1 build_hair.py -Blend out\Coat_Ren.blend <out_dir> ren_only=Coat_Ren
 Every card is a strip of quads grown along the scalp. The texture is greyscale strands + alpha, tinted per
 material, so Kaito's black and Ren's brown come from the same image.
 """
@@ -11,7 +12,8 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 
-OUT = sys.argv[sys.argv.index("--") + 1:][0]
+ARGS = sys.argv[sys.argv.index("--") + 1:]; OUT = ARGS[0]
+REN_ONLY = dict(a.split("=") for a in ARGS if "=" in a).get("ren_only")    # rebuild only Hair_Ren inside a later stage, saved as <name>.blend
 log = logger(os.path.join(OUT, "hair_log.txt"))
 rig = bpy.data.objects["FighterRig"]; body = bpy.data.objects["Body"]
 rng = np.random.default_rng(12)
@@ -206,13 +208,14 @@ for i in range(34):                                           # fringe: parted i
     grow(r, p - n * .001, Vector((sw * .9, -.35, .55)), rng.uniform(.058, .098), rng.uniform(.011, .019),
          cell_uv(int(rng.choice((2, 2, 1, 3)))), 9, lambda t, h=rng.uniform(.006, .011): .001 + h * min(1, t * 4),
          fall, stiff=.5, taper=.7)
-for i in range(64):                                           # ponytail
-    a = i * 2.4; rad = math.sqrt((i + .5) / 64)
+PT = 120                                                      # ponytail: a full bunch that leaves the tie going back, then falls
+for i in range(PT):
+    a = i * 2.4; rad = math.sqrt((i + .5) / PT)
     o = Vector((math.cos(a) * rad, 0, math.sin(a) * rad))
     def drop(p, t, o=o):
-        return Vector((o.x * .28 * (1 - 1.4 * t), .55 * (1 - t) ** 1.5 - .05, -.25 - 1.2 * t)).normalized()
-    grow(r, TIE + o * .009 + Vector((0, -.004, 0)), Vector((o.x * .35, 1, .25 + o.z * .3)), rng.uniform(.13, .19),
-         rng.uniform(.018, .028), cell_uv(int(rng.choice((0, 1, 1, 2)))), 9, lambda t: .004, drop, stiff=.62, taper=.75)
+        return Vector((o.x * .32 * (1 - 1.2 * t), .38 * (1 - t) ** 2 - .06, -.45 - 1.4 * t + o.z * .15 * (1 - t))).normalized()
+    grow(r, TIE + o * .011 + Vector((0, -.004, 0)), Vector((o.x * .45, 1, .10 + o.z * .35)), rng.uniform(.16, .23),
+         rng.uniform(.022, .032), cell_uv(int(rng.choice((0, 0, 1, 2)))), 10, lambda t: .004 + .006 * t, drop, stiff=.5, taper=.62)
 b0 = len(r.v); u0, u1, v0, v1 = cell_uv(4)                      # hair tie: small quad ring on the opaque part of the cap cell
 for i in range(17):
     for j in range(9):
@@ -242,6 +245,18 @@ def brows(curve, height, per_row, rows, length, width, name, mat):
                      lambda t: .0003 + .0011 * t + .0002 * j, lambda p, t, d=d: d, stiff=.7, arch=.06, taper=.85)
     return c.build(name, mat)
 
+if REN_ONLY:                                                   # later stage: swap Hair_Ren in place, keep everything else
+    old = bpy.data.objects.get("Hair_Ren"); mat = old.data.materials[0]; bpy.data.objects.remove(old)
+    o = r.build("Hair_Ren", mat); me = o.data; me.uv_layers[0].name = "UV1_Skin"
+    from mathutils.kdtree import KDTree
+    bd = body.data; bl = np.empty(len(bd.loops), int); bd.loops.foreach_get("vertex_index", bl)
+    b2 = np.empty(len(bd.loops) * 2); bd.uv_layers["UV2_Gradient"].data.foreach_get("uv", b2); BX = np.zeros(len(bd.vertices)); BX[bl] = b2.reshape(-1, 2)[:, 0]
+    kd = KDTree(len(bd.vertices))
+    for v in bd.vertices: kd.insert(v.co, v.index)
+    kd.balance(); HV = np.array([v.co[:] for v in me.vertices]); hx = np.array([BX[kd.find(Vector(p))[1]] for p in HV]); lv = np.empty(len(me.loops), int); me.loops.foreach_get("vertex_index", lv)
+    me.uv_layers.new(name="UV2_Gradient", do_init=False).data.foreach_set("uv", np.stack([hx[lv], np.clip(HV[lv, 2] / 1.82, 0, 1)], 1).ravel())
+    me.uv_layers.active_index = 0; me.uv_layers[0].active_render = True
+    bpy.data.orphans_purge(do_recursive=True); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, REN_ONLY + ".blend")); log("Hair_Ren rebuilt into", REN_ONLY); log("DONE"); sys.exit(0)
 mats = {"Kaito": material("Hair_Kaito", (.060, .052, .050), .50, atlas, True),
         "Ren": material("Hair_Ren", (.50, .27, .115), .58, atlas, True)}
 k.build("Hair_Kaito", mats["Kaito"]); r.build("Hair_Ren", mats["Ren"])

@@ -202,6 +202,12 @@ namespace ConceptHaus.Fighting.Editor
             mat.SetFloat("_Cutoff", Cutoff);
             SetKeyword(mat, "_ALPHATEST_ON", clip);
             mat.SetFloat("_Cull", clip ? 0f : 2f); // hair and brow cards are seen from both sides
+            // cards: no sky reflections or highlights, or thin strands catch the grey-blue sky and look silver
+            mat.SetFloat("_EnvironmentReflections", clip ? 0f : 1f);
+            SetKeyword(mat, "_ENVIRONMENTREFLECTIONS_OFF", clip);
+            mat.SetFloat("_SpecularHighlights", clip ? 0f : 1f); // grazing highlights turn edge-on cards white
+            SetKeyword(mat, "_SPECULARHIGHLIGHTS_OFF", clip);
+            if (clip && mask == null) mat.SetFloat("_Smoothness", Mathf.Min(Mathf.Clamp01(info.smoothness), 0.3f));
 
             mat.SetFloat("_Surface", info.transparent ? 1f : 0f);
             SetKeyword(mat, "_SURFACE_TYPE_TRANSPARENT", info.transparent);

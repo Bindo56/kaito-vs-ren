@@ -91,6 +91,9 @@ namespace ConceptHaus.Fighting.Editor
             // 1. outfit in the bind pose, four sides, and close-ups of the head and hands
             Shot("outfit_0", 0f); Shot("outfit_1", 45f); Shot("outfit_2", 135f); Shot("outfit_3", 180f);
             Shot("outfit_head", 20f, 1.62f, 1.6f);
+            Shot("outfit_head_side", 100f, 1.62f, 1.6f); Shot("outfit_head_back", 170f, 1.58f, 1.6f);
+            bool quick = System.Environment.GetEnvironmentVariable("CH_QUICK") == "1"; // outfit and head only
+            if (!quick) {
 
             // 2. UV2 sweep, part way, both axes
             var tintMat = AssetDatabase.FindAssets("t:Material").Select(AssetDatabase.GUIDToAssetPath)
@@ -153,6 +156,7 @@ namespace ConceptHaus.Fighting.Editor
             outfit.Refresh();
             log.Add($"bare body triangles drawn: {outfit.VisibleBodyTriangles}");
             Shot("bare_0", 20f); Shot("bare_1", 160f);
+            }
             }
 
             File.WriteAllLines(Path.Combine(dir, "log.txt"), log);
