@@ -9,12 +9,13 @@ namespace ConceptHaus.Fighting.Game
 {
     /// <summary>
     /// The game outside the fight (TECH_DESIGN section 11): Title → mode select → character select (and
-    /// CPU level) → VS → fight → results, with a pause menu. The fight itself, round calls included, is
-    /// the sim's; this only configures <see cref="MatchRunner"/>, pauses it and shows the screens.
+    /// CPU level) → VS → fight → results, with a pause menu. Online play opens <see cref="OnlineMenu"/>
+    /// instead. The fight itself, round calls included, is the sim's; this only configures
+    /// <see cref="MatchRunner"/>, pauses it and shows the screens.
     /// </summary>
     public sealed class GameFlow : MonoBehaviour
     {
-        public enum Screen { Title, ModeSelect, CharacterSelect, Vs, Fight, Paused, Results }
+        public enum Screen { Title, ModeSelect, Online, CharacterSelect, Vs, Fight, Paused, Results }
 
         [SerializeField] MatchRunner runner;
         [SerializeField] FightHud hud;
@@ -28,6 +29,7 @@ namespace ConceptHaus.Fighting.Game
         MatchSetup _setup = new MatchSetup { P1Character = 0, P2Character = 1, CpuLevel = 4 };
         float _vsUntil;
         TrainingPanel _training;
+        OnlineMenu _online;
 
         public Screen Current { get; private set; }
         public MatchSetup Setup => _setup;
@@ -80,7 +82,7 @@ namespace ConceptHaus.Fighting.Game
 
         // ------------------------------------------------------------------ screens
 
-        RectTransform Open(string name, Screen screen, float shade = 0.82f)
+        internal RectTransform Open(string name, Screen screen, float shade = 0.82f)
         {
             if (_current != null) Destroy(_current.gameObject);
             Current = screen;
@@ -91,6 +93,9 @@ namespace ConceptHaus.Fighting.Game
             ShowTrainingPanel(screen == Screen.Fight || screen == Screen.Paused);
             return _current;
         }
+
+        /// <summary>True while one of the named screens is up.</summary>
+        internal bool IsOpen(params string[] names) => _current != null && System.Array.IndexOf(names, _current.name) >= 0;
 
         void Close()
         {
@@ -116,10 +121,17 @@ namespace ConceptHaus.Fighting.Game
             UiKit.Label(s, "SELECT MODE", 72, UiKit.Accent);
             var first = UiKit.Button(s, "VERSUS  (2 players)", () => ChooseMode(GameMode.Versus));
             UiKit.Button(s, "VS CPU", () => ChooseMode(GameMode.VsCpu));
+            UiKit.Button(s, "ONLINE", ShowOnline);
             UiKit.Button(s, "TRAINING", () => ChooseMode(GameMode.Training));
             UiKit.Button(s, "BACK", ShowTitle);
             UiKit.Label(s, ControlsHelp, 24, UiKit.Ink, 1600f, 120f);
             UiKit.Select(first);
+        }
+
+        public void ShowOnline()
+        {
+            if (_online == null) _online = OnlineMenu.Create(this);
+            _online.Enter();
         }
 
         const string ControlsHelp =
@@ -279,6 +291,9 @@ namespace ConceptHaus.Fighting.Game
             runner.ResetMatch();
             StartFight();
         }
+
+        internal int FighterCount => runner.Roster != null ? runner.Roster.Count : 0;
+        internal string FighterName(int index) => NameOf(index);
 
         string NameOf(int index)
         {

@@ -126,6 +126,41 @@ namespace ConceptHaus.Fighting.Game
             return button;
         }
 
+        /// <summary>A one-line text box. <paramref name="onChange"/> gets the text after every edit.</summary>
+        public static InputField Input(Transform parent, string text, int maxLength, Action<string> onChange, float width = 640f, float height = 72f)
+        {
+            var go = new GameObject("Input", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            ((RectTransform)go.transform).sizeDelta = new Vector2(width, height);
+            var img = go.AddComponent<Image>();
+            img.color = Color.white; // tinted by the colours below
+            var label = Label(go.transform, "", 34, Ink, width, height);
+            label.supportRichText = false;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var rt = (RectTransform)label.transform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(16f, 0f);
+            rt.offsetMax = new Vector2(-16f, 0f);
+            var input = go.AddComponent<InputField>();
+            input.targetGraphic = img;
+            input.textComponent = label;
+            input.characterLimit = maxLength;
+            input.shouldActivateOnSelect = false; // a pad passing over it must not get stuck typing
+            input.customCaretColor = true;
+            input.caretColor = Accent;
+            input.caretWidth = 3;
+            var colors = input.colors;
+            colors.normalColor = new Color(0.1f, 0.11f, 0.15f);
+            colors.highlightedColor = new Color(0.2f, 0.23f, 0.32f);
+            colors.selectedColor = new Color(0.24f, 0.28f, 0.4f);
+            colors.pressedColor = colors.selectedColor;
+            input.colors = colors;
+            input.text = text;
+            input.onValueChanged.AddListener(t => onChange(t));
+            return input;
+        }
+
         public static void Select(Selectable s)
         {
             if (s == null || EventSystem.current == null) return;
