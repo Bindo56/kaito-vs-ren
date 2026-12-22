@@ -24,6 +24,20 @@ def pose(d):
     for n, e in d.items():
         rig.pose.bones[n].rotation_mode = 'XYZ'; rig.pose.bones[n].rotation_euler = e
     bpy.context.view_layer.update()
+if TAG.startswith("hair"):                                    # Kaito's long hair with the clothes on: hairA and hairB
+    for o in bpy.data.objects:
+        if o.name.endswith("_Ren") or o.name == "Shorts":
+            o.hide_render = True
+    b = bpy.data.objects["Body"]
+    for g in ("Under_Trousers", "Under_Jacket"):
+        k = b.modifiers.new("Hide", 'MASK'); k.vertex_group = g; k.invert_vertex_group = True; b.modifiers.move(len(b.modifiers) - 1, 0)
+    F = (0, .02, 1.71)
+    if TAG == "hairA":
+        shot("front", (0, -3, 1.70), F, .62); shot("34", (1.9, -2.4, 1.80), F, .62); shot("side", (3, .02, 1.70), (0, .05, 1.71), .62)
+    else:
+        shot("temple", (3, -.3, 1.68), (.07, 0, 1.66), .22)
+        shot("back", (-1.8, 2.6, 1.85), (0, .04, 1.71), .62); shot("low", (-1.6, -2.6, 1.35), F, .62); shot("body", (2.2, -5.5, 1.2), (0, 0, 1.02), 2.1)
+    sys.exit()
 def aim(d):
     """swing bones to point along world directions, parents first"""
     for n, to in d:
