@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using ConceptHaus.Fighting.View;
 using UnityEditor;
 using UnityEngine;
@@ -16,26 +18,33 @@ namespace ConceptHaus.Fighting.Editor
         public const string BreathingFolder = "Assets/_Project/Art/Animations/Additive";
         public const string BreathingPath = BreathingFolder + "/Breathing.anim";
 
-        /// <summary>Frame data each shared normal clip was keyed from (Kaito's), as startup / active / recovery.</summary>
+        /// <summary>
+        /// How a move clip was built: its length and the clip frames of its strike, the span shown over the move's
+        /// active frames. Most clips are keyed from frame data by move() (or cyclone()), which strikes at
+        /// hit = startup - 1 and holds to hit + active - 1 over startup + active - 1 + recovery frames.
+        /// </summary>
         public struct ClipTiming
         {
             public string Key;
-            public int Startup, Active, Recovery;
+            /// <summary>Clip length in frames.</summary>
+            public int Frames;
+            /// <summary>Clip frame of the strike key, shown on the first active frame.</summary>
+            public int StrikeStart;
+            /// <summary>Clip frame where the strike ends (the last hit of a multi-hit move), shown on the last active frame.</summary>
+            public int StrikeEnd;
 
+            /// <summary>A clip keyed by move() from this frame data.</summary>
             public ClipTiming(string key, int startup, int active, int recovery)
             {
                 Key = key;
-                Startup = startup;
-                Active = active;
-                Recovery = recovery;
+                Frames = startup + active - 1 + recovery;
+                StrikeStart = startup - 1;
+                StrikeEnd = startup - 1 + active - 1;
             }
 
-            /// <summary>Clip length in frames: the move's total.</summary>
-            public int Frames => Startup + Active - 1 + Recovery;
-            /// <summary>Clip frame of the strike key, shown on the first active frame (move()'s "hit").</summary>
-            public int StrikeStart => Startup - 1;
-            /// <summary>Clip frame where the held strike key ends, shown on the last active frame.</summary>
-            public int StrikeEnd => Startup - 1 + Active - 1;
+            /// <summary>A hand-keyed clip: its length and the frames of its first and last hit.</summary>
+            public static ClipTiming Keyed(string key, int frames, int strikeStart, int strikeEnd) =>
+                new ClipTiming { Key = key, Frames = frames, StrikeStart = strikeStart, StrikeEnd = strikeEnd };
         }
 
         /// <summary>
@@ -59,6 +68,63 @@ namespace ConceptHaus.Fighting.Editor
         };
 
         /// <summary>
+        /// Shared move clips in Art/Animations/Shared (clips_moves.py), built with Kaito's frame data. Ren uses the
+        /// same clips (his j.LP, j.MP, 214LK and 214KK have other frame data; the retiming fits them).
+        /// </summary>
+        public static readonly ClipTiming[] SharedMoves =
+        {
+            new ClipTiming("Throw", 5, 3, 23),
+            new ClipTiming("BackThrow", 5, 3, 23),
+            new ClipTiming("j.LP", 4, 4, 10),
+            new ClipTiming("j.MP", 8, 4, 12),
+            new ClipTiming("j.HP", 9, 5, 14),
+            new ClipTiming("j.LK", 6, 5, 10),
+            new ClipTiming("j.MK", 7, 5, 12),
+            new ClipTiming("j.HK", 10, 6, 14),
+            new ClipTiming("DI", 26, 2, 35),
+            new ClipTiming("236LP", 16, 1, 30),
+            new ClipTiming("236MP", 14, 1, 30),
+            new ClipTiming("236HP", 12, 1, 30),
+            new ClipTiming("236PP", 12, 1, 30),
+            new ClipTiming("623LP", 5, 10, 30),
+            new ClipTiming("623MP", 6, 7, 40),
+            new ClipTiming("623HP", 7, 8, 44),
+            new ClipTiming("623PP", 6, 8, 44),
+            new ClipTiming("214LK", 12, 6, 20), // cyclone(): spins through the active frames
+            new ClipTiming("214MK", 14, 6, 20),
+            new ClipTiming("214HK", 16, 8, 22),
+            new ClipTiming("214KK", 13, 6, 18),
+        };
+
+        /// <summary>Kaito's own clips in Art/Animations/Kaito (clips_kaito_moves.py).</summary>
+        public static readonly ClipTiming[] KaitoMoves =
+        {
+            new ClipTiming("236LK", 14, 3, 22),
+            new ClipTiming("236MK", 18, 3, 22),
+            new ClipTiming("236HK", 27, 3, 20),
+            new ClipTiming("236KK", 17, 3, 30),
+            new ClipTiming("SA1", 7, 1, 40),
+            ClipTiming.Keyed("SA3", 57, 4, 16), // four rising hits keyed on frames 4, 8, 12, 16
+            ClipTiming.Keyed("CA", 57, 4, 16),
+        };
+
+        /// <summary>Ren's own clips in Art/Animations/Ren (clips_ren_moves.py).</summary>
+        public static readonly ClipTiming[] RenMoves =
+        {
+            new ClipTiming("236LK", 12, 3, 20),
+            new ClipTiming("236MK", 16, 3, 18),
+            new ClipTiming("236HK", 25, 3, 16),
+            new ClipTiming("236KK", 13, 3, 20),
+            ClipTiming.Keyed("SA1", 52, 6, 15), // kicks keyed on frames 6, 9, 12, 15
+            new ClipTiming("SA3", 7, 13, 40),   // inferno(): rises and turns over the active frames
+            new ClipTiming("CA", 7, 13, 40),
+        };
+
+        /// <summary>Every marked clip in a fighter's set: normals, shared moves and the fighter's own.</summary>
+        public static IEnumerable<ClipTiming> For(string fighter) =>
+            Normals.Concat(SharedMoves).Concat(fighter == "Ren" ? RenMoves : KaitoMoves);
+
+        /// <summary>
         /// Reactions open on their impact key (clips_core.py: stance at 0, snap at 2, hold at 9, stance at 20), so
         /// the victim shows the hit pose through hitstop and each combo hit re-snaps.
         /// </summary>
@@ -75,7 +141,7 @@ namespace ConceptHaus.Fighting.Editor
                 string path = AnimationSetGenerator.PathFor(fighter);
                 var set = AssetDatabase.LoadAssetAtPath<FighterAnimationSet>(path);
                 if (set == null) { Debug.LogWarning($"No animation set at {path}"); continue; }
-                int marked = Apply(set);
+                int marked = Apply(set, fighter);
                 set.blendTable = table;
                 set.breathing = breathing;
                 EditorUtility.SetDirty(set);
@@ -85,10 +151,10 @@ namespace ConceptHaus.Fighting.Editor
         }
 
         /// <summary>Sets the markers on the entries this set has; returns how many were set.</summary>
-        public static int Apply(FighterAnimationSet set)
+        public static int Apply(FighterAnimationSet set, string fighter)
         {
             int marked = 0;
-            foreach (var t in Normals)
+            foreach (var t in For(fighter))
             {
                 int i = set.entries.FindIndex(e => e.key == t.Key);
                 if (i < 0) continue;
@@ -104,7 +170,7 @@ namespace ConceptHaus.Fighting.Editor
                     int clipFrames = Mathf.RoundToInt(e.clip.length * 60f);
                     if (clipFrames != t.Frames)
                         Debug.LogWarning($"{set.name} {t.Key}: clip is {clipFrames} frames, markers assume {t.Frames}; " +
-                                         "check the timing in clips_normals.py");
+                                         "check the clip source in ArtSource/Blender/anim");
                 }
             }
             foreach (var key in Reactions)

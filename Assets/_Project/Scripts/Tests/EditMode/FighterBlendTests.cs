@@ -113,7 +113,7 @@ namespace ConceptHaus.Fighting.Tests
                                 $"{fighter} {entry.key}: last active frame shows clip frame {entry.strikeEnd}");
                 checkedMoves++;
             }
-            Assert.GreaterOrEqual(checkedMoves, 12, "the 12 normals carry markers");
+            Assert.GreaterOrEqual(checkedMoves, 30, "normals, jump attacks, specials, supers and throws carry markers");
         }
 
         [TestCase("5MP")]
@@ -149,17 +149,35 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(5.0, FighterAnimator.StrikePhaseFrame(0, 1, 1, 10, 5, 5, 20), 1e-9);
         }
 
-        [Test]
-        public void SharedClips_MatchTheTimingTheMarkersAssume()
+        [TestCase("Kaito")]
+        [TestCase("Ren")]
+        public void Clips_MatchTheTimingTheMarkersAssume(string fighter)
         {
-            var set = LoadSet("Kaito");
-            foreach (var t in AnimationPhaseMarkers.Normals)
+            var set = LoadSet(fighter);
+            var t = TestCharacters.ByName(fighter);
+            int found = 0;
+            foreach (var timing in AnimationPhaseMarkers.For(fighter))
             {
-                if (!set.TryGet(t.Key, out var e)) continue;
-                Assert.AreEqual(t.Frames, Mathf.RoundToInt(e.clip.length * 60f), $"{t.Key} clip frames");
-                Assert.AreEqual(t.StrikeStart, e.strikeStart, t.Key);
-                Assert.AreEqual(t.StrikeEnd, e.strikeEnd, t.Key);
+                if (t.IndexOf(timing.Key) < 0) continue; // a shared clip this fighter has no move for
+                Assert.IsTrue(set.TryGet(timing.Key, out var e), $"{fighter} {timing.Key} has a clip");
+                Assert.AreEqual(timing.Frames, Mathf.RoundToInt(e.clip.length * 60f), $"{fighter} {timing.Key} clip frames");
+                Assert.IsTrue(e.HasStrikeMarkers, timing.Key);
+                Assert.AreEqual(timing.StrikeStart, e.strikeStart, timing.Key);
+                Assert.AreEqual(timing.StrikeEnd, e.strikeEnd, timing.Key);
+                found++;
             }
+            TestContext.WriteLine($"{fighter}: {found} marked clips");
+            Assert.GreaterOrEqual(found, 30);
+        }
+
+        [TestCase("Kaito")]
+        [TestCase("Ren")]
+        public void EveryMoveWithAClip_HasMarkers(string fighter)
+        {
+            var set = LoadSet(fighter);
+            var t = TestCharacters.ByName(fighter);
+            var missing = t.Moves.Where(m => set.TryGet(m.Id, out var e) && !e.HasStrikeMarkers).Select(m => m.Id).ToArray();
+            Assert.IsEmpty(missing, $"{fighter} moves with a clip but no strike markers");
         }
 
         [TestCase("Kaito")]
