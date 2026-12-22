@@ -43,18 +43,35 @@ def aim(d):
     for n, to in d:
         b = rig.pose.bones[n]; q = (b.tail - b.head).rotation_difference(Vector(to)); m = b.matrix.copy()
         r = (q.to_matrix() @ m.to_3x3()).to_4x4(); r.translation = m.translation; b.matrix = r; bpy.context.view_layer.update()
-if TAG.startswith(("jacket", "belt")):                                  # jacketA: standing, jacketB: fight poses, jacketC and jacketD: close-ups while moving
+if TAG.startswith(("jacket", "belt", "gloves")):                                  # jacketA: standing, jacketB: fight poses, jacketC and jacketD: close-ups while moving
     for o in bpy.data.objects:
         if o.name.endswith("_Ren") or o.name == "Shorts":
             o.hide_render = True
     b = bpy.data.objects["Body"]
-    for g in ("Under_Trousers", "Under_Jacket"):
-        k = b.modifiers.new("Hide", 'MASK'); k.vertex_group = g; k.invert_vertex_group = True; b.modifiers.move(len(b.modifiers) - 1, 0)
+    for g in ("Under_Trousers", "Under_Jacket", "Under_Gloves"):
+        if g in b.vertex_groups:
+            k = b.modifiers.new("Hide", 'MASK'); k.vertex_group = g; k.invert_vertex_group = True; b.modifiers.move(len(b.modifiers) - 1, 0)
     LEG = {"LeftUpperLeg": (-1.6, 0, 0), "LeftLowerLeg": (1.9, 0, 0), "RightUpperLeg": (-1.4, 0, 0), "RightLowerLeg": (1.9, 0, 0)}
     guard = [("LeftUpperArm", (.35, -.45, -.8)), ("LeftLowerArm", (-.2, -.7, .75)), ("RightUpperArm", (-.45, -.2, -.85)), ("RightLowerArm", (.3, -.7, .7))]
     punch = [("LeftUpperArm", (.12, -1, -.05)), ("LeftLowerArm", (-.05, -1, .02)), ("RightUpperArm", (-.5, .35, -.8)), ("RightLowerArm", (.25, -.9, .3))]
     upper = [("LeftUpperArm", (.25, -.35, .9)), ("LeftLowerArm", (-.1, -.2, 1)), ("RightUpperArm", (-.45, -.1, -.85)), ("RightLowerArm", (.3, -.7, .7))]
-    if TAG == "beltA":
+    def fist(extra={}):
+        d = {}
+        for a in ("Left", "Right"):
+            for f in ("Index", "Middle", "Ring", "Little"):
+                for k in ("Proximal", "Intermediate", "Distal"):
+                    d[a + f + k] = (1.3, 0, 0)
+            d[a + "ThumbIntermediate"] = (.6, 0, 0); d[a + "ThumbDistal"] = (.6, 0, 0)
+        pose({**d, **extra})
+    if TAG == "glovesA":
+        shot("front", (0, -6, .9), (0, 0, .92), 1.9); shot("back", (2.5, -.4, .9), (.46, -.05, .85), .32); shot("thumb", (1.0, -2.6, .95), (.45, -.07, .85), .32)
+        shot("cuff", (2.5, 1.5, 1.05), (.44, 0, .9), .32); pose({"LeftUpperArm": (0, 0, -1.2)}); shot("palm", (-.4, -2.5, 1.9), (.62, -.05, 1.2), .45)
+        shot("rback", (-2.5, -.4, .9), (-.46, -.05, .85), .32)
+    elif TAG == "glovesB":
+        fist(); aim(guard); shot("guard", (3, -4.5, 1.5), (0, -.1, 1.2), 1.0); shot("fistc", (1.5, -3, 1.6), (.12, -.3, 1.25), .45)
+        fist(); aim(punch); shot("punch", (2.5, -4, 1.5), (.1, -.4, 1.3), 1.0); shot("punchc", (1.5, -2, 1.7), (.15, -.65, 1.30), .35)
+        fist(); shot("fistdown", (2.5, -1.5, .9), (.46, -.05, .85), .35); pose({"LeftHand": (.9, 0, 0)}); shot("bend", (2.5, -1.5, .9), (.46, -.05, .87), .35)
+    elif TAG == "beltA":
         shot("front", (0, -6, .9), (0, 0, .92), 1.9); shot("34", (4, -4.5, 1.1), (0, 0, .92), 1.9); shot("back", (-2.5, 6, 1.1), (0, 0, .92), 1.9)
         shot("knot", (1.2, -4, 1.2), (0, -.1, .88), .5); shot("side", (4, -.6, 1.0), (0, 0, .88), .6); shot("top", (1.5, -3, 2.4), (0, 0, .96), .6)
     elif TAG == "beltB":
