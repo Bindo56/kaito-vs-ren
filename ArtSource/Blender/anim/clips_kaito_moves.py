@@ -38,9 +38,9 @@ SK_OUT = merged(carry(STANCE, -60, dy=-0.08, dz=-0.01), spine=(-14, 0, -18), che
 GKB_CHAMBER = merged(KI_CHAMBER, hips=(0.0, 0.08, -0.22), hips_rot=(0, 0, -70), spine=(6, 0, -18),
                      leg_L=dict(ankle=(0.06, -0.40, 0.0), pole=(0.6, -1, 0.0)))
 GKB_OUT = merged(KI_OUT, hips=(0.0, -0.06, -0.24), spine=(12, 0, 0),
-                 arm_L=dict(reach=(0.04, -0.66, 1.27)), arm_R=dict(reach=(0.04, -0.62, 1.18)),
+                 arm_L=dict(reach=(0.02, -0.75, 1.22)), arm_R=dict(reach=(0.02, -0.74, 1.13)),
                  leg_L=dict(ankle=(0.06, -0.48, 0.0), pole=(0.6, -1, 0.0)), leg_R=dict(ankle=(-0.10, 0.34, 0.0)))
-GKB_HOLD = merged(GKB_OUT, spine=(10, 0, 0), arm_L=dict(reach=(0.04, -0.63, 1.25)), arm_R=dict(reach=(0.04, -0.60, 1.16)))
+GKB_HOLD = merged(GKB_OUT, spine=(10, 0, 0), arm_L=dict(reach=(0.02, -0.73, 1.20)), arm_R=dict(reach=(0.02, -0.72, 1.11)))
 
 # ---------------------------------------------------------------- Heavenly Rising Fist (SA3, Critical Art)
 # A rear-hand dig to the body, then the Rising Fist climbs in steps, one per hit (frames 5, 9, 13, 17).
