@@ -104,7 +104,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: DashForward
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 8f9eb7c3ca271db4588e7b8f41692afe, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -114,7 +114,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: DashBack
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: dd45fcb63b790df45a1f49b522567e53, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -164,7 +164,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: AirHit
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: dd3aec9e356a3c94fa90e2f6ac3eb98d, type: 3}
     loop: 1
     timing: 1
     strikeMarkers: 0
@@ -184,7 +184,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: Thrown
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: d90705170b73c5747bc58d3f8f9c9b69, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -194,7 +194,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: ThrowHold
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: d9c013afdb4e78843942c19102affcdd, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -204,7 +204,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: ThrowTech
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 0781def37cf6b064ba52cea0ed0b75fe, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -344,7 +344,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: j.LP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: d0c0c7295cac81441990451022405e0e, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -354,7 +354,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: j.LK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 2f7f55987bc7154428e419df3a3ff1ff, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -364,7 +364,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: j.MP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: c187cfcacc4ef6a448893b6bec11e1c5, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -374,7 +374,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: j.MK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: e1385779e81a75242b6884b9af178c3e, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -384,7 +384,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: j.HP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 38af6e6b182f899418cbed1eb4159a22, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -394,7 +394,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: j.HK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: d15cfbd680628d24d93b95509ced8c25, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -404,7 +404,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: Throw
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: e91437df8e061984d886b4becc6ed99f, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -414,7 +414,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: BackThrow
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 95ebdde3ebc3c5a408835c5b9d5432cc, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -424,7 +424,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 236LP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: b907085778ec9774dbcc44d65c2c8ef2, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -434,7 +434,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 236MP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 6adb15f0b07ed2346903e30e03f151af, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -444,7 +444,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 236HP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: e7ff040cff7600d4a9037697fd27900b, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -454,7 +454,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 236PP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 7d8959bdeced0a44f91f915cc9a96763, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -464,7 +464,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 623LP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: b35cdcb6acaba4c4b8f7da33033caa4d, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -474,7 +474,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 623MP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 328ac37fb06bcd8499f590622639a8c2, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -484,7 +484,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 623HP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: c4df43587a36891438ea7f9a9c23e464, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -494,7 +494,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 623PP
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 6fba2534bff039d4e9a7c0fb77ca352c, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -504,7 +504,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 214LK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 37e5cdd29ec80454dbfbc763dc4cbad9, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -514,7 +514,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 214MK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: fd86d75117803424194894405c67ff82, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -524,7 +524,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 214HK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 9ead5556b698f9e418a253ee5614a792, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -534,7 +534,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 214KK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 039c63805fecb294591585aab9fc074a, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -544,7 +544,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 236LK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: d519dcc407c589347a3a39d4039cf347, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -554,7 +554,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 236MK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: a07bb93e97ded6c4e9909b7aab2e50bc, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -564,7 +564,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 236HK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 12b75f68f190f85458c3edb2370ea340, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -574,7 +574,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: 236KK
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 81a0349425a060943b5c1061d89e94b2, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -584,7 +584,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: Parry
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 3354945a78647ca4084f890f81c2748b, type: 3}
     loop: 1
     timing: 1
     strikeMarkers: 0
@@ -594,7 +594,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: ParryRecovery
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 6baca6e4d61afa54f8973f697fa0565a, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -604,7 +604,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: DriveRush
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 62b9704e82a8afc47863bb743a9bfe2b, type: 3}
     loop: 1
     timing: 1
     strikeMarkers: 0
@@ -614,7 +614,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: Crumple
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 84e15e7a25cb5bc46acf4b2507218429, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -624,7 +624,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: WallSplat
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 6ff9ddb39c5e0b745ab81964bf72482b, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -634,7 +634,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: DI
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: a53131d67289eb6499619e099f77f681, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -644,7 +644,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: SA1
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 25860b33b58c90c4681cf55bb663ccce, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -654,7 +654,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: SA3
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 97cb40c18eb912d4da4e1ec3cce2c2ff, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -664,7 +664,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
   - key: CA
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: f7049cb0d81ec0745900b8d538175fd0, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0

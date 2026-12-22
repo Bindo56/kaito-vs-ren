@@ -132,8 +132,7 @@ namespace ConceptHaus.Fighting.Editor
         }
 
         /// <summary>
-        /// A 96-frame additive loop: chest and upper chest open slightly on the in-breath and the neck nods down
-        /// to keep the head level (positive chest muscles bend back). Muscle curves only, starting and ending at zero.
+        /// The additive breathing loop (<see cref="BreathingClip"/>): chest, shoulders, neck and head only.
         /// A humanoid is placed by its centre of mass, so the feet still drift by a few millimetres at full breath.
         /// </summary>
         public static AnimationClip GetOrCreateBreathingClip()
@@ -146,31 +145,8 @@ namespace ConceptHaus.Fighting.Editor
             return clip;
         }
 
-        public const int BreathingFrames = 96;
+        public const int BreathingFrames = BreathingClip.Frames;
 
-        public static AnimationClip BuildBreathingClip()
-        {
-            var clip = new AnimationClip { name = "Breathing", frameRate = 60f };
-            Set(clip, "Chest Front-Back", 0.05f);
-            Set(clip, "UpperChest Front-Back", 0.06f);
-            Set(clip, "Neck Nod Down-Up", -0.04f);
-            var settings = AnimationUtility.GetAnimationClipSettings(clip);
-            settings.loopTime = true;
-            AnimationUtility.SetAnimationClipSettings(clip, settings);
-            return clip;
-        }
-
-        /// <summary>0 at both ends, <paramref name="peak"/> half way: (1 - cos) / 2, sampled every 8 frames.</summary>
-        static void Set(AnimationClip clip, string muscle, float peak)
-        {
-            var curve = new AnimationCurve();
-            for (int frame = 0; frame <= BreathingFrames; frame += 8)
-            {
-                float phase = frame / (float)BreathingFrames;
-                curve.AddKey(frame / 60f, peak * (1f - Mathf.Cos(phase * 2f * Mathf.PI)) * 0.5f);
-            }
-            for (int i = 0; i < curve.length; i++) curve.SmoothTangents(i, 0f);
-            AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve("", typeof(Animator), muscle), curve);
-        }
+        public static AnimationClip BuildBreathingClip() => BreathingClip.Build();
     }
 }

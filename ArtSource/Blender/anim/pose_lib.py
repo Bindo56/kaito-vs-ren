@@ -12,7 +12,7 @@ A pose is a dict of armature-space controls, so a key reads like a description o
 Every control is optional; missing bones keep the rotation they inherit from their parent.
 """
 import math
-from mathutils import Quaternion, Vector, Euler
+from mathutils import Matrix, Quaternion, Vector, Euler
 
 SPINE = ["Hips", "Spine", "Chest", "UpperChest", "Neck", "Head"]
 FINGERS = ("Thumb", "Index", "Middle", "Ring", "Little")
@@ -115,13 +115,55 @@ class Poser:
                 out[arm] = {**spec, "reach": (x + shift.x, y + shift.y, z)}
         return out
 
+    def _turned(self, pose):
+        """pose["turn"] (deg) spins the whole body about the vertical axis through the hips: the hips yaw and every
+        hand and foot target swings round with them, so a pose keyed facing forward can be shown at any angle (spins)."""
+        deg = pose.get("turn", 0.0)
+        if not deg:
+            return pose
+        rz = Matrix.Rotation(math.radians(deg), 3, 'Z')
+        hx, hy, _ = pose.get("hips", (0, 0, 0))
+        pivot = self.rest["Hips"].translation + Vector((hx, hy, 0.0))
+        pivot.z = 0.0
+
+        def point(p):
+            return tuple(pivot + rz @ (Vector(p) - pivot))
+
+        def direction(d):
+            return tuple(rz @ Vector(d))
+
+        out = dict(pose)
+        for arm in ("arm_L", "arm_R"):
+            spec = pose.get(arm)
+            if not spec:
+                continue
+            spec = dict(spec)
+            if "reach" in spec:
+                spec["reach"] = point(spec["reach"])
+            for k in ("elbow", "hand", "knuckles", "upper", "lower"):
+                if k in spec:
+                    spec[k] = direction(spec[k])
+            out[arm] = spec
+        for leg, side in (("leg_L", "Left"), ("leg_R", "Right")):
+            spec = dict(pose.get(leg, {}))
+            rest = self.rest[f"{side}Foot"].translation
+            spec["ankle"] = tuple(Vector(point(rest + Vector(spec.get("ankle", (0, 0, 0))))) - rest)
+            spec["pole"] = direction(spec.get("pole", (0, -1, 0)))
+            rest_dir = self.rest[f"{side}Toes"].translation - rest
+            fx, fy = spec.get("foot", (rest_dir.x, rest_dir.y))
+            spec["foot"] = direction((fx, fy, 0.0))[:2]
+            out[leg] = spec
+        return out
+
     def _solve(self, pose):
         posed = {}
+        turn = _rot((0, 0, pose.get("turn", 0.0)))
+        pose = self._turned(pose)
         for n in SPINE:
             m = self._inherit(n, posed)
             if n == "Hips":
                 m.translation = m.translation + Vector(pose.get("hips", (0, 0, 0)))
-                m = self._with_rot(m, _rot(pose.get("hips_rot", (0, 0, 0))) @ m.to_3x3())
+                m = self._with_rot(m, turn @ _rot(pose.get("hips_rot", (0, 0, 0))) @ m.to_3x3())
             else:
                 m = self._with_rot(m, _rot(pose.get(POSE_KEY[n], (0, 0, 0))) @ m.to_3x3())
             posed[n] = m
