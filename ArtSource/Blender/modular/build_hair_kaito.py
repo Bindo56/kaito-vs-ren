@@ -10,7 +10,7 @@ from mathutils import noise
 
 OUT = sys.argv[sys.argv.index("--") + 1:][0]; OPT = dict(a.split("=") for a in sys.argv if "=" in a)
 log = logger(os.path.join(OUT, "hair_kaito_log.txt")); rng = np.random.default_rng(int(OPT.get("seed", 5)))
-rig = bpy.data.objects["FighterRig"]; body = bpy.data.objects["Body"]; LONG = float(OPT.get("long", 1))
+rig = bpy.data.objects["FighterRig"]; body = bpy.data.objects["Body"]; LONG = float(OPT.get("long", .62))
 def r1(x, a, b): return float(ramp(x, a, b))
 
 # ================================================================ strand texture: colour + alpha, root at the top
@@ -29,8 +29,9 @@ paint(0, 170, .15, 4.6, tip=(.80, 1.0)); paint(1, 190, .97, 5.0, tip=(.86, 1.0),
 paint(3, 16, .45, 3.0, tip=(.6, 1.0), wave=.08); paint(4, 260, 0, 3.8, start=.45, tip=(1.0, 1.02), bright=(.2, .6), edge=0)
 t = 1 - (np.arange(N) + .5) / N; alp[:, 4 * cw:] = np.maximum(alp[:, 4 * cw:], np.clip((t - .35) / .2, 0, 1)[:, None])
 root = (.35 + .65 * np.clip(t / .35, 0, 1))[:, None]; lum *= root; tipb = np.clip((t - .35) / .65, 0, 1)[:, None]
-dark, blue, light = (np.array(c, np.float32) for c in ((.012, .013, .020), (.050, .066, .125), (.200, .330, .640)))      # displayed colours: near black, blue shade, blue sheen
-col = dark + (blue - dark) * (lum * (.55 + .45 * tipb))[..., None]; col += (light - col) * np.clip(sheen * .40 * root, 0, 1)[..., None]
+tt = np.repeat(t[:, None], 1, 1)                              # 0 at the root, 1 at the tip
+grad = np.stack([np.interp(tt, [0, .22, .45, .66, 1], c) for c in ((.020, .060, .200, .640, .900), (.045, .150, .400, .800, .940), (.150, .420, .780, .940, .980))], -1)      # deep blue roots to white tips
+col = grad * (.62 + .38 * lum)[..., None] * root[..., None] ** .6; col += (np.array((1, 1, 1), np.float32) - col) * np.clip(sheen * .22, 0, 1)[..., None]
 def half(a): return a.reshape(N // 2, 2, N // 2, 2, -1).mean((1, 3))
 atlas = save_image("T_Hair_Kaito", np.concatenate((half(col), half(alp * np.clip((.985 - t) / .03, 0, 1)[:, None])), 2)); log("texture coverage", [round(float(alp[:, i * cw:(i + 1) * cw].mean()), 2) for i in range(CELLS)])
 def cell(i): return (i * cw + 8) / N, ((i + 1) * cw - 8) / N, .002, .998
@@ -101,11 +102,11 @@ for i in range(150):                                          # sides above the 
     az = rng.choice((-1, 1)) * rng.uniform(48, 140); el = hairline(az) + rng.uniform(-1, 26); p, n = scalp(az, el); f = Vector((0, .85, .55)) + Vector((0, 0, .3)) * r1(el, 10, 30)
     d = (f - n * f.dot(n)).normalized() * .9 + n * .12; lock(p, n, d.normalized(), rng.uniform(.05, .075) * LONG, rng.uniform(.024, .032), cell(int(rng.choice((0, 0, 1)))), 4, Vector((0, .1, .25)), tip=.35, lift=.0025)
 for az, el, s in roots(125):                                  # middle layer
-    p, n = scalp(az, el); d, far = gather(p, .7); d = (d + jitter(.09)).normalized(); lock(p, n, d, far * rng.uniform(.55, .82), rng.uniform(.022, .031), cell(int(rng.choice((1, 1, 2)))), 5, jitter(.22) + Vector((p.x * 1.5, .06, 0)))
-for az, el, s in roots(92):                                   # the big spikes
+    p, n = scalp(az, el); d, far = gather(p, .7); d = (d + jitter(.09)).normalized(); lock(p, n, d, far * rng.uniform(.55, .82), rng.uniform(.030, .040), cell(1), 5, jitter(.22) + Vector((p.x * 1.5, .06, 0)))
+for az, el, s in roots(70):                                   # the big spikes
     p, n = scalp(az, el); d, far = gather(p, .88); d = (d + jitter(.05)).normalized(); up = r1(p.z, 1.60, 1.72)
-    lock(p, n, d, far * rng.uniform(.80, 1.02), rng.uniform(.036, .050) * (.75 + .25 * up), cell(1), 7, jitter(.07) + Vector((p.x * 1.8, .22, .12)), cross=True, tip=.08)
-for az, el, s in roots(20):                                   # thin strays
+    lock(p, n, d, far * rng.uniform(.80, 1.02), rng.uniform(.050, .066) * (.75 + .25 * up), cell(1), 6, jitter(.07) + Vector((p.x * 1.8, .22, .12)), cross=True, tip=.18, belly=.35)
+for az, el, s in roots(20)[:0]:                               # thin strays (off: they read as needles)
     p, n = scalp(az, el); d = (flow(p) + jitter(.28)).normalized(); lock(p, n, d, reach(p, az) * rng.uniform(.7, 1.1), .013, cell(int(rng.choice((2, 3)))), 6, jitter(.4), tip=.3)
 for sd, a0, ln, sw, wd in ((1, 9, .150, .26, .034), (1, 19, .125, .48, .026), (-1, 12, .142, .32, .032), (-1, 24, .115, .55, .024), (1, 2, .095, .12, .018), (-1, 33, .100, .5, .018)):      # locks that arch up and fall over the forehead
     SG = 11; p, n = scalp(sd * a0, hairline(a0) + 9); pts, ds, q = [], [], p - n * .002
