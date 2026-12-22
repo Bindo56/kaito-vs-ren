@@ -1,10 +1,10 @@
 r"""Step 14: exports the modular fighter to Unity, one FBX per piece, all on the same skeleton.
 
-Run: run.ps1 export_unity.py -Blend out\Headband.blend <unity Assets/_Project/Art/Characters/Modular folder>
+Run: run.ps1 export_unity.py -Blend out\Accessories_Ren.blend <unity Assets/_Project/Art/Characters/Modular folder>
 Writes Body.fbx (skeleton, skin, eyeballs, mouth; Humanoid in Unity), one FBX per piece (skinned, no avatar), the textures,
 and manifest.json (pieces, their materials and texture files, which body areas each piece hides).
 Every mesh keeps UV1_Skin (uv0) and UV2_Gradient (uv1). The body also gets UV3_Hide (uv2): u holds a bit per piece that
-covers that skin (1 trousers, 2 jacket, 4 gloves, 8 wraps), so the fighter shader can clip it while the piece is worn.
+covers that skin (Kaito: 1 trousers, 2 jacket, 4 gloves, 8 wraps; Ren: 16 trousers, 32 coat, 64 gauntlets, 128 wraps, 256 arm band), so the fighter shader can clip it while the piece is worn.
 Phys_* bones (belt and headband tails) only go into the piece that owns them; Unity grafts them onto the body skeleton.
 """
 import bpy, sys, os, json, shutil
@@ -15,7 +15,8 @@ from common import *
 A = sys.argv[sys.argv.index("--") + 1:]; DST = A[0]; os.makedirs(os.path.join(DST, "Textures"), exist_ok=True)
 log = logger(os.path.join(HERE, "out", "export_log.txt"))
 rig = bpy.data.objects["FighterRig"]; body = bpy.data.objects["Body"]
-HIDE = {"Under_Trousers": 1, "Under_Jacket": 2, "Under_Gloves": 4, "Under_Wraps": 8}
+HIDE = {"Under_Trousers": 1, "Under_Jacket": 2, "Under_Gloves": 4, "Under_Wraps": 8,
+        "Under_Trousers_Ren": 16, "Under_Coat_Ren": 32, "Under_Gauntlets_Ren": 64, "Under_Wraps_Ren": 128, "Under_ArmBand_Ren": 256}
 PIECES = {                                                    # file: (objects, slot, body bits it hides, slots it hides, owned Phys prefix)
     "Body": (["Body", "Eyeballs", "Cornea", "Teeth", "Gums", "Tongue"], "body", 0, [], None),
     "Shorts": (["Shorts"], "underwear", 0, [], None),
@@ -29,6 +30,13 @@ PIECES = {                                                    # file: (objects, 
     "Gloves_Kaito": (["Gloves_Kaito"], "hands", 4, [], None),
     "Headband_Kaito": (["Headband_Kaito"], "headwear", 0, [], "Phys_Band"),
     "Wraps_Kaito": (["Wraps_Kaito"], "feet", 8, [], None),
+    "Trousers_Ren": (["Trousers_Ren"], "legs", 16, ["underwear"], None),
+    "Coat_Ren": (["Coat_Ren"], "torso", 32, [], "Phys_Coat"),
+    "Sash_Ren": (["Sash_Ren"], "belt", 0, [], "Phys_Sash"),
+    "Gauntlets_Ren": (["Gauntlets_Ren"], "hands", 64, [], None),
+    "Wraps_Ren": (["Wraps_Ren"], "feet", 128, [], None),
+    "ArmBand_Ren": (["ArmBand_Ren"], "arms", 256, [], None),
+    "HairCord_Ren": (["HairCord_Ren"], "headwear", 0, [], "Phys_Cord"),
 }
 
 # ---------------------------------------------------------------- hide bits on the body

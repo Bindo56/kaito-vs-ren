@@ -86,7 +86,7 @@ namespace ConceptHaus.Fighting.Editor
                 tagline = "Fire that answers every challenge",
                 profile = "Height  180 cm      Weight  79 kg\nStyle  Flame-heel karate\nLikes  A loud crowd\nDislikes  Losing to Kaito",
                 character = ren,
-                model = includeModels ? AssetDatabase.LoadAssetAtPath<GameObject>(RenModelPath) : null,
+                model = includeModels ? AssetDatabase.LoadAssetAtPath<GameObject>(RenModel) : null,
                 animations = AnimationSetGenerator.GetOrCreate(ren),
                 greyboxColor = new Color(0.9f, 0.22f, 0.2f),
                 alternateTint = new Color(0.5f, 0.7f, 1f),
@@ -154,7 +154,7 @@ namespace ConceptHaus.Fighting.Editor
             var ren = AssetDatabase.LoadAssetAtPath<CharacterData>(MoveSets.MoveSetGenerator.RenCharacterPath)
                       ?? MoveSets.MoveSetGenerator.GenerateRen();
             var p1 = CreateFighter("Fighter_P1", new Vector3(-1.25f, 0f, 0f), p1Mat, includeModels ? KaitoModel : null, AnimationSetGenerator.GetOrCreate(kaito));
-            var p2 = CreateFighter("Fighter_P2", new Vector3(1.25f, 0f, 0f), p2Mat, includeModels ? RenModelPath : null, AnimationSetGenerator.GetOrCreate(ren));
+            var p2 = CreateFighter("Fighter_P2", new Vector3(1.25f, 0f, 0f), p2Mat, includeModels ? RenModel : null, AnimationSetGenerator.GetOrCreate(ren));
 
             // --- Camera ---
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -226,6 +226,9 @@ namespace ConceptHaus.Fighting.Editor
         /// <summary>Kaito's model: the modular prefab once it is built, else the original single-mesh FBX.</summary>
         public static string KaitoModel => System.IO.File.Exists(KaitoModularPrefab) ? KaitoModularPrefab : KaitoModelPath;
         public const string RenModelPath = "Assets/_Project/Art/Characters/Ren/Ren.fbx";
+        public const string RenModularPrefab = "Assets/_Project/Prefabs/Characters/Ren_Modular.prefab";
+        /// <summary>The modular Ren prefab once it is built, else the old Ren.fbx.</summary>
+        public static string RenModel => System.IO.File.Exists(RenModularPrefab) ? RenModularPrefab : RenModelPath;
 
         /// <summary>
         /// A fighter root at its feet with a FighterView, a greybox capsule child, and the character's model

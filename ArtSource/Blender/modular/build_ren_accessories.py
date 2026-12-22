@@ -258,9 +258,9 @@ for side, sg in LR:
     ankle, knee = head(side + "Foot"), head(side + "LowerLeg"); sh = unit(ankle - knee)
     Cc = np.array([ankle + sh * x + np.array((0, .004, 0)) for x in SS]); TT = unit(np.gradient(Cc, axis=0)); up = np.array((-sg, 0, 0)); Xo = unit(up - TT * (TT @ up)[:, None]); Yo = np.cross(TT, Xo)
     keepv = np.isin(DOM, [side + "LowerLeg"]) & (np.linalg.norm(bco - ankle, axis=1) < .32)
-    P, F, U, AT, Rr = tube(Cc, Xo, Yo, part_tree(keepv), SS, 32, .0032, reach=.08, tag=0 if side == "Left" else 1); pieces.append((side, P, F, U, AT))
+    P, F, U, AT, Rr = tube(Cc, Xo, Yo, part_tree(keepv), SS, 32, .0048, reach=.08, tag=0 if side == "Left" else 1); pieces.append((side, P, F, U, AT))
     rel = bco - ankle; sa = rel @ sh; core = np.isin(DOM, [side + "LowerLeg", side + "Foot"]) & (np.linalg.norm(rel, axis=1) < .32)
-    COVER += list(np.nonzero(core & (sa > S0 + .02) & (sa < SE - .022))[0]); log("shin wrap", side, "radius", round(Rr.min(), 3), round(Rr.max(), 3))
+    COVER += list(np.nonzero(core & (sa > S0 + .02) & (sa < SE - .03))[0]); log("shin wrap", side, "radius", round(Rr.min(), 3), round(Rr.max(), 3))
 o, V, UV, AT_ = assemble("Wraps_Ren", pieces, {"Left": (.01, .01), "Right": (.01, .33)}, .64); o_V["Wraps_Ren"] = V
 keep = [a + b for a, _ in LR for b in ("LowerLeg", "Foot")]; to = {a + "Toes": a + "Foot" for a, _ in LR} | {a + "UpperLeg": a + "LowerLeg" for a, _ in LR}
 skin_weights(o, V, keep, to, bco[:, 2] < .6)

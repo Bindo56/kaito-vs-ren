@@ -171,6 +171,99 @@
    "materials": [
     "M_Wraps_Kaito"
    ]
+  },
+  {
+   "name": "Trousers_Ren",
+   "objects": [
+    "Trousers_Ren"
+   ],
+   "slot": "legs",
+   "hideBits": 16,
+   "hidesSlots": [
+    "underwear"
+   ],
+   "phys": null,
+   "materials": [
+    "M_Trousers_Ren"
+   ]
+  },
+  {
+   "name": "Coat_Ren",
+   "objects": [
+    "Coat_Ren"
+   ],
+   "slot": "torso",
+   "hideBits": 32,
+   "hidesSlots": [],
+   "phys": "Phys_Coat",
+   "materials": [
+    "M_Coat_Ren"
+   ]
+  },
+  {
+   "name": "Sash_Ren",
+   "objects": [
+    "Sash_Ren"
+   ],
+   "slot": "belt",
+   "hideBits": 0,
+   "hidesSlots": [],
+   "phys": "Phys_Sash",
+   "materials": [
+    "M_Sash_Ren"
+   ]
+  },
+  {
+   "name": "Gauntlets_Ren",
+   "objects": [
+    "Gauntlets_Ren"
+   ],
+   "slot": "hands",
+   "hideBits": 64,
+   "hidesSlots": [],
+   "phys": null,
+   "materials": [
+    "M_Gauntlets_Ren"
+   ]
+  },
+  {
+   "name": "Wraps_Ren",
+   "objects": [
+    "Wraps_Ren"
+   ],
+   "slot": "feet",
+   "hideBits": 128,
+   "hidesSlots": [],
+   "phys": null,
+   "materials": [
+    "M_Wraps_Ren"
+   ]
+  },
+  {
+   "name": "ArmBand_Ren",
+   "objects": [
+    "ArmBand_Ren"
+   ],
+   "slot": "arms",
+   "hideBits": 256,
+   "hidesSlots": [],
+   "phys": null,
+   "materials": [
+    "M_ArmBand_Ren"
+   ]
+  },
+  {
+   "name": "HairCord_Ren",
+   "objects": [
+    "HairCord_Ren"
+   ],
+   "slot": "headwear",
+   "hideBits": 0,
+   "hidesSlots": [],
+   "phys": "Phys_Cord",
+   "materials": [
+    "M_HairCord_Ren"
+   ]
   }
  ],
  "materials": [
@@ -449,6 +542,111 @@
    "color": "T_Wraps_Kaito_Color.png",
    "normal": "T_Wraps_Kaito_Normal.png",
    "mask": "T_Wraps_Kaito_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Trousers_Ren",
+   "color": "T_Trousers_Ren_Color.png",
+   "normal": "T_Trousers_Ren_Normal.png",
+   "mask": "T_Trousers_Ren_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Coat_Ren",
+   "color": "T_Coat_Ren_Color.png",
+   "normal": "T_Coat_Ren_Normal.png",
+   "mask": "T_Coat_Ren_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Sash_Ren",
+   "color": "T_Sash_Ren_Color.png",
+   "normal": "T_Sash_Ren_Normal.png",
+   "mask": "T_Sash_Ren_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Gauntlets_Ren",
+   "color": "T_Gauntlets_Ren_Color.png",
+   "normal": "T_Gauntlets_Ren_Normal.png",
+   "mask": "T_Gauntlets_Ren_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Wraps_Ren",
+   "color": "T_Wraps_Ren_Color.png",
+   "normal": "T_Wraps_Ren_Normal.png",
+   "mask": "T_Wraps_Ren_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_ArmBand_Ren",
+   "color": "T_ArmBand_Ren_Color.png",
+   "normal": "T_ArmBand_Ren_Normal.png",
+   "mask": "T_ArmBand_Ren_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_HairCord_Ren",
+   "color": "T_HairCord_Ren_Color.png",
+   "normal": "T_HairCord_Ren_Normal.png",
+   "mask": "T_HairCord_Ren_Mask.png",
    "alphaClip": false,
    "tint": [
     1.0,

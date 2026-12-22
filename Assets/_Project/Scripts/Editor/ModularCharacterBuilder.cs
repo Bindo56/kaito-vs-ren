@@ -11,7 +11,7 @@ namespace ConceptHaus.Fighting.Editor
     /// Turns the modular fighter export (Art/Characters/Modular, written by ArtSource/Blender/modular/export_unity.py)
     /// into game assets: URP Lit materials from the manifest, remapped onto every FBX; one <see cref="OutfitPiece"/>
     /// per clothing file; and a fighter prefab per character, the bare body wearing that character's pieces.
-    /// Menu: Concept Haus > Modular > Build Kaito.
+    /// Menu: Concept Haus > Modular > Build Kaito / Build Ren / Build Both.
     /// </summary>
     public static class ModularCharacterBuilder
     {
@@ -22,6 +22,15 @@ namespace ConceptHaus.Fighting.Editor
 
         public static readonly string[] KaitoPieces =
             { "Shorts", "Face_Kaito", "Hair_Kaito", "Trousers_Kaito", "Jacket_Kaito", "Belt_Kaito", "Gloves_Kaito", "Headband_Kaito", "Wraps_Kaito" };
+
+        public static readonly string[] RenPieces =
+            { "Shorts", "Face_Ren", "Hair_Ren", "Trousers_Ren", "Coat_Ren", "Sash_Ren", "Gauntlets_Ren", "Wraps_Ren", "ArmBand_Ren", "HairCord_Ren" };
+
+        /// <summary>Skin tone per fighter, multiplied over the shared skin texture. Missing means the texture as painted.</summary>
+        static readonly Dictionary<string, Color> SkinTones = new Dictionary<string, Color>
+        {
+            { "Ren", new Color(0.98f, 0.90f, 0.82f) }, // a little warmer and more tanned than Kaito
+        };
 
         [System.Serializable] sealed class Manifest { public List<PieceInfo> pieces; public List<MaterialInfo> materials; }
         [System.Serializable] sealed class PieceInfo { public string name; public string slot; public int hideBits; public string[] hidesSlots; public string phys; public string[] materials; }
@@ -38,6 +47,14 @@ namespace ConceptHaus.Fighting.Editor
         public static void BuildKaitoMenu() => BuildKaito();
 
         public static GameObject BuildKaito() => Build("Kaito", KaitoPieces);
+
+        [MenuItem("Concept Haus/Modular/Build Ren")]
+        public static void BuildRenMenu() => BuildRen();
+
+        public static GameObject BuildRen() => Build("Ren", RenPieces);
+
+        [MenuItem("Concept Haus/Modular/Build Both")]
+        public static void BuildBoth() { BuildKaito(); BuildRen(); }
 
         /// <summary>Sets up materials and pieces, then saves Prefabs/Characters/&lt;name&gt;_Modular.prefab.</summary>
         public static GameObject Build(string character, IEnumerable<string> pieceNames)
@@ -61,6 +78,8 @@ namespace ConceptHaus.Fighting.Editor
                     if (pieces.TryGetValue(name, out var piece)) outfit.Wear(piece);
                     else Debug.LogWarning($"Modular: no piece named {name}");
 
+                ApplySkinTone(character, outfit.body);
+
                 bool ropes = false;
                 foreach (var t in go.GetComponentsInChildren<Transform>(true))
                     ropes |= t.name.StartsWith(SpringBoneChain.Prefix);
@@ -74,6 +93,30 @@ namespace ConceptHaus.Fighting.Editor
                 return prefab;
             }
             finally { Object.DestroyImmediate(go); }
+        }
+
+        /// <summary>Gives the body a per-fighter copy of the skin material, tinted to that fighter's skin tone.</summary>
+        static void ApplySkinTone(string character, SkinnedMeshRenderer body)
+        {
+            if (body == null || !SkinTones.TryGetValue(character, out var tone)) return;
+            var mats = body.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null || mats[i].name != "M_Skin") continue;
+                var path = $"{MaterialsDir}/M_Skin_{character}.mat";
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                if (mat == null)
+                {
+                    mat = new Material(mats[i]);
+                    AssetDatabase.CreateAsset(mat, path);
+                }
+                else mat.CopyPropertiesFromMaterial(mats[i]);
+                mat.SetColor("_BaseColor", mats[i].GetColor("_BaseColor") * tone);
+                EditorUtility.SetDirty(mat);
+                mats[i] = mat;
+            }
+            body.sharedMaterials = mats;
+            AssetDatabase.SaveAssets();
         }
 
         static Manifest LoadManifest()
@@ -117,8 +160,11 @@ namespace ConceptHaus.Fighting.Editor
             if (AssetImporter.GetAtPath(path) is TextureImporter ti)
             {
                 var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-                if (ti.textureType != type || ti.sRGBTexture != srgb || ti.maxTextureSize != 1024 || ti.alphaIsTransparency != alpha)
+                if (ti.textureType != type || ti.sRGBTexture != srgb || ti.maxTextureSize != 1024 || ti.alphaIsTransparency != alpha
+                    || ti.mipMapsPreserveCoverage != alpha)
                 {
+                    ti.mipMapsPreserveCoverage = alpha; // cards keep their strands in the small mips instead of thinning out
+                    ti.alphaTestReferenceValue = Cutoff;
                     ti.textureType = type;
                     ti.sRGBTexture = srgb;
                     ti.maxTextureSize = 1024; // 1080-class textures only, never 4K
@@ -128,6 +174,8 @@ namespace ConceptHaus.Fighting.Editor
             }
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
+
+        const float Cutoff = 0.3f;
 
         static void Configure(Material mat, MaterialInfo info)
         {
@@ -151,7 +199,7 @@ namespace ConceptHaus.Fighting.Editor
 
             bool clip = info.alphaClip && !info.transparent;
             mat.SetFloat("_AlphaClip", clip ? 1f : 0f);
-            mat.SetFloat("_Cutoff", 0.4f);
+            mat.SetFloat("_Cutoff", Cutoff);
             SetKeyword(mat, "_ALPHATEST_ON", clip);
             mat.SetFloat("_Cull", clip ? 0f : 2f); // hair and brow cards are seen from both sides
 

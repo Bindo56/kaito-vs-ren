@@ -52,7 +52,7 @@ namespace ConceptHaus.Fighting.Editor
 
             var viewer = new GameObject("AnimationViewer").AddComponent<AnimationViewer>();
             var kaito = Spawn("Kaito", TestStageBuilder.KaitoModel, new Vector3(-0.6f, 0f, 0f), 90f);
-            var ren = Spawn("Ren", TestStageBuilder.RenModelPath, new Vector3(1.4f, 0f, 0f), -90f);
+            var ren = Spawn("Ren", TestStageBuilder.RenModel, new Vector3(1.4f, 0f, 0f), -90f);
 
             var so = new SerializedObject(viewer);
             var list = so.FindProperty("fighters");
