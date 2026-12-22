@@ -61,7 +61,8 @@ HK_CHAMBER = merged(STANCE, hips=(0.0, 0.03, -0.08), hips_rot=(0, 0, 10), spine=
                     arm_R=dict(reach=(-0.22, -0.36, 1.26), elbow=(-1, 0.3, -0.6)), arm_L=dict(reach=(0.20, -0.46, 1.24)),
                     leg_L=dict(foot=(0.7, -0.7), pole=(0.7, -0.7, 0.0)),
                     leg_R=dict(ankle=(-0.30, -0.15, 0.55), pole=(-0.8, -0.4, 0.4), foot=(-0.3, -1.0)))
-HK_OUT = merged(STANCE, hips=(0.0, 0.05, -0.08), hips_rot=(0, 0, 70), spine=(-16, 0, 10), chest=(-6, 0, 8),
+# The pelvis tips back under the kick (as in the reference) so the kicking thigh does not fold into the hip.
+HK_OUT = merged(STANCE, hips=(0.0, 0.05, -0.08), hips_rot=(-14, 0, 70), spine=(-6, 0, 10), chest=(-4, 0, 8),
                 neck=(6, 0, -10), head=(6, 0, -12),
                 # the lead fist guards the face in front of the turned chest, elbow down
                 arm_L=dict(reach=(0.34, -0.14, 1.40), elbow=(0.3, 0.4, -1.0), hand=(0.5, -0.3, 0.8)),

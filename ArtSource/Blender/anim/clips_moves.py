@@ -169,8 +169,9 @@ J_MP = merged(AIR, hips_rot=(12, 0, 0), spine=(18, 0, 6), chest=(6, 0, 8), head=
               arm_R=dict(reach=(-0.02, -0.80, 1.08), elbow=(-0.6, 0.0, -1), hand=(0.0, -1.0, -0.3), knuckles=(1, 0, 0.15)))
 J_HP_UP = merged(AIR, hips_rot=(0, 0, -35), spine=(6, 0, -10), chest=(-4, 0, -8),
                  arm_R=dict(reach=(-0.20, -0.02, 1.70), elbow=(-1, 0.4, 0.2), hand=(0.0, 0.2, 1.0)))
+# Reference: one fist drives down and forward while the other pulls back beside the chest.
 J_HP = merged(AIR, hips_rot=(32, 0, 10), spine=(22, 0, 8), chest=(8, 0, 8), head=(-30, 0, 0),
-              arm_L=dict(reach=(0.36, -0.40, 1.22), elbow=(1, -0.2, -0.6), hand=(-0.1, -0.8, 0.5)),
+              arm_L=dict(reach=(0.32, -0.12, 1.08), elbow=(0.8, 0.6, -0.4), hand=(-0.2, -0.6, 0.7), knuckles=(-0.25, 0.4, 1)),
               arm_R=dict(reach=(-0.02, -0.88, 0.86), elbow=(-0.6, 0.4, -1), hand=(0.0, -0.7, -0.7), knuckles=(1, 0, 0.0)))
 J_LK = merged(AIR, spine=(8, 0, -4),
               leg_L=dict(ankle=(0.08, -0.58, 0.30), pole=(0.2, -0.6, 1.0), foot=(0.0, -1.0), pitch=10))
@@ -259,13 +260,14 @@ DI_WIND = merged(STANCE, hips=(0.0, 0.10, -0.16), hips_rot=(0, 0, -60), spine=(-
                  leg_L=dict(ankle=(0.16, -0.20, 0.08), pole=(0.8, -1, 0.3)),
                  leg_R=dict(pole=(-1.0, -0.4, 0.0), foot=(-0.9, -0.4)), **OPEN)
 # Reference: the hips and shoulders turn right through, rear shoulder leading, the head held on the opponent.
-DI_OUT = merged(STANCE, hips=(0.0, -0.14, -0.24), hips_rot=(0, 0, 35), spine=(16, 0, 14), chest=(6, 0, 12),
+DI_OUT = merged(STANCE, hips=(0.0, -0.14, -0.24), hips_rot=(6, 0, 25), spine=(12, 0, 18), chest=(6, 0, 14),
                 upperchest=(2, 0, 6), neck=(-8, 0, -22), head=(-8, 0, -22),
                 arm_L=dict(reach=(0.30, -0.42, 1.18), elbow=(1, 0.2, -0.6), hand=(-0.2, -0.6, 0.7)),
                 arm_R=dict(reach=(0.00, -0.88, 1.24), elbow=(-0.6, 0.0, -1), hand=(0.15, -0.3, 0.95), knuckles=(-0.2, 0, 1),
                            shrug=(0, 0, 10)),
                 leg_L=dict(ankle=(0.14, -0.50, 0.0), pole=(0.7, -1, 0.0), foot=(0.4, -0.9)),
-                leg_R=dict(ankle=(-0.20, 0.36, 0.0), pole=(-0.8, -1, 0.0), foot=(-0.3, -1.0), pitch=30), **OPEN)
+                # rear foot stays flat on the floor, turned out with the hips (the reference pushes off a planted heel)
+                leg_R=dict(ankle=(-0.20, 0.36, 0.0), pole=(-0.8, -1, 0.0), foot=(-0.65, -0.76)), **OPEN)
 
 # Kaito's frame data per strength (startup, active, recovery).
 KI = {"236LP": (16, 1, 30), "236MP": (14, 1, 30), "236HP": (12, 1, 30), "236PP": (12, 1, 30)}
