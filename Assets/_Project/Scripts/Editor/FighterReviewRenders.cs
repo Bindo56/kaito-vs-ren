@@ -17,6 +17,9 @@ namespace ConceptHaus.Fighting.Editor
     ///   stand/   each fighter in its idle stance from four sides, and the head
     ///   solo/    each fighter's walk-in and entrance clip, full body, plain lighting
     ///   match/   the walk-in as it plays before round 1 in the Main scene, with its cameras and cards
+    /// and, from Render Animation Viewer Review, both fighters in the AnimationViewer scene:
+    ///   viewer/demo/   the viewer's demo sequence
+    ///   viewer/clips/  one frame part way through every clip
     /// Runs in Play Mode so ropes, effects and the HUD behave as in the game.
     /// Menu: Concept Haus > Modular > Render Fighter Review.
     /// Batch: -executeMethod ConceptHaus.Fighting.Editor.FighterReviewRenders.Render (without -quit).
@@ -25,23 +28,32 @@ namespace ConceptHaus.Fighting.Editor
     public static class FighterReviewRenders
     {
         const string Pending = "ConceptHaus.FighterReview";
+        const string ViewerPending = "ConceptHaus.ViewerReview";
 
         static FighterReviewRenders()
         {
             EditorApplication.playModeStateChanged += change =>
             {
-                if (change != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(Pending, false)) return;
+                if (change != PlayModeStateChange.EnteredPlayMode) return;
+                bool viewer = SessionState.GetBool(ViewerPending, false);
+                if (!viewer && !SessionState.GetBool(Pending, false)) return;
                 SessionState.EraseBool(Pending);
-                new FighterReviewCapture().Begin();
+                SessionState.EraseBool(ViewerPending);
+                new FighterReviewCapture().Begin(viewer);
             };
         }
 
         [MenuItem("Concept Haus/Modular/Render Fighter Review")]
-        public static void Render()
+        public static void Render() => Run(TestStageBuilder.MainScenePath, Pending);
+
+        [MenuItem("Concept Haus/Modular/Render Animation Viewer Review")]
+        public static void RenderViewer() => Run(AnimationViewerBuilder.ScenePath, ViewerPending);
+
+        static void Run(string scene, string pending)
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            EditorSceneManager.OpenScene(TestStageBuilder.MainScenePath);
-            SessionState.SetBool(Pending, true);
+            EditorSceneManager.OpenScene(scene);
+            SessionState.SetBool(pending, true);
             EditorApplication.EnterPlaymode();
         }
 
@@ -114,7 +126,7 @@ namespace ConceptHaus.Fighting.Editor
             }
         }
 
-        public void Begin()
+        public void Begin(bool viewer)
         {
             _dir = System.Environment.GetEnvironmentVariable("CH_OUT");
             if (string.IsNullOrEmpty(_dir)) _dir = "Temp/FighterReview";
@@ -124,7 +136,7 @@ namespace ConceptHaus.Fighting.Editor
             _cam.enabled = false; // rendered by hand
             _runner = Object.FindFirstObjectByType<MatchRunner>();
             _introElapsed = typeof(MatchRunner).GetField("_introElapsed", BindingFlags.NonPublic | BindingFlags.Instance);
-            _steps = Steps();
+            _steps = viewer ? ViewerSteps() : Steps();
             var loop = PlayerLoop.GetCurrentPlayerLoop();
             Hook<UnityEngine.PlayerLoop.Update, BeforeScripts>(ref loop, Step, true);
             Hook<UnityEngine.PlayerLoop.PreLateUpdate, AfterScripts>(ref loop, Photograph, false);
@@ -150,6 +162,30 @@ namespace ConceptHaus.Fighting.Editor
             _file = Path.Combine(_dir, file);
             _width = width;
             _height = height;
+        }
+
+        IEnumerator<bool> ViewerSteps()
+        {
+            var viewer = Object.FindFirstObjectByType<AnimationViewer>();
+            for (int i = 0; i < Fps; i++)
+            {
+                Shoot("viewer/warmup.jpg", 960, 640); // the first renders miss textures; the tails settle meanwhile
+                yield return true;
+            }
+            File.Delete(Path.Combine(_dir, "viewer/warmup.jpg"));
+            foreach (var key in new List<string>(viewer.Keys))
+            {
+                viewer.Play(key);
+                for (int i = 0; i < 10; i++) yield return true;
+                Shoot($"viewer/clips/{key}.jpg", 960, 640);
+                yield return true;
+            }
+            viewer.PlayDemo();
+            for (int i = 0; i < 15 * Fps; i++)
+            {
+                Shoot($"viewer/demo/{i:0000}.jpg", 1280, 720);
+                yield return true;
+            }
         }
 
         IEnumerator<bool> Steps()
