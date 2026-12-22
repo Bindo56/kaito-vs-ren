@@ -147,7 +147,7 @@ for p, _, _ in PANELS:
 SM = relax(Q, nb, 2 * F, np.where(edge, 0, .5)); pick = np.empty(len(linfo), int)
 for p, _, _ in PANELS:
     pick[lids[p]] = ids[p][::F, ::F]
-V = SM[pick]; V, n = clear(V, WORN, .008); log("game-mesh points moved clear", n); FIT = P[pick]; CP = relax(V, lnb, 4)
+V = SM[pick]; V, n = clear(V, WORN, .008); V, n2 = clear(V, WORN, .013, (V[:, 2] > 1.38) | ((np.abs(V[:, 0]) > .13) & (V[:, 2] > 1.12))); log("game-mesh points moved clear", n, "near the neck and armholes", n2); FIT = P[pick]; CP = relax(V, lnb, 4)
 def normals(p, f):
     o = mesh("tmp", p, f); a = np.empty(len(p) * 3); o.data.vertices.foreach_get("normal", a); bpy.data.objects.remove(o); return a.reshape(-1, 3)
 nr = normals(V, lfaces)

@@ -117,7 +117,12 @@ if TAG.startswith("ren"):                                     # Ren's outfit: re
     b = bpy.data.objects["Body"]
     for g in [g.name for g in b.vertex_groups if g.name.startswith("Under_") and g.name.endswith("_Ren")]:
         k = b.modifiers.new("Hide", 'MASK'); k.vertex_group = g; k.invert_vertex_group = True; b.modifiers.move(len(b.modifiers) - 1, 0)
-    if TAG == "renA":
+    if TAG == "renC":                                         # close-ups of the small pieces
+        hl = Vector(rig.matrix_world @ rig.data.bones["LeftHand"].head_local) if (rig := bpy.data.objects.get("FighterRig")) else Vector((.6, 0, .9))
+        shot("handback", hl + Vector((1.5, .4, .3)), hl, .38); shot("handfront", hl + Vector((.2, -1.6, .1)), hl, .38)
+        shot("headback", (0, 4, 1.75), (0, 0, 1.60), .45); shot("arm", (-2.5, -3, 1.3), (-.25, 0, 1.25), .5)
+        shot("sash", (1.5, -3.5, .95), (.08, 0, .85), .6); shot("shin", (1.5, -3.5, .3), (.1, 0, .22), .55)
+    elif TAG == "renA":
         shot("front", (0, -6, .9), (0, 0, .92), 1.95); shot("34", (4, -4.5, 1.1), (0, 0, .92), 1.95)
         shot("back", (-2.5, 6, 1.1), (0, 0, .92), 1.95); shot("side", (6, 0, 1.0), (0, 0, .92), 1.95)
         shot("legs", (2.0, -4, .6), (.05, 0, .45), .8); shot("torso", (1.2, -4, 1.5), (0, 0, 1.25), .8)
