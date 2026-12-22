@@ -43,7 +43,7 @@ def aim(d):
     for n, to in d:
         b = rig.pose.bones[n]; q = (b.tail - b.head).rotation_difference(Vector(to)); m = b.matrix.copy()
         r = (q.to_matrix() @ m.to_3x3()).to_4x4(); r.translation = m.translation; b.matrix = r; bpy.context.view_layer.update()
-if TAG.startswith("jacket"):                                  # jacketA: standing, jacketB: fight poses, jacketC and jacketD: close-ups while moving
+if TAG.startswith(("jacket", "belt")):                                  # jacketA: standing, jacketB: fight poses, jacketC and jacketD: close-ups while moving
     for o in bpy.data.objects:
         if o.name.endswith("_Ren") or o.name == "Shorts":
             o.hide_render = True
@@ -54,7 +54,16 @@ if TAG.startswith("jacket"):                                  # jacketA: standin
     guard = [("LeftUpperArm", (.35, -.45, -.8)), ("LeftLowerArm", (-.2, -.7, .75)), ("RightUpperArm", (-.45, -.2, -.85)), ("RightLowerArm", (.3, -.7, .7))]
     punch = [("LeftUpperArm", (.12, -1, -.05)), ("LeftLowerArm", (-.05, -1, .02)), ("RightUpperArm", (-.5, .35, -.8)), ("RightLowerArm", (.25, -.9, .3))]
     upper = [("LeftUpperArm", (.25, -.35, .9)), ("LeftLowerArm", (-.1, -.2, 1)), ("RightUpperArm", (-.45, -.1, -.85)), ("RightLowerArm", (.3, -.7, .7))]
-    if TAG == "jacketA":
+    if TAG == "beltA":
+        shot("front", (0, -6, .9), (0, 0, .92), 1.9); shot("34", (4, -4.5, 1.1), (0, 0, .92), 1.9); shot("back", (-2.5, 6, 1.1), (0, 0, .92), 1.9)
+        shot("knot", (1.2, -4, 1.2), (0, -.1, .88), .5); shot("side", (4, -.6, 1.0), (0, 0, .88), .6); shot("top", (1.5, -3, 2.4), (0, 0, .96), .6)
+    elif TAG == "beltB":
+        pose({"LeftUpperLeg": (-.5, 0, 0), "LeftLowerLeg": (.5, 0, 0), "RightUpperLeg": (.35, 0, 0), "RightLowerLeg": (.3, 0, 0), "Chest": (0, -.3, 0)}); aim(punch); shot("punch", (4, -4.5, 1.3), (0, -.15, .95), 2.0)
+        pose({"LeftUpperLeg": (-1.9, 0, 0)}); aim(guard); shot("kick", (4, -4.5, 1.1), (0, 0, .95), 2.0)
+        pose(LEG); aim(guard); shot("crouch", (4, -4.5, 1.1), (0, 0, .95), 2.0)
+        pose({"LeftUpperLeg": (-1.9, 0, 0)}); shot("k1", (1.2, -4, 2.2), (.03, 0, .95), .85); pose(LEG); shot("c1", (2.5, -4, 1.6), (0, 0, .95), .85)
+        pose({"Spine": (.5, 0, 0), "Chest": (.3, 0, 0)}); shot("bow", (4, -2, 1.2), (0, -.1, .95), 1.2)
+    elif TAG == "jacketA":
         shot("front", (0, -6, .9), (0, 0, .92), 1.9)
         shot("34", (4, -4.5, 1.1), (0, 0, .92), 1.9)
         shot("back", (-2.5, 6, 1.1), (0, 0, .92), 1.9)
