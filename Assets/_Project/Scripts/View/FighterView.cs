@@ -110,11 +110,22 @@ namespace ConceptHaus.Fighting.View
             if (model != null && greybox != null && greybox.gameObject.activeSelf) greybox.gameObject.SetActive(false);
             if (posed)
             {
-                transform.localScale = _baseScale;
+                transform.localScale = PoseScale(_baseScale, f.Facing < 0);
                 transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, yaw, 0f));
                 return;
             }
             RenderGreybox(f, character, feet, yaw);
+        }
+
+        /// <summary>
+        /// Scale for a posed model. A fighter facing left is mirrored left to right, as fighting games draw the
+        /// player-2 side, so both fighters show the camera the same side of every pose (chest open in stance, the
+        /// same turn on every strike) and each clip reads the way it was keyed for the left-hand side.
+        /// </summary>
+        public static Vector3 PoseScale(Vector3 baseScale, bool facingLeft)
+        {
+            if (baseScale == Vector3.zero) baseScale = Vector3.one;
+            return facingLeft ? new Vector3(-Mathf.Abs(baseScale.x), baseScale.y, baseScale.z) : baseScale;
         }
 
         /// <summary>
@@ -135,11 +146,11 @@ namespace ConceptHaus.Fighting.View
         /// <paramref name="feet"/>, turned to <paramref name="yaw"/>, posed from <paramref name="key"/> (or
         /// <paramref name="fallback"/> when the set lacks it) at <paramref name="seconds"/>.
         /// </summary>
-        public void RenderStaged(Vector3 feet, float yaw, string key, string fallback, float seconds)
+        public void RenderStaged(Vector3 feet, float yaw, string key, string fallback, float seconds, bool mirrored = false)
         {
             if (model != null && greybox != null && greybox.gameObject.activeSelf) greybox.gameObject.SetActive(false);
             if (_animator != null && !_animator.PoseAt(key, seconds) && fallback != null) _animator.PoseAt(fallback, seconds);
-            transform.localScale = _baseScale;
+            transform.localScale = PoseScale(_baseScale, mirrored);
             transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, yaw, 0f));
         }
 

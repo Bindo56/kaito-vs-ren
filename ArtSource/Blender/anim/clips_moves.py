@@ -112,10 +112,11 @@ PARRY_OPEN = merged(STANCE, hips=(0.0, 0.08, -0.12), spine=(-6, 0, -2), chest=(-
                     arm_R=dict(reach=(-0.36, -0.34, 1.08), elbow=(-1, 0.2, -0.6), hand=(-0.2, -0.6, -0.5)),
                     fist_L=0.3, fist_R=0.3)
 # Drive Rush: a low sprint, chest over the lead knee and the guard up, one stride per 10 frames.
-RUSH_A = merged(STANCE, balance=0, hips=(0.0, -0.02, -0.17), hips_rot=(0, 0, -15), spine=(24, 0, -4),
-                chest=(8, 0, -4), neck=(-16, 0, 10), head=(-18, 0, 12),
-                arm_L=dict(reach=(0.14, -0.56, 1.10), hand=(-0.1, -0.85, 0.5)),
-                arm_R=dict(reach=(-0.12, -0.42, 1.14), hand=(0.1, -0.85, 0.5)),
+# Reference: a low run, the body pitched well forward over the lead leg, head up on the opponent.
+RUSH_A = merged(STANCE, balance=0, hips=(0.0, -0.06, -0.22), hips_rot=(18, 0, -15), spine=(28, 0, -4),
+                chest=(8, 0, -4), neck=(-24, 0, 10), head=(-26, 0, 12),
+                arm_L=dict(reach=(0.16, -0.74, 0.98), hand=(-0.1, -0.85, 0.5)),
+                arm_R=dict(reach=(-0.14, -0.62, 1.00), hand=(0.1, -0.85, 0.5)),
                 leg_L=dict(ankle=(0.05, -0.42, 0.04), pole=(0.3, -1, 0.2)),
                 leg_R=dict(ankle=(-0.08, 0.36, 0.14), pole=(-0.3, -1, 0.2), pitch=-40))
 RUSH_B = merged(RUSH_A, hips=(0.0, -0.02, -0.14),
@@ -160,23 +161,24 @@ SPLAT_SAG = merged(SPLAT_HIT, hips=(0.0, 0.14, -0.30), hips_rot=(-6, 0, -8), spi
 
 # ---------------------------------------------------------------- jump attacks (on the jump tuck; the sim flies)
 AIR = merged(TUCK, balance=0)
-J_LP = merged(AIR, chest=(6, 0, -12), head=(-10, 0, 20),
+# Reference: air attacks pitch the body into the hit; the heavy punch dives almost flat, the kicks lean back.
+J_LP = merged(AIR, hips_rot=(10, 0, -25), chest=(6, 0, -12), head=(-10, 0, 20),
               arm_L=dict(reach=(0.06, -0.78, 1.16), elbow=(0.6, 0.0, -1), hand=(0.0, -1.0, -0.2), knuckles=(-1, 0, 0.15)))
-J_MP = merged(AIR, hips_rot=(0, 0, 0), spine=(18, 0, 6), chest=(6, 0, 8), head=(-14, 0, 0),
-              arm_L=dict(reach=(0.15, -0.38, 1.34), elbow=(0.8, -0.2, -1), hand=(-0.05, -0.8, 0.6)),
+J_MP = merged(AIR, hips_rot=(12, 0, 0), spine=(18, 0, 6), chest=(6, 0, 8), head=(-14, 0, 0),
+              arm_L=dict(reach=(0.18, -0.52, 1.28), elbow=(0.8, -0.2, -1), hand=(-0.05, -0.8, 0.6)),
               arm_R=dict(reach=(-0.02, -0.80, 1.08), elbow=(-0.6, 0.0, -1), hand=(0.0, -1.0, -0.3), knuckles=(1, 0, 0.15)))
 J_HP_UP = merged(AIR, hips_rot=(0, 0, -35), spine=(6, 0, -10), chest=(-4, 0, -8),
                  arm_R=dict(reach=(-0.20, -0.02, 1.70), elbow=(-1, 0.4, 0.2), hand=(0.0, 0.2, 1.0)))
-J_HP = merged(AIR, hips_rot=(0, 0, 10), spine=(30, 0, 8), chest=(10, 0, 8), head=(-20, 0, 0),
-              arm_L=dict(reach=(0.20, -0.30, 1.20), elbow=(1, -0.2, -0.6), hand=(-0.1, -0.8, 0.5)),
-              arm_R=dict(reach=(-0.02, -0.74, 0.96), elbow=(-0.6, 0.4, -1), hand=(0.0, -0.7, -0.7), knuckles=(1, 0, 0.0)))
+J_HP = merged(AIR, hips_rot=(32, 0, 10), spine=(22, 0, 8), chest=(8, 0, 8), head=(-30, 0, 0),
+              arm_L=dict(reach=(0.36, -0.40, 1.22), elbow=(1, -0.2, -0.6), hand=(-0.1, -0.8, 0.5)),
+              arm_R=dict(reach=(-0.02, -0.88, 0.86), elbow=(-0.6, 0.4, -1), hand=(0.0, -0.7, -0.7), knuckles=(1, 0, 0.0)))
 J_LK = merged(AIR, spine=(8, 0, -4),
               leg_L=dict(ankle=(0.08, -0.58, 0.30), pole=(0.2, -0.6, 1.0), foot=(0.0, -1.0), pitch=10))
-J_MK = merged(AIR, hips_rot=(0, 0, -45), spine=(2, 0, -8), chest=(-2, 0, -8), head=(-4, 0, 24),
+J_MK = merged(AIR, hips_rot=(-12, 0, -45), spine=(2, 0, -8), chest=(-2, 0, -8), head=(-4, 0, 24),
               leg_L=dict(ankle=(0.12, -0.82, 0.22), pole=(0.6, -0.5, 0.6), foot=(0.0, -1.0), pitch=0),
               leg_R=dict(ankle=(-0.08, 0.05, 0.40), pole=(-0.2, -1, 0.6), pitch=-30))
 J_HK_CHAMBER = merged(AIR, hips_rot=(0, 0, 10), leg_R=dict(ankle=(-0.30, -0.10, 0.50), pole=(-0.8, -0.4, 0.4)))
-J_HK = merged(AIR, hips_rot=(0, 0, 60), spine=(-6, 0, 10), chest=(-4, 0, 8), head=(4, 0, -14),
+J_HK = merged(AIR, hips_rot=(-15, 0, 60), spine=(-6, 0, 10), chest=(-4, 0, 8), head=(4, 0, -14),
               arm_L=dict(reach=(0.40, -0.30, 1.30), elbow=(1, 0.2, -0.5), hand=(0.2, -0.8, 0.5)),
               arm_R=dict(reach=(0.10, -0.24, 1.10), elbow=(0.0, -1.0, -0.5), hand=(0.6, -0.2, -0.7)),
               leg_L=dict(ankle=(0.05, 0.05, 0.38), pole=(0.3, -1, 0.6), pitch=-30),
@@ -184,25 +186,30 @@ J_HK = merged(AIR, hips_rot=(0, 0, 60), spine=(-6, 0, 10), chest=(-4, 0, 8), hea
 
 # ---------------------------------------------------------------- Ki Blast (236P)
 # Both hands cup at the rear hip as the body coils, then the heels of both palms drive straight out.
-KI_CHAMBER = merged(STANCE, hips=(0.0, 0.06, -0.15), hips_rot=(0, 0, -40), spine=(4, 0, -14), chest=(2, 0, -10),
-                    neck=(-2, 0, 30), head=(-2, 0, 32),
+# Reference: the chest opens fully to the camera on the coil, then the body turns through until the shoulders line up
+# with the fight line (rear shoulder forward) in a long, low lunge with the rear leg straight.
+KI_CHAMBER = merged(STANCE, hips=(0.0, 0.08, -0.22), hips_rot=(0, 0, -55), spine=(6, 0, -16), chest=(2, 0, -12),
+                    neck=(-2, 0, 36), head=(-2, 0, 38),
+                    leg_L=dict(ankle=(0.06, -0.42, 0.0), pole=(0.5, -1, 0.0)), leg_R=dict(ankle=(-0.10, 0.34, 0.0)),
                     arm_L=dict(reach=(-0.14, -0.34, 1.06), elbow=(0.6, -0.6, -1), hand=(-0.7, -0.2, 0.4)),
                     arm_R=dict(reach=(-0.30, -0.22, 1.00), elbow=(-0.8, 0.4, -1), hand=(0.4, -0.3, 0.8)), **OPEN)
-KI_OUT = merged(STANCE, hips=(0.0, -0.04, -0.18), hips_rot=(0, 0, -5), spine=(10, 0, 0), chest=(4, 0, 2),
-                neck=(-6, 0, 4), head=(-6, 0, 4),
-                arm_L=dict(reach=(0.08, -0.76, 1.24), elbow=(0.8, 0.0, -1), hand=(0.15, -0.3, 0.95), knuckles=(-0.2, 0, 1)),
-                arm_R=dict(reach=(0.00, -0.74, 1.14), elbow=(-0.8, 0.0, -1), hand=(0.15, -0.3, -0.95), knuckles=(-0.2, 0, -1)),
-                leg_L=dict(ankle=(0.05, -0.38, 0.0)), **OPEN)
-KI_HOLD = merged(KI_OUT, spine=(8, 0, 0), arm_L=dict(reach=(0.08, -0.70, 1.22)), arm_R=dict(reach=(0.00, -0.68, 1.12)))
+KI_OUT = merged(STANCE, hips=(0.0, -0.08, -0.27), hips_rot=(0, 0, 25), spine=(14, 0, 14), chest=(4, 0, 10),
+                neck=(-6, 0, -22), head=(-6, 0, -24),
+                arm_L=dict(reach=(0.06, -0.88, 1.20), elbow=(0.8, 0.0, -1), hand=(0.15, -0.3, 0.95), knuckles=(-0.2, 0, 1)),
+                arm_R=dict(reach=(-0.02, -0.86, 1.10), elbow=(-0.8, 0.0, -1), hand=(0.15, -0.3, -0.95), knuckles=(-0.2, 0, -1)),
+                leg_L=dict(ankle=(0.15, -0.56, 0.0), pole=(0.8, -1, 0.0), foot=(0.3, -1.0)),
+                leg_R=dict(ankle=(-0.21, 0.44, 0.0), pole=(-0.8, -1, 0.0), foot=(-0.5, -0.85)), **OPEN)
+KI_HOLD = merged(KI_OUT, spine=(10, 0, 12), arm_L=dict(reach=(0.06, -0.80, 1.18)), arm_R=dict(reach=(-0.02, -0.78, 1.08)))
 
 # ---------------------------------------------------------------- Rising Fist (623P)
 # Dip with the rear fist low, then drive straight up: rear fist overhead, lead knee high, rear leg hanging.
 RF_DIP = merged(CROUCH, hips=(0.0, 0.04, -0.30), hips_rot=(0, 0, -40), spine=(14, 0, -10), chest=(8, 0, -10),
                 arm_R=dict(reach=(-0.12, -0.30, 0.82), elbow=(-0.8, 0.5, -0.5), hand=(0.1, -0.6, 0.8)))
-RF_RISE = merged(STANCE, balance=0, hips=(0.0, -0.02, 0.06), hips_rot=(0, 0, 15), spine=(-4, 0, 10), chest=(-6, 0, 10),
+# Reference: the body rises leaning well forward into the opponent, the fist driving up and forward, not straight up.
+RF_RISE = merged(STANCE, balance=0, hips=(0.0, -0.06, 0.06), hips_rot=(22, 0, 15), spine=(-4, 0, 10), chest=(-6, 0, 10),
                  neck=(6, 0, -6), head=(10, 0, -6),
                  arm_L=dict(reach=(0.36, -0.18, 1.12), elbow=(0.8, 0.4, -0.4), hand=(0.05, -0.9, 0.4), knuckles=(-0.2, 0, 1)),
-                 arm_R=dict(reach=(-0.02, -0.34, 1.98), elbow=(-0.4, 0.3, -1), hand=(0.0, -0.1, 1.0), knuckles=(1, 0, 0)),
+                 arm_R=dict(reach=(-0.02, -0.66, 1.86), elbow=(-0.4, 0.3, -1), hand=(0.0, -0.45, 0.9), knuckles=(1, 0, 0)),
                  leg_L=dict(ankle=(0.17, -0.20, 0.48), pole=(0.8, -1, 0.6), pitch=-30),
                  leg_R=dict(ankle=(-0.14, 0.12, 0.16), pole=(-0.5, -1, 0.3), pitch=-55))
 RF_FALL = merged(FALL, balance=0, arm_L=dict(reach=(0.30, -0.42, 1.20)),
@@ -213,12 +220,13 @@ RF_FALL = merged(FALL, balance=0, arm_L=dict(reach=(0.30, -0.42, 1.20)),
 CK_HOP = merged(carry(STANCE, -15, dz=0.09), balance=0, spine=(4, 0, -8),
                 leg_L=dict(ankle=(0.05, -0.12, 0.22), pole=(0.3, -1, 0.5), pitch=-15),
                 leg_R=dict(ankle=(-0.12, 0.12, 0.14), pole=(-0.3, -1, 0.3), pitch=-15))
-CK_SPIN = dict(balance=0, hips=(0.0, 0.0, 0.10), hips_rot=(0, 0, 0), spine=(2, 0, 0), chest=(0, 0, 0),
+# Reference: the body leans back away from the kicking leg, which sweeps round straight and a little above the hips.
+CK_SPIN = dict(balance=0, hips=(0.0, 0.0, 0.10), hips_rot=(-20, 0, 0), spine=(-8, 0, 0), chest=(0, 0, 0),
                upperchest=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0),
-               arm_L=dict(reach=(0.24, -0.20, 1.40), elbow=(1, 0.2, -0.5), hand=(-0.3, -0.6, 0.7)),
-               arm_R=dict(reach=(-0.10, -0.26, 1.36), elbow=(-1, 0.2, -0.5), hand=(0.3, -0.6, 0.7)),
+               arm_L=dict(reach=(0.30, -0.22, 1.44), elbow=(1, 0.2, -0.5), hand=(-0.3, -0.6, 0.7)),
+               arm_R=dict(reach=(-0.28, -0.24, 1.42), elbow=(-1, 0.2, -0.5), hand=(0.3, -0.6, 0.7)),
                leg_L=dict(ankle=(0.06, -0.02, 0.48), pole=(0.3, -1, 0.5), foot=(0.2, -1.0), pitch=-40),
-               leg_R=dict(ankle=(-0.78, -0.10, 0.92), pole=(0.0, 0.0, 1.0), foot=(-0.3, -1.0), pitch=0),
+               leg_R=dict(ankle=(-0.86, -0.04, 1.04), pole=(0.0, 0.0, 1.0), foot=(-0.3, -1.0), pitch=0),
                fist_L=1.0, fist_R=1.0)
 
 
@@ -248,13 +256,14 @@ DI_WIND = merged(STANCE, hips=(0.0, 0.10, -0.16), hips_rot=(0, 0, -60), spine=(-
                  arm_R=dict(reach=(-0.44, 0.16, 1.24), elbow=(-0.6, 0.6, -0.6), hand=(0.2, -0.4, 0.9)),
                  leg_L=dict(ankle=(0.16, -0.20, 0.08), pole=(0.8, -1, 0.3)),
                  leg_R=dict(pole=(-1.0, -0.4, 0.0), foot=(-0.9, -0.4)), **OPEN)
-DI_OUT = merged(STANCE, hips=(0.0, -0.12, -0.20), hips_rot=(0, 0, 15), spine=(14, 0, 10), chest=(6, 0, 12),
-                upperchest=(2, 0, 6), neck=(-8, 0, -10), head=(-8, 0, -8),
+# Reference: the hips and shoulders turn right through, rear shoulder leading, the head held on the opponent.
+DI_OUT = merged(STANCE, hips=(0.0, -0.14, -0.24), hips_rot=(0, 0, 35), spine=(16, 0, 14), chest=(6, 0, 12),
+                upperchest=(2, 0, 6), neck=(-8, 0, -22), head=(-8, 0, -22),
                 arm_L=dict(reach=(0.30, -0.42, 1.18), elbow=(1, 0.2, -0.6), hand=(-0.2, -0.6, 0.7)),
                 arm_R=dict(reach=(0.00, -0.88, 1.24), elbow=(-0.6, 0.0, -1), hand=(0.15, -0.3, 0.95), knuckles=(-0.2, 0, 1),
                            shrug=(0, 0, 10)),
                 leg_L=dict(ankle=(0.14, -0.50, 0.0), pole=(0.7, -1, 0.0), foot=(0.4, -0.9)),
-                leg_R=dict(foot=(-0.3, -1.0), pitch=30), **OPEN)
+                leg_R=dict(ankle=(-0.20, 0.36, 0.0), pole=(-0.8, -1, 0.0), foot=(-0.3, -1.0), pitch=30), **OPEN)
 
 # Kaito's frame data per strength (startup, active, recovery).
 KI = {"236LP": (16, 1, 30), "236MP": (14, 1, 30), "236HP": (12, 1, 30), "236PP": (12, 1, 30)}

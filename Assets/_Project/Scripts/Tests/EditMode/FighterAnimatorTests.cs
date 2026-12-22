@@ -103,5 +103,14 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(FighterAnimationSet.Keys.JumpBack,
                 FighterAnimator.KeyFor(new FighterState { Action = (short)ActionId.Jump, JumpDir = -1 }, TestCharacters.Kaito));
         }
+
+        [Test]
+        public void FacingLeft_MirrorsThePoseLeftToRight()
+        {
+            Assert.AreEqual(new Vector3(1f, 1f, 1f), FighterView.PoseScale(Vector3.one, false));
+            Assert.AreEqual(new Vector3(-1f, 1f, 1f), FighterView.PoseScale(Vector3.one, true));
+            Assert.AreEqual(new Vector3(-2f, 2f, 2f), FighterView.PoseScale(new Vector3(2f, 2f, 2f), true));
+            Assert.AreEqual(Vector3.one, FighterView.PoseScale(Vector3.zero, false), "an unset scale reads as one");
+        }
     }
 }

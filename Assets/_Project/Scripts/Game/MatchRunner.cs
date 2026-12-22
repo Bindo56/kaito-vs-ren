@@ -392,7 +392,7 @@ namespace ConceptHaus.Fighting.Game
         {
             if (view == null) return;
             if (InIntro && MatchIntro.Fighter(_introElapsed, player, out var p))
-                view.RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds);
+                view.RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds, mirrored: player == 1);
             else
                 view.Render(f, table, _rules.Config, PoseKey(player), PoseSeconds());
         }

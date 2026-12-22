@@ -1,6 +1,7 @@
 """Renders chosen frames of clips from the side, for quick contact sheets while posing.
 Run: blender -b <Fighter.blend> --factory-startup -P preview_frames.py -- <out_dir> <module> <Clip:frame> [...]
-A clip without :frame renders its key frames. Camera "front" is used for names ending in @front."""
+A clip without :frame renders its key frames. Camera "front" is used for names ending in @front, and "game" (the
+fighting-game view: from the fighter's right, facing screen right like player 1) for names ending in @game."""
 import importlib, os, sys
 import bpy
 
@@ -22,15 +23,15 @@ scene.render.resolution_x, scene.render.resolution_y = 300, 400
 target = bpy.data.objects.new("PreviewTarget", None); scene.collection.objects.link(target)
 target.location = (0, 0, 0.95)
 cams = {}
-for name, loc in (("side", (4.0, -0.3, 1.0)), ("front", (1.6, -3.2, 1.05))):
+for name, loc in (("side", (4.0, -0.3, 1.0)), ("front", (1.6, -3.2, 1.05)), ("game", (-4.0, 0.0, 1.25))):
     cd = bpy.data.cameras.new(name); cd.type = 'ORTHO'; cd.ortho_scale = 2.4
     cam = bpy.data.objects.new(name, cd); scene.collection.objects.link(cam); cam.location = loc
     c = cam.constraints.new('TRACK_TO'); c.target = target; c.track_axis = 'TRACK_NEGATIVE_Z'; c.up_axis = 'UP_Y'
     cams[name] = cam
 done = set()
 for shot in SHOTS:
-    cam = "front" if shot.endswith("@front") else "side"
-    shot = shot.replace("@front", "")
+    cam = "front" if shot.endswith("@front") else "game" if shot.endswith("@game") else "side"
+    shot = shot.replace("@front", "").replace("@game", "")
     name, _, fr = shot.partition(":")
     clip = clips[name]
     if name not in done:

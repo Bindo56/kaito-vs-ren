@@ -77,6 +77,8 @@ namespace ConceptHaus.Fighting.Editor
             var model = (GameObject)PrefabUtility.InstantiatePrefab(asset);
             model.name = name;
             model.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+            // The right-hand fighter faces left and is mirrored, as in a fight (FighterView.PoseScale).
+            model.transform.localScale = FighterView.PoseScale(Vector3.one, yaw < 0f);
             var animator = model.GetComponent<Animator>() ?? model.AddComponent<Animator>();
             animator.applyRootMotion = false;
             animator.runtimeAnimatorController = null;
