@@ -121,7 +121,16 @@ for sd, a0, ln, sw, wd in ((1, 9, .150, .26, .034), (1, 19, .125, .48, .026), (-
 old = bpy.data.objects.get("Hair_Kaito")
 if old: bpy.data.objects.remove(old)
 me = bpy.data.meshes.new("Hair_Kaito"); me.from_pydata(VV, [], FF); me.polygons.foreach_set("use_smooth", [True] * len(FF))
-l = me.uv_layers.new(name="UVMap"); l.data.foreach_set("uv", [c for lp in me.loops for c in UU[lp.vertex_index]]); me.normals_split_custom_set_from_vertices(NN)
+l = me.uv_layers.new(name="UV1_Skin"); l.data.foreach_set("uv", [c for lp in me.loops for c in UU[lp.vertex_index]]); me.normals_split_custom_set_from_vertices(NN)
+# UV2 body gradient for the colour sweep: x from the nearest body point, y = height / 1.82 m (same rule as every piece)
+from mathutils.kdtree import KDTree
+bd = bpy.data.objects["Body"].data; bl = np.empty(len(bd.loops), int); bd.loops.foreach_get("vertex_index", bl)
+b2 = np.empty(len(bd.loops) * 2); bd.uv_layers["UV2_Gradient"].data.foreach_get("uv", b2); BX = np.zeros(len(bd.vertices)); BX[bl] = b2.reshape(-1, 2)[:, 0]
+kd = KDTree(len(bd.vertices))
+for v in bd.vertices: kd.insert(v.co, v.index)
+kd.balance(); HV = np.array(VV, float); hx = np.array([BX[kd.find(Vector(p))[1]] for p in HV]); lv = np.empty(len(me.loops), int); me.loops.foreach_get("vertex_index", lv)
+me.uv_layers.new(name="UV2_Gradient", do_init=False).data.foreach_set("uv", np.stack([hx[lv], np.clip(HV[lv, 2] / 1.82, 0, 1)], 1).ravel())
+me.uv_layers.active_index = 0; me.uv_layers[0].active_render = True
 m = material("Hair_Kaito_Blue", (1, 1, 1), .55, atlas, True); b = m.node_tree.nodes["Principled BSDF"]; b.inputs["IOR"].default_value = 1.12; b.inputs["Specular Tint"].default_value = (.45, .65, 1, 1); me.materials.append(m)
 o = bpy.data.objects.new("Hair_Kaito", me); bpy.context.scene.collection.objects.link(o); bind(o, rig)
 P = coords(me); log("quads", len(FF), "triangles", 2 * len(FF), "all quads", all(len(p.vertices) == 4 for p in me.polygons)); log("size: top z", P[:, 2].max().round(3), "width", P[:, 0].min().round(3), P[:, 0].max().round(3), "back", P[:, 1].max().round(3))

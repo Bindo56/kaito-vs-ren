@@ -1,0 +1,463 @@
+{
+ "pieces": [
+  {
+   "name": "Body",
+   "objects": [
+    "Body",
+    "Eyeballs",
+    "Cornea",
+    "Teeth",
+    "Gums",
+    "Tongue"
+   ],
+   "slot": "body",
+   "hideBits": 0,
+   "hidesSlots": [],
+   "phys": null,
+   "materials": [
+    "Cornea",
+    "Gums",
+    "Sclera",
+    "Skin",
+    "Teeth",
+    "Tongue"
+   ]
+  },
+  {
+   "name": "Shorts",
+   "objects": [
+    "Shorts"
+   ],
+   "slot": "underwear",
+   "hideBits": 0,
+   "hidesSlots": [],
+   "phys": null,
+   "materials": [
+    "Shorts"
+   ]
+  },
+  {
+   "name": "Face_Kaito",
+   "objects": [
+    "Iris_Kaito",
+    "Brows_Kaito"
+   ],
+   "slot": "face",
+   "hideBits": 0,
+   "hidesSlots": [],
+   "phys": null,
+   "materials": [
+    "Brows_Kaito",
+    "M_Iris_Kaito"
+   ]
+  },
+  {
+   "name": "Face_Ren",
+   "objects": [
+    "Iris_Ren",
+    "Brows_Ren"
+   ],
+   "slot": "face",
+   "hideBits": 0,
+   "hidesSlots": [],
+   "phys": null,
+   "materials": [
+    "Brows_Ren",
+    "M_Iris_Ren"
+   ]
+  },
+  {
+   "name": "Hair_Kaito",
+   "objects": [
+    "Hair_Kaito"
+   ],
+   "slot": "hair",
+   "hideBits": 0,
+   "hidesSlots": [],
+   "phys": null,
+   "materials": [
+    "Hair_Kaito_Blue"
+   ]
+  },
+  {
+   "name": "Hair_Ren",
+   "objects": [
+    "Hair_Ren"
+   ],
+   "slot": "hair",
+   "hideBits": 0,
+   "hidesSlots": [],
+   "phys": null,
+   "materials": [
+    "Hair_Ren"
+   ]
+  },
+  {
+   "name": "Trousers_Kaito",
+   "objects": [
+    "Trousers_Kaito"
+   ],
+   "slot": "legs",
+   "hideBits": 1,
+   "hidesSlots": [
+    "underwear"
+   ],
+   "phys": null,
+   "materials": [
+    "M_Trousers_Kaito"
+   ]
+  },
+  {
+   "name": "Jacket_Kaito",
+   "objects": [
+    "Jacket_Kaito"
+   ],
+   "slot": "torso",
+   "hideBits": 2,
+   "hidesSlots": [],
+   "phys": null,
+   "materials": [
+    "M_Jacket_Kaito"
+   ]
+  },
+  {
+   "name": "Belt_Kaito",
+   "objects": [
+    "Belt_Kaito"
+   ],
+   "slot": "belt",
+   "hideBits": 0,
+   "hidesSlots": [],
+   "phys": "Phys_Belt",
+   "materials": [
+    "M_Belt_Kaito"
+   ]
+  },
+  {
+   "name": "Gloves_Kaito",
+   "objects": [
+    "Gloves_Kaito"
+   ],
+   "slot": "hands",
+   "hideBits": 4,
+   "hidesSlots": [],
+   "phys": null,
+   "materials": [
+    "M_Gloves_Kaito"
+   ]
+  },
+  {
+   "name": "Headband_Kaito",
+   "objects": [
+    "Headband_Kaito"
+   ],
+   "slot": "headwear",
+   "hideBits": 0,
+   "hidesSlots": [],
+   "phys": "Phys_Band",
+   "materials": [
+    "M_Headband_Kaito"
+   ]
+  },
+  {
+   "name": "Wraps_Kaito",
+   "objects": [
+    "Wraps_Kaito"
+   ],
+   "slot": "feet",
+   "hideBits": 8,
+   "hidesSlots": [],
+   "phys": null,
+   "materials": [
+    "M_Wraps_Kaito"
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "Skin",
+   "color": "T_Skin_Color.png",
+   "normal": "T_Skin_Normal.png",
+   "mask": "T_Skin_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.5,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "Sclera",
+   "color": null,
+   "normal": null,
+   "mask": null,
+   "alphaClip": false,
+   "tint": [
+    0.800000011920929,
+    0.7699999809265137,
+    0.7300000190734863
+   ],
+   "smoothness": 0.8499999940395355,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "Cornea",
+   "color": null,
+   "normal": null,
+   "mask": null,
+   "alphaClip": true,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.9800000004470348,
+   "transparent": true,
+   "alpha": 0.05999999865889549
+  },
+  {
+   "name": "Teeth",
+   "color": null,
+   "normal": null,
+   "mask": null,
+   "alphaClip": false,
+   "tint": [
+    0.7799999713897705,
+    0.7300000190734863,
+    0.6200000047683716
+   ],
+   "smoothness": 0.75,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "Gums",
+   "color": null,
+   "normal": null,
+   "mask": null,
+   "alphaClip": false,
+   "tint": [
+    0.41999998688697815,
+    0.12999999523162842,
+    0.11999999731779099
+   ],
+   "smoothness": 0.6500000059604645,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "Tongue",
+   "color": null,
+   "normal": null,
+   "mask": null,
+   "alphaClip": false,
+   "tint": [
+    0.47999998927116394,
+    0.17000000178813934,
+    0.1599999964237213
+   ],
+   "smoothness": 0.6500000059604645,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "Shorts",
+   "color": null,
+   "normal": null,
+   "mask": null,
+   "alphaClip": false,
+   "tint": [
+    0.04500000178813934,
+    0.05000000074505806,
+    0.05999999865889549
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Iris_Kaito",
+   "color": "T_Iris_Blue.png",
+   "normal": null,
+   "mask": null,
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.7999999970197678,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "Brows_Kaito",
+   "color": "T_HairCards.png",
+   "normal": null,
+   "mask": null,
+   "alphaClip": true,
+   "tint": [
+    0.05999999865889549,
+    0.052000001072883606,
+    0.05000000074505806
+   ],
+   "smoothness": 0.5,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Iris_Ren",
+   "color": "T_Iris_Red.png",
+   "normal": null,
+   "mask": null,
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.7999999970197678,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "Brows_Ren",
+   "color": "T_HairCards.png",
+   "normal": null,
+   "mask": null,
+   "alphaClip": true,
+   "tint": [
+    0.27000001072883606,
+    0.14000000059604645,
+    0.05999999865889549
+   ],
+   "smoothness": 0.5,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "Hair_Kaito_Blue",
+   "color": "T_Hair_Kaito.png",
+   "normal": null,
+   "mask": null,
+   "alphaClip": true,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.44999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "Hair_Ren",
+   "color": "T_HairCards.png",
+   "normal": null,
+   "mask": null,
+   "alphaClip": true,
+   "tint": [
+    0.5,
+    0.27000001072883606,
+    0.11500000208616257
+   ],
+   "smoothness": 0.42000001668930054,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Trousers_Kaito",
+   "color": "T_Trousers_Kaito_Color.png",
+   "normal": "T_Trousers_Kaito_Normal.png",
+   "mask": "T_Trousers_Kaito_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Jacket_Kaito",
+   "color": "T_Jacket_Kaito_Color.png",
+   "normal": "T_Jacket_Kaito_Normal.png",
+   "mask": "T_Jacket_Kaito_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Belt_Kaito",
+   "color": "T_Belt_Kaito_Color.png",
+   "normal": "T_Belt_Kaito_Normal.png",
+   "mask": "T_Belt_Kaito_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Gloves_Kaito",
+   "color": "T_Gloves_Kaito_Color.png",
+   "normal": "T_Gloves_Kaito_Normal.png",
+   "mask": "T_Gloves_Kaito_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Headband_Kaito",
+   "color": "T_Headband_Kaito_Color.png",
+   "normal": "T_Headband_Kaito_Normal.png",
+   "mask": "T_Headband_Kaito_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  },
+  {
+   "name": "M_Wraps_Kaito",
+   "color": "T_Wraps_Kaito_Color.png",
+   "normal": "T_Wraps_Kaito_Normal.png",
+   "mask": "T_Wraps_Kaito_Mask.png",
+   "alphaClip": false,
+   "tint": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "smoothness": 0.19999998807907104,
+   "transparent": false,
+   "alpha": 1.0
+  }
+ ]
+}

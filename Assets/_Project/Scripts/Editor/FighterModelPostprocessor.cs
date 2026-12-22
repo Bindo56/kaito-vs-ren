@@ -10,6 +10,11 @@ namespace ConceptHaus.Fighting.Editor
     public class FighterModelPostprocessor : AssetPostprocessor
     {
         const string CharactersRoot = "Assets/_Project/Art/Characters/";
+        /// <summary>Modular fighter: Body.fbx is the Humanoid; every other file there is a clothing piece on its skeleton.</summary>
+        public const string ModularRoot = CharactersRoot + "Modular/";
+        public const string ModularBody = ModularRoot + "Body.fbx";
+
+        static bool IsModularPiece(string path) => path.StartsWith(ModularRoot) && path != ModularBody;
 
         void OnPreprocessModel()
         {
@@ -27,12 +32,21 @@ namespace ConceptHaus.Fighting.Editor
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             importer.importAnimation = false;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+            if (assetPath == ModularBody)
+                importer.isReadable = true; // ModularOutfit reads the UV3 hide bits to drop covered skin
+            if (IsModularPiece(assetPath))
+            {
+                // pieces carry a copy of the skeleton only for binding: ModularOutfit moves them onto the body's bones
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
+            }
             importer.userData = "configured";
         }
 
         void OnPostprocessModel(GameObject root)
         {
             if (!assetPath.StartsWith(CharactersRoot) || !assetPath.EndsWith(".fbx")) return;
+            if (IsModularPiece(assetPath)) return; // the modular prefab gets the solver once the ropes are grafted on
             // ropes (belt / headband tails) carry Phys_* bone chains: give the model the spring solver
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
             {
@@ -54,10 +68,17 @@ namespace ConceptHaus.Fighting.Editor
             foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { CharactersRoot.TrimEnd('/') }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
-                if (!path.EndsWith(".fbx")) continue;
+                if (path.EndsWith(".fbx")) RemapAvatar(path);
+            }
+        }
+
+        /// <summary>Rebuilds one fighter FBX's Humanoid mapping and T-pose (see <see cref="RemapFighterAvatars"/>).</summary>
+        public static bool RemapAvatar(string path)
+        {
+            {
                 var importer = (ModelImporter)AssetImporter.GetAtPath(path);
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (importer == null || model == null || importer.animationType != ModelImporterAnimationType.Human) continue;
+                if (importer == null || model == null || importer.animationType != ModelImporterAnimationType.Human) return false;
 
                 var transforms = model.GetComponentsInChildren<Transform>(true);
                 var names = new System.Collections.Generic.HashSet<string>();
@@ -106,6 +127,7 @@ namespace ConceptHaus.Fighting.Editor
                 importer.SaveAndReimport();
                 Debug.Log($"{path}: mapped {human.Count} Humanoid bones");
             }
+            return true;
         }
 
         static float Q(float v, float steps)

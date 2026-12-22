@@ -2,7 +2,7 @@ r"""Step 11: Kaito's belt as a separate mesh on the shared skeleton: a band roun
 
 Run: run.ps1 build_belt.py -Blend out\KaitoHair.blend <out_dir>        writes Belt.blend and textures\T_Belt_Kaito_*.png
 The band is pulled taut over the jacket (it bridges the folds), the knot sits on it at the front and the two tails hang from
-the knot. Each tail gets a chain of four bones under Hips (BeltTail_L1..4, BeltTail_R1..4) for spring physics in Unity.
+the knot. Each tail gets a chain of four bones under Hips (Phys_BeltL1..4, Phys_BeltR1..4) for spring physics in Unity.
 """
 import sys, os, math, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -136,7 +136,7 @@ activate(rig); bpy.ops.object.mode_set(mode='EDIT'); eb = rig.data.edit_bones; M
 for side, (path, L) in TAILS.items():
     par = eb["Hips"]; marks = T_ + (1 - T_) * np.arange(5) / 4
     for k in range(4):
-        nm_ = f"BeltTail_{side}{k + 1}"
+        nm_ = f"Phys_Belt{side}{k + 1}"
         if nm_ in eb: eb.remove(eb[nm_])
         b = eb.new(nm_); at = lambda m: Vector([float(np.interp(m * L[-1], L, path[:, c])) for c in range(3)])
         b.head, b.tail = Mi @ at(marks[k]), Mi @ at(marks[k + 1]); b.parent = par; b.use_connect = k > 0; b.use_deform = True; par = b; BONES.append(nm_)
@@ -149,7 +149,7 @@ for name, p, f, u, a in PIECES:
         side = name[-1]; path, L = TAILS[side]; tt = np.repeat(L / L[-1], 8); sp = (tt - T_) / (1 - T_) * 4
         for i, x in enumerate(sp):
             w = np.array([max(0, 1 - abs(x + .5))] + [max(0, 1 - abs(x - (c + .5))) for c in range(4)]); w = w if w.sum() > 0 else np.r_[0, 0, 0, 0, 1]
-            row = np.zeros(len(keep)); row[0] = w[0]; row[[keep.index(f"BeltTail_{side}{c + 1}") for c in range(4)]] = w[1:]; Wt[k0 + i] = row / row.sum()
+            row = np.zeros(len(keep)); row[0] = w[0]; row[[keep.index(f"Phys_Belt{side}{c + 1}") for c in range(4)]] = w[1:]; Wt[k0 + i] = row / row.sum()
     k0 += len(p)
 set_weights(o, Wt, keep, rig)
 

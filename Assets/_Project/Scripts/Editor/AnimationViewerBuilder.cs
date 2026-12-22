@@ -1,4 +1,4 @@
-using ConceptHaus.Fighting.View;
+﻿using ConceptHaus.Fighting.View;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -51,7 +51,7 @@ namespace ConceptHaus.Fighting.Editor
             camGo.transform.rotation = Quaternion.Euler(4f, 0f, 0f);
 
             var viewer = new GameObject("AnimationViewer").AddComponent<AnimationViewer>();
-            var kaito = Spawn("Kaito", TestStageBuilder.KaitoModelPath, new Vector3(-0.6f, 0f, 0f), 90f);
+            var kaito = Spawn("Kaito", TestStageBuilder.KaitoModel, new Vector3(-0.6f, 0f, 0f), 90f);
             var ren = Spawn("Ren", TestStageBuilder.RenModelPath, new Vector3(1.4f, 0f, 0f), -90f);
 
             var so = new SerializedObject(viewer);

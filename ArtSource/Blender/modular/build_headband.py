@@ -2,7 +2,7 @@ r"""Step 13: Kaito's headband (band, knot at the back, two tails) and ankle wrap
 
 Run: run.ps1 build_headband.py -Blend out\Gloves.blend <out_dir>      writes Headband.blend and textures\T_Headband_Kaito_*.png, T_Wraps_Kaito_*.png
 Headband: a tilted band pulled taut round the skull (the hair goes under it), a small knot at the back and two tails that hang
-behind the neck, each on a chain of four bones under Head (HeadbandTail_A1..4, HeadbandTail_B1..4) for spring physics in Unity.
+behind the neck, each on a chain of four bones under Head (Phys_BandA1..4, Phys_BandB1..4) for spring physics in Unity.
 Ankle wraps: a quad tube from under the trouser hem, round the ankle and heel, to the middle of the foot, painted as
 overlapping cotton tape. Body vertex group Under_Wraps marks the skin to hide.
 """
@@ -153,11 +153,11 @@ for nm_, pts, w0, sg in (("A", [(.008, 1.686), (.06, 1.61), (.11, 1.52), (.15, 1
 o, V, UV, AT = assemble("Headband_Kaito", pieces, {"band": (.01, .01), "knot": (.01, .26), "tailA": (.01, .10), "tailB": (.01, .18)}, .64)
 keep = ["Head"]; k0 = 0; Wt = []
 for side in ("A", "B"):
-    keep += add_chain(f"HeadbandTail_{side}", *TAIL[side], "Head")
+    keep += add_chain(f"Phys_Band{side}", *TAIL[side], "Head")
 W = np.zeros((len(V), len(keep))); W[:, 0] = 1; k0 = 0
 for pn, p, f, u, a in pieces:
     if pn.startswith("tail"):
-        side = pn[-1]; cw = chain_weights(TAIL[side][1], 0, None); cols = [0] + [keep.index(f"HeadbandTail_{side}{c + 1}") for c in range(4)]
+        side = pn[-1]; cw = chain_weights(TAIL[side][1], 0, None); cols = [0] + [keep.index(f"Phys_Band{side}{c + 1}") for c in range(4)]
         W[k0:k0 + len(p)] = 0; W[k0:k0 + len(p)][:, cols] = cw
         for i in range(len(p)):
             W[k0 + i, cols] = cw[i]
