@@ -6,7 +6,8 @@ namespace ConceptHaus.Fighting.View
 {
     /// <summary>
     /// A scripted run of fighter states, one per sim frame, for judging transitions in the animation viewer:
-    /// neutral changes, a chained jab, long normals and a two-hit reaction with hitstop. Uses the fighter's own
+    /// a long walk (breathing), neutral changes, a chained jab, long normals, a three-hit combo and a blocked
+    /// string with hitstop (re-hit flinches). Uses the fighter's own
     /// frame data, so each strike is held for exactly the frames its hitbox is live.
     /// </summary>
     public static class BlendDemo
@@ -17,7 +18,7 @@ namespace ConceptHaus.Fighting.View
         {
             var frames = new List<FighterState>();
             Hold(frames, ActionId.Stand, 40);
-            Hold(frames, ActionId.WalkForward, 23); // stops mid-stride
+            Hold(frames, ActionId.WalkForward, 71); // breathing over the walk; stops mid-stride
             Hold(frames, ActionId.Stand, 25);
             Hold(frames, ActionId.Crouch, 30);
             Hold(frames, ActionId.Stand, 25);
@@ -33,8 +34,13 @@ namespace ConceptHaus.Fighting.View
             Move(frames, t, "5HK");
             Hold(frames, ActionId.Stand, 25);
 
-            Hit(frames, 24, 12); // hit again part way through the stun
-            Hit(frames, 24, 24);
+            // A three-hit combo: each later hit lands part way through the stun and flinches the other way.
+            Hit(frames, 24, 12, 1);
+            Hit(frames, 24, 12, 2);
+            Hit(frames, 24, 24, 3);
+            Hold(frames, ActionId.Stand, 25);
+            Block(frames, 18, 10);
+            Block(frames, 18, 18);
             Hold(frames, ActionId.Stand, 40);
             return frames;
         }
@@ -55,12 +61,17 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>One hit: frozen on frame 1 for the hitstop, then the first <paramref name="length"/> frames of the stun.</summary>
-        static void Hit(List<FighterState> frames, int stun, int length)
+        static void Hit(List<FighterState> frames, int stun, int length, int comboHits) =>
+            Stun(frames, ActionId.Hitstun, stun, length, comboHits);
+
+        static void Block(List<FighterState> frames, int stun, int length) => Stun(frames, ActionId.Blockstun, stun, length, 0);
+
+        static void Stun(List<FighterState> frames, ActionId action, int stun, int length, int comboHits)
         {
             for (int h = Hitstop; h > 0; h--)
-                frames.Add(new FighterState { Action = (short)ActionId.Hitstun, ActionFrame = 1, Stun = (short)stun, Hitstop = (byte)h, Facing = 1 });
+                frames.Add(new FighterState { Action = (short)action, ActionFrame = 1, Stun = (short)stun, Hitstop = (byte)h, ComboHits = (byte)comboHits, Facing = 1 });
             for (int i = 1; i <= length; i++)
-                frames.Add(new FighterState { Action = (short)ActionId.Hitstun, ActionFrame = (short)i, Stun = (short)(stun - i + 1), Facing = 1 });
+                frames.Add(new FighterState { Action = (short)action, ActionFrame = (short)i, Stun = (short)(stun - i + 1), ComboHits = (byte)comboHits, Facing = 1 });
         }
     }
 }

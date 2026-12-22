@@ -405,6 +405,86 @@ namespace ConceptHaus.Fighting.Tests
             return largest;
         }
 
+        // ------------------------------------------------------------------ re-hit flinch
+
+        [Test]
+        public void Rehit_OnlyWhenAlreadyInStun()
+        {
+            var hit = new FighterState { Action = (short)ActionId.Hitstun, ActionFrame = 1, ComboHits = 2 };
+            Assert.IsTrue(FighterAnimator.IsRehit((short)ActionId.Hitstun, hit));
+            Assert.IsTrue(FighterAnimator.IsRehit((short)ActionId.CrouchHitstun, hit));
+            Assert.IsTrue(FighterAnimator.IsRehit((short)ActionId.Blockstun, new FighterState { Action = (short)ActionId.Blockstun }));
+            Assert.IsFalse(FighterAnimator.IsRehit((short)ActionId.Stand, hit), "first hit");
+            Assert.IsFalse(FighterAnimator.IsRehit(CharacterTable.ActionFor(0), hit), "hit out of a move");
+            Assert.IsFalse(FighterAnimator.IsRehit((short)ActionId.Hitstun, new FighterState { Action = (short)ActionId.Knockdown }));
+            Assert.IsFalse(FighterAnimator.IsRehit(-1, hit), "after a staged pose");
+        }
+
+        [Test]
+        public void Rehit_PeaksOnTheImpactFrame_AndEndsAfterEightFrames()
+        {
+            Assert.AreEqual(FighterAnimator.RehitClipPeak, FighterAnimator.RehitClipFrame(1), "frame 1, held through hitstop");
+            Assert.AreEqual(FighterAnimator.RehitClipPeak + 1, FighterAnimator.RehitClipFrame(2));
+            Assert.AreEqual(FighterAnimator.RehitClipEnd, FighterAnimator.RehitClipFrame(FighterAnimator.RehitFrames));
+            Assert.AreEqual(FighterAnimator.RehitClipEnd, FighterAnimator.RehitClipFrame(40));
+        }
+
+        [Test]
+        public void RehitSide_AlternatesByHitCount_AndPerBlock()
+        {
+            var hit = new FighterState { Action = (short)ActionId.Hitstun };
+            hit.ComboHits = 2; int a = FighterAnimator.RehitSideFor(hit, 0);
+            hit.ComboHits = 3; int b = FighterAnimator.RehitSideFor(hit, 0);
+            hit.ComboHits = 4; int c = FighterAnimator.RehitSideFor(hit, 7);
+            Assert.AreNotEqual(a, b); Assert.AreEqual(a, c, "the hit count decides, nothing else");
+            var block = new FighterState { Action = (short)ActionId.Blockstun };
+            Assert.AreNotEqual(FighterAnimator.RehitSideFor(block, 0), FighterAnimator.RehitSideFor(block, 1));
+        }
+
+        [Test]
+        public void Rehit_OnTheRig_PlaysOnLaterHits_FreezesInHitstop_AndRepeats()
+        {
+            var jolt = new AnimationClip { name = "Jolt" };
+            jolt.SetCurve("Bone", typeof(Transform), "localPosition.y", new AnimationCurve(
+                new Keyframe(0f, 0f), new Keyframe(FighterAnimator.RehitClipPeak / 60f, 1f), new Keyframe(FighterAnimator.RehitClipEnd / 60f, 0f)));
+            var animator = _root.GetComponent<Animator>();
+            _set.rehitJolts = new[] { jolt };
+            _animator.Dispose(); // one graph per Animator
+            var sampler = _animator = new FighterAnimator(animator, _set);
+            try
+            {
+                float[] Run()
+                {
+                    var ys = new System.Collections.Generic.List<float>();
+                    sampler.Pose(new FighterState { Action = (short)ActionId.Stand, ActionFrame = 30 }, TestCharacters.Kaito, Rules);
+                    foreach (var f in BlendDemo.Build(TestCharacters.Kaito))
+                    {
+                        if (!f.ActionId.IsHitstun()) continue;
+                        sampler.Pose(f, TestCharacters.Kaito, Rules);
+                        ys.Add(_bone.localPosition.y);
+                    }
+                    return ys.ToArray();
+                }
+                var first = Run();
+                Assert.AreEqual(0f, first[0], 1e-4f, "the first hit has no flinch");
+                Assert.Greater(first.Count(y => y > 0.99f), 2 * 12 - 1, "both later hits hold the peak through their hitstop");
+                Assert.AreEqual(first, Run(), "same states, same flinches");
+
+                sampler.Blending = false;
+                Assert.IsTrue(Run().All(y => Mathf.Abs(y) < 1e-4f), "no flinch with blending off");
+            }
+            finally { Object.DestroyImmediate(jolt); } // the sampler is disposed in TearDown
+        }
+
+        [TestCase("Kaito")]
+        [TestCase("Ren")]
+        public void Sets_HaveBothFlinches(string fighter)
+        {
+            var set = LoadSet(fighter);
+            Assert.AreEqual(2, set.rehitJolts.Length);
+            Assert.IsTrue(set.rehitJolts.All(c => c != null && c.humanMotion), "humanoid muscle clips");
+        }
+
         // ------------------------------------------------------------------ breathing and hitstop shake
 
         [Test]
