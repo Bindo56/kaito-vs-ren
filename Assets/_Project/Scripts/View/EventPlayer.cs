@@ -85,6 +85,8 @@ namespace ConceptHaus.Fighting.View
         void LateUpdate()
         {
             if (_source == null) return;
+            bool fresh = Restarted();
+            if (fresh) for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue; // the frame count starts over
             for (int i = 0; i < _source.FrameEventCount; i++)
             {
                 var e = _source.FrameEvent(i);
@@ -92,7 +94,18 @@ namespace ConceptHaus.Fighting.View
                 Play(e);
                 if (vfx != null) PlayVfx(e);
             }
-            if (vfx != null) { UpdateOrbs(); UpdateAuras(); UpdateTints(); }
+            if (vfx != null) { UpdateOrbs(); UpdateAuras(); UpdateTints(fresh); }
+        }
+
+        /// <summary>A new round or match has begun since the last picture. A rollback only goes back a few frames.</summary>
+        bool Restarted()
+        {
+            if (_state == null) return false;
+            var s = _state.State;
+            bool fresh = s.Frame + RestartFrames < _lastFrame || (s.Round.Phase == RoundPhase.Ready && _lastPhase != RoundPhase.Ready);
+            _lastFrame = s.Frame;
+            _lastPhase = s.Round.Phase;
+            return fresh;
         }
 
         bool FirstTime(in SimEvent e)
@@ -196,9 +209,10 @@ namespace ConceptHaus.Fighting.View
                     break;
                 case SimEventType.Block: Fx(VfxIds.Block, at, e.Player); break;
                 case SimEventType.Parry: AddAura(VfxIds.DriveParry, e.Player, f => f.ActionId == ActionId.Parry, false, 0.4f); break;
-                case SimEventType.Armor: Paint(VfxIds.DriveImpactBlock, at, e.Player, e.Player); break;
+                case SimEventType.Armor: Paint(VfxIds.DriveImpactBlock, SimSpace.ToWorld(e.X, e.Y), e.Player, e.Player); break;
                 case SimEventType.ThrowTech: Fx(VfxIds.ThrowTech, Mid(), e.Player); break;
                 case SimEventType.Land: Fx(VfxIds.DustLand, Feet(who), e.Player); break;
+                case SimEventType.Knockdown when CurrentMove(1 - e.Player) == "DI": break; // nothing in front of the contact
                 case SimEventType.Knockdown: Fx(VfxIds.DustKnockdown, Feet(who), e.Player); break;
                 case SimEventType.KO: Fx(VfxIds.KoBurst, Body(who), e.Player); break;
                 case SimEventType.DriveRush: AddAura(VfxIds.DriveRush, e.Player, f => f.ActionId == ActionId.DriveRush, true); break;
@@ -228,6 +242,12 @@ namespace ConceptHaus.Fighting.View
             }
         }
 
+        const int RestartFrames = 30;
+        int _lastFrame;
+        RoundPhase _lastPhase;
+        /// <summary>The first frames of a Drive Impact's contact belong to the fist: only then does the paint fly.</summary>
+        public const float ContactSeconds = 4f / 60f;
+        readonly bool[] _armLit = new bool[2];
         const float PunishFocusSeconds = 0.95f, PunishFocusDistance = 4.6f, PunishFocusHeight = 1.35f;
 
         PaintColors Colors(int player) => vfx.Library.Palette != null ? vfx.Library.Palette.For(Character(player)) : default;
@@ -248,31 +268,47 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>
-        /// A Drive Impact connects. Its paint stands on the floor under the contact point. A hit that crumples (a
+        /// A Drive Impact connects. The wind-up paint goes at once, so the first frames show the fist on the body; the
+        /// new paint is timed to follow. It stands on the floor under the fist as it is drawn. A hit that crumples (a
         /// punish, or after taking hits on armor) or stuns through Block gets the full-screen version and a push-in.
         /// </summary>
         void DriveImpactLands(in SimEvent e, Transform victim, bool blocked)
         {
             var hit = e.Player == 0 ? _state.State.P2 : _state.State.P1;
             bool punish = hit.ActionId == ActionId.Crumple;
-            Vector3 at = SimSpace.ToWorld(e.X, e.Y);
-            at.y = Mathf.Max(0f, at.y - 1.25f);
+            Vector3 fist = Fist(e.Player == 0 ? p1 : p2, Forward(e.Player).x, SimSpace.ToWorld(e.X, e.Y), out _);
+            Vector3 at = new Vector3(fist.x, Mathf.Max(0f, fist.y - 1.25f), 0f);
             Paint(punish ? VfxIds.DriveImpactPunish : blocked ? VfxIds.DriveImpactBlock : VfxIds.DriveImpactSplash,
                 blocked && !punish ? at + Vector3.up * 1.25f : at, e.Player, e.Player);
+            CutMoveAuras(e.Player);
+            _armLit[e.Player] = true;
             if (blocked && !punish) return;
-            if (punish) EndMoveAuras(e.Player); // the wind-up paint tears open onto the beams behind it
             var tint = _tints[1 - e.Player];
-            if (tint != null) tint.Splash(vfx.Library.BodyPaint, Colors(e.Player), -Forward(e.Player).x, punish ? 1.7f : 0.9f);
+            if (tint != null && !blocked) tint.Splash(vfx.Library.BodyPaint, Colors(e.Player), -Forward(e.Player).x, fist, ContactSeconds);
             if (punish && fightCamera != null && victim != null)
                 fightCamera.Focus(victim, PunishFocusSeconds, PunishFocusDistance, PunishFocusHeight);
         }
 
-        void EndMoveAuras(int player)
+        /// <summary>The knuckles of a fighter's leading hand as drawn, and that arm's shoulder; the sim's point without a model.</summary>
+        static Vector3 Fist(Transform who, float facing, Vector3 fallback, out Vector3 shoulder)
+        {
+            shoulder = fallback;
+            var model = who != null && who.TryGetComponent<FighterView>(out var view) ? view.Model : null;
+            if (model == null || !model.isHuman) return fallback;
+            var right = model.GetBoneTransform(HumanBodyBones.RightHand);
+            var left = model.GetBoneTransform(HumanBodyBones.LeftHand);
+            bool useRight = right.position.x * facing > left.position.x * facing;
+            shoulder = model.GetBoneTransform(useRight ? HumanBodyBones.RightUpperArm : HumanBodyBones.LeftUpperArm).position;
+            var knuckle = model.GetBoneTransform(useRight ? HumanBodyBones.RightMiddleProximal : HumanBodyBones.LeftMiddleProximal);
+            return knuckle != null ? knuckle.position : useRight ? right.position : left.position;
+        }
+
+        void CutMoveAuras(int player)
         {
             for (int i = _auras.Count - 1; i >= 0; i--)
             {
                 if (_auras[i].Player != player || !_auras[i].OnMoveClock) continue;
-                _auras[i].Fx.Stop();
+                if (_auras[i].Fx != null) _auras[i].Fx.Cut();
                 _auras.RemoveAt(i);
             }
         }
@@ -326,7 +362,7 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>Body tint per fighter: super glow over burn over Burnout grey-out.</summary>
-        void UpdateTints()
+        void UpdateTints(bool fresh)
         {
             var template = vfx.Library != null ? vfx.Library.BodyTint : null;
             if (template == null || _state == null) return;
@@ -340,6 +376,7 @@ namespace ConceptHaus.Fighting.View
                     if (_tints[p] == null) _tints[p] = who.gameObject.AddComponent<FighterTint>();
                 }
                 _tints[p].Init(template);
+                if (fresh) _tints[p].ClearPaint();
                 var f = p == 0 ? _state.State.P1 : _state.State.P2;
                 var look = FighterTint.Look.None;
                 if (Time.time < _superUntil[p] && f.Action == _superAction[p])
@@ -352,6 +389,14 @@ namespace ConceptHaus.Fighting.View
                 }
                 else if (f.Burnout) look = FighterTint.Look.Burnout;
                 _tints[p].Show(look);
+                // the striking arm keeps a bright rim for as long as the hit freeze holds it on the body
+                _armLit[p] &= f.Hitstop > 0 && look == FighterTint.Look.Drive;
+                if (_armLit[p])
+                {
+                    Vector3 fist = Fist(who, Forward(p).x, who.position, out var shoulder);
+                    _tints[p].ShowArm(shoulder, fist, Colors(p).second * 1.5f);
+                }
+                else _tints[p].ShowArm(Vector3.zero, Vector3.zero, Color.black);
             }
         }
 

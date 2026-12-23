@@ -9,7 +9,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
     /// </summary>
     sealed class PaintAssetPostprocessor : AssetPostprocessor
     {
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         void OnPreprocessModel()
         {
@@ -32,7 +32,10 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             var t = (TextureImporter)assetImporter;
             t.sRGBTexture = false;
             t.wrapMode = TextureWrapMode.Repeat;
-            t.anisoLevel = 4;
+            t.mipmapEnabled = true;
+            t.mipmapFilter = TextureImporterMipFilter.KaiserFilter;
+            t.filterMode = FilterMode.Trilinear;
+            t.anisoLevel = 8;
             t.maxTextureSize = 1024;
             t.textureCompression = TextureImporterCompression.CompressedHQ;
         }

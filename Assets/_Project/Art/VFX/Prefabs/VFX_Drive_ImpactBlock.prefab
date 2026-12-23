@@ -27,9 +27,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 167638258690524479}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.25, z: 0}
-  m_LocalScale: {x: 0.38, y: 0.38, z: 0.38}
+  m_LocalRotation: {x: 0, y: 0, z: -0.1736482, w: 0.9848078}
+  m_LocalPosition: {x: 0.2, y: 1.25, z: 0.85}
+  m_LocalScale: {x: 0.45, y: 0.32, z: 0.3}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5229166290887173840}
@@ -100,8 +100,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   hold: 2
-  from: 1
-  to: 19
+  from: 4
+  to: 24
   head:
     serializedVersion: 2
     m_Curve:
@@ -154,19 +154,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 10
+      time: 14
       value: 0
-      inSlope: 0.11111111
-      outSlope: 0.11111111
+      inSlope: 0.1
+      outSlope: 0.1
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 19
+      time: 24
       value: 1
-      inSlope: 0.11111111
-      outSlope: 0.11111111
+      inSlope: 0.1
+      outSlope: 0.1
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -201,15 +201,16 @@ MonoBehaviour:
   stagger: 0.5
   boil: 4
   ink: 0
+  density: 1
+  clearAt: {x: 0.35, y: -0.3}
+  clearSize: {x: 0.4, y: 1}
   drawings:
   - {fileID: 7603389735803719524, guid: 8d879d29d3bf02847be14e1174501c45, type: 3}
-  - {fileID: -6646376084612862605, guid: a4993ea7295db3142a34a4bb5bf78f8d, type: 3}
-  - {fileID: 7040090211913119909, guid: c719286a046cedd42a09da64bc86a528, type: 3}
+  - {fileID: 7898864058015801631, guid: 552abd665d9b144449c1c3a4d78dc3be, type: 3}
   drawingFrames:
-  - 1
-  - 3
-  - 7
-  baseScale: {x: 0.38, y: 0.38, z: 0.38}
+  - 4
+  - 6
+  baseScale: {x: 0.45, y: 0.32, z: 0.3}
 --- !u!1 &2101272412076243569
 GameObject:
   m_ObjectHideFlags: 0
@@ -289,8 +290,8 @@ Transform:
   m_GameObject: {fileID: 3339413321008374658}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.25, z: -0.12}
-  m_LocalScale: {x: 0.6, y: 0.6, z: 0.6}
+  m_LocalPosition: {x: 0, y: 1.25, z: 0.42}
+  m_LocalScale: {x: 0.62, y: 0.62, z: 0.62}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5229166290887173840}
@@ -362,7 +363,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hold: 2
   from: 0
-  to: 3
+  to: 22
   head:
     serializedVersion: 2
     m_Curve:
@@ -415,22 +416,22 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 0
+      time: 16
       value: 0
-      inSlope: 0
-      outSlope: 0
+      inSlope: 0.16666667
+      outSlope: 0.16666667
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
-      outWeight: 0
+      outWeight: 0.33333334
     - serializedVersion: 3
-      time: 1
-      value: 0
-      inSlope: 0
-      outSlope: 0
+      time: 22
+      value: 1
+      inSlope: 0.16666667
+      outSlope: 0.16666667
       tangentMode: 0
       weightedMode: 0
-      inWeight: 0
+      inWeight: 0.33333334
       outWeight: 0
     m_PreInfinity: 2
     m_PostInfinity: 2
@@ -440,21 +441,21 @@ MonoBehaviour:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
-      inSlope: 0
-      outSlope: 0
+      value: 0.7
+      inSlope: 0.075
+      outSlope: 0.075
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
-      outWeight: 0
+      outWeight: 0.33333334
     - serializedVersion: 3
-      time: 1
+      time: 4
       value: 1
-      inSlope: 0
-      outSlope: 0
+      inSlope: 0.075
+      outSlope: 0.075
       tangentMode: 0
       weightedMode: 0
-      inWeight: 0
+      inWeight: 0.33333334
       outWeight: 0
     m_PreInfinity: 2
     m_PostInfinity: 2
@@ -462,9 +463,12 @@ MonoBehaviour:
   stagger: 0.5
   boil: 4
   ink: 1
+  density: 1
+  clearAt: {x: 0, y: 0}
+  clearSize: {x: 0, y: 0}
   drawings: []
   drawingFrames: []
-  baseScale: {x: 0.6, y: 0.6, z: 0.6}
+  baseScale: {x: 0.62, y: 0.62, z: 0.62}
 --- !u!1 &4060506794716249451
 GameObject:
   m_ObjectHideFlags: 0
@@ -609,8 +613,8 @@ Transform:
   m_GameObject: {fileID: 8674313283491997447}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.25, z: 0}
-  m_LocalScale: {x: 0.7, y: 0.7, z: 0.7}
+  m_LocalPosition: {x: 0.6, y: 1.35, z: 0.9}
+  m_LocalScale: {x: 0.7, y: 0.7, z: 0.2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5229166290887173840}
@@ -681,8 +685,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   hold: 2
-  from: 1
-  to: 34
+  from: 5
+  to: 30
   head:
     serializedVersion: 2
     m_Curve:
@@ -735,19 +739,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 19.15
+      time: 18.75
       value: 0
-      inSlope: 0.06734007
-      outSlope: 0.06734007
+      inSlope: 0.08888889
+      outSlope: 0.08888889
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 34
+      time: 30
       value: 1
-      inSlope: 0.06734007
-      outSlope: 0.06734007
+      inSlope: 0.08888889
+      outSlope: 0.08888889
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -782,9 +786,12 @@ MonoBehaviour:
   stagger: 0.5
   boil: 4
   ink: 0
+  density: 0.12
+  clearAt: {x: 0, y: 0}
+  clearSize: {x: 0, y: 0}
   drawings: []
   drawingFrames: []
-  baseScale: {x: 0.7, y: 0.7, z: 0.7}
+  baseScale: {x: 0.7, y: 0.7, z: 0.2}
 --- !u!1 &8802322846604588998
 GameObject:
   m_ObjectHideFlags: 0
@@ -848,8 +855,8 @@ Transform:
   m_GameObject: {fileID: 8996529624592041373}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.25, z: 0}
-  m_LocalScale: {x: 0.6, y: 0.6, z: 0.6}
+  m_LocalPosition: {x: 0.05, y: 1.25, z: 0.5}
+  m_LocalScale: {x: 0.42, y: 0.42, z: 0.42}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5229166290887173840}
@@ -921,7 +928,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hold: 2
   from: 0
-  to: 2
+  to: 5
   head:
     serializedVersion: 2
     m_Curve:
@@ -999,18 +1006,18 @@ MonoBehaviour:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
-      inSlope: 0.125
-      outSlope: 0.125
+      value: 0.85
+      inSlope: 0.0625
+      outSlope: 0.0625
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 2
-      value: 1.25
-      inSlope: 0.125
-      outSlope: 0.125
+      time: 4
+      value: 1.1
+      inSlope: 0.0625
+      outSlope: 0.0625
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -1021,6 +1028,9 @@ MonoBehaviour:
   stagger: 0.5
   boil: 4
   ink: 0
+  density: 1
+  clearAt: {x: 0, y: 0}
+  clearSize: {x: 0, y: 0}
   drawings: []
   drawingFrames: []
-  baseScale: {x: 0.6, y: 0.6, z: 0.6}
+  baseScale: {x: 0.42, y: 0.42, z: 0.42}

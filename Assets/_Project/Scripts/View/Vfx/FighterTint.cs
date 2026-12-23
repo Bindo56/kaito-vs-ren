@@ -36,6 +36,12 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         [Tooltip("Seconds a new look takes to sweep over the whole body (0 = appear at once).")]
         public float sweepTime = 0.3f;
+        [Tooltip("Real seconds the paint of a Drive Impact stays on the body, counted from when it lands. The last 0.2 s it breaks up.")]
+        public float paintSeconds = 1f;
+        const float PaintBreakUp = 0.2f;
+        // it runs out from the contact point over the body, in held steps
+        const float PaintSpread = 0.1f, PaintReach = 1.3f, PaintStart = 0.22f;
+        Vector3 _paintAt;
         float _sweep = SweepDone;
         Vector2 _sweepDir = FeetToHead;
 
@@ -45,10 +51,11 @@ namespace ConceptHaus.Fighting.View.Vfx
         readonly List<Material[]> _originals = new List<Material[]>();
         bool _attached, _paintAttached;
         Material _paint;
-        float _paintTime = float.PositiveInfinity, _paintSeconds;
+        float _paintTime = float.PositiveInfinity;
         PaintColors _drive;
         static readonly int ColorAId = Shader.PropertyToID("_ColorA"), ColorBId = Shader.PropertyToID("_ColorB"),
-            ColorCId = Shader.PropertyToID("_ColorC"), InkId = Shader.PropertyToID("_Ink"), AmountId = Shader.PropertyToID("_Amount"), FromId = Shader.PropertyToID("_From");
+            ColorCId = Shader.PropertyToID("_ColorC"), InkId = Shader.PropertyToID("_Ink"), AmountId = Shader.PropertyToID("_Amount"), FromId = Shader.PropertyToID("_From"),
+            ContactId = Shader.PropertyToID("_Contact"), ArmFromId = Shader.PropertyToID("_ArmFrom"), ArmToId = Shader.PropertyToID("_ArmTo"), ArmColorId = Shader.PropertyToID("_ArmColor");
         Look _look, _shown;
         float _weight;
 
@@ -60,10 +67,11 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (template == null || (_overlay != null && !ModelReplaced())) return;
             if (_overlay == null) _overlay = new Material(template) { name = "BodyTint (instance)" };
+            _attached = _paintAttached = false;
+            Reattach(); // take the overlays off whatever is left of the last model
             _model = CurrentModel;
             _renderers.Clear();
             _originals.Clear();
-            _attached = _paintAttached = false;
             _paintTime = float.PositiveInfinity;
             foreach (var r in GetComponentsInChildren<Renderer>(true))
             {
@@ -85,8 +93,12 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// <summary>Colours of <see cref="Look.Drive"/> on this fighter.</summary>
         public void SetDriveColors(in PaintColors colors) => _drive = colors;
 
-        /// <summary>Splashes paint over the fighter from one side (world x, -1 or 1): it lands in two steps, stays, then flakes off.</summary>
-        public void Splash(Material template, in PaintColors colors, float from, float seconds)
+        /// <summary>
+        /// Splashes paint over the fighter from one side (world x, -1 or 1). After <paramref name="delay"/> real
+        /// seconds it runs out from the contact point, stays for <see cref="paintSeconds"/>, then flakes off. Another
+        /// hit starts it afresh.
+        /// </summary>
+        public void Splash(Material template, in PaintColors colors, float from, Vector3 contact, float delay)
         {
             if (template == null || _overlay == null) return;
             if (_paint == null) _paint = new Material(template) { name = "BodyPaint (instance)" };
@@ -95,22 +107,48 @@ namespace ConceptHaus.Fighting.View.Vfx
             _paint.SetColor(ColorCId, colors.accent);
             _paint.SetColor(InkId, colors.ink);
             _paint.SetFloat(FromId, from);
-            _paintTime = 0f;
-            _paintSeconds = seconds;
+            ClearPaint();
+            _paintAt = transform.InverseTransformPoint(contact);
+            _paintTime = -delay;
             UpdatePaint(0f);
+        }
+
+        /// <summary>Takes the paint off at once (a new round).</summary>
+        public void ClearPaint()
+        {
+            _paintTime = float.PositiveInfinity;
+            if (!_paintAttached) return;
+            _paintAttached = false;
+            Reattach();
         }
 
         void UpdatePaint(float step)
         {
-            if (_paint == null || _paintTime > _paintSeconds) return;
+            if (_paint == null || float.IsPositiveInfinity(_paintTime)) return;
             _paintTime += step;
-            float frame = Mathf.Floor(_paintTime * 60f / 3f) * 3f, last = _paintSeconds * 60f;
-            float amount = frame < 3f ? 0.55f : Mathf.Clamp01((last - frame) / 14f);
-            _paint.SetFloat(AmountId, amount);
-            bool on = _paintTime < _paintSeconds;
+            float left = Mathf.Ceil((paintSeconds - _paintTime) * 20f - 0.01f) / 20f;
+            _paint.SetFloat(AmountId, Mathf.Clamp01(left / PaintBreakUp));
+            float spread = Mathf.Clamp01((Mathf.Floor(Mathf.Max(0f, _paintTime) * 30f + 0.01f) / 30f) / PaintSpread);
+            Vector4 at = transform.TransformPoint(_paintAt);
+            at.w = Mathf.Lerp(PaintStart, PaintReach, spread) + (spread >= 1f ? 100f : 0f); // then it covers all of it
+            _paint.SetVector(ContactId, at);
+            bool on = _paintTime >= 0f && _paintTime < paintSeconds;
+            if (_paintTime >= paintSeconds) _paintTime = float.PositiveInfinity;
             if (on == _paintAttached) return;
             _paintAttached = on;
             Reattach();
+        }
+
+        /// <summary>
+        /// Draws a thin bright rim on the striking arm while a look is on, so it stands out from paint behind it.
+        /// Call it every frame; a black colour takes it off.
+        /// </summary>
+        public void ShowArm(Vector3 shoulder, Vector3 fist, Color color)
+        {
+            if (_overlay == null) return;
+            _overlay.SetVector(ArmFromId, shoulder);
+            _overlay.SetVector(ArmToId, fist);
+            _overlay.SetColor(ArmColorId, color);
         }
 
         /// <summary>The look wanted this frame. None fades the current one out.</summary>
@@ -151,7 +189,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         void LateUpdate()
         {
             if (_overlay == null) return;
-            UpdatePaint(Time.deltaTime);
+            // the clock on the wall, unless pictures are being captured at a fixed rate
+            UpdatePaint(Time.captureDeltaTime > 0f ? Time.deltaTime : Time.unscaledDeltaTime);
             if (_look != Look.None && _look != _shown)
             {
                 if (_weight < 0.01f) PlaySweep(_sweepDir); // a look starting from nothing climbs over the body

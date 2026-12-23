@@ -25,6 +25,9 @@ Shader "ConceptHaus/VFX/BodyTint"
         _SweepSoftness ("Sweep softness", Range(0.001, 0.3)) = 0.06
         [HDR] _SweepEdgeColor ("Sweep front colour", Color) = (3, 1.5, 0.5, 1)
         _SweepEdge ("Sweep front width", Range(0, 0.2)) = 0.05
+        [HideInInspector] _ArmFrom ("Striking arm: shoulder (world)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _ArmTo ("Striking arm: fist (world)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _ArmColor ("Striking arm: rim colour", Color) = (0, 0, 0, 0)
     }
 
     SubShader
@@ -63,6 +66,8 @@ Shader "ConceptHaus/VFX/BodyTint"
                 half _SweepSoftness;
                 half4 _SweepEdgeColor;
                 half _SweepEdge;
+                float4 _ArmFrom, _ArmTo;
+                half4 _ArmColor;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv2 : TEXCOORD1; };
@@ -92,6 +97,11 @@ Shader "ConceptHaus/VFX/BodyTint"
                 half front = _Sweep < 1.15h ? saturate(1.0h - abs(i.gradient - _Sweep) / max(_SweepEdge, 1e-3h)) : 0.0h;
                 half fillA = saturate(_Fill * _Weight * behind);
                 half3 rgb = _FillColor.rgb * fillA + _Color.rgb * rim * _Weight * behind + _SweepEdgeColor.rgb * front * front * _Weight;
+                // a thin clean rim along the striking arm
+                float3 arm = _ArmTo.xyz - _ArmFrom.xyz;
+                float along = saturate(dot(i.posWS - _ArmFrom.xyz, arm) / max(dot(arm, arm), 1e-4));
+                half near = 1.0h - smoothstep(0.13h, 0.17h, (half)distance(i.posWS, _ArmFrom.xyz + arm * along));
+                rgb += _ArmColor.rgb * near * smoothstep(0.25h, 0.4h, (half)along) * smoothstep(0.5h, 0.75h, 1.0h - ndv);
                 return half4(rgb, fillA);
             }
             ENDHLSL

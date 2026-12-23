@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &328951811613086259
+--- !u!1 &1098401254489210643
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,47 +8,47 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6000666462522957397}
-  - component: {fileID: 6019571249560091296}
-  - component: {fileID: 7547163577537603453}
-  - component: {fileID: 1833157848892353837}
+  - component: {fileID: 5827137817218267277}
+  - component: {fileID: 6465432616783723574}
+  - component: {fileID: 816882694266628556}
+  - component: {fileID: 7630864513004386398}
   m_Layer: 0
-  m_Name: Dashes
+  m_Name: Splash1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6000666462522957397
+--- !u!4 &5827137817218267277
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 328951811613086259}
+  m_GameObject: {fileID: 1098401254489210643}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.1, y: 1.1, z: 0.2}
-  m_LocalScale: {x: -1, y: 1, z: 1}
+  m_LocalPosition: {x: -0.15, y: 1.1, z: 1}
+  m_LocalScale: {x: -0.95, y: 0.95, z: 0.8}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8456549625462830394}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &6019571249560091296
+--- !u!33 &6465432616783723574
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 328951811613086259}
-  m_Mesh: {fileID: -1749825375720149235, guid: 8c82817617a996b46a43a1152fdadcbf, type: 3}
---- !u!23 &7547163577537603453
+  m_GameObject: {fileID: 1098401254489210643}
+  m_Mesh: {fileID: 7603389735803719524, guid: 8d879d29d3bf02847be14e1174501c45, type: 3}
+--- !u!23 &816882694266628556
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 328951811613086259}
+  m_GameObject: {fileID: 1098401254489210643}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -65,7 +65,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 5c993b99c1be68d40bac1f9ad0324c5a, type: 2}
+  - {fileID: 2100000, guid: 6ace5ba0afb432144b706161bfda25c3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -87,13 +87,13 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &1833157848892353837
+--- !u!114 &7630864513004386398
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 328951811613086259}
+  m_GameObject: {fileID: 1098401254489210643}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4adab16ff87fab14182225b465a50385, type: 3}
@@ -101,7 +101,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hold: 2
   from: 1
-  to: 18
+  to: 31
   head:
     serializedVersion: 2
     m_Curve:
@@ -154,19 +154,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 9
+      time: 21
       value: 0
-      inSlope: 0.11111111
-      outSlope: 0.11111111
+      inSlope: 0.1
+      outSlope: 0.1
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 18
+      time: 31
       value: 1
-      inSlope: 0.11111111
-      outSlope: 0.11111111
+      inSlope: 0.1
+      outSlope: 0.1
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -201,9 +201,18 @@ MonoBehaviour:
   stagger: 0.5
   boil: 4
   ink: 0
-  drawings: []
-  drawingFrames: []
-  baseScale: {x: -1, y: 1, z: 1}
+  density: 1
+  clearAt: {x: 0, y: 0.95}
+  clearSize: {x: 0.5, y: 1.05}
+  drawings:
+  - {fileID: 7603389735803719524, guid: 8d879d29d3bf02847be14e1174501c45, type: 3}
+  - {fileID: -6646376084612862605, guid: a4993ea7295db3142a34a4bb5bf78f8d, type: 3}
+  - {fileID: 7040090211913119909, guid: c719286a046cedd42a09da64bc86a528, type: 3}
+  drawingFrames:
+  - 1
+  - 4
+  - 14
+  baseScale: {x: -0.95, y: 0.95, z: 0.8}
 --- !u!1 &1736872136599961929
 GameObject:
   m_ObjectHideFlags: 0
@@ -311,18 +320,18 @@ MonoBehaviour:
     m_Curve:
     - serializedVersion: 3
       time: 8
-      value: 0.12
-      inSlope: 0.11
-      outSlope: 0.11
+      value: 0
+      inSlope: 0.013194445
+      outSlope: 0.013194445
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
       time: 16
-      value: 1
-      inSlope: 0.11
-      outSlope: 0.11
+      value: 0.10555556
+      inSlope: 0.013194445
+      outSlope: 0.013194445
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -402,9 +411,12 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  stagger: 0.5
+  stagger: 8
   boil: 4
   ink: 0
+  density: 1
+  clearAt: {x: 0, y: 0}
+  clearSize: {x: 0, y: 0}
   drawings: []
   drawingFrames: []
   baseScale: {x: 1, y: 1, z: 1}
@@ -436,7 +448,7 @@ Transform:
   m_GameObject: {fileID: 2418530164483358648}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0.55}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -473,7 +485,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: cb64e68fed6f55149b5805ad44d0ab9a, type: 2}
+  - {fileID: 2100000, guid: fd4e1955d7459bd40908b4a06c04edc6, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -508,25 +520,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   hold: 2
-  from: 15
-  to: 48
+  from: 13
+  to: 34
   head:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 15
-      value: 0.12
-      inSlope: 0.11
-      outSlope: 0.11
+      time: 13
+      value: 0
+      inSlope: 0.072222225
+      outSlope: 0.072222225
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 23
-      value: 1
-      inSlope: 0.11
-      outSlope: 0.11
+      time: 20
+      value: 0.50555557
+      inSlope: 0.072222225
+      outSlope: 0.072222225
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -538,19 +550,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 34
+      time: 23
       value: 0
-      inSlope: 0.083333336
-      outSlope: 0.083333336
+      inSlope: 0.11111111
+      outSlope: 0.11111111
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 46
+      time: 32
       value: 1
-      inSlope: 0.083333336
-      outSlope: 0.083333336
+      inSlope: 0.11111111
+      outSlope: 0.11111111
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -562,19 +574,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 31
+      time: 20
       value: 0
-      inSlope: 0.033333335
-      outSlope: 0.033333335
+      inSlope: 0.05
+      outSlope: 0.05
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 46
-      value: 0.5
-      inSlope: 0.033333335
-      outSlope: 0.033333335
+      time: 32
+      value: 0.6
+      inSlope: 0.05
+      outSlope: 0.05
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -606,9 +618,12 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  stagger: 0.5
+  stagger: 8
   boil: 4
   ink: 0
+  density: 1
+  clearAt: {x: 0.35, y: 0.95}
+  clearSize: {x: 0.95, y: 1.15}
   drawings: []
   drawingFrames: []
   baseScale: {x: 1, y: 1, z: 1}
@@ -640,7 +655,7 @@ Transform:
   m_GameObject: {fileID: 4618496960146013841}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -712,25 +727,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   hold: 2
-  from: 17
-  to: 46
+  from: 14
+  to: 33
   head:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 17
-      value: 0.12
-      inSlope: 0.11
-      outSlope: 0.11
+      time: 14
+      value: 0
+      inSlope: 0.015079365
+      outSlope: 0.015079365
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 25
-      value: 1
-      inSlope: 0.11
-      outSlope: 0.11
+      time: 21
+      value: 0.10555556
+      inSlope: 0.015079365
+      outSlope: 0.015079365
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -742,19 +757,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 33
+      time: 22
       value: 0
-      inSlope: 0.09090909
-      outSlope: 0.09090909
+      inSlope: 0.11111111
+      outSlope: 0.11111111
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 44
+      time: 31
       value: 1
-      inSlope: 0.09090909
-      outSlope: 0.09090909
+      inSlope: 0.11111111
+      outSlope: 0.11111111
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -766,19 +781,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 30
+      time: 19
       value: 0
-      inSlope: 0.028571429
-      outSlope: 0.028571429
+      inSlope: 0.041666668
+      outSlope: 0.041666668
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 44
-      value: 0.4
-      inSlope: 0.028571429
-      outSlope: 0.028571429
+      time: 31
+      value: 0.5
+      inSlope: 0.041666668
+      outSlope: 0.041666668
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -810,9 +825,12 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  stagger: 0.5
+  stagger: 8
   boil: 4
   ink: 1
+  density: 1
+  clearAt: {x: 0, y: 0.95}
+  clearSize: {x: 0.55, y: 1.1}
   drawings: []
   drawingFrames: []
   baseScale: {x: 1, y: 1, z: 1}
@@ -844,7 +862,7 @@ Transform:
   m_GameObject: {fileID: 6543946298262320430}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.1, y: 0.05, z: 0}
+  m_LocalPosition: {x: -0.1, y: 0.05, z: 0.45}
   m_LocalScale: {x: 0.8, y: 0.8, z: 0.8}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -916,25 +934,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   hold: 2
-  from: 22
-  to: 39
+  from: 17
+  to: 27
   head:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 22
-      value: 0.12
-      inSlope: 0.176
-      outSlope: 0.176
+      time: 17
+      value: 0
+      inSlope: 0.02638889
+      outSlope: 0.02638889
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 27
-      value: 1
-      inSlope: 0.176
-      outSlope: 0.176
+      time: 21
+      value: 0.10555556
+      inSlope: 0.02638889
+      outSlope: 0.02638889
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -946,19 +964,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 30
+      time: 21
       value: 0
-      inSlope: 0.14285715
-      outSlope: 0.14285715
+      inSlope: 0.25
+      outSlope: 0.25
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 37
+      time: 25
       value: 1
-      inSlope: 0.14285715
-      outSlope: 0.14285715
+      inSlope: 0.25
+      outSlope: 0.25
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -1014,9 +1032,12 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  stagger: 0.5
+  stagger: 8
   boil: 4
   ink: 0
+  density: 1
+  clearAt: {x: 0, y: 0}
+  clearSize: {x: 0, y: 0}
   drawings: []
   drawingFrames: []
   baseScale: {x: 0.8, y: 0.8, z: 0.8}
@@ -1165,7 +1186,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1, y: 0.72, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8456549625462830394}
@@ -1243,18 +1264,18 @@ MonoBehaviour:
     m_Curve:
     - serializedVersion: 3
       time: 3
-      value: 0.12
-      inSlope: 0.11
-      outSlope: 0.11
+      value: 0
+      inSlope: 0.013194445
+      outSlope: 0.013194445
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
       time: 11
-      value: 1
-      inSlope: 0.11
-      outSlope: 0.11
+      value: 0.10555556
+      inSlope: 0.013194445
+      outSlope: 0.013194445
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -1334,222 +1355,15 @@ MonoBehaviour:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
-  stagger: 0.5
+  stagger: 8
   boil: 4
   ink: 0
+  density: 1
+  clearAt: {x: 0, y: 0}
+  clearSize: {x: 0, y: 0}
   drawings: []
   drawingFrames: []
-  baseScale: {x: 1, y: 1, z: 1}
---- !u!1 &8214885810783510445
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3423076098310910597}
-  - component: {fileID: 4976899346335860782}
-  - component: {fileID: 1419353750018351582}
-  - component: {fileID: 9139287475734202885}
-  m_Layer: 0
-  m_Name: Splash1
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3423076098310910597
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8214885810783510445}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.1, y: 1.1, z: 0.35}
-  m_LocalScale: {x: -0.95, y: 0.95, z: 0.8}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8456549625462830394}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &4976899346335860782
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8214885810783510445}
-  m_Mesh: {fileID: 7603389735803719524, guid: 8d879d29d3bf02847be14e1174501c45, type: 3}
---- !u!23 &1419353750018351582
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8214885810783510445}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 0
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: 0952175d1ffb65948a6797d1196e78b3, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &9139287475734202885
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8214885810783510445}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4adab16ff87fab14182225b465a50385, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  hold: 2
-  from: 1
-  to: 44
-  head:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 1
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  tail:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 1
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  erode:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 34
-      value: 0
-      inSlope: 0.1
-      outSlope: 0.1
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 44
-      value: 1
-      inSlope: 0.1
-      outSlope: 0.1
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  size:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 1
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  stagger: 0.5
-  boil: 4
-  ink: 0
-  drawings:
-  - {fileID: 7603389735803719524, guid: 8d879d29d3bf02847be14e1174501c45, type: 3}
-  - {fileID: -6646376084612862605, guid: a4993ea7295db3142a34a4bb5bf78f8d, type: 3}
-  - {fileID: 7040090211913119909, guid: c719286a046cedd42a09da64bc86a528, type: 3}
-  drawingFrames:
-  - 1
-  - 4
-  - 16
-  baseScale: {x: -0.95, y: 0.95, z: 0.8}
+  baseScale: {x: 1, y: 0.72, z: 1}
 --- !u!1 &8555760182118521871
 GameObject:
   m_ObjectHideFlags: 0
@@ -1580,13 +1394,11 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 3423076098310910597}
-  - {fileID: 6000666462522957397}
+  - {fileID: 5827137817218267277}
   - {fileID: 6840563115642346204}
   - {fileID: 2189196702122973915}
   - {fileID: 8821181351078144096}
   - {fileID: 7881413726570775541}
-  - {fileID: 8460021172154900140}
   - {fileID: 4844372231781077034}
   - {fileID: 2313827697595029443}
   m_Father: {fileID: 0}
@@ -1608,207 +1420,3 @@ MonoBehaviour:
   linger: 0.2
   previewOffset: {x: 0, y: 0, z: 0}
   mirror: 1
---- !u!1 &8712760286181200747
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8460021172154900140}
-  - component: {fileID: 7009745440450327646}
-  - component: {fileID: 786705752638519737}
-  - component: {fileID: 2102893888214858598}
-  m_Layer: 0
-  m_Name: Accents
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8460021172154900140
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8712760286181200747}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 8456549625462830394}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &7009745440450327646
-MeshFilter:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8712760286181200747}
-  m_Mesh: {fileID: 2016490453972162890, guid: d00da2597f52e9e45a54652591f739fa, type: 3}
---- !u!23 &786705752638519737
-MeshRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8712760286181200747}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 0
-  m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 2100000, guid: cb64e68fed6f55149b5805ad44d0ab9a, type: 2}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &2102893888214858598
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8712760286181200747}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4adab16ff87fab14182225b465a50385, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  hold: 2
-  from: 18
-  to: 43
-  head:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 18
-      value: 0.12
-      inSlope: 0.14666666
-      outSlope: 0.14666666
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 24
-      value: 1
-      inSlope: 0.14666666
-      outSlope: 0.14666666
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  tail:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 32
-      value: 0
-      inSlope: 0.11111111
-      outSlope: 0.11111111
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 41
-      value: 1
-      inSlope: 0.11111111
-      outSlope: 0.11111111
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  erode:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 1
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  size:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    - serializedVersion: 3
-      time: 1
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0
-      outWeight: 0
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  stagger: 0.5
-  boil: 4
-  ink: 0
-  drawings: []
-  drawingFrames: []
-  baseScale: {x: 1, y: 1, z: 1}

@@ -102,6 +102,12 @@ namespace ConceptHaus.Fighting.View.Vfx
             foreach (var p in _parts) p.Evaluate(0f, _stopTime);
         }
 
+        /// <summary>Takes the effect off the screen at once.</summary>
+        public void Cut()
+        {
+            if (_playing) Finish();
+        }
+
         /// <summary>Stops emitting. Live particles finish; the effect then reports Finished.</summary>
         public void Stop()
         {
