@@ -161,6 +161,11 @@ namespace ConceptHaus.Fighting.Sim
         public short OnHit, OnBlock;
 
         public HitDef[] Hits = Array.Empty<HitDef>();
+        /// <summary>
+        /// The hits are one attack: whichever is out when it first lands cleanly counts as the first, and the rest
+        /// follow in order, each on its own frame or, when that has passed, straight after the one before.
+        /// </summary>
+        public bool HitsInSequence;
         public BoxKey[] Hurtboxes = Array.Empty<BoxKey>();
         public CancelWindow[] Cancels = Array.Empty<CancelWindow>();
         public InvulnWindow[] Invulnerable = Array.Empty<InvulnWindow>();
@@ -177,6 +182,9 @@ namespace ConceptHaus.Fighting.Sim
 
         /// <summary>Total frames: startup + active - 1 + recovery.</summary>
         public int Total => Startup + Active - 1 + Recovery;
+
+        /// <summary>Last frame a hit in sequence can still land on: every earlier one was late.</summary>
+        public int LastSequenceFrame => Startup + Active - 1 + Hits.Length - 1;
 
         public bool InStartupOrActive(int frame) => frame < Startup + Active;
 

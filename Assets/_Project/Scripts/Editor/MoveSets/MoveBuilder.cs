@@ -351,6 +351,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
                 }
             }
             m.hits = list;
+            m.hitsInSequence = true;
             m.invulnerable = new[]
             {
                 new InvulnData { from = 1, to = invulnTo, kinds = Invulnerability.Strike | Invulnerability.Throw | Invulnerability.Projectile },
@@ -369,6 +370,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             int damage, int minPercent, int invulnTo, int bars, bool criticalArt)
         {
             const int hits = 4, spacing = 3;
+            const float rushCm = 6f;
             int active = (hits - 1) * spacing + 1;
             int lastActive = startup + active - 1;
             var m = Create(id, displayName, MoveKind.Super, Posture.Standing, startup, active, 36, 0, -30);
@@ -378,11 +380,16 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
                 int f = startup + i * spacing;
                 bool last = i == hits - 1;
                 list[i] = SuperHit(f, last ? lastActive : f, new RectCm(10, 105, 40, 150), damage / hits, minPercent, last ? 16 : 4, last);
-                if (!last) list[i].hitstun = 12;
+                if (last) continue;
+                list[i].hitstun = 12;
+                // somebody caught in the air is carried along, level with the kicks
+                list[i].launchVelXCm = rushCm;
+                list[i].launchVelYCm = 1.5f;
             }
             m.hits = list;
+            m.hitsInSequence = true;
             m.invulnerable = new[] { new InvulnData { from = 1, to = invulnTo, kinds = Invulnerability.Strike | Invulnerability.Throw } };
-            m.motion = new[] { new MotionKeyData { from = 2, to = lastActive, velXCm = 6f } };
+            m.motion = new[] { new MotionKeyData { from = 2, to = lastActive, velXCm = rushCm } };
             m.command = SuperCommand(motion, buttons, bars, criticalArt);
             return m;
         }

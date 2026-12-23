@@ -123,6 +123,7 @@ MonoBehaviour:
     driveDamage: 0
     minDamagePercent: 50
     effects: 0
+  hitsInSequence: 1
   hurtboxes: []
   cancels: []
   invulnerable:

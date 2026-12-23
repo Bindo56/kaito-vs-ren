@@ -83,6 +83,7 @@ namespace ConceptHaus.Fighting.Sim
                 h.Add((byte)m.Kind); h.Add((byte)m.Posture); h.Add(m.IsLight);
                 h.Add(m.Startup); h.Add(m.Active); h.Add(m.Recovery); h.Add(m.OnHit); h.Add(m.OnBlock);
                 foreach (var x in m.Hits) AddHit(ref h, x);
+                h.Add(m.HitsInSequence);
                 foreach (var x in m.Hurtboxes) { h.Add(x.From); h.Add(x.To); AddBox(ref h, x.Box); }
                 foreach (var x in m.Cancels) { h.Add(x.From); h.Add(x.To); h.Add((byte)x.Kinds); }
                 foreach (var x in m.Invulnerable) { h.Add(x.From); h.Add(x.To); h.Add((byte)x.Kinds); }

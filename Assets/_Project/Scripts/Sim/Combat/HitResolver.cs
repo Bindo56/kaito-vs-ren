@@ -67,15 +67,20 @@ namespace ConceptHaus.Fighting.Sim
                                     (a.Airborne && (invuln & Invulnerability.AirAttacks) != 0);
                 if (!strikeInvuln && hurt.Count > 0)
                 {
-                    for (int i = 0; i < m.Hits.Length; i++)
+                    // Blocked, parried and armored hits keep to their own frames.
+                    bool sequence = m.HitsInSequence && (a.Move & MoveFlags.Blocked) == 0;
+                    int following = sequence && a.HitsLanded != 0 ? BitCount(a.HitsLanded) : -1;
+                    for (int i = Units.Max(0, following); i < m.Hits.Length; i++)
                     {
                         var h = m.Hits[i];
-                        if (a.ActionFrame < h.From || a.ActionFrame > h.To || (a.HitsLanded & (1 << i)) != 0) continue;
+                        if (following >= 0 && i != following) break;
+                        int until = following >= 0 ? m.LastSequenceFrame : h.To;
+                        if (a.ActionFrame < h.From || a.ActionFrame > until || (a.HitsLanded & (1 << i)) != 0) continue;
                         var box = Boxes.ToWorld(h.Box, a.X, a.Y, a.Facing);
                         if (!hurt.FirstOverlap(box, out contact.X, out contact.Y)) continue;
                         if (v.ActionId == ActionId.AirHit && v.Juggle > h.JuggleLimit) continue; // passes through
                         contact.Kind = ContactKind.Strike;
-                        contact.Hit = (sbyte)i;
+                        contact.Hit = (sbyte)(sequence && following < 0 && LandsCleanly(v, tv, a.X, h) ? 0 : i);
                         break;
                     }
                 }
@@ -134,6 +139,7 @@ namespace ConceptHaus.Fighting.Sim
                 {
                     Kind = m.Kind, AttackerX = snapA.X, X = contact.X, Y = contact.Y,
                     PriorHits = BitCount(snapA.HitsLanded),
+                    Carries = m.HitsInSequence && contact.Hit < m.Hits.Length - 1,
                 };
                 Strike(ref a, ref v, m.Hits[contact.Hit], info, snapA, snapV, tv, attacker, s.Frame, data, events);
             }
@@ -165,6 +171,8 @@ namespace ConceptHaus.Fighting.Sim
             public int X, Y;        // contact point
             /// <summary>Hits of the same move or projectile that already connected.</summary>
             public int PriorHits;
+            /// <summary>More of the sequence follows: a victim in the air goes the attack's way, even from right overhead.</summary>
+            public bool Carries;
         }
 
         static int BitCount(byte bits)
@@ -207,6 +215,16 @@ namespace ConceptHaus.Fighting.Sim
             }
         }
 
+        /// <summary>Drive Parry stops everything except a crumpling hit (Drive Impact).</summary>
+        static bool Parries(in FighterState v, in HitDef h) =>
+            v.ActionId == ActionId.Parry && (h.Effects & HitEffects.Crumple) == 0;
+
+        static bool Armors(in FighterState v, CharacterTable t) =>
+            v.InMove && t.IsMove(v.Action) && t.MoveFor(v.Action).ArmoredAt(v.ActionFrame, v.ArmorUsed);
+
+        static bool LandsCleanly(in FighterState v, CharacterTable t, int attackerX, in HitDef h) =>
+            !Parries(v, h) && !Armors(v, t) && !Blocks(v, attackerX, h.Height);
+
         /// <summary>Whether a fighter pushed in direction <paramref name="away"/> is close to that wall.</summary>
         public static bool NearWall(int x, int away, in RulesConfig c)
         {
@@ -225,7 +243,7 @@ namespace ConceptHaus.Fighting.Sim
             bool driveRushNormal = !info.Projectile && (snapA.Flags & FighterFlags.DriveRushBonus) != 0;
 
             // Drive Parry: strikes and projectiles are stopped outright, except Drive Impact, which crumples it.
-            if (snapV.ActionId == ActionId.Parry && (h.Effects & HitEffects.Crumple) == 0)
+            if (Parries(snapV, h))
             {
                 v.Flags |= FighterFlags.Parried;
                 Gauges.GainDrive(ref v, c.ParryDriveGain, c);
@@ -238,8 +256,7 @@ namespace ConceptHaus.Fighting.Sim
             }
 
             // Super armor: the hit lands (damage, never a KO) but causes no reaction.
-            if (snapV.InMove && tv.IsMove(snapV.Action) &&
-                tv.MoveFor(snapV.Action).ArmoredAt(snapV.ActionFrame, snapV.ArmorUsed))
+            if (Armors(snapV, tv))
             {
                 v.ArmorUsed++;
                 v.Health = Units.Max(1, v.Health - h.Damage);
@@ -348,7 +365,7 @@ namespace ConceptHaus.Fighting.Sim
                 v.Start(v.Health <= 0 ? ActionId.KO : ActionId.AirHit);
                 v.Flags |= FighterFlags.Airborne;
                 if (v.Y <= 0) v.Y = 1;
-                v.VelX = away * (h.LaunchVelX != 0 ? h.LaunchVelX : Units.Cm(2));
+                v.VelX = (info.Carries ? snapA.Facing : away) * (h.LaunchVelX != 0 ? h.LaunchVelX : Units.Cm(2));
                 v.VelY = h.LaunchVelY != 0 ? h.LaunchVelY : Units.Cm(4);
                 if (h.Reaction != HitReaction.Stun || v.Health <= 0) v.Flags |= FighterFlags.KnockdownOnLanding;
                 // Air resets start at 1 so normals (limit 0) cannot juggle them; launchers, and the first hit on
