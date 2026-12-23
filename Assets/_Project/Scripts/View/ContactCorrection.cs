@@ -16,6 +16,12 @@ namespace ConceptHaus.Fighting.View
     {
         /// <summary>Furthest the limb is moved towards the victim from where the clip puts it, in metres.</summary>
         public const float MaxCorrection = 0.15f;
+        /// <summary>The same for an airborne attacker, whose whole body moves: there are no feet on the floor to give it away.</summary>
+        public const float MaxAirCorrection = 0.32f;
+        /// <summary>A jump attack comes down through the front of the jacket, so it stops a little earlier on a body.</summary>
+        const float AirSkin = 0.045f;
+        /// <summary>Furthest a standing attacker's limb is lowered onto somebody it would pass over.</summary>
+        const float MaxLower = 0.42f;
         /// <summary>How far the attacker leans on into the victim over hitstop, in metres.</summary>
         public const float Creep = 0.03f;
         /// <summary>Hitstop frames the correction fades in over.</summary>
@@ -274,15 +280,22 @@ namespace ConceptHaus.Fighting.View
             return true;
         }
 
+        /// <summary>Hips lower than this, in metres, are a crouch: the thighs stick out ahead and the back is rounded.</summary>
+        const float CrouchHips = 0.7f, CrouchSkin = 0.05f, ThighAbove = 0.14f;
+
+        static bool Crouches(Vector3[] line) => line[0].y < CrouchHips && line[2].y > line[0].y;
+
         /// <summary>What the belly stands out ahead of the line from the hips to the chest.</summary>
         static float Belly(Vector3[] line, float y) =>
-            FistAtBelly * (1f - Mathf.Clamp01((y - line[0].y) / Mathf.Max(0.1f, line[1].y - line[0].y)));
+            (Crouches(line) ? CrouchSkin : 0f) + FistAtBelly * (1f - Mathf.Clamp01((y - line[0].y) / Mathf.Max(0.1f, line[1].y - line[0].y)));
 
         /// <summary>Where a limb stops at the leading leg at this height, or MaxValue above it.</summary>
         static float LegStop(Vector3[] line, float y, bool kick)
         {
             float stop = float.MaxValue, inset = kick ? FootAtLeg : FistAtLeg;
             y = Mathf.Max(y, line[Ankle].y);
+            float thigh = Mathf.Max(line[0].y, line[Knee].y);
+            if (Crouches(line) && y > thigh && y < thigh + ThighAbove) y = thigh;
             if (Along(line[0], line[Knee], y, out float z))
                 stop = Mathf.Min(stop, z - (kick ? Mathf.Lerp(FootAtLeg, FootAtHip, Mathf.InverseLerp(line[Knee].y, line[0].y, y)) : inset));
             if (Along(line[Knee], line[Ankle], y, out z)) stop = Mathf.Min(stop, z - inset);
@@ -316,8 +329,15 @@ namespace ConceptHaus.Fighting.View
             Limb(model, kick, left, out var upper, out var lower, out var end);
 
             Vector3 tip = root.InverseTransformPoint(Tip(model, end, kick, left));
-            Vector3 delta = Vector3.ClampMagnitude(Target(tip, line, zone, kick, guard) - tip, MaxCorrection) * weight;
-            float over = Mathf.Max(Overshoot(tip + delta, line, zone, kick, guard), tip.z + delta.z - furthest);
+            float skin = airborne && !guard && zone == HitZone.Body && !Crouches(line) ? AirSkin : 0f;
+            Vector3 delta = Target(tip, line, zone, kick, guard) - Vector3.forward * skin - tip;
+            // an uppercut meets a crouching opponent on the way up: the arm may be drawn lower by much more
+            float down = airborne ? 0f : Mathf.Max(0f, Mathf.Min(MaxLower, -delta.y) - MaxCorrection);
+            delta.y += down;
+            delta = Vector3.ClampMagnitude(delta, airborne ? MaxAirCorrection : MaxCorrection);
+            delta.y -= down;
+            delta *= weight;
+            float over = Mathf.Max(Overshoot(tip + delta + Vector3.forward * skin, line, zone, kick, guard), tip.z + delta.z - furthest);
             if (weight <= 0f && over <= 0f) return tip;
             delta.z -= over;
             Vector3 shift = root.TransformVector(delta + Vector3.forward * creep);
@@ -340,10 +360,11 @@ namespace ConceptHaus.Fighting.View
             if (tight > 0.001f) PressForward(model, hips, root.forward * -tight, kick, left, airborne);
             TwoBone(upper, lower, end, goal);
             Vector3 missing = root.InverseTransformVector(goal - end.position);
-            float push = Mathf.Clamp(missing.z, 0f, MaxCorrection + Creep);
-            if (push > 0.001f)
+            Vector3 push = airborne ? new Vector3(0f, missing.y, Mathf.Max(0f, missing.z))
+                                    : Vector3.forward * Mathf.Clamp(missing.z, 0f, MaxCorrection + Creep);
+            if (push.sqrMagnitude > 1e-6f)
             {
-                PressForward(model, hips, root.forward * push, kick, left, airborne);
+                PressForward(model, hips, root.TransformVector(push), kick, left, airborne);
                 TwoBone(upper, lower, end, goal);
             }
             end.rotation = endRotation;
@@ -353,6 +374,27 @@ namespace ConceptHaus.Fighting.View
                 end2.rotation = turn2;
             }
             return root.InverseTransformPoint(Tip(model, end, kick, left));
+        }
+
+        /// <summary>Furthest a guard is lifted to meet a limb coming in over it, in metres.</summary>
+        const float MaxGuardLift = 0.2f;
+
+        /// <summary>Lifts a guarding fighter's forearms to a limb coming in above them.</summary>
+        public static void LiftGuard(Animator victim, Animator attacker, FighterAnimationSet.ContactLimb limb, float weight)
+        {
+            bool kick = IsKick(limb), side = IsLeft(limb);
+            Limb(attacker, kick, side, out _, out _, out var end);
+            float tip = Tip(attacker, end, kick, side).y;
+            float top = Mathf.Max(victim.GetBoneTransform(HumanBodyBones.LeftHand).position.y, victim.GetBoneTransform(HumanBodyBones.RightHand).position.y);
+            float lift = Mathf.Clamp(tip - top, 0f, MaxGuardLift) * weight;
+            if (lift < 0.001f) return;
+            for (int i = 0; i < 2; i++)
+            {
+                Limb(victim, false, i == 0, out var upper, out var lower, out var hand);
+                var turn = hand.rotation;
+                TwoBone(upper, lower, hand, hand.position + Vector3.up * lift);
+                hand.rotation = turn;
+            }
         }
 
         static void Limb(Animator model, bool kick, bool left, out Transform upper, out Transform lower, out Transform end)

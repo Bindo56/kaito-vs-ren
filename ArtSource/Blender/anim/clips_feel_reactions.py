@@ -42,17 +42,17 @@ BODY_G_H = merged(BODY_G_L, hips=(0.0, 0.13, -0.20), hips_rot=(0, 0, -32), spine
 BODY_G_H_PEAK = merged(BODY_G_H, hips=(0.0, 0.20, -0.22), spine=(20, 0, -10), leg_R=dict(ankle=(-0.08, 0.41, 0.0)))
 
 # ---------------------------------------------------------------- crouching guard, and low: the lead forearm drops over the shin
-CR_L = merged(BLOCK_CROUCH, hips=(0.0, 0.11, -0.34), arm_L=dict(reach=(0.07, -0.42, 1.12), elbow=(0.2, -0.6, -1)),
-              arm_R=dict(reach=(-0.09, -0.38, 1.12), elbow=(-0.3, -0.6, -1)))
+CR_L = merged(BLOCK_CROUCH, hips=(0.0, 0.11, -0.34), arm_L=dict(reach=(0.07, -0.37, 1.12), elbow=(0.2, -0.6, -1)),
+              arm_R=dict(reach=(-0.09, -0.33, 1.12), elbow=(-0.3, -0.6, -1)))
 CR_L_PEAK = merged(CR_L, hips=(0.0, 0.14, -0.35), spine=(12, 0, -4))
-CR_H = merged(CR_L, hips=(0.0, 0.15, -0.36), spine=(12, 0, -8), head=(6, 0, 20), arm_L=dict(reach=(0.06, -0.38, 1.10)),
-              arm_R=dict(reach=(-0.09, -0.34, 1.09)), leg_R=dict(ankle=(-0.12, 0.32, 0.0)))
+CR_H = merged(CR_L, hips=(0.0, 0.15, -0.36), spine=(12, 0, -8), head=(6, 0, 20), arm_L=dict(reach=(0.06, -0.33, 1.10)),
+              arm_R=dict(reach=(-0.09, -0.29, 1.09)), leg_R=dict(ankle=(-0.12, 0.32, 0.0)))
 CR_H_PEAK = merged(CR_H, hips=(0.0, 0.21, -0.38), spine=(6, 0, -8), leg_R=dict(ankle=(-0.12, 0.37, 0.0)))
 LOW_L = merged(BLOCK_CROUCH, hips=(0.0, 0.10, -0.37), spine=(24, 0, -8), chest=(8, 0, -6), neck=(-14, 0, 14), head=(-10, 0, 18),
-               arm_L=dict(reach=(0.07, -0.56, 0.42), elbow=(0.7, -0.3, 0.2), hand=(-0.1, -0.2, -1.0)),
+               arm_L=dict(reach=(0.07, -0.47, 0.42), elbow=(0.7, -0.3, 0.2), hand=(-0.1, -0.2, -1.0)),
                arm_R=dict(reach=(-0.09, -0.40, 1.06), elbow=(-0.3, -0.6, -1)))
 LOW_L_PEAK = merged(LOW_L, hips=(0.0, 0.13, -0.38))
-LOW_H = merged(LOW_L, hips=(0.0, 0.14, -0.39), spine=(26, 0, -10), arm_L=dict(reach=(0.07, -0.52, 0.40)), leg_R=dict(ankle=(-0.12, 0.31, 0.0)))
+LOW_H = merged(LOW_L, hips=(0.0, 0.14, -0.39), spine=(26, 0, -10), arm_L=dict(reach=(0.07, -0.45, 0.40)), leg_R=dict(ankle=(-0.12, 0.31, 0.0)))
 LOW_H_PEAK = merged(LOW_H, hips=(0.0, 0.19, -0.40), leg_R=dict(ankle=(-0.12, 0.36, 0.0)))
 
 # ---------------------------------------------------------------- launched

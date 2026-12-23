@@ -27,7 +27,7 @@ MonoBehaviour:
     to: 11
     box:
       left: 15
-      right: 75
+      right: 68
       bottom: 90
       top: 190
     damage: 800
@@ -53,7 +53,7 @@ MonoBehaviour:
     to: 13
     box:
       left: 15
-      right: 65
+      right: 58
       bottom: 90
       top: 190
   cancels:

@@ -243,9 +243,10 @@ namespace ConceptHaus.Fighting.View
             var scale = transform.localScale;
             Vector3 shake = HitstopShake(victim, victimView.hitstopShake);
             // The victim's body line in this fighter's own space, then solved with the mirroring off.
+            bool guard = victim.ActionId.IsBlockstun();
+            if (guard && weight > 0f && victim.HitZone != HitZone.Leg) ContactCorrection.LiftGuard(victimView.model, model, limb, weight);
             ContactCorrection.BodyLine(victimView.model, transform, shake, _bodyLine);
             transform.localScale = PoseScale(_baseScale, false);
-            bool guard = victim.ActionId.IsBlockstun();
             Vector3 tip = ContactCorrection.Solve(model, transform, limb, weight > 0f ? victim.HitZone : HitZone.Body, _bodyLine,
                 weight, creep, ContactCorrection.FollowThrough(f, character, victim, ContactCorrection.IsKick(limb)) + _step, guard, f.Airborne);
             transform.localScale = scale;

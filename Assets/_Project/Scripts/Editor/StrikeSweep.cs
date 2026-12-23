@@ -20,7 +20,7 @@ namespace ConceptHaus.Fighting.Editor
     /// The strike review for the whole move list, without entering play mode: every attack of both fighters at
     /// point-blank, normal and furthest range, on both sides, on hit and on block. The sim is stepped directly and drawn
     /// with the real models through the same calls as a match; the drawn meshes are then measured.
-    /// Options (string, space separated): out=dir only=regex sides=1|2 fighters=Kaito,Ren pictures=1 strip=regex
+    /// Options (string, space separated): out=dir only=regex sides=1|2 air=frames crouch=1 fighters=Kaito,Ren pictures=1 strip=regex
     ///   sweep.csv     one line per scenario: depth and gap on contact, through the freeze and after
     ///   sheet_*.jpg   the middle of the freeze: columns point-blank/normal/far for hit, then block; one row per fighter
     ///   strip_*.jpg   every second tick of one scenario, for judging the motion
@@ -38,6 +38,10 @@ namespace ConceptHaus.Fighting.Editor
             public string Name => $"{Attacker}_{Move}_{Range}_{(Guard == Guarding.Block ? "block" : "hit")}{(FromRight ? "_right" : "")}";
         }
 
+        /// <summary>Frames before landing at which a jump attack becomes active.</summary>
+        static int _airLead = 9;
+        /// <summary>The defender crouches instead of standing.</summary>
+        static bool _crouches;
         const int TileW = 300, TileH = 330;
         static readonly string[] Ranges = { "blank", "normal", "far" };
 
@@ -57,6 +61,8 @@ namespace ConceptHaus.Fighting.Editor
             string strip = Get("strip", null);
             bool pictures = Get("pictures", "0") == "1";
             int sides = int.Parse(Get("sides", "1"));
+            _airLead = int.Parse(Get("air", "9"));
+            _crouches = Get("crouch", "0") == "1";
 
             var clock = System.Diagnostics.Stopwatch.StartNew();
             using var stage = new Stage(pictures || strip != null);
@@ -221,7 +227,7 @@ namespace ConceptHaus.Fighting.Editor
                     _s.P1.JumpDir = 1;
                     _s.P1.VelY = rules.JumpVelocity;
                     _s.P1.VelX = 0;
-                    int lead = rules.Config.JumpAirFrames - m.Startup - 9;
+                    int lead = rules.Config.JumpAirFrames - m.Startup - _airLead;
                     for (int i = 0; i < lead; i++) Tick(s, false);
                 }
                 FighterLogic.StartMove(ref _s.P1, index, 0, _s.Frame, _data.P1, _data.Rules.Config, _events);
@@ -231,9 +237,9 @@ namespace ConceptHaus.Fighting.Editor
             {
                 var m = Move(s.Attacker, s.Move);
                 var height = m.Projectile != null ? m.Projectile.Hit.Height : m.Hits.Length > 0 ? m.Hits[0].Height : HitHeight.Mid;
-                InputFrame p2 = default;
+                InputFrame p2 = _crouches ? InputFrame.FromNumpad(2, _s.P2.Facing, InputBits.None) : default;
                 if (s.Guard == Guarding.Block && guards)
-                    p2 = InputFrame.FromNumpad(height == HitHeight.Low ? 1 : 4, _s.P2.Facing, InputBits.None);
+                    p2 = InputFrame.FromNumpad(height == HitHeight.Low || _crouches && height == HitHeight.Mid ? 1 : 4, _s.P2.Facing, InputBits.None);
                 _events.Clear();
                 Simulation.Step(ref _s, default, p2, _data, _events);
             }

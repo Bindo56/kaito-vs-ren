@@ -28,7 +28,7 @@ MonoBehaviour:
     box:
       left: 10
       right: 85
-      bottom: 0
+      bottom: 32
       top: 60
     damage: 800
     height: 3
