@@ -1,5 +1,7 @@
 """Builds fighter clips from pose tables and exports one FBX per clip for Unity (Humanoid, retargets to both fighters).
 Run: blender -b <Fighter.blend> --factory-startup -P build_clips.py -- <out_dir> <fbx_dir> [module=clips_basic]
+With live:Shared, live:Kaito or live:Ren as the module it builds that folder's clips as the game plays them (clips_live.py);
+live:Shared:0/2 and live:Shared:1/2 are the two halves, to run side by side.
 Writes <out_dir>/Fighter_Anim.blend (actions, open it to tweak keys by hand), preview PNGs and <fbx_dir>/<Clip>.fbx."""
 import importlib, math, os, sys
 import bpy
@@ -13,7 +15,11 @@ OUT, FBX_DIR = argv[0], argv[1]
 MODULE = argv[2] if len(argv) > 2 else "clips_basic"
 PREVIEW = "--no-preview" not in argv
 os.makedirs(OUT, exist_ok=True); os.makedirs(FBX_DIR, exist_ok=True)
-clips = importlib.import_module(MODULE).CLIPS
+if MODULE.startswith("live:"):
+    group, _, part = MODULE[5:].partition(":")
+    clips = importlib.import_module("clips_live").table(group, *(int(n) for n in (part or "0/1").split("/")))
+else:
+    clips = importlib.import_module(MODULE).CLIPS
 
 scene = bpy.context.scene
 scene.render.fps = 60

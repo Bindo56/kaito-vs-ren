@@ -21,15 +21,15 @@ KI_SETTLE = merged(KI_DRIVE, hips=(0.0, -0.15, -0.28), arm_L=dict(reach=(0.02, -
 KI_RECOIL = merged(KI_DRIVE, hips=(0.0, -0.06, -0.24), spine=(8, 0, -2), chest=(2, 0, -2),
                    arm_L=dict(reach=(0.08, -0.60, 1.06)), arm_R=dict(reach=(0.00, -0.58, 1.15)))
 
-# ---------------------------------------------------------------- Rising Fist: through the chin, then up
+# ---------------------------------------------------------------- Rising Fist: through the chin, then up, palm toward the puncher
 RF_HIT = merged(STANCE, hips=(-0.01, -0.42, -0.06), hips_rot=(5, 0, 26), spine=(0, 0, 12), chest=(-4, 0, 12), upperchest=(-2, 0, 6),
                 neck=(4, 0, -20), head=(4, 0, -26),
                 arm_L=dict(reach=(0.32, -0.18, 1.04), elbow=(0.4, 1.0, -0.2), hand=(0.05, -0.9, 0.2), knuckles=(-0.2, 0, 1)),
-                arm_R=dict(reach=(-0.08, -1.05, 1.42), elbow=(-0.5, -0.3, -1), hand=(0.0, -0.35, 0.95), knuckles=(1, 0, 0), shrug=(0, 0, 12)),
+                arm_R=dict(reach=(-0.08, -1.056, 1.42), elbow=(-0.5, -0.3, -1), hand=(0.0, -0.35, 0.95), knuckles=(-1, 0, 0), shrug=(0, 0, 12)),
                 leg_L=dict(ankle=(0.10, -0.54, 0.26), pole=(0.4, -1, 0.5), pitch=-20),
                 leg_R=dict(ankle=(-0.10, 0.10, 0.08), pole=(-0.4, -1, 0.0), foot=(-0.3, -1.0), pitch=-45))
 RF_TOP = merged(RF_RISE, hips=(0.0, -0.20, 0.04), hips_rot=(10, 0, 26), spine=(-8, 0, 14), chest=(-8, 0, 14),
-                arm_R=dict(reach=(-0.04, -0.62, 1.94)),
+                arm_R=dict(reach=(-0.04, -0.62, 1.94), knuckles=(-1, -0.3, 0)),
                 leg_L=dict(ankle=(0.15, -0.34, 0.50)), leg_R=dict(ankle=(-0.14, 0.02, 0.14)))
 
 # ---------------------------------------------------------------- Drive Impact: the whole body behind one palm

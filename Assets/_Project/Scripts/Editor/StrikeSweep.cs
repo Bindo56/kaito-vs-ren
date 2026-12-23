@@ -22,7 +22,7 @@ namespace ConceptHaus.Fighting.Editor
     /// with the real models through the same calls as a match; the drawn meshes are then measured.
     /// Options (string, space separated): out=dir only=regex sides=1|2 air=frames crouch=1 rush=1 fighters=Kaito,Ren pictures=1 strip=regex step=cm
     /// With step, every so many centimetres from point-blank to furthest instead of the three ranges.
-    ///   sweep.csv     one line per scenario: depth and gap on contact, through the freeze and after
+    ///   sweep.csv     one line per scenario: depth and gap on contact, through the freeze and after; the attacker's sharpest wrist
     ///   sheet_*.jpg   the middle of the freeze: columns point-blank/normal/far for hit, then block; one row per fighter
     ///   strip_*.jpg   every second tick of one scenario, for judging the motion
     /// </summary>
@@ -71,7 +71,7 @@ namespace ConceptHaus.Fighting.Editor
 
             var clock = System.Diagnostics.Stopwatch.StartNew();
             using var stage = new Stage(pictures || strip != null);
-            var csv = new StringBuilder("scenario,cm,result,zone,action,frame,contactDepth,freezeMax,freezeMin,afterMax,joint,limbHeight,stepBack,wide\n");
+            var csv = new StringBuilder("scenario,cm,result,zone,action,frame,contactDepth,freezeMax,freezeMin,afterMax,joint,limbHeight,stepBack,wide,wrist\n");
             int done = 0;
             foreach (var moveId in stage.MoveIds().Where(id => only.IsMatch(id)))
             {
@@ -327,7 +327,7 @@ namespace ConceptHaus.Fighting.Editor
                 var frames = new List<Texture2D>();
                 bool touched = false;
                 int freeze = 0, after = 0, hits = 0, tick = 0;
-                float first = float.NaN, most = float.MinValue, least = float.MaxValue, late = float.MinValue, step = 0f, height = 0f, joint = 180f, wide = 0f;
+                float first = float.NaN, most = float.MinValue, least = float.MaxValue, late = float.MinValue, step = 0f, height = 0f, joint = 180f, wide = 0f, wrist = 0f;
                 string action = "", zone = "";
                 int at = 0;
                 for (; tick < 150; tick++)
@@ -359,6 +359,8 @@ namespace ConceptHaus.Fighting.Editor
                             else { most = Mathf.Max(most, c.Depth); least = Mathf.Min(least, c.Depth); }
                             joint = Mathf.Min(joint, c.Joint);
                             wide = c.Wide;
+                            for (int hand = 0; hand < 2; hand++)
+                                wrist = Mathf.Max(wrist, HandReview.Measure(_views[s.Attacker].Model, _views[s.Attacker].transform, hand == 0).Bend);
                             step = Mathf.Abs(_views[s.Attacker].transform.position.x - SimSpace.ToMeters(_s.P1.X));
                             if (middle && picture && shot == null) shot = Shoot(s);
                         }
@@ -373,7 +375,7 @@ namespace ConceptHaus.Fighting.Editor
                 }
                 if (picture && shot == null) shot = Shoot(s);
                 csv.AppendLine(string.Join(",", s.Name, s.DistanceCm, touched ? s.Guard == Guarding.Block ? "block" : "hit" + _s.P2.ComboHits + "/" + hits : "WHIFF",
-                    zone, action, at, Cm(first), Cm(most), Cm(least), Cm(late), joint.ToString("0"), Cm(height), Cm(step), Cm(wide)));
+                    zone, action, at, Cm(first), Cm(most), Cm(least), Cm(late), joint.ToString("0"), Cm(height), Cm(step), Cm(wide), wrist.ToString("0")));
                 if (film != null) Film(frames, film);
                 return shot;
             }
@@ -415,7 +417,8 @@ namespace ConceptHaus.Fighting.Editor
 
             /// <summary>
             /// Depth of the limb's front-most point past the front of what it meets at that height: the body for a hit,
-            /// the nearer of guard and body for a block. Negative is a gap.
+            /// the nearer of guard and body for a block. Negative is a gap: no more than the distance the camera sees between them,
+            /// since a fist coming down on top of a guard meets it below its front-most point.
             /// </summary>
             Contact Look(in Scenario s)
             {
@@ -429,15 +432,26 @@ namespace ConceptHaus.Fighting.Editor
                 float dir = _s.P1.Facing;
                 float tip = float.MinValue, front = float.MaxValue;
                 Vector3 at = default;
+                var limbAt = new List<Vector3>();
                 foreach (var p in Skinned(a.Model, side + kick, b => kick ? b == side + "Foot" || b == side + "Toes" : b.StartsWith(side) && IsHand(b)))
+                {
+                    limbAt.Add(p);
                     if (p.x * dir > tip) { tip = p.x * dir; at = p; }
+                }
                 bool guard = _s.P2.ActionId.IsBlockstun();
                 float near = float.MaxValue, far = float.MinValue;
+                var metAt = new List<Vector3>();
                 foreach (var p in Skinned(v.Model, guard ? "guard" : "body", b => IsBody(b) || IsLeg(b) || guard && IsArm(b)))
                 {
+                    metAt.Add(p);
                     if (Mathf.Abs(p.y - at.y) > 0.05f) continue;
                     if (p.x * dir < front) front = p.x * dir;
                     near = Mathf.Min(near, p.z); far = Mathf.Max(far, p.z);
+                }
+                float depth = front == float.MaxValue ? -9f : tip - front;
+                if (depth < 0f)
+                {
+                    depth = Mathf.Max(depth, -Between(limbAt, metAt));
                 }
                 Vector3 Bone(HumanBodyBones r, HumanBodyBones l) => a.Model.GetBoneTransform(left ? l : r).position;
                 Vector3 up = kick ? Bone(HumanBodyBones.RightUpperLeg, HumanBodyBones.LeftUpperLeg) : Bone(HumanBodyBones.RightUpperArm, HumanBodyBones.LeftUpperArm);
@@ -445,9 +459,23 @@ namespace ConceptHaus.Fighting.Editor
                 Vector3 end = kick ? Bone(HumanBodyBones.RightFoot, HumanBodyBones.LeftFoot) : Bone(HumanBodyBones.RightHand, HumanBodyBones.LeftHand);
                 return new Contact
                 {
-                    Depth = front == float.MaxValue ? -9f : tip - front, Height = at.y, Joint = Vector3.Angle(up - mid, end - mid),
+                    Depth = depth, Height = at.y, Joint = Vector3.Angle(up - mid, end - mid),
                     Wide = Mathf.Max(0f, near - at.z, at.z - far),
                 };
+            }
+
+            /// <summary>Distance between two meshes as seen from the fight camera, to a few millimetres (every few points of each); large when over 20 cm.</summary>
+            static float Between(List<Vector3> a, List<Vector3> b)
+            {
+                var box = new Bounds(a[0], Vector3.zero);
+                foreach (var p in a) box.Encapsulate(p);
+                box.Expand(0.4f);
+                b.RemoveAll(q => !box.Contains(q));
+                int stepA = Mathf.Max(1, a.Count / 300), stepB = Mathf.Max(1, b.Count / 1500);
+                float closest = 81f;
+                for (int i = 0; i < a.Count; i += stepA)
+                for (int j = 0; j < b.Count; j += stepB) closest = Mathf.Min(closest, ((Vector2)(a[i] - b[j])).sqrMagnitude);
+                return Mathf.Sqrt(closest);
             }
 
             static bool IsHand(string b) => b.EndsWith("Hand") || b.Contains("Index") || b.Contains("Middle") || b.Contains("Ring") || b.Contains("Little");

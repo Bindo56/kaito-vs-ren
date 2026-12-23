@@ -22,6 +22,8 @@ namespace ConceptHaus.Fighting.Tests
         const float MaxDepth = 18.5f;
         /// <summary>The rising supers fold the head down onto the fist, which measures deeper than it looks.</summary>
         const float MaxDepthRisingSuper = 25f;
+        /// <summary>Sharpest an attacker's wrist may bend when the arm is stopped by a body, in degrees.</summary>
+        const float MaxWrist = 20f;
 
         [TestCase("Kaito", "^[25]|^DI$", "")]
         [TestCase("Ren", "^[25]|^DI$", "")]
@@ -44,6 +46,9 @@ namespace ConceptHaus.Fighting.Tests
                 if (c[7] == "") continue; // a projectile hit has no limb to measure
                 float deepest = float.Parse(c[7], CultureInfo.InvariantCulture);
                 if (deepest < -MaxGap) bad.Add($"{name}: {-deepest} cm short");
+                bool palms = move.StartsWith("236") && move.EndsWith("P") || move == "SA1"; // open hands
+                float wrist = float.Parse(c[14], CultureInfo.InvariantCulture);
+                if (!palms && wrist > MaxWrist) bad.Add($"{name}: wrist bent {wrist} degrees");
                 bool rising = move == "SA3" || move == "CA";
                 if (name.Contains("_hit") && deepest > (rising ? MaxDepthRisingSuper : MaxDepth)) bad.Add($"{name}: {deepest} cm deep");
             }

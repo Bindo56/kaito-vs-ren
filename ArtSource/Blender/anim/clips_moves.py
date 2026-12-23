@@ -10,6 +10,8 @@ from clips_air import TUCK, FALL, DIP
 from clips_normals import move
 
 OPEN = dict(fist_L=0.15, fist_R=0.15)
+# Ki Blast hands on the way to and from the "flower": loosely open, the wrists free to cup the ball at the hip
+CUPPED = dict(claw_L=(0.18, 0.21, 0.15), claw_R=(0.18, 0.21, 0.15), spread_L=0, spread_R=0, **OPEN)
 
 
 def carry(pose, deg=0.0, dx=0.0, dy=0.0, dz=0.0):
@@ -193,7 +195,7 @@ KI_CHAMBER = merged(STANCE, hips=(0.0, 0.08, -0.22), hips_rot=(0, 0, -55), spine
                     neck=(-2, 0, 36), head=(-2, 0, 38),
                     leg_L=dict(ankle=(0.06, -0.42, 0.0), pole=(0.5, -1, 0.0)), leg_R=dict(ankle=(-0.10, 0.34, 0.0)),
                     arm_L=dict(reach=(-0.14, -0.34, 1.06), elbow=(0.6, -0.6, -1), hand=(-0.7, -0.2, 0.4)),
-                    arm_R=dict(reach=(-0.30, -0.22, 1.00), elbow=(-0.8, 0.4, -1), hand=(0.4, -0.3, 0.8)), **OPEN)
+                    arm_R=dict(reach=(-0.30, -0.22, 1.00), elbow=(-0.8, 0.4, -1), hand=(0.4, -0.3, 0.8)), **CUPPED)
 KI_OUT = merged(STANCE, hips=(0.0, -0.08, -0.27), hips_rot=(0, 0, 2), spine=(20, 0, -4), chest=(6, 0, -2),
                 neck=(-6, 0, -22), head=(-6, 0, -24),
                 # Reference: arms driven straight out, wrists together, both palms toward the opponent; the rear
@@ -255,22 +257,22 @@ def cyclone(startup, active, recovery, spins=None):
 
 
 # ---------------------------------------------------------------- Drive Impact
-# A huge wind-up (armoured), then a rear-hand palm strike through the opponent with the whole body behind it.
+# A huge wind-up (armoured), then a rear-hand straight through the opponent with the whole body behind it.
 DI_WIND = merged(STANCE, hips=(0.0, 0.10, -0.16), hips_rot=(0, 0, -60), spine=(-2, 0, -16), chest=(-4, 0, -12),
                  neck=(0, 0, 34), head=(0, 0, 36),
                  arm_L=dict(reach=(0.16, -0.50, 1.30), elbow=(0.8, -0.2, -1), hand=(0.1, -0.5, 0.85)),
                  arm_R=dict(reach=(-0.44, 0.16, 1.24), elbow=(-0.6, 0.6, -0.6), hand=(0.2, -0.4, 0.9)),
                  leg_L=dict(ankle=(0.16, -0.20, 0.08), pole=(0.8, -1, 0.3)),
-                 leg_R=dict(pole=(-1.0, -0.4, 0.0), foot=(-0.9, -0.4)), **OPEN)
+                 leg_R=dict(pole=(-1.0, -0.4, 0.0), foot=(-0.9, -0.4)))
 # Reference: the hips and shoulders turn right through, rear shoulder leading, the head held on the opponent.
 DI_OUT = merged(STANCE, hips=(0.0, -0.14, -0.24), hips_rot=(6, 0, 25), spine=(12, 0, 18), chest=(6, 0, 14),
                 upperchest=(2, 0, 6), neck=(-8, 0, -22), head=(-8, 0, -22),
                 arm_L=dict(reach=(0.30, -0.42, 1.18), elbow=(1, 0.2, -0.6), hand=(-0.2, -0.6, 0.7)),
-                arm_R=dict(reach=(0.00, -0.88, 1.24), elbow=(-0.6, 0.0, -1), hand=(0.15, -0.3, 0.95), knuckles=(-0.2, 0, 1),
+                arm_R=dict(reach=(0.00, -0.88, 1.24), elbow=(-0.6, 0.0, -1), hand=(0.0, -1.0, 0.05), knuckles=(1, 0, 0.15),
                            shrug=(0, 0, 10)),
                 leg_L=dict(ankle=(0.14, -0.50, 0.0), pole=(0.7, -1, 0.0), foot=(0.4, -0.9)),
                 # rear foot stays flat on the floor, turned out with the hips (the reference pushes off a planted heel)
-                leg_R=dict(ankle=(-0.20, 0.36, 0.0), pole=(-0.8, -1, 0.0), foot=(-0.65, -0.76)), **OPEN)
+                leg_R=dict(ankle=(-0.20, 0.36, 0.0), pole=(-0.8, -1, 0.0), foot=(-0.65, -0.76)))
 
 # Kaito's frame data per strength (startup, active, recovery).
 KI = {"236LP": (16, 1, 30), "236MP": (14, 1, 30), "236HP": (12, 1, 30), "236PP": (12, 1, 30)}

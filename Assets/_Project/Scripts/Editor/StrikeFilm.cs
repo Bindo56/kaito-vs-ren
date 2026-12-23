@@ -21,6 +21,7 @@ namespace ConceptHaus.Fighting.Editor
     ///   name|attacker|distance in cm|none, block, low, tech, crouch or crouchblock|step step step
     /// with the steps press:id, jump:id, hit, recover:n, land and rush. Written to the output folder:
     ///   {name}/c0000.jpg, w0000.jpg   the closer view, or the fight camera's for names with "combo"
+    ///   {name}/h0000.jpg             the attacker's hand close up as well, for names ending in "handL" or "handR"
     ///   film.csv                             name, tick, in a move, hitstop, hits so far, clips on both fighters
     ///   done.txt                             when finished
     /// </summary>
@@ -245,9 +246,33 @@ namespace ConceptHaus.Fighting.Editor
                 _tall = _tick == 0 ? tall : Mathf.Lerp(_tall, tall, 0.25f);
                 _cam.transform.SetPositionAndRotation(new Vector3(_middle, _tall * 0.5f - 0.12f, -_tall * 0.5f / tan), Quaternion.identity);
                 Shoot($"{name}/c{_tick:0000}.jpg");
+                if (name.EndsWith("handL") || name.EndsWith("handR")) ShootHand(name, name.EndsWith("L"));
                 _cam.transform.SetPositionAndRotation(at, turned);
             }
             _tick++;
+        }
+
+        /// <summary>From where the fight camera stands, zoomed in on the hand so that nothing nearer is cut open, without the effects.</summary>
+        void ShootHand(string name, bool left)
+        {
+            const float High = 0.62f, Away = 4f;
+            float wide = _cam.fieldOfView;
+            var model = _view1.GetComponentInChildren<Animator>();
+            Vector3 hand = model.GetBoneTransform(left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal).position;
+            _cam.transform.SetPositionAndRotation(hand + Vector3.back * Away, Quaternion.identity);
+            _cam.fieldOfView = 2f * Mathf.Atan(High * 0.5f / Away) * Mathf.Rad2Deg;
+            var hidden = new List<Renderer>();
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                bool body = !(r is ParticleSystemRenderer) && !(r is TrailRenderer) && !(r is LineRenderer)
+                            && (r.transform.IsChildOf(_view1.transform) || r.transform.IsChildOf(_view2.transform));
+                if (body || !r.enabled) continue;
+                r.enabled = false;
+                hidden.Add(r);
+            }
+            Shoot($"{name}/h{_tick:0000}.jpg");
+            foreach (var r in hidden) r.enabled = true;
+            _cam.fieldOfView = wide;
         }
 
         void Shoot(string file)

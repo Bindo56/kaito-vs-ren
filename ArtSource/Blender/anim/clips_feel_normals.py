@@ -87,13 +87,13 @@ C2MK_OUT = merged(CROUCH, hips=(0.01, -0.14, -0.43), hips_rot=(-8, 0, 34), spine
 C2MK_SETTLE = merged(C2MK_OUT, leg_R=dict(ankle=(-0.05, -0.91, 0.045)))
 C2MK_FOLLOW = merged(C2MK_OUT, hips=(0.0, -0.06, -0.38), hips_rot=(0, 0, 14), leg_R=dict(ankle=(-0.08, -0.46, 0.07), pole=(-0.2, -1, 0.5), pitch=0))
 
-# ---------------------------------------------------------------- 2HP: uppercut from the floor, the legs drive it through the chin
+# ---------------------------------------------------------------- 2HP: uppercut from the floor, the legs drive it through the chin, palm toward the puncher
 C2HP_CHAMBER = merged(CROUCH, hips=(0.0, 0.08, -0.40), hips_rot=(0, 0, -48), spine=(18, 0, -10), chest=(8, 0, -12), neck=(-10, 0, 24), head=(-10, 0, 28),
-                      arm_R=dict(reach=(-0.24, -0.06, 0.74), elbow=(-0.7, 0.9, 0.0), hand=(0.1, -0.7, 0.3), knuckles=(0.6, 0, 0.8)))
+                      arm_R=dict(reach=(-0.24, -0.06, 0.74), elbow=(-0.7, 0.9, 0.0), hand=(0.1, -0.7, 0.3), knuckles=(-0.2, 0, 1)))
 C2HP_OUT = merged(CROUCH, hips=(-0.01, -0.27, -0.15), hips_rot=(-2, 0, 22), spine=(-2, 0, 12), chest=(-6, 0, 12), upperchest=(-2, 0, 6),
                   neck=(6, 0, -20), head=(4, 0, -24),
                   arm_L=dict(reach=(0.30, -0.10, 1.00), elbow=(0.4, 1.0, -0.2), hand=(0.05, -0.9, 0.2), knuckles=(-0.2, 0, 1)),
-                  arm_R=dict(reach=(-0.07, -0.86, 1.45), elbow=(-0.5, -0.3, -1), hand=(0.0, -0.35, 0.95), knuckles=(1, 0, 0), shrug=(0, 0, 10)),
+                  arm_R=dict(reach=(-0.07, -0.885, 1.45), elbow=(-0.5, -0.3, -1), hand=(0.0, -0.35, 0.95), knuckles=(-1, 0, 0), shrug=(0, 0, 10)),
                   leg_L=dict(ankle=(0.08, -0.50, 0.0), pole=(0.4, -1, 0.0)), leg_R=dict(ankle=(-0.10, 0.10, 0.08), foot=(-0.3, -1.0), pitch=-34))
 # the fist carries on up past the face while it is active
 C2HP_SETTLE = merged(C2HP_OUT, hips=(-0.01, -0.24, -0.08), spine=(-8, 0, 14), chest=(-10, 0, 14),

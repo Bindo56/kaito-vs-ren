@@ -39,7 +39,7 @@ namespace ConceptHaus.Fighting.View
         /// </summary>
         public const float PunchRoom = 0.95f, KickRoom = 1.05f;
         /// <summary>A limb pulled back to the body keeps at least this share of its full length.</summary>
-        const float MinReach = 0.66f;
+        const float MinReach = 0.7f;
         /// <summary>Furthest the hips move back when a folded limb is still too deep, in metres.</summary>
         const float MaxLeanBack = 0.15f;
         /// <summary>Height above the victim's face over which the depth limit lets go, in metres.</summary>
@@ -51,6 +51,8 @@ namespace ConceptHaus.Fighting.View
         const float FootAtHip = 0.34f, FistAtBelly = 0.28f;
         /// <summary>The same for a guarding forearm, which the limb meets rather than sinks into.</summary>
         const float FootAtGuard = 0.15f, FistAtGuard = 0.06f;
+        /// <summary>A fist coming down on a guard is set this far below the guard's top knuckles, so the two meet, in metres.</summary>
+        const float FistOnGuard = 0.09f;
         /// <summary>A limb this far above the knuckles or below the elbows still meets the guard, in metres.</summary>
         const float GuardAbove = 0.15f, GuardBelow = 0.15f;
         /// <summary>Height above the knuckles at which the guard starts to let go of a limb passing over it.</summary>
@@ -262,7 +264,7 @@ namespace ConceptHaus.Fighting.View
             if (guard && zone != HitZone.Leg)
             {
                 low = Mathf.Min(line[Forearms].y, line[Forearms + 2].y);
-                high = Mathf.Max(line[Forearms + 1].y, line[Forearms + 3].y);
+                high = Mathf.Max(line[Forearms + 1].y, line[Forearms + 3].y) - (kick ? 0f : FistOnGuard);
             }
             else if (zone == HitZone.Leg) { high = Mathf.Max(low, line[0].y); low = line[Ankle].y; }
             else if (zone == HitZone.Head) low = Mathf.Max(low, Mathf.Lerp(line[2].y, line[3].y, 0.6f));
@@ -363,6 +365,9 @@ namespace ConceptHaus.Fighting.View
 
             Vector3 tip = root.InverseTransformPoint(Tip(model, end, kick, left));
             float skin = airborne && !guard && zone == HitZone.Body && !Crouches(line) ? AirSkin : 0f;
+            // the front of a rising fist points up, so it goes a little further in to touch
+            if (!kick && !guard && limb != FighterAnimationSet.ContactLimb.BothHands && Crouches(line)
+                && (Tip(model, end, false, left) - end.position).normalized.y > 0.5f) skin = -RisingReach;
             Vector3 delta = Target(tip, line, zone, kick, guard) - Vector3.forward * skin - tip;
             // an uppercut meets a crouching opponent on the way up: the arm may be drawn lower by much more
             float down = airborne ? 0f : Mathf.Max(0f, Mathf.Min(MaxLower, -delta.y) - MaxCorrection);
@@ -388,6 +393,7 @@ namespace ConceptHaus.Fighting.View
             }
 
             var endRotation = end.rotation;
+            var endLocal = end.localRotation;
             float least = MinReach * (Vector3.Distance(upper.position, lower.position) + Vector3.Distance(lower.position, end.position));
             float tight = over > 0f ? Mathf.Clamp(least - Vector3.Distance(upper.position, goal), 0f, MaxLeanBack) : 0f;
             if (tight > 0.001f) PressForward(model, hips, root.forward * -tight, kick, left, airborne);
@@ -401,6 +407,7 @@ namespace ConceptHaus.Fighting.View
                 TwoBone(upper, lower, end, goal);
             }
             end.rotation = endRotation;
+            if (!kick && !both) StraightWrist(model, upper, lower, end, left, endLocal, endRotation, guard ? FistAhead : 0f);
             if (both)
             {
                 TwoBone(upper2, lower2, end2, goal2);
@@ -408,6 +415,9 @@ namespace ConceptHaus.Fighting.View
             }
             return root.InverseTransformPoint(Tip(model, end, kick, left));
         }
+
+        /// <summary>How much further a rising fist goes into a crouching body, in metres.</summary>
+        const float RisingReach = 0.025f;
 
         /// <summary>Furthest a guard is lifted to meet a limb coming in over it, in metres.</summary>
         const float MaxGuardLift = 0.2f;
@@ -424,9 +434,55 @@ namespace ConceptHaus.Fighting.View
             for (int i = 0; i < 2; i++)
             {
                 Limb(victim, false, i == 0, out var upper, out var lower, out var hand);
-                var turn = hand.rotation;
+                Quaternion turn = hand.rotation, local = hand.localRotation;
                 TwoBone(upper, lower, hand, hand.position + Vector3.up * lift);
-                hand.rotation = turn;
+                hand.localRotation = local;
+                hand.rotation = Quaternion.RotateTowards(hand.rotation, turn, WristGive);
+            }
+        }
+
+        /// <summary>Furthest a wrist bends to keep the fist facing the way the clip has it when the arm is moved, in degrees.</summary>
+        const float WristGive = 8f;
+        /// <summary>How far a closed fist stands out ahead of the knuckle joints, in metres.</summary>
+        const float FistAhead = 0.05f;
+
+        /// <summary>
+        /// A rising punch folded hard by a close opponent can leave the forearm pointing away from where the fist should
+        /// face. The elbow then goes round under the fist, with the wrist and the shoulder where they are.
+        /// </summary>
+        static void SwingElbow(Transform upper, Transform lower, Transform end, Vector3 facing)
+        {
+            float share = Mathf.InverseLerp(SwingFrom, SwingFull, Vector3.Angle(end.position - lower.position, facing))
+                        * Mathf.InverseLerp(0.5f, 0.8f, facing.y);
+            Vector3 axis = (end.position - upper.position).normalized;
+            Vector3 elbow = Vector3.ProjectOnPlane(lower.position - upper.position, axis), behind = -Vector3.ProjectOnPlane(facing, axis);
+            if (share <= 0f || elbow.sqrMagnitude < 1e-6f || behind.sqrMagnitude < 1e-3f) return;
+            upper.rotation = Quaternion.AngleAxis(Vector3.SignedAngle(elbow, behind, axis) * Smooth(share), axis) * upper.rotation;
+        }
+
+        /// <summary>Angles in degrees between forearm and fist over which the elbow comes round.</summary>
+        const float SwingFrom = 30f, SwingFull = 75f;
+
+        /// <summary>
+        /// After the arm has been moved: the fist turns with the forearm instead of kinking at the wrist, and the arm is
+        /// set again so that the knuckles, or on a guard the front of the fist, stay where they were put.
+        /// </summary>
+        static void StraightWrist(Animator model, Transform upper, Transform lower, Transform end, bool left, Quaternion local, Quaternion turn, float ahead)
+        {
+            Vector3 Front()
+            {
+                Vector3 tip = Tip(model, end, false, left);
+                return tip + (tip - end.position).normalized * ahead;
+            }
+            Vector3 front = Front();
+            SwingElbow(upper, lower, end, (Tip(model, end, false, left) - end.position).normalized);
+            for (int i = 0; i < 6; i++)
+            {
+                end.localRotation = local;
+                end.rotation = Quaternion.RotateTowards(end.rotation, turn, WristGive);
+                Vector3 off = front - Front();
+                if (i == 5 || off.sqrMagnitude < 1e-7f) return;
+                TwoBone(upper, lower, end, end.position + off);
             }
         }
 

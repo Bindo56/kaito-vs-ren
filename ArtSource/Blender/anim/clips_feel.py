@@ -43,6 +43,9 @@ def _sample(keys, f):
     return keys[-1][1]
 
 
+STRIKE_FIRM = 20.0  # how much more a strike frame holds on to its knuckle line than the frames around it
+
+
 def strike(chamber, out, settle, follow, startup, active, recovery, limb, base=STANCE, swing=3):
     """Full extension of every part on clip frame startup - 1, the move's first active frame."""
     total = startup + active - 1 + recovery
@@ -66,8 +69,9 @@ def strike(chamber, out, settle, follow, startup, active, recovery, limb, base=S
         pose = {}
         for g in range(3):
             p = _sample(timelines[g], f)
-            pose.update({k: v for k, v in p.items() if k in controls and _group(k, limb) == g})
+            pose.update({k: v for k, v in p.items() if (k in controls or k.startswith("claw_mix_")) and _group(k, limb) == g})
         pose["balance"] = 0.0
+        pose["firm"] = STRIKE_FIRM if hit <= f <= last else 1.0
         keys.append((f, pose))
     return dict(frames=total, loop=False, keys=keys)
 
