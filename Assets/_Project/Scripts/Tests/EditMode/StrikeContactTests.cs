@@ -1,5 +1,6 @@
 using System.Linq;
 using ConceptHaus.Fighting.Editor;
+using ConceptHaus.Fighting.Game;
 using ConceptHaus.Fighting.Sim;
 using ConceptHaus.Fighting.View;
 using NUnit.Framework;
@@ -172,6 +173,169 @@ namespace ConceptHaus.Fighting.Tests
                 Assert.Less(now, last);
                 last = now;
             }
+        }
+
+        // ------------------------------------------------------------------ depth
+
+        [TestCase(InputBits.MP, FighterAnimationSet.ContactLimb.RightHand)]
+        [TestCase(InputBits.HP, FighterAnimationSet.ContactLimb.RightHand)]
+        [TestCase(InputBits.HK, FighterAnimationSet.ContactLimb.RightFoot)]
+        public void StepBack_EasesInBeforeTheHit_HoldsThroughTheFreeze_AndIsGoneByTheEnd(InputBits button, FighterAnimationSet.ContactLimb limb)
+        {
+            var h = new SimHarness(null, TestCharacters.Kaito, TestCharacters.Ren);
+            h.Place(-Units.Cm(30), Units.Cm(30));
+            h.Step(8);
+            h.Step(new InputFrame(button));
+            float room = limb == FighterAnimationSet.ContactLimb.RightFoot ? ContactCorrection.KickRoom : ContactCorrection.PunchRoom;
+            float last = 0f, atHit = -1f;
+            for (int i = 0; i < 80 && (h.P1.InMove || i < 4); i++, h.Step(1))
+            {
+                if (!h.P1.InMove) continue;
+                float back = ContactCorrection.StepBack(h.P1, h.Data.P1, h.P2, limb);
+                Assert.LessOrEqual(Mathf.Abs(back - last), 0.12f, $"no jump on frame {h.P1.ActionFrame}");
+                if (h.P2.Hitstop > 0)
+                {
+                    if (atHit < 0f) Assert.AreEqual(room - 0.6f, back, 1e-3f, "all the way back when the strike lands");
+                    else Assert.AreEqual(atHit, back, 1e-5f, "still through the freeze");
+                    atHit = back;
+                }
+                last = back;
+            }
+            Assert.Greater(atHit, 0f, "it hit");
+            Assert.Less(last, 0.02f, "back in place when the move ends");
+        }
+
+        [Test]
+        public void StepBack_IsOnlyForStrikesWithTooLittleRoom()
+        {
+            var normal = Hit("Kaito", InputBits.MP, 110);
+            Assert.AreEqual(0f, ContactCorrection.StepBack(normal.P1, normal.Data.P1, normal.P2, FighterAnimationSet.ContactLimb.RightHand));
+            var close = Hit("Kaito", InputBits.MP, 60);
+            Assert.AreEqual(0f, ContactCorrection.StepBack(close.P1, close.Data.P1, close.P2, FighterAnimationSet.ContactLimb.None));
+            Assert.AreEqual(0.3f, ContactCorrection.StepBackAfter(0.3f, 0), 1e-5f);
+            Assert.AreEqual(0f, ContactCorrection.StepBackAfter(0.3f, ContactCorrection.StepReleaseFrames), 1e-5f);
+        }
+
+        /// <summary>Both fighters drawn from the sim with their real models, as the match runner does.</summary>
+        sealed class Stage : System.IDisposable
+        {
+            readonly FighterView[] _views = new FighterView[2];
+            readonly Vector3[] _line = new Vector3[ContactCorrection.BodyPoints];
+
+            public Stage(string p1, string p2)
+            {
+                _views[0] = Make(p1);
+                _views[1] = Make(p2);
+            }
+
+            static FighterView Make(string fighter)
+            {
+                var entry = AssetDatabase.LoadAssetAtPath<CharacterRoster>(TestStageBuilder.RosterPath).entries.First(e => e.character.name == fighter);
+                Assert.IsNotNull(entry.model, $"{fighter} has a model");
+                var view = new GameObject(fighter).AddComponent<FighterView>();
+                view.SetCharacter(entry.model, entry.animations, Color.white, Color.white);
+                view.Model.cullingMode = AnimatorCullingMode.AlwaysAnimate; // nothing renders here, or the pose is not written
+                return view;
+            }
+
+            public void Draw(SimHarness h)
+            {
+                _views[0].Render(h.P1, h.Data.P1, h.Rules.Config);
+                _views[1].Render(h.P2, h.Data.P2, h.Rules.Config);
+                _views[0].ApplyStepBack(h.P1, h.Data.P1, h.P2);
+                _views[1].ApplyStepBack(h.P2, h.Data.P2, h.P1);
+                _views[0].ApplyContact(h.P1, h.Data.P1, h.P2, _views[1]);
+                _views[1].ApplyContact(h.P2, h.Data.P2, h.P1, _views[0]);
+            }
+
+            /// <summary>Fist or middle of the foot in world space.</summary>
+            public Vector3 Limb(bool kick)
+            {
+                var m = _views[0].Model;
+                return kick ? (m.GetBoneTransform(HumanBodyBones.RightFoot).position + m.GetBoneTransform(HumanBodyBones.RightToes).position) * 0.5f
+                            : m.GetBoneTransform(HumanBodyBones.RightMiddleProximal).position;
+            }
+
+            /// <summary>Angle at the elbow or knee, 180 when straight.</summary>
+            public float Joint(bool kick)
+            {
+                var m = _views[0].Model;
+                Vector3 a = m.GetBoneTransform(kick ? HumanBodyBones.RightUpperLeg : HumanBodyBones.RightUpperArm).position;
+                Vector3 b = m.GetBoneTransform(kick ? HumanBodyBones.RightLowerLeg : HumanBodyBones.RightLowerArm).position;
+                Vector3 c = m.GetBoneTransform(kick ? HumanBodyBones.RightFoot : HumanBodyBones.RightHand).position;
+                return Vector3.Angle(a - b, c - b);
+            }
+
+            /// <summary>Metres the limb is past where it should stop in the victim.</summary>
+            public float Overshoot(SimHarness h, bool kick)
+            {
+                var root = _views[0].transform;
+                ContactCorrection.BodyLine(_views[1].Model, root, FighterView.HitstopShake(h.P2, FighterView.DefaultHitstopShake), _line);
+                return ContactCorrection.Overshoot(root.InverseTransformPoint(Limb(kick)), _line, h.P2.HitZone, kick);
+            }
+
+            public void Dispose()
+            {
+                foreach (var view in _views)
+                {
+                    var field = typeof(FighterView).GetField("_animator", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    (field.GetValue(view) as FighterAnimator)?.Dispose();
+                    Object.DestroyImmediate(view.gameObject);
+                }
+            }
+        }
+
+        [Test]
+        public void Limb_StopsAtTheBody_AtEveryRange_OnBothSides(
+            [Values("Kaito", "Ren")] string attacker,
+            [Values(InputBits.MP, InputBits.HP, InputBits.HK)] InputBits button,
+            [Values(60, 80, 110, 124)] int distance, [Values(false, true)] bool fromRight)
+        {
+            bool kick = button == InputBits.HK;
+            string victim = attacker == "Ren" ? "Kaito" : "Ren";
+            var h = new SimHarness(null, TestCharacters.ByName(attacker), TestCharacters.ByName(victim));
+            int half = Units.Cm(distance) / 2 * (fromRight ? -1 : 1);
+            h.Place(-half, half);
+            using var stage = new Stage(attacker, victim);
+            for (int i = 0; i < 8; i++) { h.Step(1); stage.Draw(h); }
+            h.Step(new InputFrame(button));
+            int frozen = 0;
+            for (int i = 0; i < 60 && h.P1.InMove; i++, h.Step(1))
+            {
+                uint before = GameState.Hash(ref h.State);
+                stage.Draw(h);
+                Assert.AreEqual(before, GameState.Hash(ref h.State), "drawing never touches the sim");
+                if (h.P2.Hitstop == 0) continue;
+                frozen++;
+                Assert.LessOrEqual(stage.Overshoot(h, kick), ContactCorrection.Creep + 0.01f, $"depth with {h.P2.Hitstop} frames of freeze left");
+                Assert.GreaterOrEqual(stage.Joint(kick), 70f, "the elbow or knee is not folded up");
+            }
+            Assert.Greater(frozen, 5, "it hit");
+        }
+
+        [Test]
+        public void Contact_IsDrawnTheSame_AfterARollback()
+        {
+            var h = new SimHarness(null, TestCharacters.Kaito, TestCharacters.Ren);
+            h.Place(-Units.Cm(30), Units.Cm(30));
+            using var stage = new Stage("Kaito", "Ren");
+            h.Step(8);
+            h.Step(new InputFrame(InputBits.HP));
+            GameState early = default;
+            for (int i = 0; i < 40 && h.P2.Hitstop != 6; i++)
+            {
+                if (h.P1.ActionFrame == 7) early = h.State;
+                stage.Draw(h);
+                h.Step(1);
+            }
+            stage.Draw(h);
+            Vector3 straight = stage.Limb(false);
+            var now = h.State;
+            h.State = early;
+            stage.Draw(h);
+            h.State = now;
+            stage.Draw(h);
+            Assert.Less(Vector3.Distance(straight, stage.Limb(false)), 1e-3f);
         }
     }
 }

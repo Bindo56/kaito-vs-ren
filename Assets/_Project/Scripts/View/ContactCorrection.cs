@@ -4,14 +4,17 @@ using UnityEngine;
 namespace ConceptHaus.Fighting.View
 {
     /// <summary>
-    /// Presentation-only contact: on a hit, moves the attacker's fist or foot onto the victim's body by at most
-    /// <see cref="MaxCorrection"/>, first with two-bone IK on the limb and, when a straight limb cannot reach, by
-    /// pressing the hips forward over planted feet. Everything is worked out from the two sim states and the poses on
-    /// screen, with nothing remembered between frames, so rollbacks and replays draw the same thing.
+    /// Presentation-only contact between a striking limb and the victim's body.
+    /// Too short: on a hit the fist or foot is moved onto the body by at most <see cref="MaxCorrection"/>, first with
+    /// two-bone IK on the limb and, when a straight limb cannot reach, by pressing the hips forward over planted feet.
+    /// Too deep: on every frame of the strike the limb stops at the body, by bending the elbow or knee, and an
+    /// attacker standing closer than the strike has room for is drawn a little further back (<see cref="StepBack"/>).
+    /// Everything is worked out from the two sim states and the poses on screen, so rollbacks and replays draw the
+    /// same thing.
     /// </summary>
     public static class ContactCorrection
     {
-        /// <summary>Furthest the limb is moved from where the clip puts it, in metres.</summary>
+        /// <summary>Furthest the limb is moved towards the victim from where the clip puts it, in metres.</summary>
         public const float MaxCorrection = 0.15f;
         /// <summary>How far the attacker leans on into the victim over hitstop, in metres.</summary>
         public const float Creep = 0.03f;
@@ -20,10 +23,22 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Frames after hitstop the correction fades out over.</summary>
         public const int ReleaseFrames = 6;
         /// <summary>
-        /// How far short of the middle of the body a limb stops, so it sinks about 10 to 15 cm in: the toes run on
+        /// How far short of the middle of the body a limb stops, so it sinks about 10 cm in: the toes run on
         /// past the middle of the foot, and a head is narrower than a chest.
         /// </summary>
-        const float FootDepth = 0.14f, HeadDepth = 0.05f;
+        const float FootDepth = 0.205f, HeadDepth = 0.05f;
+        /// <summary>
+        /// Distance between the fighters, in metres, that a strike is drawn from at the least: with less room than
+        /// this the elbow or knee would have to fold up to stop at the body.
+        /// </summary>
+        public const float PunchRoom = 0.95f, KickRoom = 1.05f;
+        /// <summary>A limb pulled back to the body keeps at least this share of its full length.</summary>
+        const float MinReach = 0.66f;
+        /// <summary>Furthest the hips move back when a folded limb is still too deep, in metres.</summary>
+        const float MaxLeanBack = 0.15f;
+        /// <summary>Height above the victim's face over which the depth limit lets go, in metres.</summary>
+        const float OverHead = 0.15f;
+        const float HeadRadius = 0.12f;
         /// <summary>Points of a victim's body line: hips, chest, neck, face.</summary>
         public const int BodyPoints = 4;
 
@@ -59,6 +74,78 @@ namespace ConceptHaus.Fighting.View
             return weight > 0f;
         }
 
+        /// <summary>
+        /// How far back the attacker is drawn from its sim position, in metres. Eases in over the startup, holds
+        /// through the active frames and the freeze, and eases out over the recovery. The distance is the one the hit
+        /// landed at: the victim's slide away afterwards is taken out, so the attacker does not slide after them.
+        /// </summary>
+        public static float StepBack(in FighterState attacker, CharacterTable table, in FighterState victim,
+                                     FighterAnimationSet.ContactLimb limb)
+        {
+            if (limb == FighterAnimationSet.ContactLimb.None || !attacker.InMove || !table.IsMove(attacker.Action)) return 0f;
+            if ((victim.X - attacker.X) * attacker.Facing <= 0) return 0f;
+            var move = table.MoveFor(attacker.Action);
+            float room = limb == FighterAnimationSet.ContactLimb.RightFoot ? KickRoom : PunchRoom;
+            float back = Mathf.Max(0f, room - StruckFrom(attacker, move, victim));
+
+            int intoRecovery = attacker.ActionFrame - (move.Startup + move.Active - 1);
+            float ease = intoRecovery > 0
+                ? 1f - Mathf.Clamp01(intoRecovery / (float)Mathf.Max(1, move.Recovery))
+                : Mathf.Clamp01(attacker.ActionFrame / (float)Mathf.Max(1, (int)move.Startup));
+            // someone jumping over leaves room again
+            float grounded = 1f - Mathf.Clamp01(SimSpace.ToMeters(victim.Y) / 0.5f);
+            return back * Smooth(ease) * grounded;
+        }
+
+        /// <summary>Metres between the two when the strike landed, or now when it has not.</summary>
+        static float StruckFrom(in FighterState attacker, MoveDef move, in FighterState victim)
+        {
+            int apart = (victim.X - attacker.X) * attacker.Facing;
+            bool blocked = victim.ActionId.IsBlockstun();
+            if (attacker.HitsLanded != 0 && (blocked || victim.ActionId.IsHitstun()))
+            {
+                int slide = 0;
+                for (int i = 0; i < move.Hits.Length; i++)
+                    if ((attacker.HitsLanded & (1 << i)) != 0) slide = blocked ? move.Hits[i].BlockPushback : move.Hits[i].Pushback;
+                apart -= Mathf.Max(0, slide - victim.Pushback);
+            }
+            return SimSpace.ToMeters(Mathf.Max(0, apart));
+        }
+
+        /// <summary>
+        /// Furthest the limb may reach ahead of the attacker's sim position after a hit, in metres, so a limb bent by a
+        /// close opponent does not spring straight on the frame they leave. A head snaps away and the fist follows
+        /// through a little more each frame; a body folds over the limb, which draws back from where it landed.
+        /// No limit before the hit and during the freeze.
+        /// </summary>
+        public static float FollowThrough(in FighterState attacker, CharacterTable table, in FighterState victim, bool kick)
+        {
+            if (!table.IsMove(attacker.Action) || attacker.HitsLanded == 0 || victim.Hitstop > 0 ||
+                !(victim.ActionId.IsHitstun() || victim.ActionId.IsBlockstun())) return float.MaxValue;
+            float from = StruckFrom(attacker, table.MoveFor(attacker.Action), victim);
+            return victim.ActionId.IsBlockstun() || victim.HitZone == HitZone.Head
+                ? from + FollowSpeed * victim.ActionFrame
+                : from - (kick ? FootShort : FistShort) - DrawBackSpeed * Mathf.Min(victim.ActionFrame, ReleaseFrames)
+                       + LetGoSpeed * Mathf.Max(0, victim.ActionFrame - ReleaseFrames);
+        }
+
+        /// <summary>
+        /// Metres per frame after the freeze: a fist following a head, a limb drawing back from a body, and that limb
+        /// going back to the clip once the release is over.
+        /// </summary>
+        const float FollowSpeed = 0.05f, DrawBackSpeed = 0.02f, LetGoSpeed = 0.03f;
+        /// <summary>How far ahead of the victim's sim position a fist or foot ends up in a body hit, in metres.</summary>
+        const float FistShort = 0.06f, FootShort = 0.11f;
+
+        /// <summary>What is left of a step back when the strike is cut short, by a cancel or by being hit.</summary>
+        public static float StepBackAfter(float shown, int actionFrame) =>
+            shown * (1f - Smooth(Mathf.Clamp01(actionFrame / (float)StepReleaseFrames)));
+
+        /// <summary>Frames of the next action that a cut-short step back is given up over.</summary>
+        public const int StepReleaseFrames = 8;
+
+        static float Smooth(float t) => t * t * (3f - 2f * t);
+
         /// <summary>The victim's hips, chest, neck and face in <paramref name="space"/>'s local coordinates.</summary>
         public static void BodyLine(Animator victim, Transform space, Vector3 shake, Vector3[] line)
         {
@@ -91,10 +178,11 @@ namespace ConceptHaus.Fighting.View
 
         /// <summary>
         /// Applies the correction to the posed model under <paramref name="root"/> (which must not be mirrored) and
-        /// returns the limb's end in root space.
+        /// returns the limb's end in root space. The limb goes no further ahead than <paramref name="furthest"/>.
         /// </summary>
         public static Vector3 Solve(Animator model, Transform root, FighterAnimationSet.ContactLimb limb, HitZone zone,
-                                    Vector3[] line, float weight, float creep)
+                                    Vector3[] line, float weight, float creep,
+                                    float furthest = float.MaxValue)
         {
             bool kick = limb == FighterAnimationSet.ContactLimb.RightFoot;
             var hips = model.GetBoneTransform(HumanBodyBones.Hips);
@@ -104,9 +192,15 @@ namespace ConceptHaus.Fighting.View
 
             Vector3 tip = root.InverseTransformPoint(Tip(model, end, kick));
             Vector3 delta = Vector3.ClampMagnitude(Target(tip, line, zone, kick) - tip, MaxCorrection) * weight;
+            float over = Mathf.Max(Overshoot(tip + delta, line, zone, kick), tip.z + delta.z - furthest);
+            if (weight <= 0f && over <= 0f) return tip;
+            delta.z -= over;
             Vector3 goal = end.position + root.TransformVector(delta + Vector3.forward * creep);
 
             var endRotation = end.rotation;
+            float least = MinReach * (Vector3.Distance(upper.position, lower.position) + Vector3.Distance(lower.position, end.position));
+            float tight = over > 0f ? Mathf.Clamp(least - Vector3.Distance(upper.position, goal), 0f, MaxLeanBack) : 0f;
+            if (tight > 0.001f) PressForward(model, hips, root.forward * -tight, kick);
             TwoBone(upper, lower, end, goal);
             Vector3 missing = root.InverseTransformVector(goal - end.position);
             float push = Mathf.Clamp(missing.z, 0f, MaxCorrection + Creep);
@@ -117,6 +211,26 @@ namespace ConceptHaus.Fighting.View
             }
             end.rotation = endRotation;
             return root.InverseTransformPoint(Tip(model, end, kick));
+        }
+
+        /// <summary>How far a limb at <paramref name="tip"/> is past where it should stop in the body, in metres.</summary>
+        public static float Overshoot(Vector3 tip, Vector3[] line, HitZone zone, bool kick)
+        {
+            float top = Mathf.Max(line[0].y, line[3].y);
+            // the front-most part of the body at this height: a victim folding over brings the head down onto the limb
+            float y = Mathf.Clamp(tip.y, Mathf.Min(line[0].y, line[3].y), top), front = float.MaxValue;
+            for (int i = 0; i + 1 < line.Length; i++)
+            {
+                float a = line[i].y, b = line[i + 1].y;
+                if (y < Mathf.Min(a, b) || y > Mathf.Max(a, b)) continue;
+                front = Mathf.Min(front, Mathf.Lerp(line[i].z, line[i + 1].z, Mathf.Abs(b - a) < 1e-4f ? 0f : (y - a) / (b - a)));
+            }
+            float off = Mathf.Abs(tip.y - line[3].y);
+            if (off < HeadRadius) front = Mathf.Min(front, line[3].z + HeadRadius - Mathf.Sqrt(HeadRadius * HeadRadius - off * off));
+            float over = tip.z - front + (kick ? FootDepth : 0f);
+            // a head is narrower than a chest, whether or not a hit has named the zone yet
+            if (!kick) over += HeadDepth * (zone == HitZone.Head ? 1f : Mathf.InverseLerp(line[2].y - 0.05f, line[2].y + 0.05f, tip.y));
+            return Mathf.Max(0f, over) * (1f - Mathf.Clamp01((tip.y - top) / OverHead));
         }
 
         /// <summary>Knuckles of the fist, or the middle of the foot.</summary>

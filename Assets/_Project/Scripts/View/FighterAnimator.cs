@@ -80,6 +80,9 @@ namespace ConceptHaus.Fighting.View
         public int RehitSide { get; private set; } = -1;
         /// <summary>Striking limb of the move on screen, when its entry asks for contact correction.</summary>
         public FighterAnimationSet.ContactLimb CurrentContactLimb { get; private set; }
+        /// <summary>The same for the strike pose still fading out after a cancel.</summary>
+        public FighterAnimationSet.ContactLimb FadingContactLimb =>
+            FromKey != null && _set.TryGet(FromKey, out var from) ? from.contactLimb : FighterAnimationSet.ContactLimb.None;
         /// <summary>Clip time of the current clip in seconds, as last sampled.</summary>
         public double CurrentTime { get; private set; }
 

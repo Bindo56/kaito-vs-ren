@@ -9,7 +9,8 @@
         "ConceptHaus.Fighting.Editor",
         "ConceptHaus.Fighting.View",
         "ConceptHaus.Fighting.Net",
-        "ConceptHaus.Fighting.AI"
+        "ConceptHaus.Fighting.AI",
+        "ConceptHaus.Fighting.Game"
     ],
     "includePlatforms": [
         "Editor"

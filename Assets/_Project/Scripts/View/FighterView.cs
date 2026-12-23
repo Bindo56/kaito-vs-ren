@@ -164,25 +164,50 @@ namespace ConceptHaus.Fighting.View
         public Vector3? ContactPoint { get; private set; }
 
         /// <summary>
-        /// After both fighters are posed: on a hit with a move that names its striking limb, draws that limb onto the
-        /// victim's body. See <see cref="ContactCorrection"/>.
+        /// After both fighters are posed and before <see cref="ApplyContact"/>: draws an attacker who is too close for
+        /// the strike a little further back. The sim position is not touched. When the strike is cut short, the step
+        /// on screen is given up over the next action's first frames, like the pose it fades out of.
+        /// </summary>
+        public void ApplyStepBack(in FighterState f, CharacterTable character, in FighterState victim)
+        {
+            if (_animator == null) return;
+            var limb = _animator.CurrentContactLimb;
+            bool striking = f.InMove && limb != FighterAnimationSet.ContactLimb.None;
+            if (f.Action != _stepAction || f.ActionFrame < _stepFrame) _stepFrom = striking ? 0f : _step;
+            _stepAction = f.Action;
+            _stepFrame = f.ActionFrame;
+            _step = striking ? ContactCorrection.StepBack(f, character, victim, limb)
+                             : ContactCorrection.StepBackAfter(_stepFrom, f.ActionFrame);
+            transform.position += new Vector3(-f.Facing * _step, 0f, 0f);
+        }
+
+        // The step on screen and the one being given up, kept by the view only (the sim never sees them).
+        float _step, _stepFrom;
+        short _stepAction, _stepFrame;
+
+        /// <summary>
+        /// After both fighters are posed: with a move that names its striking limb, stops that limb at the victim's
+        /// body and, on a hit, draws it onto the body. See <see cref="ContactCorrection"/>.
         /// </summary>
         public void ApplyContact(in FighterState f, CharacterTable character, in FighterState victim, FighterView victimView)
         {
             ContactPoint = null;
-            if (_animator == null || victimView == null || victimView._animator == null) return;
+            if (_animator == null || !f.InMove || victimView == null || victimView._animator == null) return;
             var limb = _animator.CurrentContactLimb;
-            if (limb == FighterAnimationSet.ContactLimb.None) return;
-            if (!ContactCorrection.Weights(f, character, victim, out float weight, out float creep)) return;
+            float weight = 0f, creep = 0f;
+            if (limb == FighterAnimationSet.ContactLimb.None) limb = _animator.FadingContactLimb;
+            else ContactCorrection.Weights(f, character, victim, out weight, out creep);
+            if (limb == FighterAnimationSet.ContactLimb.None || (victim.X - f.X) * f.Facing <= 0) return;
 
             var scale = transform.localScale;
             Vector3 shake = HitstopShake(victim, victimView.hitstopShake);
             // The victim's body line in this fighter's own space, then solved with the mirroring off.
             ContactCorrection.BodyLine(victimView.model, transform, shake, _bodyLine);
             transform.localScale = PoseScale(_baseScale, false);
-            Vector3 tip = ContactCorrection.Solve(model, transform, limb, victim.HitZone, _bodyLine, weight, creep);
+            Vector3 tip = ContactCorrection.Solve(model, transform, limb, weight > 0f ? victim.HitZone : HitZone.Body, _bodyLine,
+                                                  weight, creep, ContactCorrection.FollowThrough(f, character, victim, limb == FighterAnimationSet.ContactLimb.RightFoot) + _step);
             transform.localScale = scale;
-            if (victim.Hitstop > 0 && weight < 1f) ContactPoint = transform.TransformPoint(tip);
+            if (victim.Hitstop > 0 && weight > 0f && weight < 1f) ContactPoint = transform.TransformPoint(tip);
         }
 
         readonly Vector3[] _bodyLine = new Vector3[ContactCorrection.BodyPoints];
