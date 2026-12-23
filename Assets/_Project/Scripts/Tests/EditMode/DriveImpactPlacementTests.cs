@@ -3,6 +3,7 @@ using ConceptHaus.Fighting.View;
 using ConceptHaus.Fighting.View.Vfx;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace ConceptHaus.Fighting.Tests
@@ -73,6 +74,30 @@ namespace ConceptHaus.Fighting.Tests
             Stand(side * (Corner - apart), side * Corner);
             Rect shown = _view.ViewAt(0f);
             Assert.GreaterOrEqual(left ? -shown.xMin : shown.xMax, Corner + Body);
+        }
+
+        [Test]
+        public void EveryShotOfACorneredFighter_StaysInsideTheStage([Values(false, true)] bool left, [Values("fight", "super", "win", "punish")] string shot,
+            [Values("Main", "TestStage")] string scene)
+        {
+            const float Shake = 0.2f; // more than any hit moves the picture
+            float side = left ? -1f : 1f;
+            Stand(side * (Corner - 1.1f), side * Corner);
+            // the distances the match runner and the event player ask for
+            if (shot == "super") _view.Focus(_victim, 1f);
+            if (shot == "win") _view.Focus(_victim, 1f, 4.3f, 1.05f);
+            if (shot == "punish") _view.Focus(_victim, 1f, 4.6f, 1.35f, 1.2f);
+            var stage = EditorSceneManager.OpenPreviewScene($"Assets/_Project/Scenes/{scene}.unity");
+            try
+            {
+                var set = stage.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Renderer>(true)).ToArray();
+                Bounds backdrop = set.Single(r => r.name == "Backdrop").bounds, floor = set.Single(r => r.name == "Floor").bounds;
+                Rect shown = _view.ViewAt(backdrop.center.z);
+                Assert.GreaterOrEqual(shown.xMin - Shake, Mathf.Max(backdrop.min.x, floor.min.x));
+                Assert.LessOrEqual(shown.xMax + Shake, Mathf.Min(backdrop.max.x, floor.max.x));
+                Assert.LessOrEqual(shown.yMax + Shake, backdrop.max.y);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(stage); }
         }
 
         [Test]
