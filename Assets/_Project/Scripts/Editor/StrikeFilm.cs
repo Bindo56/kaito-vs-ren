@@ -19,8 +19,10 @@ namespace ConceptHaus.Fighting.Editor
     /// Films moves and combos in the Main scene, played with real inputs, one picture per tick at 1920x1080,
     /// close in on single moves and from the fight camera for combos. Each line of the script is
     ///   name|attacker|distance in cm|none, block, low, tech, crouch or crouchblock|step step step
-    /// with the steps press:id, jump:id, hit, recover:n, land and rush. Written to the output folder:
+    /// with the steps press:id, jump:id, hold:direction:frames, hit, recover:n, land and rush. After the distance, r attacks
+    /// from the right and c puts the defender in the corner ("150rc"). Written to the output folder:
     ///   {name}/c0000.jpg, w0000.jpg   the closer view, or the fight camera's for names with "combo"
+    ///   {name}/a0000.jpg             the attacker from in front and a little above as well, for names with "angle"
     ///   {name}/h0000.jpg             the attacker's hand close up as well, for names ending in "handL" or "handR"
     ///   film.csv                             name, tick, in a move, hitstop, hits so far, clips on both fighters
     ///   done.txt                             when finished
@@ -41,6 +43,10 @@ namespace ConceptHaus.Fighting.Editor
                 new StrikeFilmCapture(parts[0], parts[1]).Begin();
             };
         }
+
+        /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT.</summary>
+        public static void RenderBatch() =>
+            Render(System.Environment.GetEnvironmentVariable("CH_SCRIPT"), System.Environment.GetEnvironmentVariable("CH_OUT"));
 
         public static void Render(string script, string folder)
         {
@@ -63,7 +69,7 @@ namespace ConceptHaus.Fighting.Editor
         struct AfterScripts { }
 
         const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
-        const int Width = 1920, Height = 1080, Settle = 40, LeadIn = 14, LeadOut = 26, Longest = 420;
+        const int Width = 1920, Height = 1080, Settle = 40, LeadIn = 14, LeadOut = 26, Longest = 420, LandingOut = 56;
 
         readonly string _script, _dir;
         readonly Script _p1 = new Script(), _p2 = new Script();
@@ -141,7 +147,7 @@ namespace ConceptHaus.Fighting.Editor
                     foreach (var smr in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None))
                         smr.forceMatrixRecalculationPerRender = true;
                 }
-                Place(int.Parse(part[2]));
+                Place(part[2]);
                 for (int i = 0; i < Settle; i++) { _p1.Now = _p2.Now = default; OneTick(); yield return true; }
 
                 Directory.CreateDirectory(Path.Combine(_dir, part[0]));
@@ -149,7 +155,7 @@ namespace ConceptHaus.Fighting.Editor
                 bool critical = part[4].Contains("press:CA");
                 _tick = _hits = 0;
                 int quiet = 0;
-                for (int i = 0; i < Longest && quiet < LeadOut; i++)
+                for (int i = 0; i < Longest && quiet < (part[0].Contains("land") ? LandingOut : LeadOut); i++)
                 {
                     if (critical && !_runner.State.P1.InMove && _hits == 0) Weaken();
                     if (i == LeadIn) hands.Begin(steps, steps.Length, 0);
@@ -178,6 +184,7 @@ namespace ConceptHaus.Fighting.Editor
                 {
                     case "press": list.Add(ConceptHaus.Fighting.AI.Step.Press(moves.Find(p[1]))); break;
                     case "jump": list.Add(ConceptHaus.Fighting.AI.Step.JumpIn(moves.Find(p[1]))); break;
+                    case "hold": list.Add(ConceptHaus.Fighting.AI.Step.Hold(int.Parse(p[1]), int.Parse(p[2]))); break;
                     case "hit": list.Add(ConceptHaus.Fighting.AI.Step.WaitHit()); break;
                     case "recover": list.Add(ConceptHaus.Fighting.AI.Step.WaitRecovery(int.Parse(p[1]))); break;
                     case "land": list.Add(ConceptHaus.Fighting.AI.Step.WaitLanding()); break;
@@ -210,12 +217,14 @@ namespace ConceptHaus.Fighting.Editor
             _state.SetValue(_runner, g);
         }
 
-        void Place(int cm)
+        void Place(string where)
         {
+            int cm = int.Parse(where.TrimEnd('r', 'c')), side = where.Contains("r") ? -1 : 1;
+            int victim = where.Contains("c") ? _runner.Rules.Config.StageHalfWidth - _runner.Rules.Config.StandPushHalfWidth : Units.Cm(cm) / 2;
             _runner.ResetMatch();
             var g = (GameState)_state.GetValue(_runner);
-            g.P1.X = -Units.Cm(cm) / 2; g.P2.X = Units.Cm(cm) / 2;
-            g.P1.Facing = 1; g.P2.Facing = -1;
+            g.P2.X = side * victim; g.P1.X = side * (victim - Units.Cm(cm));
+            g.P1.Facing = (sbyte)side; g.P2.Facing = (sbyte)-side;
             g.P1.Super = _runner.Rules.Config.SuperBar * _runner.Rules.Config.SuperBars;
             _state.SetValue(_runner, g);
             // every scene restarts the frame count, so the effects would take its hits for replayed ones
@@ -246,10 +255,21 @@ namespace ConceptHaus.Fighting.Editor
                 _tall = _tick == 0 ? tall : Mathf.Lerp(_tall, tall, 0.25f);
                 _cam.transform.SetPositionAndRotation(new Vector3(_middle, _tall * 0.5f - 0.12f, -_tall * 0.5f / tan), Quaternion.identity);
                 Shoot($"{name}/c{_tick:0000}.jpg");
+                if (name.Contains("angle")) ShootAngle(name, tan);
                 if (name.EndsWith("handL") || name.EndsWith("handR")) ShootHand(name, name.EndsWith("L"));
                 _cam.transform.SetPositionAndRotation(at, turned);
             }
             _tick++;
+        }
+
+        /// <summary>The attacker from 50 degrees round towards the front, and from above the knee.</summary>
+        void ShootAngle(string name, float tan)
+        {
+            Vector3 at = _view1.transform.position;
+            float ahead = _runner.State.P1.Facing;
+            var from = Quaternion.Euler(14f, -50f * ahead, 0f);
+            _cam.transform.SetPositionAndRotation(new Vector3(at.x + 0.15f * ahead, 0.75f + at.y * 0.6f, 0f) + from * Vector3.back * (1.15f / tan), from);
+            Shoot($"{name}/a{_tick:0000}.jpg");
         }
 
         /// <summary>From where the fight camera stands, zoomed in on the hand so that nothing nearer is cut open, without the effects.</summary>

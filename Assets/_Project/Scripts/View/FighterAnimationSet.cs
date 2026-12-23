@@ -51,6 +51,9 @@ namespace ConceptHaus.Fighting.View
             [Tooltip("Shows the strike pose for the whole freeze, on whichever active frame it landed (spinning kicks).")]
             public bool holdStrike;
 
+            [Tooltip("Jump attacks only: key of the clip to come down with instead of the plain landing (\"LandingKneel\"). Its start frame is the one the feet arrive on. Empty: the plain landing.")]
+            public string landing;
+
             /// <summary>Strike markers are set and ordered.</summary>
             public bool HasStrikeMarkers => strikeMarkers && strikeStart >= 0 && strikeEnd >= strikeStart;
 
@@ -70,6 +73,8 @@ namespace ConceptHaus.Fighting.View
             public const string JumpForward = "JumpForward";
             public const string JumpBack = "JumpBack";
             public const string Landing = "Landing";
+            /// <summary>Down on one knee and up again; only after jump attacks that ask for it, see <see cref="Entry.landing"/>.</summary>
+            public const string LandingKneel = "LandingKneel";
             public const string DashForward = "DashForward";
             public const string DashBack = "DashBack";
             public const string BlockStand = "BlockStand";
@@ -128,7 +133,7 @@ namespace ConceptHaus.Fighting.View
 
             public static readonly string[] All =
             {
-                Idle, WalkForward, WalkBack, Crouch, PreJump, JumpNeutral, JumpForward, JumpBack, Landing,
+                Idle, WalkForward, WalkBack, Crouch, PreJump, JumpNeutral, JumpForward, JumpBack, Landing, LandingKneel,
                 DashForward, DashBack, BlockStand, BlockCrouch, HitStand, HitCrouch,
                 HitHeadLight, HitHeadHeavy, HitBodyLight, HitBodyHeavy,
                 HitLegLight, HitLegHeavy, HitCrouchLight, HitCrouchHeavy,
@@ -169,6 +174,9 @@ namespace ConceptHaus.Fighting.View
             entry = default;
             return false;
         }
+
+        /// <summary>Index of the entry for this key when it has a clip, or -1.</summary>
+        public int IndexOf(string key) => TryGet(key, out _) ? _lookup[key] : -1;
 
         void BuildLookup()
         {

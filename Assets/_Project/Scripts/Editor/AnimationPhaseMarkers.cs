@@ -143,6 +143,18 @@ namespace ConceptHaus.Fighting.Editor
         };
 
         /// <summary>
+        /// Jump attacks that come down with a landing of their own instead of the plain one. To switch another one on, add
+        /// it here and refresh the sets, or type the key into its entry's Landing field.
+        /// </summary>
+        public static readonly Dictionary<string, string> Landings = new Dictionary<string, string>
+        {
+            ["j.MP"] = FighterAnimationSet.Keys.LandingKneel,
+        };
+
+        /// <summary>Clip frame of LandingKneel on which the feet arrive (TOUCHDOWN in clips_landing.py).</summary>
+        public const int KneelTouchdown = 8;
+
+        /// <summary>
         /// The limb a move strikes with, and the metres between the fighters it is drawn from at the least: about the
         /// reach of the clip less what the elbow or knee can bend. Moves not listed here play as keyed.
         /// </summary>
@@ -232,6 +244,7 @@ namespace ConceptHaus.Fighting.Editor
                 e.contactLimb = contact.Limb;
                 e.contactRoom = contact.Room;
                 e.holdStrike = contact.Hold;
+                e.landing = Landings.TryGetValue(t.Key, out var landing) ? landing : "";
                 set.entries[i] = e;
                 marked++;
                 if (e.clip != null)
@@ -241,6 +254,13 @@ namespace ConceptHaus.Fighting.Editor
                         Debug.LogWarning($"{set.name} {t.Key}: clip is {clipFrames} frames, markers assume {t.Frames}; " +
                                          "check the clip source in ArtSource/Blender/anim");
                 }
+            }
+            int kneel = set.entries.FindIndex(e => e.key == FighterAnimationSet.Keys.LandingKneel);
+            if (kneel >= 0)
+            {
+                var e = set.entries[kneel];
+                e.startFrame = KneelTouchdown;
+                set.entries[kneel] = e;
             }
             foreach (var key in Reactions)
             {
@@ -258,7 +278,12 @@ namespace ConceptHaus.Fighting.Editor
         static AnimationBlendTable GetOrCreateBlendTable()
         {
             var table = AssetDatabase.LoadAssetAtPath<AnimationBlendTable>(BlendTablePath);
-            if (table != null) return table;
+            if (table != null)
+            {
+                table.AddMissingRules();
+                EditorUtility.SetDirty(table);
+                return table;
+            }
             Directory.CreateDirectory(AnimationSetGenerator.Folder);
             table = ScriptableObject.CreateInstance<AnimationBlendTable>();
             table.Reset();

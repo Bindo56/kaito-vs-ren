@@ -50,9 +50,17 @@ namespace ConceptHaus.Fighting.Sim
             Projectiles.Update(ref s, data);
 
             Positioning.Resolve(ref s.P1, ref s.P2, prevX1, prevX2, frozen1, frozen2, rules);
+            MarkLanding(ref s.P1, s.P2);
+            MarkLanding(ref s.P2, s.P1);
             HitResolver.Run(ref s, data, events);
             Positioning.UpdateFacing(ref s.P1, ref s.P2);
             RoundLogic.PostTick(ref s, rules.Config, events);
+        }
+
+        /// <summary>Notes how close a jump attack came down, for drawing its landing. Nothing in the sim reads it.</summary>
+        static void MarkLanding(ref FighterState f, in FighterState other)
+        {
+            if (f.ActionId == ActionId.Landing && f.ActionFrame == 1 && f.AirMove > 0) f.LandGap = Units.Abs(other.X - f.X);
         }
 
         /// <summary>A super that started this tick stops the fight for its flash.</summary>

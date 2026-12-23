@@ -4,8 +4,8 @@ import importlib
 MODULES = {
     "Shared": ("clips_basic", "clips_core", "clips_normals", "clips_air", "clips_moves", "clips_feel", "clips_feel_normals",
                "clips_feel_air", "clips_feel_specials", "clips_feel_reactions", "clips_feel_throws"),
-    "Kaito": ("clips_kaito", "clips_kaito_moves", "clips_feel_kaito", "clips_feel_throw_kaito"),
-    "Ren": ("clips_ren", "clips_ren_moves", "clips_feel_ren", "clips_feel_throw_ren"),
+    "Kaito": ("clips_kaito", "clips_kaito_moves", "clips_feel_kaito", "clips_feel_throw_kaito", "clips_landing_kaito"),
+    "Ren": ("clips_ren", "clips_ren_moves", "clips_feel_ren", "clips_feel_throw_ren", "clips_landing_ren"),
 }
 
 

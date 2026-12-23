@@ -19,7 +19,7 @@ namespace ConceptHaus.Fighting.Tests
         static readonly BlendCategory[] AllFrom =
         {
             BlendCategory.Neutral, BlendCategory.Guard, BlendCategory.Attack, BlendCategory.Reaction, BlendCategory.Air,
-            BlendCategory.Landing, BlendCategory.Dash, BlendCategory.Down, BlendCategory.Pose,
+            BlendCategory.Landing, BlendCategory.Dash, BlendCategory.Down, BlendCategory.Pose, BlendCategory.Kneel,
         };
 
         static FighterAnimationSet LoadSet(string fighter)

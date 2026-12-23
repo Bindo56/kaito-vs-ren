@@ -218,6 +218,14 @@ namespace ConceptHaus.Fighting.View
             _stepFrame = f.ActionFrame;
             // a strike that follows another one takes the step over instead of starting from the sim position again
             float left = ContactCorrection.StepBackAfter(_stepFrom, f.ActionFrame);
+            if (_animator.LandingOffset is int landed && landed >= 0)
+            {
+                // feet, knee and fist stay where they came down; the step is made up on the way back to the stance
+                if (landed == 0 || landed < _kneelLast || _kneelLast < 0) _kneelFrom = _step;
+                _kneelLast = landed;
+                left = ContactCorrection.KneelStep(_kneelFrom, ContactCorrection.KneelRoomShort(f), landed, _animator.LandingFrames);
+            }
+            else _kneelLast = -1;
             _step = striking ? Mathf.Max(left, ContactCorrection.StepBack(f, character, victim, limb, _animator.CurrentContactRoom)) : left;
             transform.position += new Vector3(-f.Facing * _step, 0f, 0f);
         }
@@ -225,6 +233,8 @@ namespace ConceptHaus.Fighting.View
         // The step on screen and the one being given up, kept by the view only (the sim never sees them).
         float _step, _stepFrom;
         short _stepAction, _stepFrame;
+        float _kneelFrom;
+        int _kneelLast = -1;
 
         /// <summary>
         /// With a move that names its striking limb, stops that limb at the victim's body and, on a hit or a block, draws
@@ -238,6 +248,7 @@ namespace ConceptHaus.Fighting.View
             float weight = 0f, creep = 0f;
             if (limb == FighterAnimationSet.ContactLimb.None) limb = _animator.FadingContactLimb;
             else ContactCorrection.Weights(f, character, victim, out weight, out creep);
+            if (_animator.LandingOffset.HasValue) weight *= 1f - _animator.BlendWeight; // goes with the strike pose
             if (limb == FighterAnimationSet.ContactLimb.None || (victim.X - f.X) * f.Facing <= 0) return;
 
             var scale = transform.localScale;

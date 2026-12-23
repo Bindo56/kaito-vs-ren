@@ -279,6 +279,7 @@ namespace ConceptHaus.Fighting.Sim
             f.Move = MoveFlags.None;
             f.HitsLanded = 0;
             f.ArmorUsed = 0;
+            f.AirMove = (short)(m.Posture == Posture.Airborne ? moveIndex + 1 : 0);
             f.Stun = 0;
             f.Flags &= ~(FighterFlags.DriveRushBonus | FighterFlags.Parried);
             Gauges.LoseDrive(ref f, m.Command.DriveCost, player, frame, c, events);

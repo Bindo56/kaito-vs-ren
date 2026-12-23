@@ -58,6 +58,7 @@ namespace ConceptHaus.Fighting.View
         BlendCategory _lastCategory;
         float _lastBreath;
         float _fromBreath;
+        int _landingFrom, _landingLast; // where in the special landing on screen the crossfade began, and where it is
 
         /// <summary>
         /// On (the default, and always in fights): crossfades, phase retiming, impact-frame reactions and breathing.
@@ -89,6 +90,13 @@ namespace ConceptHaus.Fighting.View
         public FighterAnimationSet ThrownBy { get; set; }
         /// <summary>This fighter is holding a back throw. The thrower's own state does not say which throw it is.</summary>
         public bool HoldsBackThrow { get; set; }
+        /// <summary>
+        /// Frames since touchdown while a special landing (<see cref="FighterAnimationSet.Entry.landing"/>) is on screen,
+        /// negative in the last airborne frames; null when none is.
+        /// </summary>
+        public int? LandingOffset { get; private set; }
+        /// <summary>Clip frames of the special landing on screen after its touchdown.</summary>
+        public int LandingFrames { get; private set; }
         /// <summary>The same for the strike pose still fading out after a cancel.</summary>
         public FighterAnimationSet.ContactLimb FadingContactLimb =>
             FromKey != null && _set.TryGet(FromKey, out var from) ? from.contactLimb : FighterAnimationSet.ContactLimb.None;
@@ -186,6 +194,14 @@ namespace ConceptHaus.Fighting.View
             }
 
             var category = AnimationBlendTable.CategoryOf(f);
+            LandingOffset = null;
+            int frame = f.ActionFrame; // counts the state on screen
+            if (Blending && TryLanding(_set, f, character, rules, out var landing, out int offset))
+            {
+                int last = LastLandingFrame(landing);
+                if (offset <= last) return PoseLanding(_set.entries[landing], offset, last, f, character, stateKey);
+                frame = offset - last; // up again: the stance starts from its first frame there
+            }
             bool started = !_shown || f.Action != _lastAction || f.ActionFrame < _lastActionFrame || stateKey != _lastStateKey;
             if (started)
             {
@@ -203,13 +219,47 @@ namespace ConceptHaus.Fighting.View
             ShowRehit(f.ActionFrame);
 
             float breath = Blending ? BreathFor(f, character) : 0f;
-            float weight = Blending ? BlendWeightAt(f.ActionFrame, BlendFrames) : 1f;
-            Show(stateKey, entry, ClipTime(entry, f, character, rules, Blending), weight, breath, f.ActionFrame);
+            float weight = Blending ? BlendWeightAt(frame, BlendFrames) : 1f;
+            double time = ClipTime(entry, f, character, rules, Blending);
+            if (frame != f.ActionFrame) time = (frame - 1) / (double)Simulation.TicksPerSecond % Mathf.Max(entry.clip.length, 1f / 60f);
+            Show(stateKey, entry, time, weight, breath, frame);
 
             _lastAction = f.Action;
             _lastActionFrame = f.ActionFrame;
             _lastStateKey = stateKey;
             _lastCategory = category;
+            return true;
+        }
+
+        /// <summary>
+        /// Samples the special landing <paramref name="offset"/> frames from its touchdown. One clip runs from the last
+        /// airborne frames until the fighter stands again, so nothing changes over on the touchdown itself.
+        /// </summary>
+        bool PoseLanding(in FighterAnimationSet.Entry entry, int offset, int last, in FighterState f, CharacterTable character, string strikeKey)
+        {
+            if (!_shown || _lastStateKey != entry.key || offset < _landingLast)
+            {
+                Begin(_shown ? Table.FramesFor(_lastCategory, _lastStateKey, BlendCategory.Kneel, entry.key) : 0);
+                _landingFrom = offset;
+            }
+            _joltSide = -1;
+            ShowRehit(0);
+            float weight = BlendWeightAt(offset - _landingFrom + 1, BlendFrames);
+            double time = System.Math.Min((entry.startFrame + offset) / (double)Simulation.TicksPerSecond, entry.clip.length - 1e-4);
+            Show(entry.key, entry, time, weight, 0f, 0);
+            LandingOffset = offset;
+            LandingFrames = last;
+            if (f.InMove && _set.TryGet(strikeKey, out var strike))
+            {
+                CurrentContactLimb = strike.contactLimb; // the strike is still being let go of
+                CurrentContactRoom = strike.contactRoom;
+            }
+
+            _landingLast = offset;
+            _lastAction = f.Action;
+            _lastActionFrame = f.ActionFrame;
+            _lastStateKey = entry.key;
+            _lastCategory = BlendCategory.Kneel;
             return true;
         }
 
@@ -310,6 +360,54 @@ namespace ConceptHaus.Fighting.View
                 _jolts[i].SetTime(RehitClipFrame(actionFrame) / (double)Simulation.TicksPerSecond);
                 RehitWeight = 1f;
             }
+        }
+
+        // ------------------------------------------------------------------ special landings
+
+        /// <summary>
+        /// Whether this state belongs to a jump attack that comes down with a landing of its own, and how many frames it is
+        /// from touchdown: negative in the air once the strike is over, 0 on the first grounded frame, and on through the
+        /// recovery and the standing still after it. Anything else the fighter does ends it. Worked out from the state
+        /// alone, so a rollback or a replay lands the same way.
+        /// </summary>
+        public static bool TryLanding(FighterAnimationSet set, in FighterState f, CharacterTable t, in RulesConfig c, out int entry, out int offset)
+        {
+            entry = -1;
+            offset = 0;
+            int row = f.AirMove - 1;
+            if (set == null || t == null || row < 0 || row >= t.Moves.Length) return false;
+            switch (f.ActionId)
+            {
+                case ActionId.Landing: offset = f.ActionFrame - 1; break;
+                case ActionId.Stand: offset = c.LandingFrames + f.ActionFrame - 1; break;
+                case ActionId.Jump: offset = -FramesToLand(f, c); break;
+                default:
+                    if (f.Action != CharacterTable.ActionFor(row) || !f.Airborne) return false;
+                    var m = t.Moves[row];
+                    if (f.ActionFrame <= m.Startup + m.Active - 1) return false; // still striking
+                    offset = -FramesToLand(f, c);
+                    break;
+            }
+            if (!set.TryGet(t.Moves[row].Id, out var move) || string.IsNullOrEmpty(move.landing)) return false;
+            entry = set.IndexOf(move.landing);
+            return entry >= 0 && offset >= -set.entries[entry].startFrame;
+        }
+
+        /// <summary>Clip frames after touchdown until the fighter stands.</summary>
+        int LastLandingFrame(int entry) =>
+            Mathf.RoundToInt(_set.entries[entry].clip.length * Simulation.TicksPerSecond) - _set.entries[entry].startFrame;
+
+        /// <summary>Sim frames until a falling fighter touches down, by the sim's own steps.</summary>
+        public static int FramesToLand(in FighterState f, in RulesConfig c)
+        {
+            int y = f.Y, speed = f.VelY, gravity = RulesTable.GravityOf(c), frames = 0;
+            while (y > 0)
+            {
+                y += speed;
+                speed -= gravity;
+                frames++;
+            }
+            return frames;
         }
 
         // ------------------------------------------------------------------ re-hit flinch

@@ -60,6 +60,15 @@ namespace ConceptHaus.Fighting.Sim
         public HitZone HitZone;
         public bool HitHeavy;
 
+        /// <summary>
+        /// For drawing only: row + 1 of the air attack this fighter is coming down from, until it does anything but fall,
+        /// land and stand; 0 for none. Saved and rolled back with the state, never read by the sim and not hashed.
+        /// </summary>
+        public short AirMove;
+
+        /// <summary>For drawing only, like <see cref="AirMove"/>: distance to the opponent on the frame it touched down.</summary>
+        public int LandGap;
+
         /// <summary>Damage dealt when a throw finishes.</summary>
         public int PendingDamage;
 
@@ -80,6 +89,7 @@ namespace ConceptHaus.Fighting.Sim
         {
             Action = (short)action;
             ActionFrame = 1;
+            if (action != ActionId.Jump && action != ActionId.Landing && action != ActionId.Stand) AirMove = 0;
         }
 
         /// <summary>Enters a looping action, or keeps counting if already in it.</summary>

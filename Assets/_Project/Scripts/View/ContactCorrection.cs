@@ -216,6 +216,22 @@ namespace ConceptHaus.Fighting.View
         public static float StepBackAfter(float shown, int actionFrame) =>
             shown * (1f - Smooth(Mathf.Clamp01(actionFrame / (float)StepReleaseFrames)));
 
+        /// <summary>Metres between the fighters a kneeling landing needs, so that the lowered head stays clear of the other one's body.</summary>
+        public const float KneelRoom = 0.76f;
+
+        /// <summary>How much of that was missing where the fighter touched down.</summary>
+        public static float KneelRoomShort(in FighterState f) => Mathf.Max(0f, KneelRoom - SimSpace.ToMeters(f.LandGap));
+
+        /// <summary>
+        /// How far back a kneeling landing is drawn: from what the strike left to <paramref name="back"/> while the feet are
+        /// still arriving, then still, and given up as the fighter rises.
+        /// </summary>
+        public static float KneelStep(float from, float back, int offset, int frames)
+        {
+            float rise = frames * 0.45f;
+            return Mathf.Lerp(from, back, (offset + 1) / 3f) * (1f - Smooth(Mathf.Clamp01((offset - rise) / Mathf.Max(1f, frames - rise))));
+        }
+
         /// <summary>Frames of the next action that a cut-short step back is given up over.</summary>
         public const int StepReleaseFrames = 8;
 
