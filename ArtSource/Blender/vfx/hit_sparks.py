@@ -132,21 +132,54 @@ def hit_guard():
         p.finish(f"HS_Guard{k}", 1500)
 
 
+def slash(paint, zone, root, angle, reach, fat, bend, torn, seed):
+    """A torn brush mark: broad where it starts, ragged along its sides, split into two tips. It starts anywhere, not at the
+    contact, so marks lie across each other instead of standing round a point."""
+    rng = np.random.default_rng(seed)
+    c, s = math.cos(angle), math.sin(angle)
+    first = max(0, torn - .5) * .7
+    def at(f, side=0):
+        return root[0] + c * f * reach - s * (bend * f * f + side), root[1] + s * f * reach + c * (bend * f * f + side)
+    pts = []
+    for k, g in enumerate(np.linspace(0, 1, 12)):
+        f = first + (1 - first) * g
+        shape = min(1, .45 + g * 3.2) if g < .17 else (1 - (g - .17) / .83) ** .8
+        shape *= 1 + rng.uniform(.12, .3) * (-1) ** k  # the bristles let go unevenly
+        x, z = at(f, rng.uniform(-.16, .16) * fat)
+        pts.append((x, z, max(.004, fat * shape)))
+    paint.line(zone, pts, .012)
+    for side in (1, -1):  # bristles that ran beside the main mark
+        f0, f1 = rng.uniform(.2, .4), rng.uniform(.6, .88)
+        w = fat * rng.uniform(.14, .26)
+        (x0, z0), (x1, z1), (x2, z2) = at(max(first, f0), side * fat * .75), at((f0 + f1) / 2 + first * .3, side * fat * 1.05), at(f1 + first * .3, side * fat * 1.2)
+        paint.line(zone, [(x0, z0, w * .5), (x1, z1, w), (x2, z2, .004)], .008)
+
+
 def hit_half():
-    """Two forces meeting: one fighter's half of the burst. It is cut off flat at the middle and thrown back towards them."""
-    rows = [(97, .74, .05), (113, .5, .046), (130, .72, .06), (150, .5, .05), (167, .8, .072), (187, .54, .05), (206, .74, .064), (227, .5, .046), (246, .7, .056), (263, .66, .042)]
-    for k, (far, neck, fat) in enumerate(((.66, .1, 1.2), (1.0, .5, 1.05), (1.14, 1, .75)), 1):
+    """Two paints smashing together: one fighter's side. It piles up in a ragged ridge along the split and is thrown back
+    from there in a few long, uneven marks with gaps between them. The other side is the same turned half round."""
+    #        height on the split, angle, reach, thickness, bend, colour
+    rows = [(.34, 112, 1.12, .085, .16, 0), (.12, 158, .62, .06, -.06, 0), (-.1, 187, 1.2, .092, .1, 0), (-.36, 236, .72, .07, -.1, 0), (-.5, 262, .66, .055, .04, 0),
+            (.3, 119, .7, .04, .1, .5), (-.06, 181, .74, .045, .06, .5), (-.4, 247, .4, .032, 0, .5), (.42, 97, .5, .035, .05, .5)]
+    for k, (far, torn, fat) in enumerate(((.62, .1, 1.15), (1.0, .45, 1.0), (1.12, 1, .72)), 1):
         clear()
-        p = Paint((-1.1, .06), (-1.0, 1.0), .015, .16)
-        for i, (a, reach, w) in enumerate(rows):
-            finger(p, 0, math.radians(a), reach * far, w * fat, .05 * (-1) ** i, neck)
-            if i % 2: finger(p, .5, math.radians(a + 4), reach * far * .74, w * fat * .7, 0, neck * .7)
-        wall = .42 * min(far, 1)
-        for zone, w in ((0, .07), (.5, .04)): p.line(zone, [(-w * .8, -wall, .008), (-w * .9, -wall * .5, w * .8), (-w, 0, w * 1.3), (-w * .9, wall * .5, w * .8), (-w * .8, wall, .008)], .05)
-        for zone in p.layers:  # nothing crosses to the other half
+        p = Paint((-1.5, .06), (-1.45, 1.5), .014, .16)
+        for i, (z, a, reach, w, bend, zone) in enumerate(rows):
+            slash(p, zone, (-.05, z * min(1, far * 1.1)), math.radians(a), reach * far, w * fat, bend * far, torn, 40 + i)
+        rng = np.random.default_rng(6)
+        for zone, tall, thick in ((0, .66, .085), (.5, .56, .05)):  # the ridge, broken once it lets go
+            pts = []
+            for f in np.linspace(-1, 1, 19):
+                w = thick * fat * (1 - abs(f) ** 1.7) * rng.uniform(.45, 1.35) + .006
+                if k == 3: w *= max(.05, math.sin(f * 8 + 1))
+                pts.append((-w * .7, f * tall * min(1, far * 1.1), w))
+            p.line(zone, pts, .012)
+        if k > 1:
+            for x, z, r in ((-.72, .5, .026), (-.4, -.95, .02), (-1.16, .22, .018), (-.12, 1.2, .022), (-.86, -.42, .016)): p.bead(0, x * far, z * far, r, (-.03, .01))
+        for zone in p.layers:  # nothing crosses to the other side
             X = p.axes[0][:, None, None]
             p.layers[zone] = np.maximum(p.layers[zone], (X + .012).astype(np.float32))
-        p.finish(f"HS_Half{k}", 2200)
+        p.finish(f"HS_Half{k}", 3000)
 
 
 def hit_smear():

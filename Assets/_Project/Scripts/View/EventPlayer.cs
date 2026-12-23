@@ -383,7 +383,7 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>Starts a spark and hurries the ones before it off the screen, so a quick combo never piles paint up.</summary>
-        void Spark(string id, Vector3 at, int player, float angle)
+        VfxEffect Spark(string id, Vector3 at, int player, float angle)
         {
             for (int i = _sparks.Count - 1; i >= 0; i--)
             {
@@ -393,6 +393,7 @@ namespace ConceptHaus.Fighting.View
             }
             var fx = Paint(id, new Vector3(at.x, at.y, 0f), player, player, angle);
             if (fx != null) _sparks.Add((fx, Time.frameCount));
+            return fx;
         }
 
         /// <summary>Two forces that meet: each fighter's paint is thrown back to their own side.</summary>
@@ -401,7 +402,9 @@ namespace ConceptHaus.Fighting.View
             const float Lean = 17f; // the seam between the two is slanted, not a mirror line
             float lean = Forward(0).x * Lean;
             Spark(id, at, 0, lean);
-            Spark(id, at, 1, -lean);
+            var other = Spark(id, at, 1, lean);
+            // turned half round rather than mirrored, so that the two sides do not make a flower
+            if (other != null) other.transform.localScale = Vector3.Scale(other.transform.localScale, new Vector3(1f, -1f, 1f));
         }
 
         /// <summary>The attack that comes out of a Drive Rush drags yellow paint behind its fist or foot.</summary>
