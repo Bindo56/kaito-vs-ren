@@ -78,7 +78,7 @@ namespace ConceptHaus.Fighting.Tests
 
         [Test]
         public void EveryShotOfACorneredFighter_StaysInsideTheStage([Values(false, true)] bool left, [Values("fight", "super", "win", "punish")] string shot,
-            [Values("Main", "TestStage")] string scene)
+            [Values("Main", "Practice")] string scene)
         {
             const float Shake = 0.2f; // more than any hit moves the picture
             float side = left ? -1f : 1f;
