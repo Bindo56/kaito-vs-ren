@@ -18,7 +18,7 @@ namespace ConceptHaus.Fighting.Editor
     /// <summary>
     /// Films moves and combos in the Main scene, played with real inputs, one picture per tick at 1920x1080,
     /// close in on single moves and from the fight camera for combos. Each line of the script is
-    ///   name|attacker|distance in cm|none, block, low or tech|step step step
+    ///   name|attacker|distance in cm|none, block, low, tech, crouch or crouchblock|step step step
     /// with the steps press:id, jump:id, hit, recover:n, land and rush. Written to the output folder:
     ///   {name}/c0000.jpg, w0000.jpg   the closer view, or the fight camera's for names with "combo"
     ///   film.csv                             name, tick, in a move, hitstop, hits so far, clips on both fighters
@@ -193,8 +193,10 @@ namespace ConceptHaus.Fighting.Editor
             if (how == "tech")
                 return g.P2.ActionId == ActionId.Thrown && g.P2.ActionFrame == 3 ? new InputFrame(InputBits.LP | InputBits.LK) : default;
             if (how == "none") return default;
+            if (how == "crouch") return InputFrame.FromNumpad(2, g.P2.Facing, InputBits.None);
             bool close = g.P2.ActionId.IsBlockstun() || g.P1.InMove && g.P1.ActionFrame >= _runner.Data.P1.MoveFor(g.P1.Action).Startup - 2;
-            return close ? InputFrame.FromNumpad(how == "low" ? 1 : 4, g.P2.Facing, InputBits.None) : default;
+            return close ? InputFrame.FromNumpad(how == "low" || how == "crouchblock" ? 1 : 4, g.P2.Facing, InputBits.None)
+                : how == "crouchblock" ? InputFrame.FromNumpad(2, g.P2.Facing, InputBits.None) : default;
         }
 
         /// <summary>The runner adds real time to its clock; pin it so exactly one tick runs per picture.</summary>

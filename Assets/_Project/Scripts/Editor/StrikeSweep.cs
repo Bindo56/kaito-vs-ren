@@ -20,7 +20,8 @@ namespace ConceptHaus.Fighting.Editor
     /// The strike review for the whole move list, without entering play mode: every attack of both fighters at
     /// point-blank, normal and furthest range, on both sides, on hit and on block. The sim is stepped directly and drawn
     /// with the real models through the same calls as a match; the drawn meshes are then measured.
-    /// Options (string, space separated): out=dir only=regex sides=1|2 air=frames crouch=1 rush=1 fighters=Kaito,Ren pictures=1 strip=regex
+    /// Options (string, space separated): out=dir only=regex sides=1|2 air=frames crouch=1 rush=1 fighters=Kaito,Ren pictures=1 strip=regex step=cm
+    /// With step, every so many centimetres from point-blank to furthest instead of the three ranges.
     ///   sweep.csv     one line per scenario: depth and gap on contact, through the freeze and after
     ///   sheet_*.jpg   the middle of the freeze: columns point-blank/normal/far for hit, then block; one row per fighter
     ///   strip_*.jpg   every second tick of one scenario, for judging the motion
@@ -66,6 +67,7 @@ namespace ConceptHaus.Fighting.Editor
             _airLead = int.Parse(Get("air", "9"));
             _crouches = Get("crouch", "0") == "1";
             _rushes = Get("rush", "0") == "1";
+            int every = int.Parse(Get("step", "0"));
 
             var clock = System.Diagnostics.Stopwatch.StartNew();
             using var stage = new Stage(pictures || strip != null);
@@ -80,13 +82,17 @@ namespace ConceptHaus.Fighting.Editor
                     foreach (var guard in new[] { Guarding.None, Guarding.Block })
                     {
                         var far = stage.Furthest(fighter, moveId, guard);
-                        for (int r = 0; r < 3; r++)
+                        int near = stage.Nearest(moveId);
+                        var distances = every > 0
+                            ? Enumerable.Range(0, (far - near) / every + 1).Select(i => near + i * every).Append(far).Distinct().ToArray()
+                            : new[] { near, (near + far * 2) / 3, far };
+                        for (int r = 0; r < distances.Length; r++)
                         for (int side = 0; side < sides; side++)
                         {
                             var s = new Scenario
                             {
-                                Attacker = fighter, Move = moveId, Range = Ranges[r], Guard = guard, FromRight = side == 1,
-                                DistanceCm = r == 0 ? stage.Nearest(moveId) : r == 1 ? (stage.Nearest(moveId) + far * 2) / 3 : far,
+                                Attacker = fighter, Move = moveId, Range = every > 0 ? distances[r].ToString() : Ranges[r], Guard = guard, FromRight = side == 1,
+                                DistanceCm = distances[r],
                             };
                             bool film = strip != null && Regex.IsMatch(s.Name, strip);
                             var shot = stage.Play(s, csv, pictures && side == 0, film ? Path.Combine(dir, $"strip_{s.Name.Replace('.', '_')}.jpg") : null);
