@@ -1,7 +1,7 @@
 {
     "name": "ConceptHaus.Fighting.Net.Ugs",
     "rootNamespace": "ConceptHaus.Fighting.Net.Ugs",
-    "references": ["ConceptHaus.Fighting.Net", "Unity.Services.Core", "Unity.Services.Authentication", "Unity.Services.Multiplayer"],
+    "references": ["ConceptHaus.Fighting.Net", "Unity.Services.Core", "Unity.Services.Authentication", "Unity.Services.Multiplayer", "Unity.Networking.Transport", "Unity.Collections"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

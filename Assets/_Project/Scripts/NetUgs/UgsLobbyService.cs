@@ -12,7 +12,8 @@ namespace ConceptHaus.Fighting.Net.Ugs
     /// <see cref="ILobbyService"/> on Unity Multiplayer Services sessions. A room is a two-player session:
     /// indexed properties make it searchable, player properties carry the fighter and ready flag, and the
     /// host's match property carries the <see cref="MatchTicket"/>. The room opens without a gameplay
-    /// connection; the host starts the Relay one on the same session when the fight itself goes online.
+    /// connection; the host adds the Relay one (<see cref="RelayLink"/>) when the first match starts, and the
+    /// session connects the guest to it.
     /// </summary>
     public sealed class UgsLobbyService : ILobbyService
     {
@@ -23,8 +24,10 @@ namespace ConceptHaus.Fighting.Net.Ugs
         readonly string _version;
         ISession _session;
         Task _signIn;
+        RelayLink _link = new RelayLink();
 
         public LobbyRoom Room { get; private set; }
+        public IOnlineLink Link => _link;
         public event Action<LobbyRoom> RoomChanged;
         public event Action<string> RoomClosed;
 
@@ -129,9 +132,13 @@ namespace ConceptHaus.Fighting.Net.Ugs
                 [HostNameKey] = new SessionProperty(playerName, VisibilityPropertyOptions.Public),
             },
             PlayerProperties = NewPlayer(playerName),
-        };
+        }.WithNetworkHandler(NewLink());
 
-        static JoinSessionOptions JoinOptions(string playerName) => new JoinSessionOptions { PlayerProperties = NewPlayer(playerName) };
+        JoinSessionOptions JoinOptions(string playerName) =>
+            new JoinSessionOptions { PlayerProperties = NewPlayer(playerName) }.WithNetworkHandler(NewLink());
+
+        /// <summary>One link per room, so an old session shutting down late cannot close a new room's connection.</summary>
+        RelayLink NewLink() => _link = new RelayLink();
 
         static Dictionary<string, PlayerProperty> NewPlayer(string playerName) => new Dictionary<string, PlayerProperty>
         {
@@ -153,8 +160,21 @@ namespace ConceptHaus.Fighting.Net.Ugs
         {
             Joined();
             if (!Room.CanStart) throw new LobbyException("Both players must be ready first.");
-            await SaveMatch(MatchTicket.For(Room, (uint)Guid.NewGuid().GetHashCode()).Encode());
+            var ticket = MatchTicket.For(Room, (uint)Guid.NewGuid().GetHashCode());
+            if (!_link.IsHosting || !_link.IsConnected) await OpenConnection();
+            await SaveMatch(ticket.Encode());
         });
+
+        /// <summary>
+        /// Starts Relay from this machine. Also replaces a connection left by a host who went away, or one
+        /// that dropped: the session notices the new one and the guest reconnects.
+        /// </summary>
+        async Task OpenConnection()
+        {
+            var network = Joined().AsHost().Network;
+            if (network.State == NetworkState.Started) await network.StopNetworkAsync();
+            await network.StartRelayNetworkAsync(RelayNetworkOptions.Default);
+        }
 
         public Task ClearMatchAsync() => Guard(() => SaveMatch(""));
 
