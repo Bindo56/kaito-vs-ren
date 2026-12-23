@@ -244,8 +244,8 @@ def reshape(rig):
     objects = bpy.data.objects
     reseat_shoulders(rig)
     warp = Warp(rig)
-    for o in objects:
-        if o.type == 'MESH' and o.vertex_groups: warp.mesh(o)
+    worn = {o.data: o for o in objects if o.type == 'MESH' and o.vertex_groups}  # both fighters' irises share one mesh: reshape it once
+    for o in worn.values(): warp.mesh(o)
     for name in SHOULDERED: move(objects[name].data, shoulder_muscle)
     warp.skeleton(rig)
     for name, covers, gap in FITS: fit(objects[name], [objects[c] for c in covers], gap)
