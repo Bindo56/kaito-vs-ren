@@ -13,11 +13,13 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 from open_palms import open_palms, pad_palms, tuck_skin, cover_skin, fist_flesh
+from proportions import reshape
 
 A = sys.argv[sys.argv.index("--") + 1:]; DST = A[0]; ONLY = A[1].split(",") if len(A) > 1 else None; os.makedirs(os.path.join(DST, "Textures"), exist_ok=True)
 log = logger(os.path.join(HERE, "out", "export_log.txt"))
 rig = bpy.data.objects["FighterRig"]; body = bpy.data.objects["Body"]
 open_palms(bpy.data.objects); pad_palms(body, rig); cover_skin(body, rig); tuck_skin(body, rig); fist_flesh(body, rig)
+reshape(rig)                                                 # last: the steps above measure the original hands
 HIDE = {"Under_Trousers": 1, "Under_Jacket": 2, "Under_Gloves": 4, "Under_Wraps": 8,
         "Under_Trousers_Ren": 16, "Under_Coat_Ren": 32, "Under_Gauntlets_Ren": 64, "Under_Wraps_Ren": 128, "Under_ArmBand_Ren": 256}
 PIECES = {                                                    # file: (objects, slot, body bits it hides, slots it hides, owned Phys prefix)
@@ -73,9 +75,10 @@ def copy(im):
     if im is None: return None
     if ONLY: return os.path.basename(im.filepath)
     src = bpy.path.abspath(im.filepath); name = os.path.basename(src)
-    if os.path.exists(src): shutil.copyfile(src, os.path.join(DST, "Textures", name))
+    if os.path.exists(src): shutil.copyfile(os.path.join(TEX, INKED[name]) if name in INKED else src, os.path.join(DST, "Textures", name))
     else: log("missing image", im.name, src); return None
     return name
+INKED = {"T_Gloves_Kaito_Color.png": "T_Gloves_Kaito_Waves.png", "T_Gauntlets_Ren_Color.png": "T_Gauntlets_Ren_Flames.png"}  # paint_ink.py
 mats = {}
 for name, (objs, *_rest) in PIECES.items():
     for on in objs:
@@ -90,6 +93,8 @@ for name, (objs, *_rest) in PIECES.items():
             mats[m.name] = {"color": copy(base), "normal": copy(nrm), "mask": copy(rough) if rough is not None and rough != base else None,
                             "alphaClip": alpha is not None or p.inputs["Alpha"].default_value < .99, "tint": tint, "smoothness": 1 - p.inputs["Roughness"].default_value,
                             "transparent": p.inputs["Alpha"].default_value < .99 and alpha is None, "alpha": p.inputs["Alpha"].default_value}
+if not ONLY:
+    for who in ("Kaito", "Ren"): shutil.copyfile(os.path.join(TEX, f"T_Skin_{who}_Color.png"), os.path.join(DST, "Textures", f"T_Skin_{who}_Color.png"))  # tattooed skins
 log("materials", json.dumps(mats, indent=1))
 
 # ---------------------------------------------------------------- one FBX per piece
