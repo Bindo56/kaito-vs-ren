@@ -232,7 +232,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             Gap(splash, 0.4f, 0.95f, 0.42f, 1f);
             Drops(root, Hold + 1f, 46f, 0.22f);
             Puddle(root, 0.85f, 14f, 56f, 74f);
-            LightFlash(root, new Vector3(0f, 1.3f, -0.6f), Color.white, 4f, 0.5f, 0.25f);
+            LightFlash(root, new Vector3(0f, 1.3f, -0.6f), Color.white, 4f, 0.25f, 0.25f);
             return root;
         }
 
@@ -264,7 +264,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             Gap(beams, 0.05f, 1f, 0.95f, 1.15f);
             Drops(root, Hold + 1f, 46f, 0.2f, 1.1f);
             Puddle(root, 1.2f, 14f, 90f, 112f);
-            LightFlash(root, new Vector3(0f, 1.3f, -0.6f), Color.white, 5f, 0.6f, 0.4f, sustain: 0.3f);
+            LightFlash(root, new Vector3(0f, 1.3f, -0.6f), Color.white, 5f, 0.35f, 0.4f, sustain: 0.3f);
             return root;
         }
     }

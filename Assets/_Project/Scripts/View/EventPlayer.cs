@@ -209,7 +209,7 @@ namespace ConceptHaus.Fighting.View
                     break;
                 case SimEventType.Block: Fx(VfxIds.Block, HitPoint(who, other, at, GuardFront), e.Player, null, 1f / Simulation.TicksPerSecond); break;
                 case SimEventType.Parry: AddAura(VfxIds.DriveParry, e.Player, f => f.ActionId == ActionId.Parry, false, 0.4f); break;
-                case SimEventType.Armor: Paint(VfxIds.DriveImpactBlock, SimSpace.ToWorld(e.X, e.Y), e.Player, e.Player); break;
+                case SimEventType.Armor: _armorPaint[e.Player] = Paint(VfxIds.DriveImpactBlock, SimSpace.ToWorld(e.X, e.Y), e.Player, e.Player); break;
                 case SimEventType.ThrowTech: Fx(VfxIds.ThrowTech, Mid(), e.Player); break;
                 case SimEventType.Land: Fx(VfxIds.DustLand, Feet(who), e.Player); break;
                 case SimEventType.Knockdown when CurrentMove(1 - e.Player) == "DI": break; // nothing in front of the contact
@@ -248,6 +248,7 @@ namespace ConceptHaus.Fighting.View
         /// <summary>The first frames of a Drive Impact's contact belong to the fist: only then does the paint fly.</summary>
         public const float ContactSeconds = 4f / 60f;
         readonly bool[] _armLit = new bool[2];
+        readonly VfxEffect[] _armorPaint = new VfxEffect[2]; // from a hit the wind-up absorbed
         const float PunishFocusSeconds = 0.95f, PunishFocusDistance = 4.6f, PunishFocusHeight = 1.35f;
 
         PaintColors Colors(int player) => vfx.Library.Palette != null ? vfx.Library.Palette.For(Character(player)) : default;
@@ -281,6 +282,8 @@ namespace ConceptHaus.Fighting.View
             Paint(punish ? VfxIds.DriveImpactPunish : blocked ? VfxIds.DriveImpactBlock : VfxIds.DriveImpactSplash,
                 blocked && !punish ? at + Vector3.up * 1.25f : at, e.Player, e.Player);
             CutMoveAuras(e.Player);
+            if (_armorPaint[e.Player] != null) _armorPaint[e.Player].Cut();
+            _armorPaint[e.Player] = null;
             _armLit[e.Player] = true;
             if (blocked && !punish) return;
             var tint = _tints[1 - e.Player];

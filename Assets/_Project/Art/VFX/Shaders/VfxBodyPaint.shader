@@ -55,6 +55,9 @@ Shader "ConceptHaus/VFX/BodyPaint"
                 return o;
             }
 
+            // step(edge, x) with a one pixel soft line
+            half Line(half edge, half x) { return saturate((x - edge) / max(fwidth(x), 0.0001h) + 0.5h); }
+
             half4 frag(Varyings i) : SV_Target
             {
                 half3 a = SAMPLE_TEXTURE2D(_MaskTex, sampler_MaskTex, i.uv).rgb;
@@ -67,10 +70,10 @@ Shader "ConceptHaus/VFX/BodyPaint"
                 cover -= max(0, distance(i.posWS, _Contact.xyz) - _Contact.w) * 3; // still running out from the contact
                 half alpha = saturate(cover / max(fwidth(cover), 0.0001h) + 0.5h);
                 clip(alpha - (_AlphaToMaskAvailable > 0 ? 0.01h : 0.5h));
-                half3 c = b.g > 0.74h ? _ColorB.rgb : b.g < 0.1h ? _ColorC.rgb : _ColorA.rgb;
+                half3 c = lerp(lerp(_ColorC.rgb, _ColorA.rgb, Line(0.1h, b.g)), _ColorB.rgb, Line(0.74h, b.g));
                 half light = dot(n, normalize(half3(-0.25h, 0.8h, -0.55h)));
-                c = lerp(c, lerp(c, _Ink.rgb, 0.6h), step(light, -0.05h));
-                c = lerp(c, _Ink.rgb, step(cover, 0.025h));
+                c = lerp(c, lerp(c, _Ink.rgb, 0.6h), 1 - Line(-0.05h, light));
+                c = lerp(c, _Ink.rgb, 1 - Line(0.025h, cover));
                 return half4(c, alpha);
             }
             ENDHLSL
