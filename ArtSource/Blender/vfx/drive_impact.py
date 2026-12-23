@@ -555,13 +555,19 @@ def build_textures(size=1024):
     img.filepath_raw = os.path.join(TEX_DIR, "T_PaintMask.png"); img.file_format = "PNG"; img.save()
 
 
-for d in (FBX_DIR, TEX_DIR, PREVIEW_DIR):
-    os.makedirs(d, exist_ok=True)
-for part in ("strokes,burst,splash1,splash2,splash3,splash4,splash5,blot,textures".split(",") if PARTS == ["all"] else PARTS):
-    try:
-        if part.startswith("splash"): build_splash(int(part[6:]))
-        else: globals()["build_" + part]()
-        result = "built"
-    except Exception:
-        result = traceback.format_exc()
-    open(os.path.join(PREVIEW_DIR, part + ".done"), "w").write(result)
+def run(names, build):
+    """Builds each part and leaves a .done file per part for run.ps1."""
+    for d in (FBX_DIR, TEX_DIR, PREVIEW_DIR):
+        os.makedirs(d, exist_ok=True)
+    for part in names:
+        try:
+            build(part)
+            result = "built"
+        except Exception:
+            result = traceback.format_exc()
+        open(os.path.join(PREVIEW_DIR, part + ".done"), "w").write(result)
+
+
+if __name__ == "__main__":
+    run("strokes,burst,splash1,splash2,splash3,splash4,splash5,blot,textures".split(",") if PARTS == ["all"] else PARTS,
+        lambda part: build_splash(int(part[6:])) if part.startswith("splash") else globals()["build_" + part]())

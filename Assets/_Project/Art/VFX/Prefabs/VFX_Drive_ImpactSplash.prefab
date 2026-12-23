@@ -28,7 +28,7 @@ Transform:
   m_GameObject: {fileID: 549518495315954667}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: -0.12186935, w: 0.99254614}
-  m_LocalPosition: {x: 0.3, y: 1.27, z: 0.6}
+  m_LocalPosition: {x: 0.04, y: 1.27, z: 0.6}
   m_LocalScale: {x: 0.68, y: 0.44, z: 0.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -215,7 +215,8 @@ MonoBehaviour:
   - 22
   - 28
   fit: 1
-  pivot: {x: 0.3, y: 1.27}
+  pivot: {x: 0.04, y: 1.27}
+  pinned: 1
   maxSwing: 125
   minSize: 0.7
   wanted: 0.8
@@ -479,7 +480,8 @@ MonoBehaviour:
   drawings: []
   drawingFrames: []
   fit: 0
-  pivot: {x: 0, y: 0}
+  pivot: {x: 0, y: 1.25}
+  pinned: 1
   maxSwing: 0
   minSize: 1
   wanted: 0.8
@@ -695,7 +697,8 @@ MonoBehaviour:
   drawings: []
   drawingFrames: []
   fit: 0
-  pivot: {x: 0, y: 0}
+  pivot: {x: 0, y: 1.25}
+  pinned: 1
   maxSwing: 0
   minSize: 1
   wanted: 0.8
@@ -1082,7 +1085,8 @@ MonoBehaviour:
   drawings: []
   drawingFrames: []
   fit: 3
-  pivot: {x: 0, y: 0}
+  pivot: {x: 0, y: 1.25}
+  pinned: 1
   maxSwing: 0
   minSize: 0.35
   wanted: 0.8
@@ -1317,6 +1321,7 @@ MonoBehaviour:
   drawingFrames: []
   fit: 2
   pivot: {x: 0, y: 0}
+  pinned: 0
   maxSwing: 0
   minSize: 0.7
   wanted: 0.8

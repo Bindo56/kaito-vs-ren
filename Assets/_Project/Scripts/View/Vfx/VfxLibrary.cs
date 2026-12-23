@@ -98,6 +98,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string DriveImpactBlock = "Drive_ImpactBlock";
         public const string DriveParry = "Drive_Parry";
         public const string DriveRush = "Drive_Rush";
+        public const string DriveRushKick = "Drive_RushKick";
         public const string Burnout = "Burnout";
 
         // Kaito: blue-white ki

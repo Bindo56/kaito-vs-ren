@@ -15,6 +15,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
     static class DriveImpactEffects
     {
         public const string MeshFolder = Root + "/Meshes/DriveImpact";
+        public const string RushMeshFolder = Root + "/Meshes/DriveRush";
         public const string Mask = "T_PaintMask";
         const string PalettePath = Root + "/PaintPalette.asset";
         static readonly Vector3 Contact = new Vector3(0f, 1.25f, 0f);
@@ -45,13 +46,13 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         // Three depth steps: the back paint a little darker and duller, the hit splash clean, the accents in front.
-        static Material Brush => Paint("M_PaintBrush", 0.5f, 0.2f, 0.2f, 0.32f, 0.05f, 0.012f);
+        internal static Material Brush => Paint("M_PaintBrush", 0.5f, 0.2f, 0.2f, 0.32f, 0.05f, 0.012f);
         static Material Back => Paint("M_PaintBack", 0.45f, 0.15f, 0.15f, 0.2f, 0.04f, 0.014f, bright: 0.74f, mute: 0.16f);
         static Material BackSheet => Paint("M_PaintBackSheet", 0f, 0f, 0.15f, 0.15f, 0.04f, 0.012f, bright: 0.74f, mute: 0.16f, noAccent: true);
         static Material Backdrop => Paint("M_PaintBackdrop", 0.5f, 0.2f, 0f, 0.3f, 0.05f, 0.02f, bright: 0.72f);
-        static Material DryBrush => Paint("M_PaintDryBrush", 0.8f, 0.5f, 0f, 0.3f, 0.06f, 0.006f);
-        static Material Splash => Paint("M_PaintSplash", 0f, 0f, 0f, 0.15f, 0.03f, 0.007f);
-        static Material Flat => Paint("M_PaintFlat", 0f, 0f, 0f, 0.05f, 0f, 0.02f, bright: 1.25f);
+        internal static Material DryBrush => Paint("M_PaintDryBrush", 0.8f, 0.5f, 0f, 0.3f, 0.06f, 0.006f);
+        internal static Material Splash => Paint("M_PaintSplash", 0f, 0f, 0f, 0.15f, 0.03f, 0.007f);
+        internal static Material Flat => Paint("M_PaintFlat", 0f, 0f, 0f, 0.05f, 0f, 0.02f, bright: 1.25f);
         static Material Flying => Paint("M_PaintDrops", 0f, 0f, 0f, 0.3f, 0f, 0.008f, fly: 1f);
 
         public static Material BodyPaint => SaveMaterial("M_BodyPaint", Shader.Find("ConceptHaus/VFX/BodyPaint"), m =>
@@ -74,12 +75,12 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         static Mesh Shape(string name)
         {
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{MeshFolder}/VFX_DI_{name}.fbx");
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(name.StartsWith("DR_") ? $"{RushMeshFolder}/VFX_{name}.fbx" : $"{MeshFolder}/VFX_DI_{name}.fbx");
             if (mesh == null) throw new System.IO.FileNotFoundException($"Paint mesh {name} is missing: run ArtSource/Blender/vfx/run.ps1");
             return mesh;
         }
 
-        static VfxPaintPart Part(GameObject root, string shape, Material mat, Vector3 at, float from, float to, float scale = 1f)
+        internal static VfxPaintPart Part(GameObject root, string shape, Material mat, Vector3 at, float from, float to, float scale = 1f)
         {
             var go = Child(root, shape, at);
             go.transform.localScale = Vector3.one * scale;
@@ -97,7 +98,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         /// <summary>A brush stroke painted on between two frames and wiped off after its start between two others.</summary>
-        static VfxPaintPart Stroke(GameObject root, string shape, float on0, float on1, float off0, float off1, float erodeTo = 0f)
+        internal static VfxPaintPart Stroke(GameObject root, string shape, float on0, float on1, float off0, float off1, float erodeTo = 0f)
         {
             var p = Part(root, shape, Brush, Vector3.zero, on0, off1 + 2f);
             p.head = Curve((on0, 0.12f), (on1, 1f));
@@ -126,7 +127,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             var p = Part(root, "Drops", Flying, Contact + new Vector3(0.6f, 0.1f, 0.9f), from, to);
             Place(p, null, p.transform.localPosition, new Vector3(scale, scale, 0.2f));
-            Fit(p, VfxPaintPart.FitTo.Squeeze, 0.35f);
+            Pin(Fit(p, VfxPaintPart.FitTo.Squeeze, 0.35f), Contact);
             p.extent = new Bounds(new Vector3(0.95f, 0f, 0f), new Vector3(1.9f, 0.1f, 0.1f)); // as far as drag lets them fly
             p.density = density;
             p.erode = Curve((from + (to - from) * 0.55f, 0f), (to, 1f));
@@ -154,7 +155,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             return p;
         }
 
-        static VfxPaintPart Place(VfxPaintPart p, Material mat, Vector3 at, Vector3 scale, float turn = 0f)
+        internal static VfxPaintPart Place(VfxPaintPart p, Material mat, Vector3 at, Vector3 scale, float turn = 0f)
         {
             if (mat != null) p.GetComponent<MeshRenderer>().sharedMaterial = mat;
             p.transform.localPosition = at;
@@ -175,6 +176,14 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             var mesh = p.drawings != null && p.drawings.Length > 0 ? p.drawings[p.drawings.Length - 1] : p.GetComponent<MeshFilter>().sharedMesh;
             p.extent = mesh.bounds;
             if (how == VfxPaintPart.FitTo.Swing) p.samples = SpreadOver(p.drawings != null && p.drawings.Length > 1 ? p.drawings[1] : mesh, 48);
+            return p;
+        }
+
+        /// <summary>Hangs a part on a point of the fighters' plane, so depth never pulls the two apart in the picture.</summary>
+        internal static VfxPaintPart Pin(VfxPaintPart p, Vector2 at)
+        {
+            p.pinned = true;
+            p.pivot = at;
             return p;
         }
 
@@ -220,14 +229,16 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         static void ContactAccent(GameObject root, float calmUntil)
         {
             var star = Part(root, "Star", Flat, Contact + new Vector3(-0.08f, -0.12f, 0.5f), 0f, Hold + 1f, 0.42f);
+            Pin(star, Contact);
             star.size = Curve((0f, 0.85f), (Hold, 1.1f));
             var calm = Part(root, "StarCore", Flat, Contact + new Vector3(-0.1f, -0.12f, 0.42f), 0f, calmUntil, 0.62f);
+            Pin(calm, Contact);
             calm.ink = 1f;
             calm.size = Curve((0f, 0.7f), (Hold, 1f));
             calm.erode = Curve((calmUntil - 6f, 0f), (calmUntil, 1f));
         }
 
-        static GameObject New(string id, float frames, bool loop = false, float linger = 0f)
+        internal static GameObject New(string id, float frames, bool loop = false, float linger = 0f)
         {
             var root = Begin(id, frames / 60f, loop, linger);
             root.GetComponent<VfxEffect>().Mirror = true;
@@ -240,11 +251,11 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             var root = New(VfxIds.DriveImpactAura, 64f, loop: true, linger: 0.2f);
 
-            // furthest back: the sheet of paint thrown against the attacker's back, held through the whole wind-up
+            // furthest back: the sheet of paint thrown against the attacker's back, held through the whole wind-up.
+            // The point of its fan is hidden behind the body, so it grows out of the back.
             var sheet = Splashes(root, Vector3.zero, 1f, 21f, 31f, (1, 1f), (2, 4f), (3, 14f));
             Place(sheet, BackSheet, new Vector3(-0.15f, 1.1f, 1f), new Vector3(-0.95f, 0.95f, 0.8f));
-            Gap(sheet, 0f, 0.95f, 0.5f, 1.05f);
-            Fit(sheet, VfxPaintPart.FitTo.Swing, 0.7f, new Vector2(-0.15f, 1.1f), -62f, 0.85f);
+            Pin(Fit(sheet, VfxPaintPart.FitTo.Swing, 0.7f, new Vector2(-0.15f, 1.1f), -62f, 0.85f), new Vector2(-0.15f, 1.1f));
 
             // one turn round the waist, one round the feet
             var wrap = Only(Stroke(root, "BodyWrap", 3f, 11f, 13f, 21f), 0f);
@@ -254,15 +265,16 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             // the ribbons whip out and are already tearing when the fist arrives, with one ink ribbon over them
             var ribbons = Only(Stroke(root, "BackRibbons", 13f, 20f, 23f, 32f, 0.6f), 0.45f);
             Place(ribbons, Back, new Vector3(0f, 0f, 0.55f), Vector3.one);
-            Gap(ribbons, 0.35f, 0.95f, 0.95f, 1.15f);
-            Fit(ribbons, VfxPaintPart.FitTo.Swing, 0.55f, new Vector2(0f, 1.2f), -85f, 0.65f);
+            Gap(ribbons, 0.4f, 1.05f, 0.5f, 0.97f);
+            Pin(Fit(ribbons, VfxPaintPart.FitTo.Swing, 0.55f, new Vector2(0f, 1.2f), -85f, 0.65f), new Vector2(0f, 1.2f));
             var ink = Only(Stroke(root, "InkRibbon", 14f, 21f, 22f, 31f, 0.5f), 0f);
             ink.ink = 1f;
             Place(ink, null, new Vector3(0f, 0f, 0.3f), Vector3.one);
-            Gap(ink, 0f, 0.95f, 0.55f, 1.1f);
-            Fit(ink, VfxPaintPart.FitTo.Swing, 0.55f, new Vector2(0f, 1.3f), -85f, 0.7f);
+            Gap(ink, 0.1f, 1f, 0.3f, 0.95f);
+            Pin(Fit(ink, VfxPaintPart.FitTo.Swing, 0.55f, new Vector2(0f, 1.3f), -85f, 0.7f), new Vector2(0f, 1.3f));
             var hook = Only(Stroke(root, "FistSmear", 17f, 21f, 21f, 25f), 0f);
             Place(hook, DryBrush, new Vector3(-0.1f, 0.05f, 0.45f), Vector3.one * 0.8f);
+            Pin(hook, new Vector2(0.7f, 1.3f));
 
             LightFlash(root, new Vector3(-0.3f, 1.2f, -0.6f), Color.white, 3f, 0.7f, 0.2f, sustain: 0.55f);
             return root;
@@ -275,8 +287,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             // smaller, flatter and thrown lower than the back paint, and wholly behind both fighters
             var splash = Splashes(root, Vector3.zero, 1f, 34f, 46f, (1, Hold), (3, Hold + 2f), (4, 22f), (5, 28f));
             // the point of the fan is hidden behind the victim, so it leaves the back as one narrow root
-            Place(splash, null, Contact + new Vector3(0.3f, 0.02f, 0.6f), new Vector3(0.68f, 0.44f, 0.4f), -14f);
-            Fit(splash, VfxPaintPart.FitTo.Swing, 0.7f, Contact + new Vector3(0.3f, 0.02f, 0f), 125f, 0.8f);
+            Place(splash, null, Contact + new Vector3(0.04f, 0.02f, 0.6f), new Vector3(0.68f, 0.44f, 0.4f), -14f);
+            Pin(Fit(splash, VfxPaintPart.FitTo.Swing, 0.7f, Contact + new Vector3(0.04f, 0.02f, 0f), 125f, 0.8f), Contact + new Vector3(0.04f, 0.02f, 0f));
             Drops(root, Hold + 1f, 46f, 0.22f);
             Puddle(root, 0.85f, 14f, 56f, 74f);
             LightFlash(root, new Vector3(0f, 1.3f, -0.6f), Color.white, 4f, 0.25f, 0.25f);
@@ -290,8 +302,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             var body = Child(root, "Contact", -Contact);
             ContactAccent(body, 22f);
             var splash = Splashes(body, Vector3.zero, 1f, 14f, 24f, (1, Hold), (3, Hold + 2f));
-            Place(splash, null, Contact + new Vector3(0.2f, 0f, 0.85f), new Vector3(0.45f, 0.32f, 0.3f), -20f);
-            Fit(splash, VfxPaintPart.FitTo.Swing, 0.7f, Contact + new Vector3(0.2f, 0f, 0f), 125f, 0.9f);
+            Place(splash, null, Contact + new Vector3(0.1f, 0f, 0.85f), new Vector3(0.45f, 0.32f, 0.3f), -20f);
+            Pin(Fit(splash, VfxPaintPart.FitTo.Swing, 0.7f, Contact + new Vector3(0.1f, 0f, 0f), 125f, 0.9f), Contact + new Vector3(0.1f, 0f, 0f));
             Drops(body, Hold + 1f, 30f, 0.12f, 0.7f);
             LightFlash(root, new Vector3(0f, 0f, -0.6f), Color.white, 3.5f, 0.8f, 0.15f);
             return root;
@@ -314,8 +326,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             var beams = Stroke(root, "Beams", 7f, 16f, 50f, 60f, 0.6f);
             beams.stagger = 0.7f;
             Place(beams, Backdrop, Vector3.zero, Vector3.one);
-            Gap(beams, 0.05f, 1f, 0.95f, 1.15f);
-            Fit(beams, VfxPaintPart.FitTo.Rays, 1f, Contact);
+            Gap(beams, 0.05f, 1.08f, 0.8f, 0.97f);
+            Pin(Fit(beams, VfxPaintPart.FitTo.Rays, 1f, Contact), Contact);
             Drops(root, Hold + 1f, 46f, 0.2f, 1.1f);
             Puddle(root, 1.2f, 14f, 90f, 112f);
             LightFlash(root, new Vector3(0f, 1.3f, -0.6f), Color.white, 5f, 0.35f, 0.4f, sustain: 0.3f);

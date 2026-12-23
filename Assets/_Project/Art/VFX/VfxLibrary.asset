@@ -47,6 +47,8 @@ MonoBehaviour:
     prefab: {fileID: 3381199236699125218, guid: 59e4cbb8110dcd54b8c2c4ae25e6e4a2, type: 3}
   - id: Drive_Rush
     prefab: {fileID: 3229990023062840654, guid: 387d2f74009450441a6e76eac060ff84, type: 3}
+  - id: Drive_RushKick
+    prefab: {fileID: 1196175804842735394, guid: d53d29546276f0d44b98d5e2794287ce, type: 3}
   - id: Burnout
     prefab: {fileID: 2993891865565255476, guid: 8f34cef76238b1544b08f201c04c0bef, type: 3}
   - id: Kaito_KiCharge

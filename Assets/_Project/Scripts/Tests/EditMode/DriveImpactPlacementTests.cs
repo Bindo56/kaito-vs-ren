@@ -3,6 +3,7 @@ using ConceptHaus.Fighting.View;
 using ConceptHaus.Fighting.View.Vfx;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace ConceptHaus.Fighting.Tests
@@ -58,12 +59,46 @@ namespace ConceptHaus.Fighting.Tests
 
         float Seen(VfxPaintPart part)
         {
-            Rect shown = _view.ViewAt(part.transform.position.z);
+            Rect shown = _view.ViewAt(part.transform.position.z, false, part.Pin);
             return part.samples.Count(p => shown.Contains(part.transform.TransformPoint(p))) / (float)part.samples.Length;
         }
 
         static VfxPaintPart[] Parts(VfxEffect fx, VfxPaintPart.FitTo how) =>
             fx.GetComponentsInChildren<VfxPaintPart>(true).Where(p => p.fit == how).ToArray();
+
+        [Test]
+        public void CorneredFighter_IsWhollyInThePicture([Values(false, true)] bool left, [Values(1f, 1.5f, 4f)] float apart)
+        {
+            const float Body = 0.6f; // furthest a standing fighter reaches back from the middle, with a margin
+            float side = left ? -1f : 1f;
+            Stand(side * (Corner - apart), side * Corner);
+            Rect shown = _view.ViewAt(0f);
+            Assert.GreaterOrEqual(left ? -shown.xMin : shown.xMax, Corner + Body);
+        }
+
+        [Test]
+        public void EveryShotOfACorneredFighter_StaysInsideTheStage([Values(false, true)] bool left, [Values("fight", "super", "win", "punish")] string shot,
+            [Values("Main", "Practice")] string scene)
+        {
+            const float Shake = 0.2f; // more than any hit moves the picture
+            float side = left ? -1f : 1f;
+            Stand(side * (Corner - 1.1f), side * Corner);
+            // the distances the match runner and the event player ask for
+            if (shot == "super") _view.Focus(_victim, 1f);
+            if (shot == "win") _view.Focus(_victim, 1f, 4.3f, 1.05f);
+            if (shot == "punish") _view.Focus(_victim, 1f, 4.6f, 1.35f, 1.2f);
+            var stage = EditorSceneManager.OpenPreviewScene($"Assets/_Project/Scenes/{scene}.unity");
+            try
+            {
+                var set = stage.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Renderer>(true)).ToArray();
+                Bounds backdrop = set.Single(r => r.name == "Backdrop").bounds, floor = set.Single(r => r.name == "Floor").bounds;
+                Rect shown = _view.ViewAt(backdrop.center.z);
+                Assert.GreaterOrEqual(shown.xMin - Shake, Mathf.Max(backdrop.min.x, floor.min.x));
+                Assert.LessOrEqual(shown.xMax + Shake, Mathf.Min(backdrop.max.x, floor.max.x));
+                Assert.LessOrEqual(shown.yMax + Shake, backdrop.max.y);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(stage); }
+        }
 
         [Test]
         public void CorneredOpponent_KeepsTheSplashInThePicture([Values(false, true)] bool left, [Values(VfxIds.DriveImpactSplash, VfxIds.DriveImpactBlock)] string id)
@@ -85,6 +120,26 @@ namespace ConceptHaus.Fighting.Tests
             var parts = Parts(fx, VfxPaintPart.FitTo.Swing);
             Assert.IsNotEmpty(parts);
             foreach (var part in parts) Assert.GreaterOrEqual(Seen(part), 0.6f, part.name);
+        }
+
+        [Test]
+        public void PinnedPaint_MeetsTheFighterAtTheSamePointOfThePicture([Values(-Corner, -3f, 0f, 3f, Corner)] float at, [Values(false, true)] bool left,
+            [Values(VfxIds.DriveImpactAura, VfxIds.DriveImpactSplash, VfxIds.DriveImpactBlock, VfxIds.DriveImpactPunish)] string id)
+        {
+            var fx = Spawn(id, at, left);
+            var pinned = fx.GetComponentsInChildren<VfxPaintPart>(true).Where(p => p.pinned).ToArray();
+            Assert.IsNotEmpty(pinned);
+            foreach (float eye in new[] { -3.5f, 0f, 3.5f })
+            {
+                _camera.transform.position = new Vector3(eye, 1.6f, -6.5f);
+                foreach (var part in pinned)
+                {
+                    Vector3 pin = part.Pin.Value, deep = pin;
+                    deep.z = part.transform.position.z;
+                    Vector2 want = _camera.WorldToViewportPoint(pin), is_ = _camera.WorldToViewportPoint(part.AsDrawn(deep, _camera.transform.position));
+                    Assert.Less(Vector2.Distance(want, is_), 0.001f, part.name);
+                }
+            }
         }
 
         [Test]

@@ -4,7 +4,7 @@ namespace ConceptHaus.Fighting.View
 {
     /// <summary>
     /// Side-view fighting game camera. Keeps both fighters framed: tracks their midpoint on X,
-    /// zooms out as they separate, and never shows past the stage walls.
+    /// zooms out as they separate, and stops just past the stage walls.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public class FightCamera : MonoBehaviour
@@ -23,6 +23,8 @@ namespace ConceptHaus.Fighting.View
         [Header("Stage limits (world X)")]
         [SerializeField] float stageMinX = -10f;
         [SerializeField] float stageMaxX = 10f;
+        [Tooltip("How far past the walls the fight view may look, in metres, so a cornered fighter is wholly in the picture.")]
+        [SerializeField] float cornerRoom = 0.5f;
 
         Camera cam;
         Vector3 velocity;
@@ -98,8 +100,8 @@ namespace ConceptHaus.Fighting.View
             float midX = (fighterA.position.x + fighterB.position.x) * 0.5f;
             float separation = Mathf.Abs(fighterA.position.x - fighterB.position.x);
             float distance = Mathf.Clamp(minDistance + separation * zoomPerMetre, minDistance, maxDistance);
-            // Clamp so the visible frustum width never goes past the stage walls.
-            return new Vector3(BetweenWalls(midX, distance, 0f), height, -distance);
+            // Clamp so the picture ends just past the stage walls.
+            return new Vector3(BetweenWalls(midX, distance, cornerRoom), height, -distance);
         }
 
         Vector3 FocusShot() => new Vector3(BetweenWalls(focus.position.x, focusDistanceNow, focusPastWall), focusHeightNow, -focusDistanceNow);
@@ -115,23 +117,31 @@ namespace ConceptHaus.Fighting.View
         /// <summary>
         /// What the picture shows at a depth, in world X and Y: from where the camera is heading (it may still be on its
         /// way), or everything it shows from here until it gets there and back. For placing effects once, as they start.
+        /// For paint hanging on a point (<see cref="Lean"/>) it is where that paint has to be, before it is moved along.
         /// </summary>
-        public Rect ViewAt(float z, bool wholeMove = false)
+        public Rect ViewAt(float z, bool wholeMove = false, Vector3? pin = null)
         {
             if (cam == null) cam = GetComponent<Camera>();
-            if (hasOverride || fighterA == null || fighterB == null) return Shown(transform.position, z);
-            var view = Shown(Focusing ? FocusShot() : Framing(), z);
+            if (hasOverride || fighterA == null || fighterB == null) return Shown(transform.position, z, pin);
+            var view = Shown(Focusing ? FocusShot() : Framing(), z, pin);
             if (!wholeMove) return view;
-            foreach (var from in new[] { Shown(transform.position, z), Shown(Framing(), z) })
+            foreach (var from in new[] { Shown(transform.position, z, pin), Shown(Framing(), z, pin) })
                 view = Rect.MinMaxRect(Mathf.Min(view.xMin, from.xMin), Mathf.Min(view.yMin, from.yMin), Mathf.Max(view.xMax, from.xMax), Mathf.Max(view.yMax, from.yMax));
             return view;
         }
 
-        Rect Shown(Vector3 eye, float z)
+        Rect Shown(Vector3 eye, float z, Vector3? pin)
         {
             float h = (z - eye.z) * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), w = h * cam.aspect;
-            return new Rect(eye.x - w, eye.y - h, 2f * w, 2f * h);
+            var shift = pin is Vector3 p ? Lean(p, eye, z) : Vector2.zero;
+            return new Rect(eye.x - w - shift.x, eye.y - h - shift.y, 2f * w, 2f * h);
         }
+
+        /// <summary>
+        /// How far something at a depth has to move to be seen behind the same point <paramref name="pin"/> from
+        /// <paramref name="eye"/> as from straight in front of it. The paint shader does the same.
+        /// </summary>
+        public static Vector2 Lean(Vector3 pin, Vector3 eye, float z) => (Vector2)(pin - eye) * ((z - pin.z) / Mathf.Max(0.5f, pin.z - eye.z));
 
         /// <summary>World X of the stage walls.</summary>
         public Vector2 Walls => new Vector2(stageMinX, stageMaxX);

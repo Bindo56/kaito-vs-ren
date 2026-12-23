@@ -86,7 +86,11 @@ namespace ConceptHaus.Fighting.View
         {
             if (_source == null) return;
             bool fresh = Restarted();
-            if (fresh) for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue; // the frame count starts over
+            if (fresh)
+            {
+                for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue; // the frame count starts over
+                if (vfx != null) CutPaint();
+            }
             for (int i = 0; i < _source.FrameEventCount; i++)
             {
                 var e = _source.FrameEvent(i);
@@ -215,7 +219,7 @@ namespace ConceptHaus.Fighting.View
                 case SimEventType.Knockdown when CurrentMove(1 - e.Player) == "DI": break; // nothing in front of the contact
                 case SimEventType.Knockdown: Fx(VfxIds.DustKnockdown, Feet(who), e.Player); break;
                 case SimEventType.KO: Fx(VfxIds.KoBurst, Body(who), e.Player); break;
-                case SimEventType.DriveRush: AddAura(VfxIds.DriveRush, e.Player, f => f.ActionId == ActionId.DriveRush, true); break;
+                case SimEventType.DriveRush: DriveRushStarts(e.Player, who); break;
                 case SimEventType.Burnout: AddAura(VfxIds.Burnout, e.Player, f => f.Burnout, false); break;
                 case SimEventType.MoveStart: MoveStartVfx(e.Player, MoveId(e.Player, e.Value), who); break;
             }
@@ -270,6 +274,24 @@ namespace ConceptHaus.Fighting.View
             var fx = Paint(VfxIds.DriveImpactAura, UnderHips(who), player, player);
             if (fx == null) return;
             _auras.Add(new Aura { Fx = fx, Player = player, Keep = f => f.Action == action, OnMoveClock = true, Until = float.MaxValue });
+        }
+
+        /// <summary>The trail runs with the fighter for as long as the rush lasts; the kick-off stays where it began.</summary>
+        void DriveRushStarts(int player, Transform who)
+        {
+            if (who == null) return;
+            Paint(VfxIds.DriveRushKick, UnderHips(who), player, player);
+            var fx = Paint(VfxIds.DriveRush, UnderHips(who), player, player);
+            if (fx == null) return;
+            _auras.Add(new Aura { Fx = fx, Player = player, Keep = f => f.ActionId == ActionId.DriveRush, OnMoveClock = true, Until = float.MaxValue });
+        }
+
+        /// <summary>A new round starts clean: no paint of the last one stays in the air.</summary>
+        void CutPaint()
+        {
+            CutMoveAuras(0);
+            CutMoveAuras(1);
+            vfx.CutPaint();
         }
 
         /// <summary>
@@ -368,6 +390,9 @@ namespace ConceptHaus.Fighting.View
             }
         }
 
+        /// <summary>In a Drive Rush, or in the attack that came out of one.</summary>
+        static bool Rushing(in FighterState f) => f.ActionId == ActionId.DriveRush || (f.InMove && (f.Flags & FighterFlags.DriveRushBonus) != 0);
+
         /// <summary>Body tint per fighter: super glow over burn over Burnout grey-out.</summary>
         void UpdateTints(bool fresh)
         {
@@ -389,7 +414,7 @@ namespace ConceptHaus.Fighting.View
                 if (Time.time < _superUntil[p] && f.Action == _superAction[p])
                     look = Character(p) == "Kaito" ? FighterTint.Look.SuperKaito : FighterTint.Look.SuperRen;
                 else if (Time.time < _burnUntil[p]) look = FighterTint.Look.Burn;
-                else if (CurrentMove(p) == "DI")
+                else if (CurrentMove(p) == "DI" || Rushing(f))
                 {
                     _tints[p].SetDriveColors(Colors(p));
                     look = FighterTint.Look.Drive;
