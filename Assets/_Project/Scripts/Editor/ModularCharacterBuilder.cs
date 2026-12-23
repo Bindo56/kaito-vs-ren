@@ -26,7 +26,7 @@ namespace ConceptHaus.Fighting.Editor
         public static readonly string[] RenPieces =
             { "Shorts", "Face_Ren", "Hair_Ren", "Trousers_Ren", "Coat_Ren", "Sash_Ren", "Gauntlets_Ren", "Wraps_Ren", "ArmBand_Ren", "HairCord_Ren" };
 
-        /// <summary>Skin tone per fighter, multiplied over the shared skin texture. Missing means the texture as painted.</summary>
+        /// <summary>Skin tone per fighter, multiplied over the skin texture. Missing means the texture as painted.</summary>
         static readonly Dictionary<string, Color> SkinTones = new Dictionary<string, Color>
         {
             { "Ren", new Color(0.98f, 0.90f, 0.82f) }, // a little warmer and more tanned than Kaito
@@ -78,7 +78,7 @@ namespace ConceptHaus.Fighting.Editor
                     if (pieces.TryGetValue(name, out var piece)) outfit.Wear(piece);
                     else Debug.LogWarning($"Modular: no piece named {name}");
 
-                ApplySkinTone(character, outfit.body);
+                ApplySkin(character, outfit.body);
 
                 bool ropes = false;
                 foreach (var t in go.GetComponentsInChildren<Transform>(true))
@@ -95,10 +95,12 @@ namespace ConceptHaus.Fighting.Editor
             finally { Object.DestroyImmediate(go); }
         }
 
-        /// <summary>Gives the body a per-fighter copy of the skin material, tinted to that fighter's skin tone.</summary>
-        static void ApplySkinTone(string character, SkinnedMeshRenderer body)
+        /// <summary>Gives the body a per-fighter copy of the skin material: that fighter's tattoos and skin tone.</summary>
+        static void ApplySkin(string character, SkinnedMeshRenderer body)
         {
-            if (body == null || !SkinTones.TryGetValue(character, out var tone)) return;
+            if (body == null) return;
+            if (!SkinTones.TryGetValue(character, out var tone)) tone = Color.white;
+            var tattooed = Texture($"T_Skin_{character}_Color.png", true, false, false);
             var mats = body.sharedMaterials;
             for (int i = 0; i < mats.Length; i++)
             {
@@ -112,6 +114,7 @@ namespace ConceptHaus.Fighting.Editor
                 }
                 else mat.CopyPropertiesFromMaterial(mats[i]);
                 mat.SetColor("_BaseColor", mats[i].GetColor("_BaseColor") * tone);
+                if (tattooed != null) mat.SetTexture("_BaseMap", tattooed);
                 EditorUtility.SetDirty(mat);
                 mats[i] = mat;
             }

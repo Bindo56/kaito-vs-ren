@@ -1,0 +1,252 @@
+r"""Step 21: arcade proportions for both fighters: bigger heads, hands and feet, thicker arms and legs, a muscular neck and shoulders.
+
+Every mesh is reshaped through its own skin weights: each bone carries the points it moves, thickened round the bone by a profile
+that runs along it. Clothes use the same numbers as the body, with their own where they were too wide, so they keep their fit.
+The rest skeleton moves with the shape. The .blend files keep the original shape; export_unity.py calls reshape() before it writes
+the pieces, after the palms and fists are done, because those are measured on the original hands.
+"""
+import bpy
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+
+
+def along(*points):
+    """Thickness along a bone, from (share of the length, factor) points."""
+    at, factor = zip(*points)
+    return lambda t: np.interp(t, at, factor)
+
+
+def even(factor):
+    return along((0, factor), (1, factor))
+
+
+# bone: (thickness profile, length). No profile means the whole part grows about its joint.
+SHAPE = {
+    "Head": (None, 1.18), "Hand": (None, 1.6), "Foot": (None, 1.42),
+    "Neck": (along((0, 1.24), (1, 1.12)), 1.0), "UpperChest": (along((0, 1.12), (1, 1.2)), 1.0), "Chest": (along((0, 1.03), (1, 1.12)), 1.0),
+    "Shoulder": (along((0, 1.1), (1, 1.28)), 1.24), "UpperArm": (along((0, 1.36), (.5, 1.42), (1, 1.32)), 1.0),
+    "LowerArm": (along((0, 1.30), (.3, 1.68), (.7, 1.6), (1, 1.5)), 1.0),
+    "UpperLeg": (along((0, 1.06), (.5, 1.18), (1, 1.18)), 1.04), "LowerLeg": (along((0, 1.14), (.35, 1.38), (1, 1.32)), 1.06),
+}
+
+
+def torso(waist, hips):
+    return {"Spine": (even(waist), 1.0), "Hips": (even(hips), 1.0)}
+
+
+CLOTHES = {                                                   # where a garment is cut closer than the body grows
+    "Jacket_Kaito": {"UpperArm": (along((0, 1.16), (.5, .92), (1, .86)), 1.0), "LowerArm": (even(.86), 1.0), "UpperLeg": (along((0, .98), (1, 1)), 1.04), **torso(.92, .94)},
+    "Belt_Kaito": {"UpperLeg": (along((0, .98), (1, 1)), 1.04), **torso(.95, .97)},
+    "Trousers_Kaito": {"UpperLeg": (along((0, 1), (1, 1.04)), 1.04), "LowerLeg": (along((0, 1.04), (1, .98)), 1.06), **torso(.90, .92)},
+    "Trousers_Ren": {"UpperLeg": (along((0, 1), (1, 1.06)), 1.04), "LowerLeg": (along((0, 1.12), (1, 1.3)), 1.06), **torso(.90, .92)},
+    "Coat_Ren": torso(.93, .95),
+    "Sash_Ren": torso(.96, .98),
+}
+SHOULDERED = ("Body", "Jacket_Kaito", "Coat_Ren")             # meshes that reach over the shoulder
+JOINT = .035                                                  # how far out the shoulder joint moves, under the deltoid
+RESPREAD = 25                                                 # smoothing passes on the weights round that joint
+TRAPEZIUS = .043                                              # height of the muscle between neck and shoulder
+FITS = (("Wraps_Kaito", ("Body",), .003), ("Trousers_Kaito", ("Body", "Wraps_Kaito"), .007), ("Jacket_Kaito", ("Body",), .009),
+        ("Trousers_Ren", ("Body",), .007), ("Wraps_Ren", ("Body", "Trousers_Ren"), .004), ("Coat_Ren", ("Body",), .009))  # garment, what it covers, gap
+HIDES = {"Under_Jacket": "Jacket_Kaito", "Under_Coat_Ren": "Coat_Ren"}
+
+
+def coordinates(me):
+    co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3)
+
+
+def move(me, change):
+    """Runs change(points) over the mesh and over each of its shape keys."""
+    if me.shape_keys:
+        for key in me.shape_keys.key_blocks:
+            co = np.empty(len(me.vertices) * 3); key.data.foreach_get("co", co)
+            key.data.foreach_set("co", change(co.reshape(-1, 3)).ravel())
+        co = np.empty(len(me.vertices) * 3); me.shape_keys.reference_key.data.foreach_get("co", co)
+        me.vertices.foreach_set("co", co)
+    else:
+        me.vertices.foreach_set("co", change(coordinates(me)).ravel())
+    me.update()
+
+
+def edit_bones(rig):
+    bpy.ops.object.select_all(action='DESELECT'); rig.hide_set(False)
+    bpy.context.view_layer.objects.active = rig; rig.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    return rig.data.edit_bones
+
+
+def reseat_shoulders(rig):
+    """Moves the shoulder joint out under the deltoid and spreads the weights round it, so a raised arm does not dent the shoulder."""
+    bones = edit_bones(rig)
+    for side, out in (("Left", 1), ("Right", -1)):
+        collar, arm = bones[side + "Shoulder"], bones[side + "UpperArm"]
+        rolls = collar.roll, arm.roll
+        arm.use_connect = False
+        joint = arm.head + Vector((out * JOINT, 0, -.15 * JOINT))
+        collar.tail = joint; arm.head = joint
+        collar.roll, arm.roll = rolls
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for name in SHOULDERED:
+        respread(bpy.data.objects[name], [np.array(rig.data.bones[s + "UpperArm"].head_local) for s in ("Left", "Right")], rig.data.bones)
+
+
+def respread(o, joints, bones):
+    me = o.data; n = len(me.vertices); co = coordinates(me)
+    groups = [g for g in o.vertex_groups if g.name in bones]
+    column = {g.index: i for i, g in enumerate(groups)}
+    weights = np.zeros((n, len(groups)))
+    for v in me.vertices:
+        for g in v.groups:
+            if g.group in column: weights[v.index, column[g.group]] = g.weight
+    edges = np.array([e.vertices[:] for e in me.edges])
+    a, b = np.concatenate((edges[:, 0], edges[:, 1])), np.concatenate((edges[:, 1], edges[:, 0]))
+    count = np.maximum(np.bincount(a, minlength=n), 1)[:, None]
+    near = np.max([np.clip((.17 - np.linalg.norm(co - j, axis=1)) / .06, 0, 1) for j in joints], 0)
+    share = .7 * near[:, None]
+    for _ in range(RESPREAD):
+        mean = np.stack([np.bincount(a, weights[b, k], n) for k in range(len(groups))], 1) / count
+        weights = weights * (1 - share) + mean * share
+    for i in np.nonzero(near > 0)[0]:
+        top = np.argsort(weights[i])[-4:]                      # Unity keeps four bones per point
+        kept = {k: weights[i, k] / weights[i, top].sum() for k in top}
+        for k, g in enumerate(groups):
+            if kept.get(k, 0) > .004: g.add([int(i)], float(kept[k]), 'REPLACE')
+            elif weights[i, k] > 0: g.remove([int(i)])
+
+
+def bone_key(name):
+    name = name.replace("Left", "").replace("Right", "")
+    if name.startswith(("Thumb", "Index", "Middle", "Ring", "Little")): return "Hand"
+    return "Foot" if name == "Toes" else name
+
+
+class Warp:
+    """Where each bone carries the points of the original shape."""
+
+    def __init__(self, rig):
+        self.bones = rig.data.bones
+        self.head = {b.name: np.array(b.head_local) for b in self.bones}
+        self.tail = {b.name: np.array(b.tail_local) for b in self.bones}
+        self.new_head, self.new_tail = {}, {}
+        for b in self.bones:                                  # parents come first
+            if b.parent is None:
+                self.new_head[b.name] = self.head[b.name].copy()
+            else:
+                p, profile, length = self.shape(b.parent, SHAPE)
+                offset = self.head[b.name] - self.head[p.name]
+                if profile is None or bone_key(p.name) == "Shoulder":
+                    self.new_head[b.name] = self.new_head[p.name] + offset * length
+                else:                                         # a joint moves along its parent, not outward
+                    axis = self.tail[p.name] - self.head[p.name]; axis = axis / np.linalg.norm(axis)
+                    self.new_head[b.name] = self.new_head[p.name] + offset + axis * (offset @ axis) * (length - 1)
+            self.new_tail[b.name] = self.new_head[b.name] + (self.tail[b.name] - self.head[b.name]) * self.shape(b, SHAPE)[2]
+        self.lift = np.array([0, 0, self.head["LeftFoot"][2] * SHAPE["Foot"][1] - self.new_head["LeftFoot"][2]])  # soles stay on the ground
+
+    @staticmethod
+    def shape(b, table):
+        while b.name.startswith("Phys_") and b.parent: b = b.parent
+        profile, length = table.get(bone_key(b.name), (even(1), 1.0))
+        return b, profile, length
+
+    def carry(self, name, points, table):
+        b, profile, length = self.shape(self.bones[name], table)
+        rel = points - self.head[b.name]
+        if profile is None: return self.new_head[b.name] + rel * length
+        axis = self.tail[b.name] - self.head[b.name]; size = np.linalg.norm(axis); axis = axis / size
+        t = rel @ axis; on = np.outer(t, axis)
+        return self.new_head[b.name] + on * length + (rel - on) * np.asarray(profile(t / size))[:, None]
+
+    def mesh(self, o):
+        table = {**SHAPE, **CLOTHES.get(o.name, {})}
+        carried = {}
+        for v in o.data.vertices:
+            for g in v.groups:
+                name = o.vertex_groups[g.group].name
+                if name in self.head and g.weight > 0: carried.setdefault(name, []).append((v.index, g.weight))
+
+        def change(co):
+            out = np.zeros_like(co); total = np.zeros(len(co))
+            for name, points in carried.items():
+                i = np.array([p[0] for p in points]); w = np.array([p[1] for p in points])
+                out[i] += self.carry(name, co[i], table) * w[:, None]; total[i] += w
+            held = total > 1e-6
+            out[held] /= total[held, None]; out[~held] = co[~held]
+            return out + self.lift
+        move(o.data, change)
+
+    def skeleton(self, rig):
+        bones = edit_bones(rig)
+        rolls = {b.name: b.roll for b in bones}
+        for b in bones: b.use_connect = False
+        for b in bones: b.head = self.new_head[b.name] + self.lift; b.tail = self.new_tail[b.name] + self.lift
+        for b in bones: b.roll = rolls[b.name]
+        bpy.ops.object.mode_set(mode='OBJECT')
+
+
+def shoulder_muscle(co):
+    """The trapezius from the neck to the shoulder, a groove, then the cap of the deltoid. Skin and cloth move through the same field."""
+    def bell(v, centre, width): return np.exp(-((v - centre) / width) ** 2)
+    x, y, z = np.abs(co[:, 0]), co[:, 1], co[:, 2]
+    top = np.clip((z - 1.44) / .08, 0, 1); top = top * top * (3 - 2 * top)
+    trapezius = TRAPEZIUS * bell(x, .125, np.where(x < .125, .13, .062)) * np.exp(-np.abs((y - .045) / .085) ** 2.6) * top * np.clip((1.75 - z) / .13, 0, 1)
+    groove = -.007 * bell(x, .222, .022) * bell(y, .04, .08) * top
+    deltoid = .014 * bell(x, .285, .04) * bell(y, .04, .09) * np.clip((z - 1.40) / .08, 0, 1)
+    back = .014 * bell(x, .075, .05) * bell(z, 1.47, .10) * np.clip((y - .08) / .05, 0, 1)
+    return co + np.stack((np.sign(co[:, 0]) * (trapezius * .12 + deltoid * .5), trapezius * .22 + back, trapezius * .95 + groove + deltoid * .8), 1)
+
+
+def surface(objects):
+    points, faces = [], []
+    for o in objects:
+        first = len(points)
+        points += [v.co.copy() for v in o.data.vertices]
+        faces += [[i + first for i in p.vertices] for p in o.data.polygons]
+    return BVHTree.FromPolygons(points, faces)
+
+
+def fit(garment, covers, gap):
+    """Pushes a garment outside what it covers. Both faces of the cloth move together, so the lining never comes through."""
+    under = surface(covers); points = garment.data.vertices
+    tree = KDTree(len(points))
+    for v in points: tree.insert(v.co, v.index)
+    tree.balance()
+    near = [[i for _, i, _ in tree.find_range(v.co, .016)][:60] for v in points]
+    for _ in range(3):
+        push = np.zeros((len(points), 3))
+        for v in points:
+            place, normal, _, _ = under.find_nearest(v.co, .06)
+            if place is None: continue
+            out = (v.co - place).dot(normal)
+            if out < gap: push[v.index] = np.array(normal) * (gap - out)
+        size = np.linalg.norm(push, axis=1)
+        if size.max() < 1e-4: break
+        push = np.array([push[i[int(size[i].argmax())]] for i in near])
+        push = np.array([push[i].mean(0) for i in near])
+        for v in points: v.co += Vector(push[v.index])
+    garment.data.update()
+
+
+def hide_covered(body, group, garment, reach=.045, clear=.028):
+    """Adds the skin that lies under a garment, away from its openings, to the skin hidden while it is worn."""
+    cloth = surface([garment]); points = body.data.vertices
+    covered = {v.index for v in points if cloth.ray_cast(v.co - v.normal * .004, v.normal, reach)[0] is not None}
+    bare = [v for v in points if v.index not in covered]
+    tree = KDTree(len(bare))
+    for i, v in enumerate(bare): tree.insert(v.co, i)
+    tree.balance()
+    body.vertex_groups[group].add([i for i in covered if tree.find(points[i].co)[2] > clear], 1, 'REPLACE')
+
+
+def reshape(rig):
+    objects = bpy.data.objects
+    reseat_shoulders(rig)
+    warp = Warp(rig)
+    for o in objects:
+        if o.type == 'MESH' and o.vertex_groups: warp.mesh(o)
+    for name in SHOULDERED: move(objects[name].data, shoulder_muscle)
+    warp.skeleton(rig)
+    for name, covers, gap in FITS: fit(objects[name], [objects[c] for c in covers], gap)
+    for group, name in HIDES.items(): hide_covered(objects["Body"], group, objects[name])
