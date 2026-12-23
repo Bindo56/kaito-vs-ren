@@ -366,6 +366,8 @@ namespace ConceptHaus.Fighting.Sim
                           : counter == CounterKind.PunishCounter ? c.PunishCounterHitstunBonus : 0;
                 if (driveRushNormal) bonus += c.DriveRushStunBonus;
                 v.Stun = (short)(h.Hitstun + bonus);
+                v.HitZone = HitZones.At(info.Y - snapV.Y);
+                v.HitHeavy = HitZones.IsHeavy(h);
                 v.VelX = 0;
                 v.Pushback = h.Pushback;
                 v.PushDir = (sbyte)away;

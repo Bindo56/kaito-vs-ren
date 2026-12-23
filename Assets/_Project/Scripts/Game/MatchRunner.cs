@@ -450,6 +450,9 @@ namespace ConceptHaus.Fighting.Game
             UpdateWinPose(s);
             RenderFighter(p1View, 1, s.P1, _data.P1);
             RenderFighter(p2View, 2, s.P2, _data.P2);
+            if (InIntro || p1View == null || p2View == null) return;
+            p1View.ApplyContact(s.P1, _data.P1, s.P2, p2View);
+            p2View.ApplyContact(s.P2, _data.P2, s.P1, p1View);
         }
 
         void RenderFighter(FighterView view, int player, in FighterState f, CharacterTable table)

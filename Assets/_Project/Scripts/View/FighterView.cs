@@ -15,7 +15,9 @@ namespace ConceptHaus.Fighting.View
         [Tooltip("Sideways shake of a fighter being hit or blocking while hitstop holds both bodies, in metres.")]
         [SerializeField] float hitstopShake = DefaultHitstopShake;
 
-        public const float DefaultHitstopShake = 0.025f;
+        public const float DefaultHitstopShake = 0.04f;
+        /// <summary>Hitstop that shakes at full strength; shorter freezes start weaker.</summary>
+        const float FullShakeHitstop = 14f;
 
         [Header("Model")]
         [Tooltip("Humanoid model under this object. Its pivot is at the feet and it faces +Z.")]
@@ -105,6 +107,9 @@ namespace ConceptHaus.Fighting.View
             Vector3 feet = SimSpace.ToWorld(f.X, f.Y) + HitstopShake(f, hitstopShake);
             float yaw = f.Facing > 0 ? 90f : -90f;
 
+            // Posed at positive scale and mirrored afterwards: evaluating a humanoid under a negative scale places
+            // the body differently, so the two sides would not be exact mirror images.
+            if (_animator != null) transform.localScale = PoseScale(_baseScale, false);
             bool posed = _animator != null &&
                          (poseKey != null && _animator.PoseAt(poseKey, poseSeconds) || _animator.Pose(f, character, rules));
             if (model != null && greybox != null && greybox.gameObject.activeSelf) greybox.gameObject.SetActive(false);
@@ -129,15 +134,15 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>
-        /// View-only jitter for the victim of a hit or block during hitstop: alternates sides every sim frame and
-        /// eases off over the last frames of the freeze. Driven by the hitstop counter, not a random source or the
+        /// View-only jitter for the victim of a hit or block during hitstop: alternates sides every sim frame,
+        /// strongest on contact and dying away over the freeze. Driven by the hitstop counter, not a random source or the
         /// clock, so a replay or rollback shows the same shake. The attacker (frozen in a move) stays still.
         /// </summary>
         public static Vector3 HitstopShake(in FighterState f, float amplitude)
         {
             if (f.Hitstop == 0 || amplitude <= 0f || !f.ActionId.IsReaction()) return Vector3.zero;
             float side = (f.Hitstop & 1) == 0 ? 1f : -1f;
-            float ease = Mathf.Min(1f, f.Hitstop / 4f);
+            float ease = Mathf.Clamp01(f.Hitstop / FullShakeHitstop);
             return new Vector3(side * amplitude * ease, 0f, 0f);
         }
 
@@ -149,10 +154,38 @@ namespace ConceptHaus.Fighting.View
         public void RenderStaged(Vector3 feet, float yaw, string key, string fallback, float seconds, bool mirrored = false)
         {
             if (model != null && greybox != null && greybox.gameObject.activeSelf) greybox.gameObject.SetActive(false);
+            transform.localScale = PoseScale(_baseScale, false);
             if (_animator != null && !_animator.PoseAt(key, seconds) && fallback != null) _animator.PoseAt(fallback, seconds);
             transform.localScale = PoseScale(_baseScale, mirrored);
             transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, yaw, 0f));
         }
+
+        /// <summary>Where the striking limb meets the victim, on the first frame of a corrected hit; otherwise null.</summary>
+        public Vector3? ContactPoint { get; private set; }
+
+        /// <summary>
+        /// After both fighters are posed: on a hit with a move that names its striking limb, draws that limb onto the
+        /// victim's body. See <see cref="ContactCorrection"/>.
+        /// </summary>
+        public void ApplyContact(in FighterState f, CharacterTable character, in FighterState victim, FighterView victimView)
+        {
+            ContactPoint = null;
+            if (_animator == null || victimView == null || victimView._animator == null) return;
+            var limb = _animator.CurrentContactLimb;
+            if (limb == FighterAnimationSet.ContactLimb.None) return;
+            if (!ContactCorrection.Weights(f, character, victim, out float weight, out float creep)) return;
+
+            var scale = transform.localScale;
+            Vector3 shake = HitstopShake(victim, victimView.hitstopShake);
+            // The victim's body line in this fighter's own space, then solved with the mirroring off.
+            ContactCorrection.BodyLine(victimView.model, transform, shake, _bodyLine);
+            transform.localScale = PoseScale(_baseScale, false);
+            Vector3 tip = ContactCorrection.Solve(model, transform, limb, victim.HitZone, _bodyLine, weight, creep);
+            transform.localScale = scale;
+            if (victim.Hitstop > 0 && weight < 1f) ContactPoint = transform.TransformPoint(tip);
+        }
+
+        readonly Vector3[] _bodyLine = new Vector3[ContactCorrection.BodyPoints];
 
         void RenderGreybox(in FighterState f, CharacterTable character, Vector3 feet, float yaw)
         {

@@ -24,13 +24,13 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             moves.Add(Normal("5LK", "Standing Light Kick", Posture.Standing, 5, 2, 12, 0, -2, 300, InputBits.LK,
                 new RectCm(20, 85, 40, 80), HitHeight.Mid, 8, 20, CancelKinds.Special));
             moves.Add(Normal("5MP", "Standing Medium Punch", Posture.Standing, 5, 4, 14, +4, -2, 600, InputBits.MP,
-                new RectCm(25, 90, 110, 145), HitHeight.Mid, 10, 25, CancelKinds.Special));
+                new RectCm(25, 90, 110, 136), HitHeight.Mid, 11, 25, CancelKinds.Special));
             moves.Add(Normal("5MK", "Standing Medium Kick", Posture.Standing, 8, 3, 20, +3, -5, 600, InputBits.MK,
                 new RectCm(25, 110, 50, 100), HitHeight.Mid, 10, 30, CancelKinds.None));
             moves.Add(Normal("5HP", "Standing Heavy Punch", Posture.Standing, 10, 5, 17, +3, -2, 800, InputBits.HP,
-                new RectCm(25, 95, 110, 160), HitHeight.Mid, 12, 35, CancelKinds.Special));
+                new RectCm(25, 95, 130, 162), HitHeight.Mid, 14, 35, CancelKinds.Special));
             moves.Add(Normal("5HK", "Standing Heavy Kick", Posture.Standing, 12, 2, 23, +1, -5, 800, InputBits.HK,
-                new RectCm(30, 120, 100, 150), HitHeight.Mid, 12, 40, CancelKinds.None));
+                new RectCm(30, 110, 88, 124), HitHeight.Mid, 14, 40, CancelKinds.None));
 
             // Crouching normals
             moves.Add(Normal("2LP", "Crouching Light Punch", Posture.Crouching, 4, 2, 9, +5, -1, 300, InputBits.LP,

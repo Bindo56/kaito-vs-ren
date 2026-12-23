@@ -78,6 +78,8 @@ namespace ConceptHaus.Fighting.View
         public float RehitWeight { get; private set; }
         /// <summary>Side of the current or last re-hit flinch, 0 or 1; -1 before any.</summary>
         public int RehitSide { get; private set; } = -1;
+        /// <summary>Striking limb of the move on screen, when its entry asks for contact correction.</summary>
+        public FighterAnimationSet.ContactLimb CurrentContactLimb { get; private set; }
         /// <summary>Clip time of the current clip in seconds, as last sampled.</summary>
         public double CurrentTime { get; private set; }
 
@@ -150,8 +152,12 @@ namespace ConceptHaus.Fighting.View
         public bool Pose(in FighterState f, CharacterTable character, in RulesConfig rules)
         {
             string stateKey = KeyFor(f, character);
-            if (!_set.TryGet(stateKey, out var entry) && !_set.TryGet(FighterAnimationSet.Keys.Idle, out entry))
-                return false;
+            if (!_set.TryGet(stateKey, out var entry))
+            {
+                string fallback = FallbackKey(f);
+                if (_set.TryGet(fallback, out entry)) stateKey = fallback;
+                else if (!_set.TryGet(FighterAnimationSet.Keys.Idle, out entry)) return false;
+            }
 
             var category = AnimationBlendTable.CategoryOf(f);
             bool started = !_shown || f.Action != _lastAction || f.ActionFrame < _lastActionFrame || stateKey != _lastStateKey;
@@ -229,6 +235,7 @@ namespace ConceptHaus.Fighting.View
         {
             Bind(_to, entry.clip);
             CurrentKey = key;
+            CurrentContactLimb = entry.contactLimb;
             CurrentTime = time;
             _slots[_to].SetTime(time);
 
@@ -436,6 +443,22 @@ namespace ConceptHaus.Fighting.View
             }
         }
 
+        static string StandingHitKey(in FighterState f)
+        {
+            switch (f.HitZone)
+            {
+                case HitZone.Head: return f.HitHeavy ? FighterAnimationSet.Keys.HitHeadHeavy : FighterAnimationSet.Keys.HitHeadLight;
+                case HitZone.Body: return f.HitHeavy ? FighterAnimationSet.Keys.HitBodyHeavy : FighterAnimationSet.Keys.HitBodyLight;
+                case HitZone.Leg: return f.HitHeavy ? FighterAnimationSet.Keys.HitLegHeavy : FighterAnimationSet.Keys.HitLegLight;
+                default: return FighterAnimationSet.Keys.HitStand;
+            }
+        }
+
+        /// <summary>The clip a set without zone reactions shows instead, or null.</summary>
+        static string FallbackKey(in FighterState f) =>
+            f.ActionId == ActionId.Hitstun ? FighterAnimationSet.Keys.HitStand
+            : f.ActionId == ActionId.CrouchHitstun ? FighterAnimationSet.Keys.HitCrouch : null;
+
         public static string KeyFor(in FighterState f, CharacterTable t)
         {
             if (f.InMove && t.IsMove(f.Action)) return t.MoveFor(f.Action).Id;
@@ -453,8 +476,10 @@ namespace ConceptHaus.Fighting.View
                 case ActionId.Landing: return FighterAnimationSet.Keys.Landing;
                 case ActionId.DashForward: return FighterAnimationSet.Keys.DashForward;
                 case ActionId.DashBack: return FighterAnimationSet.Keys.DashBack;
-                case ActionId.Hitstun: return FighterAnimationSet.Keys.HitStand;
-                case ActionId.CrouchHitstun: return FighterAnimationSet.Keys.HitCrouch;
+                case ActionId.Hitstun: return StandingHitKey(f);
+                case ActionId.CrouchHitstun:
+                    return f.HitZone == HitZone.None ? FighterAnimationSet.Keys.HitCrouch
+                         : f.HitHeavy ? FighterAnimationSet.Keys.HitCrouchHeavy : FighterAnimationSet.Keys.HitCrouchLight;
                 case ActionId.Blockstun: return FighterAnimationSet.Keys.BlockStand;
                 case ActionId.CrouchBlockstun: return FighterAnimationSet.Keys.BlockCrouch;
                 case ActionId.AirHit: return FighterAnimationSet.Keys.AirHit;

@@ -183,7 +183,7 @@ namespace ConceptHaus.Fighting.View
             switch (e.Type)
             {
                 case SimEventType.Hit:
-                    Fx(e.Value >= 1100 ? VfxIds.HitHeavy : e.Value >= 700 ? VfxIds.HitMedium : VfxIds.HitLight, at, e.Player);
+                    Fx(e.Value >= 1100 ? VfxIds.HitHeavy : e.Value >= 700 ? VfxIds.HitMedium : VfxIds.HitLight, HitPoint(who, at), e.Player, null, 1f / Simulation.TicksPerSecond);
                     if (Character(e.Player) == "Ren" && IsFireMove(CurrentMove(e.Player)))
                     {
                         AddAura(VfxIds.RenBurn, 1 - e.Player, _ => true, false, 0.6f);
@@ -318,9 +318,17 @@ namespace ConceptHaus.Fighting.View
         }
 
         // follow: reserved for effects that should track the fighter; spawned in place for now.
-        void Fx(string id, Vector3 at, int player, Transform follow = null)
+        void Fx(string id, Vector3 at, int player, Transform follow = null, float headStart = 0f)
         {
-            vfx.Spawn(id, at, Forward(player).x < 0f);
+            var fx = vfx.Spawn(id, at, Forward(player).x < 0f);
+            if (fx != null && headStart > 0f) fx.Advance(headStart);
+        }
+
+        /// <summary>The spot where the drawn fist or foot meets the victim when the view knows it, else the sim's.</summary>
+        static Vector3 HitPoint(Transform attacker, Vector3 fallback)
+        {
+            var view = attacker != null ? attacker.GetComponent<FighterView>() : null;
+            return view != null && view.ContactPoint is Vector3 p ? new Vector3(p.x, p.y, fallback.z) : fallback;
         }
 
         Vector3 Body(Transform t) => t != null ? t.position + Vector3.up * 1.0f + new Vector3(0f, 0f, -0.3f) : Vector3.zero;

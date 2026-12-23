@@ -67,6 +67,19 @@ namespace ConceptHaus.Fighting.View.Vfx
             foreach (var p in _parts) p.Evaluate(0f, _stopTime);
         }
 
+        /// <summary>Skips ahead, so an effect started this frame is already visible in it.</summary>
+        public void Advance(float seconds)
+        {
+            if (!_playing) return;
+            _time += seconds;
+            foreach (var ps in _systems)
+            {
+                ps.Simulate(seconds, false, false, false);
+                ps.Play(false);
+            }
+            foreach (var p in _parts) p.Evaluate(_time, _stopTime);
+        }
+
         /// <summary>Stops emitting. Live particles finish; the effect then reports Finished.</summary>
         public void Stop()
         {

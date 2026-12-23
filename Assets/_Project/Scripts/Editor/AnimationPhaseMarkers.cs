@@ -48,7 +48,7 @@ namespace ConceptHaus.Fighting.Editor
         }
 
         /// <summary>
-        /// Mirrors ArtSource/Blender/anim/clips_normals.py: move() keys the strike at hit = startup - 1 and holds it
+        /// Mirrors ArtSource/Blender/anim/clips_normals.py (5MP, 5HP and 5HK: clips_feel.py, same frames): move() keys the strike at hit = startup - 1 and holds it
         /// to hit + active - 1, over startup + active - 1 + recovery frames. Update together with the clip source.
         /// </summary>
         public static readonly ClipTiming[] Normals =
@@ -129,7 +129,19 @@ namespace ConceptHaus.Fighting.Editor
         /// the victim shows the hit pose through hitstop and each combo hit re-snaps.
         /// </summary>
         public const int ReactionSnapFrame = 2;
-        public static readonly string[] Reactions = { FighterAnimationSet.Keys.HitStand, FighterAnimationSet.Keys.HitCrouch };
+        public static readonly string[] Reactions = 
+        {
+            FighterAnimationSet.Keys.HitStand, FighterAnimationSet.Keys.HitCrouch,
+            FighterAnimationSet.Keys.HitHeadLight, FighterAnimationSet.Keys.HitHeadHeavy,
+            FighterAnimationSet.Keys.HitBodyLight, FighterAnimationSet.Keys.HitBodyHeavy,
+            FighterAnimationSet.Keys.HitLegLight, FighterAnimationSet.Keys.HitLegHeavy,
+            FighterAnimationSet.Keys.HitCrouchLight, FighterAnimationSet.Keys.HitCrouchHeavy,
+        };
+
+        /// <summary>Moves whose striking limb is drawn onto the victim on hit (clips_feel.py). Opt-in per move.</summary>
+        public static FighterAnimationSet.ContactLimb ContactLimbFor(string key) =>
+            key == "5MP" || key == "5HP" ? FighterAnimationSet.ContactLimb.RightHand
+            : key == "5HK" ? FighterAnimationSet.ContactLimb.RightFoot : FighterAnimationSet.ContactLimb.None;
 
         [MenuItem("Concept Haus/Animation/Apply Phase Markers And Blending")]
         public static void ApplyAll()
@@ -150,6 +162,15 @@ namespace ConceptHaus.Fighting.Editor
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>After building clips: adds missing entries, assigns every clip and writes the markers.</summary>
+        [MenuItem("Concept Haus/Animation/Refresh Animation Sets")]
+        public static void RefreshSets()
+        {
+            AnimationSetGenerator.UpdateAll();
+            SharedClipAssigner.AssignAll();
+            ApplyAll();
+        }
+
         /// <summary>Sets the markers on the entries this set has; returns how many were set.</summary>
         public static int Apply(FighterAnimationSet set, string fighter)
         {
@@ -163,6 +184,7 @@ namespace ConceptHaus.Fighting.Editor
                 e.strikeStart = t.StrikeStart;
                 e.strikeEnd = t.StrikeEnd;
                 e.startFrame = 0;
+                e.contactLimb = ContactLimbFor(t.Key);
                 set.entries[i] = e;
                 marked++;
                 if (e.clip != null)

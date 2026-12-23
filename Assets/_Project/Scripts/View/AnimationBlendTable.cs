@@ -229,6 +229,14 @@ namespace ConceptHaus.Fighting.View
                     return BlendCategory.Attack;
                 case FighterAnimationSet.Keys.HitStand:
                 case FighterAnimationSet.Keys.HitCrouch:
+                case FighterAnimationSet.Keys.HitHeadLight:
+                case FighterAnimationSet.Keys.HitHeadHeavy:
+                case FighterAnimationSet.Keys.HitBodyLight:
+                case FighterAnimationSet.Keys.HitBodyHeavy:
+                case FighterAnimationSet.Keys.HitLegLight:
+                case FighterAnimationSet.Keys.HitLegHeavy:
+                case FighterAnimationSet.Keys.HitCrouchLight:
+                case FighterAnimationSet.Keys.HitCrouchHeavy:
                 case FighterAnimationSet.Keys.AirHit:
                 case FighterAnimationSet.Keys.Thrown:
                 case FighterAnimationSet.Keys.ThrowTech:

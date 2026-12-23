@@ -19,6 +19,9 @@ namespace ConceptHaus.Fighting.View
             Native,
         }
 
+        /// <summary>The limb a move strikes with, for the contact correction on hit.</summary>
+        public enum ContactLimb : byte { None, RightHand, RightFoot }
+
         [Serializable]
         public struct Entry
         {
@@ -41,6 +44,8 @@ namespace ConceptHaus.Fighting.View
             public bool overrideBlend;
             [Tooltip("Crossfade frames into this clip when overrideBlend is on. 0 snaps.")]
             public int blendIn;
+            [Tooltip("On hit, this limb is drawn onto the victim's body during hitstop. None: the clip plays as keyed.")]
+            public ContactLimb contactLimb;
 
             /// <summary>Strike markers are set and ordered.</summary>
             public bool HasStrikeMarkers => strikeMarkers && strikeStart >= 0 && strikeEnd >= strikeStart;
@@ -67,6 +72,15 @@ namespace ConceptHaus.Fighting.View
             public const string BlockCrouch = "BlockCrouch";
             public const string HitStand = "HitStand";
             public const string HitCrouch = "HitCrouch";
+            // Grounded hits by where they landed and how hard; HitStand and HitCrouch are the fallbacks.
+            public const string HitHeadLight = "HitHeadLight";
+            public const string HitHeadHeavy = "HitHeadHeavy";
+            public const string HitBodyLight = "HitBodyLight";
+            public const string HitBodyHeavy = "HitBodyHeavy";
+            public const string HitLegLight = "HitLegLight";
+            public const string HitLegHeavy = "HitLegHeavy";
+            public const string HitCrouchLight = "HitCrouchLight";
+            public const string HitCrouchHeavy = "HitCrouchHeavy";
             public const string AirHit = "AirHit";
             public const string Knockdown = "Knockdown";
             public const string Thrown = "Thrown";
@@ -88,7 +102,9 @@ namespace ConceptHaus.Fighting.View
             public static readonly string[] All =
             {
                 Idle, WalkForward, WalkBack, Crouch, PreJump, JumpNeutral, JumpForward, JumpBack, Landing,
-                DashForward, DashBack, BlockStand, BlockCrouch, HitStand, HitCrouch, AirHit, Knockdown,
+                DashForward, DashBack, BlockStand, BlockCrouch, HitStand, HitCrouch,
+                HitHeadLight, HitHeadHeavy, HitBodyLight, HitBodyHeavy,
+                HitLegLight, HitLegHeavy, HitCrouchLight, HitCrouchHeavy, AirHit, Knockdown,
                 Thrown, ThrowHold, ThrowTech, KO, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Win,
             };
 

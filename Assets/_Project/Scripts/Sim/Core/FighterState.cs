@@ -56,6 +56,10 @@ namespace ConceptHaus.Fighting.Sim
         public int Pushback;
         public sbyte PushDir;
 
+        /// <summary>Where the last hit landed and whether it was heavy: which reaction the victim plays.</summary>
+        public HitZone HitZone;
+        public bool HitHeavy;
+
         /// <summary>Damage dealt when a throw finishes.</summary>
         public int PendingDamage;
 
@@ -114,7 +118,7 @@ namespace ConceptHaus.Fighting.Sim
             h.Add(Super); h.Add(DriveDelay); h.Add(ArmorUsed); h.Add(ComboMultiplier); h.Add(DriveRushAct);
             h.Add((byte)Move); h.Add(HitsLanded);
             h.Add(ComboHits); h.Add(Juggle); h.Add(ComboScaling); h.Add(ComboDamage);
-            h.Add(Pushback); h.Add(PushDir); h.Add(PendingDamage);
+            h.Add(Pushback); h.Add(PushDir); h.Add((byte)HitZone); h.Add(HitHeavy); h.Add(PendingDamage);
             h.Add((byte)Buffered); h.Add(BufferedMove); h.Add(BufferAge);
             Input.Hash(ref h);
         }
