@@ -39,18 +39,26 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         /// <summary>Rebuilds only the Drive Impact effects and puts them in the existing library.</summary>
         [MenuItem("Concept Haus/VFX/Build Drive Impact")]
-        public static void BuildDriveImpact()
+        public static void BuildDriveImpact() =>
+            Rebuild(VfxIds.DriveImpactSplash, DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked);
+
+        /// <summary>Rebuilds only the Drive Rush effects and puts them in the existing library.</summary>
+        [MenuItem("Concept Haus/VFX/Build Drive Rush")]
+        public static void BuildDriveRush() => Rebuild(VfxIds.DriveRush, DriveRushEffects.Trail, DriveRushEffects.Kick);
+
+        /// <summary>Builds some effects and puts them in the existing library, new ones right after <paramref name="after"/>.</summary>
+        static void Rebuild(string after, params Func<GameObject>[] builders)
         {
             VfxKit.Reset();
             EnsureFolders();
             var lib = AssetDatabase.LoadAssetAtPath<VfxLibrary>(LibraryPath);
             var entries = new List<VfxLibrary.Entry>(lib.Entries);
-            foreach (var build in new Func<GameObject>[] { DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked })
+            foreach (var build in builders)
             {
                 var entry = SavePrefab(build());
                 int at = entries.FindIndex(e => e.id == entry.id);
                 if (at >= 0) entries[at] = entry;
-                else entries.Insert(entries.FindIndex(e => e.id == VfxIds.DriveImpactSplash) + 1, entry);
+                else entries.Insert(entries.FindIndex(e => e.id == after) + 1, entry);
             }
             lib.SetEntries(entries);
             lib.SetPaint(DriveImpactEffects.BodyPaint, DriveImpactEffects.Palette());
@@ -79,7 +87,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             var builders = new List<Func<GameObject>>
             {
                 HitLight, HitMedium, HitHeavy, HitCounter, HitPunish, Block, ThrowTech, DustLand, DustKnockdown, KoBurst, ProjectileClash,
-                DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, DriveParry, DriveRush, Burnout,
+                DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, DriveParry, DriveRushEffects.Trail, DriveRushEffects.Kick, Burnout,
                 KaitoKiCharge, KaitoKiOrb, KaitoKiMuzzle, KaitoKiDissipate, KaitoRisingFist, KaitoCycloneKick, KaitoStormFocus, KaitoThunderPalm, KaitoSuperAura,
                 CineVsFireworks, CineIntroHaze, CineWinKaito, CineWinRen,
                 RenFlameOrb, RenFlameMuzzle, RenFlameDissipate, RenRisingFlame, RenDragonHeel, RenCycloneKick, RenBurn, RenGroundFire, RenSuperAura,
@@ -408,45 +416,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
             GroundGlow(root, Hdr(DriveGreen, 1f), 2.4f, 0.5f, loop: true);
             LightFlash(root, new Vector3(0f, 1f, -0.8f), DriveGreen, 3.5f, 4f, 0.08f, sustain: 0.55f, flicker: 0.15f);
-            return root;
-        }
-
-        static GameObject DriveRush()
-        {
-            var root = Begin(VfxIds.DriveRush, 1f, loop: true, linger: 0.35f);
-            var lines = Sys(root, "SpeedLines", MSpark);
-            lines.Looping(70f);
-            lines.Life(0.1f, 0.2f);
-            lines.Size(0.04f, 0.08f);
-            lines.ColorBetween(Hdr(DriveGreen, 2f), Hdr(DriveLime, 2f));
-            lines.ShapeBox(new Vector3(0.5f, 1.6f, 0.4f), new Vector3(-0.1f, 0.9f, 0f));
-            lines.Velocity(new Vector3(-9f, 0f, 0f));
-            lines.Stretch(0.5f, 0.06f);
-
-            var wisps = Sys(root, "InkWisps", MInk);
-            wisps.Looping(18f);
-            wisps.Life(0.2f, 0.35f);
-            wisps.Size(0.5f, 0.9f);
-            wisps.Rotation(-20f, 20f);
-            wisps.ColorBetween(Hdr(DriveGreen, 1.2f), Hdr(DriveCyan, 1.2f));
-            wisps.ShapeBox(new Vector3(0.4f, 1.4f, 0.3f), new Vector3(-0.3f, 0.9f, 0f));
-            wisps.SheetRandom(2);
-            wisps.Velocity(new Vector3(-3.5f, 0f, 0f));
-            wisps.OverLife(Fade((0f, 0f), (0.9f, 0.2f), (0f, 1f)));
-
-            var skid = Sys(root, "Skid", MSmoke, new Vector3(-0.1f, 0.05f, 0f));
-            skid.Looping(28f);
-            skid.Life(0.3f, 0.5f);
-            skid.Size(0.2f, 0.4f);
-            skid.Rotation();
-            skid.Tint(Dust);
-            skid.ShapeBox(new Vector3(0.3f, 0.02f, 0.3f));
-            skid.SheetRandom(2);
-            skid.Velocity(new Vector3(-1.6f, 0.4f, 0f));
-            skid.SizeOverLife((0f, 0.6f), (1f, 1.6f));
-            skid.OverLife(Fade((0.8f, 0f), (0f, 1f)));
-
-            LightFlash(root, new Vector3(0f, 1f, -0.6f), DriveGreen, 3f, 2.5f, 0.1f, sustain: 0.8f, flicker: 0.25f);
             return root;
         }
 

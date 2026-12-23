@@ -45,6 +45,13 @@ namespace ConceptHaus.Fighting.View.Vfx
             return fx;
         }
 
+        /// <summary>Takes every painted effect off the screen at once.</summary>
+        public void CutPaint()
+        {
+            foreach (var fx in GetComponentsInChildren<VfxEffect>())
+                if (fx.GetComponentInChildren<VfxPaintPart>(true) != null) fx.Cut();
+        }
+
         VfxEffect Take(string id)
         {
             if (_free.TryGetValue(id, out var stack) && stack.Count > 0) return stack.Pop();
