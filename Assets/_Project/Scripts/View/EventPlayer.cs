@@ -91,9 +91,10 @@ namespace ConceptHaus.Fighting.View
             if (fresh)
             {
                 for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue; // the frame count starts over
-                if (vfx != null) { CutPaint(); Prewarm(); }
+                if (vfx != null) CutPaint();
                 _before[0] = _before[1] = default;
             }
+            if (vfx != null && _warmPictures <= WarmPictures) WarmUp();
             for (int i = 0; i < _source.FrameEventCount; i++)
             {
                 var e = _source.FrameEvent(i);
@@ -308,11 +309,36 @@ namespace ConceptHaus.Fighting.View
 
         static readonly string[] ProjectileIds = { VfxIds.KaitoKiMuzzle, VfxIds.KaitoKiOrb, VfxIds.KaitoKiDissipate, VfxIds.RenFlameMuzzle, VfxIds.RenFlameOrb, VfxIds.RenFlameDissipate };
 
-        /// <summary>Everything a normal exchange needs is made before the round starts, not on the first hit.</summary>
-        void Prewarm()
+        const int WarmPictures = 3;
+        /// <summary>Out of sight behind the backdrop, but still in the camera's view.</summary>
+        const float WarmDepth = 30f;
+        int _warmPictures;
+        readonly System.Collections.Generic.List<VfxEffect> _warming = new System.Collections.Generic.List<VfxEffect>();
+
+        /// <summary>
+        /// Makes what a normal exchange needs and draws all of it behind the backdrop for the first pictures. The graphics
+        /// card sets up a shader when it first draws with it, which would otherwise show as a hitch on the first hit.
+        /// </summary>
+        void WarmUp()
         {
-            foreach (string id in SparkIds) vfx.Prewarm(id, 3);
-            foreach (string id in ProjectileIds) vfx.Prewarm(id, 1);
+            if (_warmPictures++ == 0)
+            {
+                foreach (string id in SparkIds) vfx.Prewarm(id, 3);
+                float x = fightCamera != null ? fightCamera.transform.position.x : 0f;
+                foreach (var ids in new[] { SparkIds, ProjectileIds })
+                    foreach (string id in ids)
+                    {
+                        var fx = vfx.Spawn(id, new Vector3(x, 2f, WarmDepth));
+                        if (fx == null) continue;
+                        fx.Advance(4f / Simulation.TicksPerSecond);
+                        _warming.Add(fx);
+                    }
+            }
+            else if (_warmPictures > WarmPictures)
+            {
+                foreach (var fx in _warming) if (fx != null) fx.Cut();
+                _warming.Clear();
+            }
         }
 
         /// <summary>Picks the spark: caught in a move first, then the hit out of a Drive Rush, then the button's strength.</summary>

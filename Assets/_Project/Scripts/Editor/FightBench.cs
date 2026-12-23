@@ -25,7 +25,7 @@ namespace ConceptHaus.Fighting.Editor
     {
         const string Pending = "ConceptHaus.FightBench";
         const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
-        const float WarmUp = 4f, Seconds = 44f, SceneSeconds = 2.2f;
+        const float WarmUp = 0.35f, Seconds = 44f, SceneSeconds = 2.2f;
 
         struct AfterScripts { }
 
