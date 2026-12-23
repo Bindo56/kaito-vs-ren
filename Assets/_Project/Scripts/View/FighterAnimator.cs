@@ -37,6 +37,7 @@ namespace ConceptHaus.Fighting.View
         public const int RehitClipEnd = RehitFrames + 1;
 
         readonly Animator _animator;
+        readonly Outfit.ModularOutfit _outfit;
         readonly FighterAnimationSet _set;
         PlayableGraph _graph;
         AnimationMixerPlayable _mixer;
@@ -57,6 +58,7 @@ namespace ConceptHaus.Fighting.View
         BlendCategory _lastCategory;
         float _lastBreath;
         float _fromBreath;
+        int _landingFrom, _landingLast; // where in the special landing on screen the crossfade began, and where it is
 
         /// <summary>
         /// On (the default, and always in fights): crossfades, phase retiming, impact-frame reactions and breathing.
@@ -78,12 +80,33 @@ namespace ConceptHaus.Fighting.View
         public float RehitWeight { get; private set; }
         /// <summary>Side of the current or last re-hit flinch, 0 or 1; -1 before any.</summary>
         public int RehitSide { get; private set; } = -1;
+        /// <summary>Striking limb of the move on screen, when its entry asks for contact correction.</summary>
+        public FighterAnimationSet.ContactLimb CurrentContactLimb { get; private set; }
+        /// <summary>Room that strike asks for, in metres; 0 leaves it to the limb's default.</summary>
+        public float CurrentContactRoom { get; private set; }
+        /// <summary>
+        /// The set of the fighter throwing this one, whose clips say how the victim goes; null outside a throw.
+        /// </summary>
+        public FighterAnimationSet ThrownBy { get; set; }
+        /// <summary>This fighter is holding a back throw. The thrower's own state does not say which throw it is.</summary>
+        public bool HoldsBackThrow { get; set; }
+        /// <summary>
+        /// Frames since touchdown while a special landing (<see cref="FighterAnimationSet.Entry.landing"/>) is on screen,
+        /// negative in the last airborne frames; null when none is.
+        /// </summary>
+        public int? LandingOffset { get; private set; }
+        /// <summary>Clip frames of the special landing on screen after its touchdown.</summary>
+        public int LandingFrames { get; private set; }
+        /// <summary>The same for the strike pose still fading out after a cancel.</summary>
+        public FighterAnimationSet.ContactLimb FadingContactLimb =>
+            FromKey != null && _set.TryGet(FromKey, out var from) ? from.contactLimb : FighterAnimationSet.ContactLimb.None;
         /// <summary>Clip time of the current clip in seconds, as last sampled.</summary>
         public double CurrentTime { get; private set; }
 
         public FighterAnimator(Animator animator, FighterAnimationSet set)
         {
             _animator = animator;
+            _outfit = animator.GetComponent<Outfit.ModularOutfit>();
             _set = set;
             _animator.applyRootMotion = false;
             _animator.runtimeAnimatorController = null;
@@ -150,10 +173,35 @@ namespace ConceptHaus.Fighting.View
         public bool Pose(in FighterState f, CharacterTable character, in RulesConfig rules)
         {
             string stateKey = KeyFor(f, character);
-            if (!_set.TryGet(stateKey, out var entry) && !_set.TryGet(FighterAnimationSet.Keys.Idle, out entry))
-                return false;
+            FighterAnimationSet.Entry entry = default;
+            bool found = false;
+            if (f.ActionId == ActionId.Thrown && ThrownBy != null)
+            {
+                string key = (f.Flags & FighterFlags.ThrowIsBack) != 0 ? FighterAnimationSet.Keys.BackThrowVictim : FighterAnimationSet.Keys.ThrowVictim;
+                found = ThrownBy.TryGet(key, out entry);
+                if (found) stateKey = key;
+            }
+            else if (f.ActionId == ActionId.ThrowHold && HoldsBackThrow)
+            {
+                found = _set.TryGet(FighterAnimationSet.Keys.BackThrowHold, out entry);
+                if (found) stateKey = FighterAnimationSet.Keys.BackThrowHold;
+            }
+            if (!found && !_set.TryGet(stateKey, out entry))
+            {
+                string fallback = FallbackKey(f);
+                if (_set.TryGet(fallback, out entry)) stateKey = fallback;
+                else if (!_set.TryGet(FighterAnimationSet.Keys.Idle, out entry)) return false;
+            }
 
             var category = AnimationBlendTable.CategoryOf(f);
+            LandingOffset = null;
+            int frame = f.ActionFrame; // counts the state on screen
+            if (Blending && TryLanding(_set, f, character, rules, out var landing, out int offset))
+            {
+                int last = LastLandingFrame(landing);
+                if (offset <= last) return PoseLanding(_set.entries[landing], offset, last, f, character, stateKey);
+                frame = offset - last; // up again: the stance starts from its first frame there
+            }
             bool started = !_shown || f.Action != _lastAction || f.ActionFrame < _lastActionFrame || stateKey != _lastStateKey;
             if (started)
             {
@@ -171,13 +219,47 @@ namespace ConceptHaus.Fighting.View
             ShowRehit(f.ActionFrame);
 
             float breath = Blending ? BreathFor(f, character) : 0f;
-            float weight = Blending ? BlendWeightAt(f.ActionFrame, BlendFrames) : 1f;
-            Show(stateKey, entry, ClipTime(entry, f, character, rules, Blending), weight, breath, f.ActionFrame);
+            float weight = Blending ? BlendWeightAt(frame, BlendFrames) : 1f;
+            double time = ClipTime(entry, f, character, rules, Blending);
+            if (frame != f.ActionFrame) time = (frame - 1) / (double)Simulation.TicksPerSecond % Mathf.Max(entry.clip.length, 1f / 60f);
+            Show(stateKey, entry, time, weight, breath, frame);
 
             _lastAction = f.Action;
             _lastActionFrame = f.ActionFrame;
             _lastStateKey = stateKey;
             _lastCategory = category;
+            return true;
+        }
+
+        /// <summary>
+        /// Samples the special landing <paramref name="offset"/> frames from its touchdown. One clip runs from the last
+        /// airborne frames until the fighter stands again, so nothing changes over on the touchdown itself.
+        /// </summary>
+        bool PoseLanding(in FighterAnimationSet.Entry entry, int offset, int last, in FighterState f, CharacterTable character, string strikeKey)
+        {
+            if (!_shown || _lastStateKey != entry.key || offset < _landingLast)
+            {
+                Begin(_shown ? Table.FramesFor(_lastCategory, _lastStateKey, BlendCategory.Kneel, entry.key) : 0);
+                _landingFrom = offset;
+            }
+            _joltSide = -1;
+            ShowRehit(0);
+            float weight = BlendWeightAt(offset - _landingFrom + 1, BlendFrames);
+            double time = System.Math.Min((entry.startFrame + offset) / (double)Simulation.TicksPerSecond, entry.clip.length - 1e-4);
+            Show(entry.key, entry, time, weight, 0f, 0);
+            LandingOffset = offset;
+            LandingFrames = last;
+            if (f.InMove && _set.TryGet(strikeKey, out var strike))
+            {
+                CurrentContactLimb = strike.contactLimb; // the strike is still being let go of
+                CurrentContactRoom = strike.contactRoom;
+            }
+
+            _landingLast = offset;
+            _lastAction = f.Action;
+            _lastActionFrame = f.ActionFrame;
+            _lastStateKey = entry.key;
+            _lastCategory = BlendCategory.Kneel;
             return true;
         }
 
@@ -229,6 +311,8 @@ namespace ConceptHaus.Fighting.View
         {
             Bind(_to, entry.clip);
             CurrentKey = key;
+            CurrentContactLimb = entry.contactLimb;
+            CurrentContactRoom = entry.contactRoom;
             CurrentTime = time;
             _slots[_to].SetTime(time);
 
@@ -248,6 +332,7 @@ namespace ConceptHaus.Fighting.View
 
             _shown = true;
             _graph.Evaluate(0f);
+            if (_outfit != null) _outfit.ShapeFists(_animator);
         }
 
         void Bind(int slot, AnimationClip clip)
@@ -275,6 +360,54 @@ namespace ConceptHaus.Fighting.View
                 _jolts[i].SetTime(RehitClipFrame(actionFrame) / (double)Simulation.TicksPerSecond);
                 RehitWeight = 1f;
             }
+        }
+
+        // ------------------------------------------------------------------ special landings
+
+        /// <summary>
+        /// Whether this state belongs to a jump attack that comes down with a landing of its own, and how many frames it is
+        /// from touchdown: negative in the air once the strike is over, 0 on the first grounded frame, and on through the
+        /// recovery and the standing still after it. Anything else the fighter does ends it. Worked out from the state
+        /// alone, so a rollback or a replay lands the same way.
+        /// </summary>
+        public static bool TryLanding(FighterAnimationSet set, in FighterState f, CharacterTable t, in RulesConfig c, out int entry, out int offset)
+        {
+            entry = -1;
+            offset = 0;
+            int row = f.AirMove - 1;
+            if (set == null || t == null || row < 0 || row >= t.Moves.Length) return false;
+            switch (f.ActionId)
+            {
+                case ActionId.Landing: offset = f.ActionFrame - 1; break;
+                case ActionId.Stand: offset = c.LandingFrames + f.ActionFrame - 1; break;
+                case ActionId.Jump: offset = -FramesToLand(f, c); break;
+                default:
+                    if (f.Action != CharacterTable.ActionFor(row) || !f.Airborne) return false;
+                    var m = t.Moves[row];
+                    if (f.ActionFrame <= m.Startup + m.Active - 1) return false; // still striking
+                    offset = -FramesToLand(f, c);
+                    break;
+            }
+            if (!set.TryGet(t.Moves[row].Id, out var move) || string.IsNullOrEmpty(move.landing)) return false;
+            entry = set.IndexOf(move.landing);
+            return entry >= 0 && offset >= -set.entries[entry].startFrame;
+        }
+
+        /// <summary>Clip frames after touchdown until the fighter stands.</summary>
+        int LastLandingFrame(int entry) =>
+            Mathf.RoundToInt(_set.entries[entry].clip.length * Simulation.TicksPerSecond) - _set.entries[entry].startFrame;
+
+        /// <summary>Sim frames until a falling fighter touches down, by the sim's own steps.</summary>
+        public static int FramesToLand(in FighterState f, in RulesConfig c)
+        {
+            int y = f.Y, speed = f.VelY, gravity = RulesTable.GravityOf(c), frames = 0;
+            while (y > 0)
+            {
+                y += speed;
+                speed -= gravity;
+                frames++;
+            }
+            return frames;
         }
 
         // ------------------------------------------------------------------ re-hit flinch
@@ -373,6 +506,7 @@ namespace ConceptHaus.Fighting.View
             else if (retime && e.HasStrikeMarkers && f.InMove && t.IsMove(f.Action))
             {
                 var m = t.MoveFor(f.Action);
+                if (e.holdStrike && f.Hitstop > 0 && f.HitsLanded != 0) elapsed = m.Startup - 1;
                 frame = StrikePhaseFrame(elapsed, m.Startup, m.Active, m.Total, e.strikeStart, e.strikeEnd, clipFrames);
             }
             else
@@ -436,6 +570,44 @@ namespace ConceptHaus.Fighting.View
             }
         }
 
+        static string StandingHitKey(in FighterState f)
+        {
+            switch (f.HitZone)
+            {
+                case HitZone.Head: return f.HitHeavy ? FighterAnimationSet.Keys.HitHeadHeavy : FighterAnimationSet.Keys.HitHeadLight;
+                case HitZone.Body: return f.HitHeavy ? FighterAnimationSet.Keys.HitBodyHeavy : FighterAnimationSet.Keys.HitBodyLight;
+                case HitZone.Leg: return f.HitHeavy ? FighterAnimationSet.Keys.HitLegHeavy : FighterAnimationSet.Keys.HitLegLight;
+                default: return FighterAnimationSet.Keys.HitStand;
+            }
+        }
+
+        static string BlockKey(in FighterState f)
+        {
+            if (f.ActionId == ActionId.Blockstun)
+                return f.HitZone == HitZone.None ? FighterAnimationSet.Keys.BlockStand
+                     : f.HitZone == HitZone.Head ? f.HitHeavy ? FighterAnimationSet.Keys.BlockHighHeavy : FighterAnimationSet.Keys.BlockHighLight
+                     : f.HitHeavy ? FighterAnimationSet.Keys.BlockBodyHeavy : FighterAnimationSet.Keys.BlockBodyLight;
+            return f.HitZone == HitZone.None ? FighterAnimationSet.Keys.BlockCrouch
+                 : f.HitZone == HitZone.Leg ? f.HitHeavy ? FighterAnimationSet.Keys.BlockLowHeavy : FighterAnimationSet.Keys.BlockLowLight
+                 : f.HitHeavy ? FighterAnimationSet.Keys.BlockCrouchHeavy : FighterAnimationSet.Keys.BlockCrouchLight;
+        }
+
+        /// <summary>The clip a set without the zone's own version shows instead, or null.</summary>
+        static string FallbackKey(in FighterState f)
+        {
+            switch (f.ActionId)
+            {
+                case ActionId.Hitstun: return FighterAnimationSet.Keys.HitStand;
+                case ActionId.CrouchHitstun: return FighterAnimationSet.Keys.HitCrouch;
+                case ActionId.Blockstun: return FighterAnimationSet.Keys.BlockStand;
+                case ActionId.CrouchBlockstun: return FighterAnimationSet.Keys.BlockCrouch;
+                case ActionId.AirHit: return FighterAnimationSet.Keys.AirHit;
+                case ActionId.Knockdown: return FighterAnimationSet.Keys.Knockdown;
+                case ActionId.KO: return FighterAnimationSet.Keys.KO;
+                default: return null;
+            }
+        }
+
         public static string KeyFor(in FighterState f, CharacterTable t)
         {
             if (f.InMove && t.IsMove(f.Action)) return t.MoveFor(f.Action).Id;
@@ -453,16 +625,26 @@ namespace ConceptHaus.Fighting.View
                 case ActionId.Landing: return FighterAnimationSet.Keys.Landing;
                 case ActionId.DashForward: return FighterAnimationSet.Keys.DashForward;
                 case ActionId.DashBack: return FighterAnimationSet.Keys.DashBack;
-                case ActionId.Hitstun: return FighterAnimationSet.Keys.HitStand;
-                case ActionId.CrouchHitstun: return FighterAnimationSet.Keys.HitCrouch;
-                case ActionId.Blockstun: return FighterAnimationSet.Keys.BlockStand;
-                case ActionId.CrouchBlockstun: return FighterAnimationSet.Keys.BlockCrouch;
-                case ActionId.AirHit: return FighterAnimationSet.Keys.AirHit;
-                case ActionId.Knockdown: return FighterAnimationSet.Keys.Knockdown;
+                case ActionId.Hitstun: return StandingHitKey(f);
+                case ActionId.CrouchHitstun:
+                    return f.HitZone == HitZone.None ? FighterAnimationSet.Keys.HitCrouch
+                         : f.HitHeavy ? FighterAnimationSet.Keys.HitCrouchHeavy : FighterAnimationSet.Keys.HitCrouchLight;
+                case ActionId.Blockstun:
+                case ActionId.CrouchBlockstun: return BlockKey(f);
+                case ActionId.AirHit:
+                    return f.HitZone == HitZone.Body ? FighterAnimationSet.Keys.AirHitBody
+                         : f.HitZone == HitZone.Leg ? FighterAnimationSet.Keys.AirHitLeg : FighterAnimationSet.Keys.AirHit;
+                case ActionId.Knockdown:
+                    return f.HitZone == HitZone.Body ? FighterAnimationSet.Keys.KnockdownBody
+                         : f.HitZone == HitZone.Leg ? FighterAnimationSet.Keys.KnockdownLeg
+                         : f.HitZone == HitZone.Falling ? FighterAnimationSet.Keys.KnockdownLand : FighterAnimationSet.Keys.Knockdown;
                 case ActionId.Thrown: return FighterAnimationSet.Keys.Thrown;
                 case ActionId.ThrowHold: return FighterAnimationSet.Keys.ThrowHold;
                 case ActionId.ThrowTech: return FighterAnimationSet.Keys.ThrowTech;
-                case ActionId.KO: return FighterAnimationSet.Keys.KO;
+                case ActionId.KO:
+                    return f.HitZone == HitZone.Body ? FighterAnimationSet.Keys.KOBody
+                         : f.HitZone == HitZone.Leg ? FighterAnimationSet.Keys.KOLeg
+                         : f.HitZone == HitZone.Falling ? FighterAnimationSet.Keys.KOLand : FighterAnimationSet.Keys.KO;
                 case ActionId.Parry: return FighterAnimationSet.Keys.Parry;
                 case ActionId.ParryRecovery: return FighterAnimationSet.Keys.ParryRecovery;
                 case ActionId.DriveRush: return FighterAnimationSet.Keys.DriveRush;

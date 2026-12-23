@@ -38,8 +38,8 @@ MonoBehaviour:
     hitstop: 4
     pushbackCm: 5
     blockPushbackCm: 6
-    launchVelXCm: 0
-    launchVelYCm: 0
+    launchVelXCm: 6
+    launchVelYCm: 1.5
     juggleStart: 0
     juggleLimit: 20
     juggleIncrease: 0
@@ -63,8 +63,8 @@ MonoBehaviour:
     hitstop: 4
     pushbackCm: 5
     blockPushbackCm: 6
-    launchVelXCm: 0
-    launchVelYCm: 0
+    launchVelXCm: 6
+    launchVelYCm: 1.5
     juggleStart: 0
     juggleLimit: 20
     juggleIncrease: 0
@@ -88,8 +88,8 @@ MonoBehaviour:
     hitstop: 4
     pushbackCm: 5
     blockPushbackCm: 6
-    launchVelXCm: 0
-    launchVelYCm: 0
+    launchVelXCm: 6
+    launchVelYCm: 1.5
     juggleStart: 0
     juggleLimit: 20
     juggleIncrease: 0
@@ -123,6 +123,7 @@ MonoBehaviour:
     driveDamage: 0
     minDamagePercent: 30
     effects: 0
+  hitsInSequence: 1
   hurtboxes: []
   cancels: []
   invulnerable:

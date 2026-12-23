@@ -15,7 +15,9 @@ namespace ConceptHaus.Fighting.View
         [Tooltip("Sideways shake of a fighter being hit or blocking while hitstop holds both bodies, in metres.")]
         [SerializeField] float hitstopShake = DefaultHitstopShake;
 
-        public const float DefaultHitstopShake = 0.025f;
+        public const float DefaultHitstopShake = 0.04f;
+        /// <summary>Hitstop that shakes at full strength; shorter freezes start weaker.</summary>
+        const float FullShakeHitstop = 14f;
 
         [Header("Model")]
         [Tooltip("Humanoid model under this object. Its pivot is at the feet and it faces +Z.")]
@@ -105,6 +107,9 @@ namespace ConceptHaus.Fighting.View
             Vector3 feet = SimSpace.ToWorld(f.X, f.Y) + HitstopShake(f, hitstopShake);
             float yaw = f.Facing > 0 ? 90f : -90f;
 
+            // Posed at positive scale and mirrored afterwards: evaluating a humanoid under a negative scale places
+            // the body differently, so the two sides would not be exact mirror images.
+            if (_animator != null) transform.localScale = PoseScale(_baseScale, false);
             bool posed = _animator != null &&
                          (poseKey != null && _animator.PoseAt(poseKey, poseSeconds) || _animator.Pose(f, character, rules));
             if (model != null && greybox != null && greybox.gameObject.activeSelf) greybox.gameObject.SetActive(false);
@@ -129,15 +134,15 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>
-        /// View-only jitter for the victim of a hit or block during hitstop: alternates sides every sim frame and
-        /// eases off over the last frames of the freeze. Driven by the hitstop counter, not a random source or the
+        /// View-only jitter for the victim of a hit or block during hitstop: alternates sides every sim frame,
+        /// strongest on contact and dying away over the freeze. Driven by the hitstop counter, not a random source or the
         /// clock, so a replay or rollback shows the same shake. The attacker (frozen in a move) stays still.
         /// </summary>
         public static Vector3 HitstopShake(in FighterState f, float amplitude)
         {
             if (f.Hitstop == 0 || amplitude <= 0f || !f.ActionId.IsReaction()) return Vector3.zero;
             float side = (f.Hitstop & 1) == 0 ? 1f : -1f;
-            float ease = Mathf.Min(1f, f.Hitstop / 4f);
+            float ease = Mathf.Clamp01(f.Hitstop / FullShakeHitstop);
             return new Vector3(side * amplitude * ease, 0f, 0f);
         }
 
@@ -149,10 +154,117 @@ namespace ConceptHaus.Fighting.View
         public void RenderStaged(Vector3 feet, float yaw, string key, string fallback, float seconds, bool mirrored = false)
         {
             if (model != null && greybox != null && greybox.gameObject.activeSelf) greybox.gameObject.SetActive(false);
+            transform.localScale = PoseScale(_baseScale, false);
             if (_animator != null && !_animator.PoseAt(key, seconds) && fallback != null) _animator.PoseAt(fallback, seconds);
             transform.localScale = PoseScale(_baseScale, mirrored);
             transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, yaw, 0f));
         }
+
+        /// <summary>
+        /// Everything two posed fighters do to each other on screen: throws are lined up and gripped, a struck fighter
+        /// is knocked back, an attacker with too little room steps back, and striking limbs meet the body or the guard.
+        /// Call once per picture, after both <see cref="Render(in FighterState, CharacterTable, in RulesConfig)"/>.
+        /// The sim states are only read.
+        /// </summary>
+        public static void Interact(FighterView p1, FighterView p2, in GameState s, SimData data)
+        {
+            p1.ApplyKnock(s.P1, s.P2);
+            p2.ApplyKnock(s.P2, s.P1);
+            p1.ApplyStepBack(s.P1, data.P1, s.P2);
+            p2.ApplyStepBack(s.P2, data.P2, s.P1);
+            p1.ApplyContact(s.P1, data.P1, s.P2, p2);
+            p2.ApplyContact(s.P2, data.P2, s.P1, p1);
+            ThrowPose.Apply(p1, s.P1, p2, s.P2);
+            ThrowPose.Apply(p2, s.P2, p1, s.P1);
+        }
+
+        /// <summary>Before rendering: tells both fighters which throw they are in, so they pick matching clips.</summary>
+        public static void Pair(FighterView p1, FighterView p2, in GameState s)
+        {
+            PairWith(p1, s.P1, p2, s.P2);
+            PairWith(p2, s.P2, p1, s.P1);
+        }
+
+        static void PairWith(FighterView view, in FighterState f, FighterView other, in FighterState o)
+        {
+            if (view._animator == null) return;
+            view._animator.ThrownBy = f.ActionId == ActionId.Thrown ? other.animations : null;
+            // once the victim is down, the side they lie on says which throw it was
+            view._animator.HoldsBackThrow = f.ActionId == ActionId.ThrowHold &&
+                (o.ActionId == ActionId.Thrown ? (o.Flags & FighterFlags.ThrowIsBack) != 0 : (o.X - f.X) * f.Facing < 0);
+        }
+
+        /// <summary>Where the striking limb meets the victim, on the first frame of a corrected contact; otherwise null.</summary>
+        public Vector3? ContactPoint { get; private set; }
+
+        /// <summary>Draws a struck or blocking fighter into the first part of its slide. See <see cref="ContactCorrection.Knock"/>.</summary>
+        void ApplyKnock(in FighterState f, in FighterState attacker)
+        {
+            if (_animator != null) transform.position += new Vector3(f.PushDir * ContactCorrection.Knock(f, attacker), 0f, 0f);
+        }
+
+        /// <summary>
+        /// Draws an attacker who is too close for the strike a little further back. The sim position is not touched.
+        /// When the strike is cut short, the step on screen is given up over the next action's first frames, like the
+        /// pose it fades out of.
+        /// </summary>
+        void ApplyStepBack(in FighterState f, CharacterTable character, in FighterState victim)
+        {
+            if (_animator == null) return;
+            var limb = _animator.CurrentContactLimb;
+            bool striking = f.InMove && limb != FighterAnimationSet.ContactLimb.None;
+            if (f.Action != _stepAction || f.ActionFrame < _stepFrame) _stepFrom = _step;
+            _stepAction = f.Action;
+            _stepFrame = f.ActionFrame;
+            // a strike that follows another one takes the step over instead of starting from the sim position again
+            float left = ContactCorrection.StepBackAfter(_stepFrom, f.ActionFrame);
+            if (_animator.LandingOffset is int landed && landed >= 0)
+            {
+                // feet, knee and fist stay where they came down; the step is made up on the way back to the stance
+                if (landed == 0 || landed < _kneelLast || _kneelLast < 0) _kneelFrom = _step;
+                _kneelLast = landed;
+                left = ContactCorrection.KneelStep(_kneelFrom, ContactCorrection.KneelRoomShort(f), landed, _animator.LandingFrames);
+            }
+            else _kneelLast = -1;
+            _step = striking ? Mathf.Max(left, ContactCorrection.StepBack(f, character, victim, limb, _animator.CurrentContactRoom)) : left;
+            transform.position += new Vector3(-f.Facing * _step, 0f, 0f);
+        }
+
+        // The step on screen and the one being given up, kept by the view only (the sim never sees them).
+        float _step, _stepFrom;
+        short _stepAction, _stepFrame;
+        float _kneelFrom;
+        int _kneelLast = -1;
+
+        /// <summary>
+        /// With a move that names its striking limb, stops that limb at the victim's body and, on a hit or a block, draws
+        /// it onto the body or the guard. See <see cref="ContactCorrection"/>.
+        /// </summary>
+        void ApplyContact(in FighterState f, CharacterTable character, in FighterState victim, FighterView victimView)
+        {
+            ContactPoint = null;
+            if (_animator == null || !f.InMove || victimView == null || victimView._animator == null) return;
+            var limb = _animator.CurrentContactLimb;
+            float weight = 0f, creep = 0f;
+            if (limb == FighterAnimationSet.ContactLimb.None) limb = _animator.FadingContactLimb;
+            else ContactCorrection.Weights(f, character, victim, out weight, out creep);
+            if (_animator.LandingOffset.HasValue) weight *= 1f - _animator.BlendWeight; // goes with the strike pose
+            if (limb == FighterAnimationSet.ContactLimb.None || (victim.X - f.X) * f.Facing <= 0) return;
+
+            var scale = transform.localScale;
+            Vector3 shake = HitstopShake(victim, victimView.hitstopShake);
+            // The victim's body line in this fighter's own space, then solved with the mirroring off.
+            bool guard = victim.ActionId.IsBlockstun();
+            if (guard && weight > 0f && victim.HitZone != HitZone.Leg) ContactCorrection.LiftGuard(victimView.model, model, limb, weight);
+            ContactCorrection.BodyLine(victimView.model, transform, shake, _bodyLine);
+            transform.localScale = PoseScale(_baseScale, false);
+            Vector3 tip = ContactCorrection.Solve(model, transform, limb, weight > 0f ? victim.HitZone : HitZone.Body, _bodyLine,
+                weight, creep, ContactCorrection.FollowThrough(f, character, victim, ContactCorrection.IsKick(limb)) + _step, guard, f.Airborne);
+            transform.localScale = scale;
+            if (victim.Hitstop > 0 && weight > 0f && weight < 1f) ContactPoint = transform.TransformPoint(tip);
+        }
+
+        readonly Vector3[] _bodyLine = new Vector3[ContactCorrection.BodyPoints];
 
         void RenderGreybox(in FighterState f, CharacterTable character, Vector3 feet, float yaw)
         {

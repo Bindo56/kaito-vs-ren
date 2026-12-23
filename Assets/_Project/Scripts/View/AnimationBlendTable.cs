@@ -27,6 +27,8 @@ namespace ConceptHaus.Fighting.View
         Down,
         /// <summary>Poses with no sim state: walk-in, entrance, victory.</summary>
         Pose,
+        /// <summary>Down on one knee after a jump attack: deep, so it takes a little longer to leave.</summary>
+        Kneel,
     }
 
     /// <summary>
@@ -119,6 +121,11 @@ namespace ConceptHaus.Fighting.View
                 new CategoryRule(BlendCategory.Air, BlendCategory.Attack, 1),
                 new CategoryRule(BlendCategory.Landing, BlendCategory.Neutral, 3),
                 new CategoryRule(BlendCategory.Landing, BlendCategory.Attack, 1),
+                new CategoryRule(BlendCategory.Attack, BlendCategory.Kneel, 4),
+                new CategoryRule(BlendCategory.Air, BlendCategory.Kneel, 4),
+                new CategoryRule(BlendCategory.Kneel, BlendCategory.Neutral, 5),
+                new CategoryRule(BlendCategory.Kneel, BlendCategory.Attack, 3),
+                new CategoryRule(BlendCategory.Kneel, BlendCategory.Dash, 4),
                 new CategoryRule(BlendCategory.Any, BlendCategory.Dash, 2),
                 new CategoryRule(BlendCategory.Dash, BlendCategory.Neutral, 3),
                 new CategoryRule(BlendCategory.Down, BlendCategory.Neutral, 4),
@@ -132,6 +139,13 @@ namespace ConceptHaus.Fighting.View
                 new KeyRule(FighterAnimationSet.Keys.WalkForward, FighterAnimationSet.Keys.Idle, 5),
                 new KeyRule(FighterAnimationSet.Keys.WalkBack, FighterAnimationSet.Keys.Idle, 5),
             };
+        }
+
+        /// <summary>Adds the built-in rules for category pairs this table says nothing about; tuned ones stay.</summary>
+        public void AddMissingRules()
+        {
+            foreach (var rule in Defaults.rules)
+                if (!rules.Exists(r => r.from == rule.from && r.to == rule.to)) rules.Add(rule);
         }
 
         /// <summary>Crossfade frames from one state to the next, before any per-move clamp.</summary>
@@ -209,6 +223,14 @@ namespace ConceptHaus.Fighting.View
                     return BlendCategory.Neutral;
                 case FighterAnimationSet.Keys.BlockStand:
                 case FighterAnimationSet.Keys.BlockCrouch:
+                case FighterAnimationSet.Keys.BlockHighLight:
+                case FighterAnimationSet.Keys.BlockHighHeavy:
+                case FighterAnimationSet.Keys.BlockBodyLight:
+                case FighterAnimationSet.Keys.BlockBodyHeavy:
+                case FighterAnimationSet.Keys.BlockCrouchLight:
+                case FighterAnimationSet.Keys.BlockCrouchHeavy:
+                case FighterAnimationSet.Keys.BlockLowLight:
+                case FighterAnimationSet.Keys.BlockLowHeavy:
                 case FighterAnimationSet.Keys.Parry:
                 case FighterAnimationSet.Keys.ParryRecovery:
                     return BlendCategory.Guard;
@@ -219,17 +241,38 @@ namespace ConceptHaus.Fighting.View
                     return BlendCategory.Air;
                 case FighterAnimationSet.Keys.Landing:
                     return BlendCategory.Landing;
+                case FighterAnimationSet.Keys.LandingKneel:
+                    return BlendCategory.Kneel;
                 case FighterAnimationSet.Keys.DashForward:
                 case FighterAnimationSet.Keys.DashBack:
                 case FighterAnimationSet.Keys.DriveRush:
                     return BlendCategory.Dash;
                 case FighterAnimationSet.Keys.Knockdown:
+                case FighterAnimationSet.Keys.KnockdownBody:
+                case FighterAnimationSet.Keys.KnockdownLeg:
+                case FighterAnimationSet.Keys.KnockdownLand:
                     return BlendCategory.Down;
+                case FighterAnimationSet.Keys.BackThrowHold:
                 case FighterAnimationSet.Keys.ThrowHold:
                     return BlendCategory.Attack;
                 case FighterAnimationSet.Keys.HitStand:
                 case FighterAnimationSet.Keys.HitCrouch:
+                case FighterAnimationSet.Keys.HitHeadLight:
+                case FighterAnimationSet.Keys.HitHeadHeavy:
+                case FighterAnimationSet.Keys.HitBodyLight:
+                case FighterAnimationSet.Keys.HitBodyHeavy:
+                case FighterAnimationSet.Keys.HitLegLight:
+                case FighterAnimationSet.Keys.HitLegHeavy:
+                case FighterAnimationSet.Keys.HitCrouchLight:
+                case FighterAnimationSet.Keys.HitCrouchHeavy:
                 case FighterAnimationSet.Keys.AirHit:
+                case FighterAnimationSet.Keys.AirHitBody:
+                case FighterAnimationSet.Keys.AirHitLeg:
+                case FighterAnimationSet.Keys.ThrowVictim:
+                case FighterAnimationSet.Keys.BackThrowVictim:
+                case FighterAnimationSet.Keys.KOBody:
+                case FighterAnimationSet.Keys.KOLeg:
+                case FighterAnimationSet.Keys.KOLand:
                 case FighterAnimationSet.Keys.Thrown:
                 case FighterAnimationSet.Keys.ThrowTech:
                 case FighterAnimationSet.Keys.KO:

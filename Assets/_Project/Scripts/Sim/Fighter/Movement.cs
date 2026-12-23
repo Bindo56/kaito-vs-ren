@@ -86,6 +86,7 @@ namespace ConceptHaus.Fighting.Sim
                     {
                         f.Flags &= ~FighterFlags.KnockdownOnLanding;
                         f.Start(ActionId.Knockdown);
+                        f.HitZone = HitZone.Falling;
                         f.Stun = (short)data.Rules.Config.KnockdownFrames;
                         events.Add(SimEventType.Knockdown, player, frame);
                     }

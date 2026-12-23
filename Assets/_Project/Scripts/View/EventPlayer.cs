@@ -200,14 +200,14 @@ namespace ConceptHaus.Fighting.View
                 case SimEventType.Hit when CurrentMove(e.Player) == "DI": DriveImpactLands(e, other, false); break;
                 case SimEventType.Block when CurrentMove(e.Player) == "DI": DriveImpactLands(e, other, true); break;
                 case SimEventType.Hit:
-                    Fx(e.Value >= 1100 ? VfxIds.HitHeavy : e.Value >= 700 ? VfxIds.HitMedium : VfxIds.HitLight, at, e.Player);
+                    Fx(e.Value >= 1100 ? VfxIds.HitHeavy : e.Value >= 700 ? VfxIds.HitMedium : VfxIds.HitLight, HitPoint(who, other, at, BodyFront), e.Player, null, 1f / Simulation.TicksPerSecond);
                     if (Character(e.Player) == "Ren" && IsFireMove(CurrentMove(e.Player)))
                     {
                         AddAura(VfxIds.RenBurn, 1 - e.Player, _ => true, false, 0.6f);
                         _burnUntil[1 - e.Player] = Time.time + 0.6f;
                     }
                     break;
-                case SimEventType.Block: Fx(VfxIds.Block, at, e.Player); break;
+                case SimEventType.Block: Fx(VfxIds.Block, HitPoint(who, other, at, GuardFront), e.Player, null, 1f / Simulation.TicksPerSecond); break;
                 case SimEventType.Parry: AddAura(VfxIds.DriveParry, e.Player, f => f.ActionId == ActionId.Parry, false, 0.4f); break;
                 case SimEventType.Armor: Paint(VfxIds.DriveImpactBlock, SimSpace.ToWorld(e.X, e.Y), e.Player, e.Player); break;
                 case SimEventType.ThrowTech: Fx(VfxIds.ThrowTech, Mid(), e.Player); break;
@@ -424,15 +424,42 @@ namespace ConceptHaus.Fighting.View
                     var last = _orbs[i].transform.position;
                     _orbs[i].Stop();
                     _orbs[i] = null;
-                    vfx.Spawn(_orbIds[i], last);
+                    vfx.Spawn(_orbIds[i], Burst(p.Owner, last));
                 }
             }
         }
 
-        // follow: reserved for effects that should track the fighter; spawned in place for now.
-        void Fx(string id, Vector3 at, int player, Transform follow = null)
+        /// <summary>Where a finished projectile bursts: on the opponent it just hit, else where it was.</summary>
+        Vector3 Burst(int owner, Vector3 last)
         {
-            vfx.Spawn(id, at, Forward(player).x < 0f);
+            var f = owner == 0 ? _state.State.P2 : _state.State.P1;
+            Transform victim = owner == 0 ? p2 : p1;
+            if (f.Hitstop <= 0 || victim == null || Mathf.Abs(last.x - victim.position.x) > 1f) return last;
+            return Surface(victim, last, f.ActionId.IsBlockstun() ? GuardFront : BodyFront);
+        }
+
+        // follow: reserved for effects that should track the fighter; spawned in place for now.
+        void Fx(string id, Vector3 at, int player, Transform follow = null, float headStart = 0f)
+        {
+            var fx = vfx.Spawn(id, at, Forward(player).x < 0f);
+            if (fx != null && headStart > 0f) fx.Advance(headStart);
+        }
+
+        /// <summary>The spot where the drawn fist or foot meets the victim when the view knows it, else the sim's.</summary>
+        static Vector3 HitPoint(Transform attacker, Transform victim, Vector3 fallback, float front)
+        {
+            var view = attacker != null ? attacker.GetComponent<FighterView>() : null;
+            return view != null && view.ContactPoint is Vector3 p ? new Vector3(p.x, p.y, fallback.z) : Surface(victim, fallback, front);
+        }
+
+        /// <summary>How far in front of a fighter's middle the body and the raised forearms are drawn, in metres.</summary>
+        const float BodyFront = 0.18f, GuardFront = 0.38f;
+
+        /// <summary>A point moved along the lane onto the front of a fighter: a projectile hits the box before the body.</summary>
+        static Vector3 Surface(Transform victim, Vector3 at, float front)
+        {
+            if (victim != null) at.x = victim.position.x + (at.x < victim.position.x ? -front : front);
+            return at;
         }
 
         Vector3 Body(Transform t) => t != null ? t.position + Vector3.up * 1.0f + new Vector3(0f, 0f, -0.3f) : Vector3.zero;

@@ -29,7 +29,7 @@ namespace ConceptHaus.Fighting.Sim
             // Arc that leaves the ground and lands exactly JumpAirFrames later with its apex at JumpHeight:
             // g = 8h / T^2 and v0 = g (T - 1) / 2 for the "move, then apply gravity" integration in Movement.
             int t = config.JumpAirFrames;
-            Gravity = Units.Max(1, Units.DivRound(8 * config.JumpHeight, t * t));
+            Gravity = GravityOf(config);
             JumpVelocity = Gravity * (t - 1) / 2;
             JumpForwardSpeed = Units.DivRound(config.JumpForwardDistance, t);
             JumpBackSpeed = Units.DivRound(config.JumpBackDistance, t);
@@ -38,6 +38,10 @@ namespace ConceptHaus.Fighting.Sim
 
             Checksum = ComputeChecksum();
         }
+
+        /// <summary>Fall speed gained per frame in a jump.</summary>
+        public static int GravityOf(in RulesConfig c) =>
+            Units.Max(1, Units.DivRound(8 * c.JumpHeight, c.JumpAirFrames * c.JumpAirFrames));
 
         public static RulesTable CreateDefault() => new RulesTable(RulesConfig.Default);
 

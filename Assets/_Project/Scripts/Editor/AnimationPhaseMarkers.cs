@@ -48,7 +48,7 @@ namespace ConceptHaus.Fighting.Editor
         }
 
         /// <summary>
-        /// Mirrors ArtSource/Blender/anim/clips_normals.py: move() keys the strike at hit = startup - 1 and holds it
+        /// Mirrors ArtSource/Blender/anim/clips_normals.py (5MP, 5HP and 5HK: clips_feel.py, same frames): move() keys the strike at hit = startup - 1 and holds it
         /// to hit + active - 1, over startup + active - 1 + recovery frames. Update together with the clip source.
         /// </summary>
         public static readonly ClipTiming[] Normals =
@@ -116,7 +116,7 @@ namespace ConceptHaus.Fighting.Editor
             new ClipTiming("236HK", 25, 3, 16),
             new ClipTiming("236KK", 13, 3, 20),
             ClipTiming.Keyed("SA1", 52, 6, 15), // kicks keyed on frames 6, 9, 12, 15
-            new ClipTiming("SA3", 7, 13, 40),   // inferno(): rises and turns over the active frames
+            new ClipTiming("SA3", 7, 13, 40),   // four rising hits on frames 6, 10, 14, 18
             new ClipTiming("CA", 7, 13, 40),
         };
 
@@ -129,7 +129,75 @@ namespace ConceptHaus.Fighting.Editor
         /// the victim shows the hit pose through hitstop and each combo hit re-snaps.
         /// </summary>
         public const int ReactionSnapFrame = 2;
-        public static readonly string[] Reactions = { FighterAnimationSet.Keys.HitStand, FighterAnimationSet.Keys.HitCrouch };
+        public static readonly string[] Reactions = 
+        {
+            FighterAnimationSet.Keys.HitStand, FighterAnimationSet.Keys.HitCrouch,
+            FighterAnimationSet.Keys.HitHeadLight, FighterAnimationSet.Keys.HitHeadHeavy,
+            FighterAnimationSet.Keys.HitBodyLight, FighterAnimationSet.Keys.HitBodyHeavy,
+            FighterAnimationSet.Keys.HitLegLight, FighterAnimationSet.Keys.HitLegHeavy,
+            FighterAnimationSet.Keys.HitCrouchLight, FighterAnimationSet.Keys.HitCrouchHeavy,
+            FighterAnimationSet.Keys.BlockHighLight, FighterAnimationSet.Keys.BlockHighHeavy,
+            FighterAnimationSet.Keys.BlockBodyLight, FighterAnimationSet.Keys.BlockBodyHeavy,
+            FighterAnimationSet.Keys.BlockCrouchLight, FighterAnimationSet.Keys.BlockCrouchHeavy,
+            FighterAnimationSet.Keys.BlockLowLight, FighterAnimationSet.Keys.BlockLowHeavy,
+        };
+
+        /// <summary>
+        /// Jump attacks that come down with a landing of their own instead of the plain one. To switch another one on, add
+        /// it here and refresh the sets, or type the key into its entry's Landing field.
+        /// </summary>
+        public static readonly Dictionary<string, string> Landings = new Dictionary<string, string>
+        {
+            ["j.MP"] = FighterAnimationSet.Keys.LandingKneel,
+        };
+
+        /// <summary>Clip frame of LandingKneel on which the feet arrive (TOUCHDOWN in clips_landing.py).</summary>
+        public const int KneelTouchdown = 8;
+
+        /// <summary>
+        /// The limb a move strikes with, and the metres between the fighters it is drawn from at the least: about the
+        /// reach of the clip less what the elbow or knee can bend. Moves not listed here play as keyed.
+        /// </summary>
+        public struct Contact
+        {
+            public string Key, Fighter;
+            public FighterAnimationSet.ContactLimb Limb;
+            public float Room;
+            public bool Hold;
+
+            public Contact(string key, FighterAnimationSet.ContactLimb limb, float room, bool hold = false, string fighter = null)
+            {
+                Key = key; Limb = limb; Room = room; Hold = hold; Fighter = fighter;
+            }
+        }
+
+        const FighterAnimationSet.ContactLimb
+            RH = FighterAnimationSet.ContactLimb.RightHand, LH = FighterAnimationSet.ContactLimb.LeftHand,
+            RF = FighterAnimationSet.ContactLimb.RightFoot, LF = FighterAnimationSet.ContactLimb.LeftFoot,
+            Both = FighterAnimationSet.ContactLimb.BothHands;
+
+        public static readonly Contact[] Contacts =
+        {
+            new Contact("5LP", LH, 0.80f), new Contact("5LK", LF, 0.85f), new Contact("5MP", RH, 0.93f),
+            new Contact("5MK", RF, 1.05f), new Contact("5HP", RH, 1.08f), new Contact("5HK", RF, 1.12f),
+            new Contact("2LP", LH, 0.80f), new Contact("2LK", LF, 0.85f), new Contact("2MP", RH, 0.88f),
+            new Contact("2MK", RF, 0.96f), new Contact("2HP", RH, 0.84f), new Contact("2HK", RF, 0.96f),
+            new Contact("j.LP", LH, 0.70f), new Contact("j.LK", LF, 0.75f), new Contact("j.MP", RH, 0.75f),
+            new Contact("j.MK", LF, 0.85f), new Contact("j.HP", RH, 0.80f), new Contact("j.HK", RF, 0.90f),
+            new Contact("DI", RH, 1.08f), new Contact("Throw", Both, 0.80f), new Contact("BackThrow", Both, 0.80f),
+            new Contact("236LP", Both, 1.14f), new Contact("236MP", Both, 1.14f), new Contact("236HP", Both, 1.14f), new Contact("236PP", Both, 1.14f),
+            new Contact("623LP", RH, 1.08f), new Contact("623MP", RH, 1.08f), new Contact("623HP", RH, 1.08f), new Contact("623PP", RH, 1.08f),
+            new Contact("214LK", RF, 0.95f, true), new Contact("214MK", RF, 0.95f, true), new Contact("214HK", RF, 0.95f, true), new Contact("214KK", RF, 0.95f, true),
+            new Contact("236LK", LF, 1.14f, fighter: "Kaito"), new Contact("236MK", LF, 1.14f, fighter: "Kaito"),
+            new Contact("236HK", LF, 1.14f, fighter: "Kaito"), new Contact("236KK", LF, 1.14f, fighter: "Kaito"),
+            new Contact("236LK", RF, 1.14f, fighter: "Ren"), new Contact("236MK", RF, 1.14f, fighter: "Ren"),
+            new Contact("236HK", RF, 1.14f, fighter: "Ren"), new Contact("236KK", RF, 1.14f, fighter: "Ren"),
+            new Contact("SA1", Both, 1.14f, fighter: "Kaito"), new Contact("SA3", RH, 1.12f, fighter: "Kaito"), new Contact("CA", RH, 1.12f, fighter: "Kaito"),
+            new Contact("SA1", RF, 1.12f, fighter: "Ren"), new Contact("SA3", RH, 1.12f, fighter: "Ren"), new Contact("CA", RH, 1.12f, fighter: "Ren"),
+        };
+
+        public static Contact ContactFor(string key, string fighter) =>
+            Contacts.FirstOrDefault(c => c.Key == key && (c.Fighter == null || c.Fighter == fighter));
 
         [MenuItem("Concept Haus/Animation/Apply Phase Markers And Blending")]
         public static void ApplyAll()
@@ -150,6 +218,15 @@ namespace ConceptHaus.Fighting.Editor
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>After building clips: adds missing entries, assigns every clip and writes the markers.</summary>
+        [MenuItem("Concept Haus/Animation/Refresh Animation Sets")]
+        public static void RefreshSets()
+        {
+            AnimationSetGenerator.UpdateAll();
+            SharedClipAssigner.AssignAll();
+            ApplyAll();
+        }
+
         /// <summary>Sets the markers on the entries this set has; returns how many were set.</summary>
         public static int Apply(FighterAnimationSet set, string fighter)
         {
@@ -163,6 +240,11 @@ namespace ConceptHaus.Fighting.Editor
                 e.strikeStart = t.StrikeStart;
                 e.strikeEnd = t.StrikeEnd;
                 e.startFrame = 0;
+                var contact = ContactFor(t.Key, fighter);
+                e.contactLimb = contact.Limb;
+                e.contactRoom = contact.Room;
+                e.holdStrike = contact.Hold;
+                e.landing = Landings.TryGetValue(t.Key, out var landing) ? landing : "";
                 set.entries[i] = e;
                 marked++;
                 if (e.clip != null)
@@ -172,6 +254,13 @@ namespace ConceptHaus.Fighting.Editor
                         Debug.LogWarning($"{set.name} {t.Key}: clip is {clipFrames} frames, markers assume {t.Frames}; " +
                                          "check the clip source in ArtSource/Blender/anim");
                 }
+            }
+            int kneel = set.entries.FindIndex(e => e.key == FighterAnimationSet.Keys.LandingKneel);
+            if (kneel >= 0)
+            {
+                var e = set.entries[kneel];
+                e.startFrame = KneelTouchdown;
+                set.entries[kneel] = e;
             }
             foreach (var key in Reactions)
             {
@@ -189,7 +278,12 @@ namespace ConceptHaus.Fighting.Editor
         static AnimationBlendTable GetOrCreateBlendTable()
         {
             var table = AssetDatabase.LoadAssetAtPath<AnimationBlendTable>(BlendTablePath);
-            if (table != null) return table;
+            if (table != null)
+            {
+                table.AddMissingRules();
+                EditorUtility.SetDirty(table);
+                return table;
+            }
             Directory.CreateDirectory(AnimationSetGenerator.Folder);
             table = ScriptableObject.CreateInstance<AnimationBlendTable>();
             table.Reset();

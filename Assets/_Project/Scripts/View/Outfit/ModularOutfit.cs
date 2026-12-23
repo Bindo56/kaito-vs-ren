@@ -166,12 +166,40 @@ namespace ConceptHaus.Fighting.View.Outfit
             body.sharedMesh = _maskedMesh;
         }
 
+        // ------------------------------------------------------------------ closed fists
+
+        /// <summary>Body blend shapes (Blender's shape keys) with the flesh a closed hand squeezes up between palm and fingers.</summary>
+        public const string LeftFist = "Fist_L", RightFist = "Fist_R";
+        /// <summary>Bend of the middle finger's first two joints, in degrees, from which that flesh rises, and at which it is all there.</summary>
+        const float FistFrom = 165f, FistFull = 205f;
+
+        /// <summary>Fills both hands as far as they are closed. Call after posing the body.</summary>
+        public void ShapeFists(Animator animator)
+        {
+            if (body == null || body.sharedMesh == null || body.sharedMesh.blendShapeCount == 0 || animator == null || !animator.isHuman) return;
+            ShapeFist(animator, LeftFist, HumanBodyBones.LeftHand, HumanBodyBones.LeftMiddleProximal, HumanBodyBones.LeftMiddleIntermediate, HumanBodyBones.LeftMiddleDistal);
+            ShapeFist(animator, RightFist, HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal, HumanBodyBones.RightMiddleIntermediate, HumanBodyBones.RightMiddleDistal);
+        }
+
+        void ShapeFist(Animator animator, string shape, HumanBodyBones hand, HumanBodyBones knuckle, HumanBodyBones middle, HumanBodyBones end)
+        {
+            int index = body.sharedMesh.GetBlendShapeIndex(shape);
+            if (index < 0) return;
+            Vector3 a = animator.GetBoneTransform(hand).position, b = animator.GetBoneTransform(knuckle).position;
+            Vector3 c = animator.GetBoneTransform(middle).position, d = animator.GetBoneTransform(end).position;
+            float bend = Vector3.Angle(b - a, c - b) + Vector3.Angle(c - b, d - c);
+            body.SetBlendShapeWeight(index, 100f * Mathf.SmoothStep(0f, 1f, (bend - FistFrom) / (FistFull - FistFrom)));
+        }
+
         /// <summary>Puts the body's imported mesh back (before saving a prefab: the masked copy is never saved).</summary>
         public void RestoreSourceMesh()
         {
             if (body != null && _sourceMesh != null) body.sharedMesh = _sourceMesh;
             _appliedMask = -1;
         }
+
+        /// <summary>The whole body mesh, covered skin included.</summary>
+        public Mesh SourceMesh => _sourceMesh != null ? _sourceMesh : body != null ? body.sharedMesh : null;
 
         /// <summary>Triangles of the body drawn now (for tests and the editor preview).</summary>
         public int VisibleBodyTriangles => body == null || body.sharedMesh == null ? 0 : CountTriangles(body.sharedMesh);

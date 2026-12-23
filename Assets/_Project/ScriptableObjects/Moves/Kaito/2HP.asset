@@ -27,7 +27,7 @@ MonoBehaviour:
     to: 14
     box:
       left: 15
-      right: 70
+      right: 66
       bottom: 100
       top: 200
     damage: 800
@@ -35,7 +35,7 @@ MonoBehaviour:
     reaction: 0
     hitstun: 0
     blockstun: 0
-    hitstop: 12
+    hitstop: 14
     pushbackCm: 35
     blockPushbackCm: 42
     launchVelXCm: 0
@@ -53,7 +53,7 @@ MonoBehaviour:
     to: 16
     box:
       left: 15
-      right: 60
+      right: 56
       bottom: 100
       top: 200
   cancels: []

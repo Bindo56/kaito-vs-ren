@@ -386,6 +386,7 @@ namespace ConceptHaus.Fighting.View
                 _mixers[i].SetInputWeight(0, from ? 1f - w : 0f);
                 _mixers[i].SetInputWeight(1, from ? w : 1f);
                 _graphs[i].Evaluate(0f);
+                if (fighters[i].animator != null && fighters[i].animator.TryGetComponent(out Outfit.ModularOutfit outfit)) outfit.ShapeFists(fighters[i].animator);
             }
         }
 

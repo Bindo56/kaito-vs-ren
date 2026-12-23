@@ -119,12 +119,10 @@ C2HK_OUT = merged(CROUCH, hips=(0.0, 0.0, -0.44), hips_rot=(0, 0, 40), spine=(26
                   leg_L=dict(ankle=(0.10, -0.10, 0.0), pole=(1.0, -0.5, 0.0), foot=(0.8, -0.6)),
                   leg_R=dict(ankle=(-0.08, -0.80, 0.045), pole=(-0.2, 0.0, 1.0), foot=(0.6, -0.8), pitch=-10))
 
+# 5MP, 5HP and 5HK are built by clips_feel.py.
 CLIPS = {
-    "5MP": move(STANCE, MP_CHAMBER, MP_OUT, 6, 4, 11),
-    "5HP": move(STANCE, HP_CHAMBER, HP_OUT, 10, 5, 18),
     "5LK": move(STANCE, LK_CHAMBER, LK_OUT, 5, 3, 11, planted=True),
     "5MK": move(STANCE, MK_CHAMBER, MK_OUT, 9, 3, 18, planted=True),
-    "5HK": move(STANCE, HK_CHAMBER, HK_OUT, 12, 4, 20, planted=True),
     "2LP": move(CROUCH, C2LP_CHAMBER, C2LP_OUT, 4, 2, 9),
     "2MP": move(CROUCH, C2MP_CHAMBER, C2MP_OUT, 6, 4, 13),
     "2HP": move(CROUCH, C2HP_CHAMBER, C2HP_OUT, 9, 6, 22),

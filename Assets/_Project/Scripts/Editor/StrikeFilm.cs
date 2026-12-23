@@ -1,0 +1,315 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using ConceptHaus.Fighting.AI;
+using ConceptHaus.Fighting.Game;
+using ConceptHaus.Fighting.Sim;
+using ConceptHaus.Fighting.View;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.LowLevel;
+
+namespace ConceptHaus.Fighting.Editor
+{
+    /// <summary>
+    /// Films moves and combos in the Main scene, played with real inputs, one picture per tick at 1920x1080,
+    /// close in on single moves and from the fight camera for combos. Each line of the script is
+    ///   name|attacker|distance in cm|none, block, low, tech, crouch or crouchblock|step step step
+    /// with the steps press:id, jump:id, hold:direction:frames, hit, recover:n, land and rush. After the distance, r attacks
+    /// from the right and c puts the defender in the corner ("150rc"). Written to the output folder:
+    ///   {name}/c0000.jpg, w0000.jpg   the closer view, or the fight camera's for names with "combo"
+    ///   {name}/a0000.jpg             the attacker from in front and a little above as well, for names with "angle"
+    ///   {name}/h0000.jpg             the attacker's hand close up as well, for names ending in "handL" or "handR"
+    ///   film.csv                             name, tick, in a move, hitstop, hits so far, clips on both fighters
+    ///   done.txt                             when finished
+    /// </summary>
+    [InitializeOnLoad]
+    public static class StrikeFilm
+    {
+        const string Pending = "ConceptHaus.StrikeFilm";
+
+        static StrikeFilm()
+        {
+            EditorApplication.playModeStateChanged += change =>
+            {
+                string job = SessionState.GetString(Pending, "");
+                if (change != PlayModeStateChange.EnteredPlayMode || job == "") return;
+                SessionState.EraseString(Pending);
+                var parts = job.Split('|');
+                new StrikeFilmCapture(parts[0], parts[1]).Begin();
+            };
+        }
+
+        /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT.</summary>
+        public static void RenderBatch() =>
+            Render(System.Environment.GetEnvironmentVariable("CH_SCRIPT"), System.Environment.GetEnvironmentVariable("CH_OUT"));
+
+        public static void Render(string script, string folder)
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EditorSceneManager.OpenScene(TestStageBuilder.MainScenePath);
+            SessionState.SetString(Pending, $"{script}|{folder}");
+            EditorApplication.EnterPlaymode();
+        }
+    }
+
+    sealed class StrikeFilmCapture
+    {
+        sealed class Script : IInputSource
+        {
+            public InputFrame Now;
+            public InputFrame Sample() => Now;
+        }
+
+        struct BeforeScripts { }
+        struct AfterScripts { }
+
+        const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
+        const int Width = 1920, Height = 1080, Settle = 40, LeadIn = 14, LeadOut = 26, Longest = 420, LandingOut = 56;
+
+        readonly string _script, _dir;
+        readonly Script _p1 = new Script(), _p2 = new Script();
+        readonly StringBuilder _csv = new StringBuilder("name,tick,inMove,hitstop,hits,attackerClip,victimClip\n");
+        readonly SemaphoreSlim _writers = new SemaphoreSlim(4);
+        MatchRunner _runner;
+        FieldInfo _state, _accumulator;
+        FighterView _view1, _view2;
+        Camera _cam;
+        RenderTexture _rt;
+        Texture2D _tex;
+        IEnumerator<bool> _steps;
+        string _shot;
+        int _tick, _hits;
+        float _middle, _tall;
+
+        public StrikeFilmCapture(string script, string dir) { _script = script; _dir = dir; }
+
+        public void Begin()
+        {
+            Directory.CreateDirectory(_dir);
+            Time.captureFramerate = Simulation.TicksPerSecond;
+            EditorSettings.asyncShaderCompilation = false;
+            _runner = Object.FindFirstObjectByType<MatchRunner>();
+            _state = typeof(MatchRunner).GetField("_state", Private);
+            _accumulator = typeof(MatchRunner).GetField("_accumulator", Private);
+            _cam = Camera.main;
+            _rt = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            _cam.targetTexture = _rt; // also gives the fight camera the right aspect
+            _cam.enabled = false;
+            _tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
+            Object.FindFirstObjectByType<GameFlow>().gameObject.SetActive(false);
+            foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) c.enabled = false;
+            _steps = Steps();
+            var loop = PlayerLoop.GetCurrentPlayerLoop();
+            StrikeReviewCapture.Hook<UnityEngine.PlayerLoop.Update, BeforeScripts>(ref loop, Step, null);
+            StrikeReviewCapture.Hook<UnityEngine.PlayerLoop.PostLateUpdate, AfterScripts>(ref loop, Photograph, "FinishFrameRendering");
+            PlayerLoop.SetPlayerLoop(loop);
+        }
+
+        void Step()
+        {
+            if (_steps == null) return;
+            string end = "done";
+            try { if (_steps.MoveNext()) return; }
+            catch (System.Exception e) { Debug.LogException(e); end = e.ToString(); }
+            _steps = null;
+            for (int i = 0; i < 4; i++) _writers.Wait();
+            File.WriteAllText(Path.Combine(_dir, "film.csv"), _csv.ToString());
+            File.WriteAllText(Path.Combine(_dir, "done.txt"), end);
+            EditorSettings.asyncShaderCompilation = true;
+            Time.captureFramerate = 0;
+            EditorApplication.ExitPlaymode();
+        }
+
+        IEnumerator<bool> Steps()
+        {
+            yield return true;
+            _view1 = (FighterView)typeof(MatchRunner).GetField("p1View", Private).GetValue(_runner);
+            _view2 = (FighterView)typeof(MatchRunner).GetField("p2View", Private).GetValue(_runner);
+            string attacker = null;
+            ActionLibrary moves = null;
+            var hands = new InputScript();
+            foreach (var line in File.ReadAllLines(_script))
+            {
+                if (line.Trim() == "") continue;
+                var part = line.Split('|');
+                if (part[1] != attacker)
+                {
+                    attacker = part[1];
+                    int me = attacker == "Ren" ? 1 : 0;
+                    _runner.Configure(new MatchSetup { Mode = GameMode.Training, P1Character = me, P2Character = 1 - me });
+                    _runner.SetInputSources(_p1, _p2);
+                    moves = new ActionLibrary(_runner.Data.P1, _runner.Rules.Config);
+                    foreach (var smr in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None))
+                        smr.forceMatrixRecalculationPerRender = true;
+                }
+                Place(part[2]);
+                for (int i = 0; i < Settle; i++) { _p1.Now = _p2.Now = default; OneTick(); yield return true; }
+
+                Directory.CreateDirectory(Path.Combine(_dir, part[0]));
+                var steps = Parse(part[4], moves);
+                bool critical = part[4].Contains("press:CA");
+                _tick = _hits = 0;
+                int quiet = 0;
+                for (int i = 0; i < Longest && quiet < (part[0].Contains("land") ? LandingOut : LeadOut); i++)
+                {
+                    if (critical && !_runner.State.P1.InMove && _hits == 0) Weaken();
+                    if (i == LeadIn) hands.Begin(steps, steps.Length, 0);
+                    uint rng = 1;
+                    var g = _runner.State;
+                    _p1.Now = i < LeadIn ? default : hands.Next(g.P1, g.P2, _runner.Data.P1, _runner.Rules.Config, ref rng, 0);
+                    _p2.Now = Defend(part[3], g);
+                    OneTick();
+                    _shot = part[0];
+                    yield return true;
+                    bool busy = _runner.State.P1.InMove || _runner.State.P1.Airborne || hands.Active || _runner.State.P1.ActionId == ActionId.ThrowHold;
+                    quiet = i > LeadIn + 4 && !busy ? quiet + 1 : 0;
+                }
+                if (hands.Aborted) Debug.LogWarning($"Strike film: {part[0]} was cut short");
+                _csv.AppendLine($"{part[0]},end,{(hands.Aborted ? "aborted" : "ok")},,{_hits},,");
+            }
+        }
+
+        static ConceptHaus.Fighting.AI.Step[] Parse(string text, ActionLibrary moves)
+        {
+            var list = new List<ConceptHaus.Fighting.AI.Step>();
+            foreach (var word in text.Split(' '))
+            {
+                var p = word.Split(':');
+                switch (p[0])
+                {
+                    case "press": list.Add(ConceptHaus.Fighting.AI.Step.Press(moves.Find(p[1]))); break;
+                    case "jump": list.Add(ConceptHaus.Fighting.AI.Step.JumpIn(moves.Find(p[1]))); break;
+                    case "hold": list.Add(ConceptHaus.Fighting.AI.Step.Hold(int.Parse(p[1]), int.Parse(p[2]))); break;
+                    case "hit": list.Add(ConceptHaus.Fighting.AI.Step.WaitHit()); break;
+                    case "recover": list.Add(ConceptHaus.Fighting.AI.Step.WaitRecovery(int.Parse(p[1]))); break;
+                    case "land": list.Add(ConceptHaus.Fighting.AI.Step.WaitLanding()); break;
+                    case "rush": list.Add(ConceptHaus.Fighting.AI.Step.DriveRush()); break;
+                    default: throw new System.ArgumentException($"unknown step {word}");
+                }
+            }
+            return list.ToArray();
+        }
+
+        /// <summary>Holds back just before the contact, so the defender does not walk away first.</summary>
+        InputFrame Defend(string how, in GameState g)
+        {
+            if (how == "tech")
+                return g.P2.ActionId == ActionId.Thrown && g.P2.ActionFrame == 3 ? new InputFrame(InputBits.LP | InputBits.LK) : default;
+            if (how == "none") return default;
+            if (how == "crouch") return InputFrame.FromNumpad(2, g.P2.Facing, InputBits.None);
+            bool close = g.P2.ActionId.IsBlockstun() || g.P1.InMove && g.P1.ActionFrame >= _runner.Data.P1.MoveFor(g.P1.Action).Startup - 2;
+            return close ? InputFrame.FromNumpad(how == "low" || how == "crouchblock" ? 1 : 4, g.P2.Facing, InputBits.None)
+                : how == "crouchblock" ? InputFrame.FromNumpad(2, g.P2.Facing, InputBits.None) : default;
+        }
+
+        /// <summary>The runner adds real time to its clock; pin it so exactly one tick runs per picture.</summary>
+        void OneTick() => _accumulator.SetValue(_runner, 1.002 / Simulation.TicksPerSecond - Time.unscaledDeltaTime);
+
+        void Weaken()
+        {
+            var g = (GameState)_state.GetValue(_runner);
+            g.P1.Health = _runner.Rules.Config.CriticalArtHealth;
+            _state.SetValue(_runner, g);
+        }
+
+        void Place(string where)
+        {
+            int cm = int.Parse(where.TrimEnd('r', 'c')), side = where.Contains("r") ? -1 : 1;
+            int victim = where.Contains("c") ? _runner.Rules.Config.StageHalfWidth - _runner.Rules.Config.StandPushHalfWidth : Units.Cm(cm) / 2;
+            _runner.ResetMatch();
+            var g = (GameState)_state.GetValue(_runner);
+            g.P2.X = side * victim; g.P1.X = side * (victim - Units.Cm(cm));
+            g.P1.Facing = (sbyte)side; g.P2.Facing = (sbyte)-side;
+            g.P1.Super = _runner.Rules.Config.SuperBar * _runner.Rules.Config.SuperBars;
+            _state.SetValue(_runner, g);
+            // every scene restarts the frame count, so the effects would take its hits for replayed ones
+            var player = Object.FindFirstObjectByType<EventPlayer>();
+            if (typeof(EventPlayer).GetField("_played", Private)?.GetValue(player) is long[] played)
+                for (int i = 0; i < played.Length; i++) played[i] = long.MinValue;
+        }
+
+        void Photograph()
+        {
+            if (_steps == null || _shot == null) return;
+            string name = _shot;
+            _shot = null;
+            ref readonly var g = ref _runner.State;
+            _hits = Mathf.Max(_hits, g.P2.ComboHits);
+            _csv.AppendLine($"{name},{_tick},{(g.P1.InMove ? 1 : 0)},{Mathf.Max(g.P1.Hitstop, g.P2.Hitstop)},{g.P2.ComboHits},{_view1.CurrentClipKey},{_view2.CurrentClipKey}");
+            if (name.Contains("combo")) Shoot($"{name}/w{_tick:0000}.jpg");
+            else
+            {
+                Vector3 at = _cam.transform.position;
+                var turned = _cam.transform.rotation;
+                float middle = (_view1.transform.position.x + _view2.transform.position.x) * 0.5f;
+                float apart = Mathf.Abs(_view1.transform.position.x - _view2.transform.position.x);
+                float lift = Mathf.Max(_view1.transform.position.y, _view2.transform.position.y) * 0.5f;
+                float tan = Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
+                float tall = Mathf.Max(2.35f + lift, (apart + 1.6f) * Height / Width);
+                _middle = _tick == 0 ? middle : Mathf.Lerp(_middle, middle, 0.25f);
+                _tall = _tick == 0 ? tall : Mathf.Lerp(_tall, tall, 0.25f);
+                _cam.transform.SetPositionAndRotation(new Vector3(_middle, _tall * 0.5f - 0.12f, -_tall * 0.5f / tan), Quaternion.identity);
+                Shoot($"{name}/c{_tick:0000}.jpg");
+                if (name.Contains("angle")) ShootAngle(name, tan);
+                if (name.EndsWith("handL") || name.EndsWith("handR")) ShootHand(name, name.EndsWith("L"));
+                _cam.transform.SetPositionAndRotation(at, turned);
+            }
+            _tick++;
+        }
+
+        /// <summary>The attacker from 50 degrees round towards the front, and from above the knee.</summary>
+        void ShootAngle(string name, float tan)
+        {
+            Vector3 at = _view1.transform.position;
+            float ahead = _runner.State.P1.Facing;
+            var from = Quaternion.Euler(14f, -50f * ahead, 0f);
+            _cam.transform.SetPositionAndRotation(new Vector3(at.x + 0.15f * ahead, 0.75f + at.y * 0.6f, 0f) + from * Vector3.back * (1.15f / tan), from);
+            Shoot($"{name}/a{_tick:0000}.jpg");
+        }
+
+        /// <summary>From where the fight camera stands, zoomed in on the hand so that nothing nearer is cut open, without the effects.</summary>
+        void ShootHand(string name, bool left)
+        {
+            const float High = 0.62f, Away = 4f;
+            float wide = _cam.fieldOfView;
+            var model = _view1.GetComponentInChildren<Animator>();
+            Vector3 hand = model.GetBoneTransform(left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal).position;
+            _cam.transform.SetPositionAndRotation(hand + Vector3.back * Away, Quaternion.identity);
+            _cam.fieldOfView = 2f * Mathf.Atan(High * 0.5f / Away) * Mathf.Rad2Deg;
+            var hidden = new List<Renderer>();
+            foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                bool body = !(r is ParticleSystemRenderer) && !(r is TrailRenderer) && !(r is LineRenderer)
+                            && (r.transform.IsChildOf(_view1.transform) || r.transform.IsChildOf(_view2.transform));
+                if (body || !r.enabled) continue;
+                r.enabled = false;
+                hidden.Add(r);
+            }
+            Shoot($"{name}/h{_tick:0000}.jpg");
+            foreach (var r in hidden) r.enabled = true;
+            _cam.fieldOfView = wide;
+        }
+
+        void Shoot(string file)
+        {
+            _cam.Render();
+            RenderTexture.active = _rt;
+            _tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            RenderTexture.active = null;
+            byte[] raw = _tex.GetRawTextureData();
+            var format = _tex.graphicsFormat;
+            string path = Path.Combine(_dir, file);
+            _writers.Wait();
+            Task.Run(() =>
+            {
+                try { File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(raw, format, Width, Height, 0, 92)); }
+                finally { _writers.Release(); }
+            });
+        }
+    }
+}

@@ -448,8 +448,11 @@ namespace ConceptHaus.Fighting.Game
         {
             ref readonly var s = ref State;
             UpdateWinPose(s);
+            bool pair = !InIntro && p1View != null && p2View != null;
+            if (pair) FighterView.Pair(p1View, p2View, s);
             RenderFighter(p1View, 1, s.P1, _data.P1);
             RenderFighter(p2View, 2, s.P2, _data.P2);
+            if (pair) FighterView.Interact(p1View, p2View, s, _data);
         }
 
         void RenderFighter(FighterView view, int player, in FighterState f, CharacterTable table)

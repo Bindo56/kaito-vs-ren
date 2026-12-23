@@ -63,6 +63,12 @@ namespace ConceptHaus.Fighting.Sim
                 if (first != m.Startup) Error($"first hitbox frame {first} does not match startup {m.Startup}");
                 if (last != lastActive) Error($"last hitbox frame {last} does not match the active frames (ends {lastActive})");
             }
+            if (m.HitsInSequence)
+            {
+                for (int i = 1; i < m.Hits.Length; i++)
+                    if (m.Hits[i].From <= m.Hits[i - 1].To) Error($"hit {i + 1} of the sequence starts before hit {i} ends");
+                if (m.LastSequenceFrame > total) Error("not enough recovery for a late sequence to finish");
+            }
             if (m.Projectile != null)
             {
                 if (m.Projectile.SpawnFrame != m.Startup) Error("projectile must spawn on the startup frame");

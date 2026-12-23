@@ -1,6 +1,7 @@
 r"""Step 14: exports the modular fighter to Unity, one FBX per piece, all on the same skeleton.
 
-Run: run.ps1 export_unity.py -Blend out\Accessories_Ren.blend <unity Assets/_Project/Art/Characters/Modular folder>
+Run: run.ps1 export_unity.py -Blend out\Accessories_Ren.blend <unity Assets/_Project/Art/Characters/Modular folder> [piece,piece...]
+With piece names it writes only those FBX files and leaves the textures, the manifest and every other piece alone.
 Writes Body.fbx (skeleton, skin, eyeballs, mouth; Humanoid in Unity), one FBX per piece (skinned, no avatar), the textures,
 and manifest.json (pieces, their materials and texture files, which body areas each piece hides).
 Every mesh keeps UV1_Skin (uv0) and UV2_Gradient (uv1). The body also gets UV3_Hide (uv2): u holds a bit per piece that
@@ -11,10 +12,12 @@ import bpy, sys, os, json, shutil
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
+from open_palms import open_palms, pad_palms, tuck_skin, cover_skin, fist_flesh
 
-A = sys.argv[sys.argv.index("--") + 1:]; DST = A[0]; os.makedirs(os.path.join(DST, "Textures"), exist_ok=True)
+A = sys.argv[sys.argv.index("--") + 1:]; DST = A[0]; ONLY = A[1].split(",") if len(A) > 1 else None; os.makedirs(os.path.join(DST, "Textures"), exist_ok=True)
 log = logger(os.path.join(HERE, "out", "export_log.txt"))
 rig = bpy.data.objects["FighterRig"]; body = bpy.data.objects["Body"]
+open_palms(bpy.data.objects); pad_palms(body, rig); cover_skin(body, rig); tuck_skin(body, rig); fist_flesh(body, rig)
 HIDE = {"Under_Trousers": 1, "Under_Jacket": 2, "Under_Gloves": 4, "Under_Wraps": 8,
         "Under_Trousers_Ren": 16, "Under_Coat_Ren": 32, "Under_Gauntlets_Ren": 64, "Under_Wraps_Ren": 128, "Under_ArmBand_Ren": 256}
 PIECES = {                                                    # file: (objects, slot, body bits it hides, slots it hides, owned Phys prefix)
@@ -68,6 +71,7 @@ def tex_into(sock, seen=None):
     return None
 def copy(im):
     if im is None: return None
+    if ONLY: return os.path.basename(im.filepath)
     src = bpy.path.abspath(im.filepath); name = os.path.basename(src)
     if os.path.exists(src): shutil.copyfile(src, os.path.join(DST, "Textures", name))
     else: log("missing image", im.name, src); return None
@@ -96,6 +100,7 @@ assert all(bpy.data.objects[o].parent == rig for objs, *_ in PIECES.values() for
 rig.rotation_euler = (0, 0, math.pi); bpy.context.view_layer.update()
 deform = {b.name: b.use_deform for b in rig.data.bones}
 for name, (objs, slot, hide, hides, phys) in PIECES.items():
+    if ONLY and name not in ONLY: continue
     for b in rig.data.bones:
         b.use_deform = deform[b.name] and (not b.name.startswith("Phys_") or (phys is not None and b.name.startswith(phys)))
     activate(rig, *[bpy.data.objects[o] for o in objs])
@@ -108,5 +113,5 @@ for b in rig.data.bones:
     b.use_deform = deform[b.name]
 man = {"pieces": [{"name": n, "objects": o, "slot": s, "hideBits": h, "hidesSlots": hp, "phys": ph,
         "materials": sorted({m.name for x in o for m in bpy.data.objects[x].data.materials if m})} for n, (o, s, h, hp, ph) in PIECES.items()], "materials": [dict(name=k, **v) for k, v in mats.items()]}
-json.dump(man, open(os.path.join(DST, "manifest.json"), "w"), indent=1)
+if not ONLY: json.dump(man, open(os.path.join(DST, "manifest.json"), "w"), indent=1)
 log("DONE")

@@ -25,6 +25,8 @@ namespace ConceptHaus.Fighting.Data
 
         [Header("Boxes and windows")]
         public HitData[] hits = new HitData[0];
+        [Tooltip("The hits are one attack: once one lands cleanly, all of them do, in order.")]
+        public bool hitsInSequence;
         public BoxKeyData[] hurtboxes = new BoxKeyData[0];
         public CancelData[] cancels = new CancelData[0];
         public InvulnData[] invulnerable = new InvulnData[0];
@@ -57,6 +59,7 @@ namespace ConceptHaus.Fighting.Data
                 OnHit = (short)onHit,
                 OnBlock = (short)onBlock,
                 Hits = new HitDef[hits.Length],
+                HitsInSequence = hitsInSequence,
                 Hurtboxes = new BoxKey[hurtboxes.Length],
                 Cancels = new CancelWindow[cancels.Length],
                 Invulnerable = new InvulnWindow[invulnerable.Length],

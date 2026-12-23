@@ -27,15 +27,15 @@ MonoBehaviour:
     to: 15
     box:
       left: 30
-      right: 115
-      bottom: 90
-      top: 140
+      right: 110
+      bottom: 88
+      top: 124
     damage: 900
     height: 0
     reaction: 0
     hitstun: 0
     blockstun: 0
-    hitstop: 12
+    hitstop: 14
     pushbackCm: 40
     blockPushbackCm: 48
     launchVelXCm: 0
@@ -53,9 +53,9 @@ MonoBehaviour:
     to: 17
     box:
       left: 30
-      right: 105
-      bottom: 90
-      top: 140
+      right: 100
+      bottom: 88
+      top: 124
   cancels: []
   invulnerable: []
   motion: []

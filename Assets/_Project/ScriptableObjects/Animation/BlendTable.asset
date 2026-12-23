@@ -74,6 +74,21 @@ MonoBehaviour:
   - from: 9
     to: 0
     frames: 4
+  - from: 3
+    to: 10
+    frames: 4
+  - from: 5
+    to: 10
+    frames: 4
+  - from: 10
+    to: 1
+    frames: 5
+  - from: 10
+    to: 3
+    frames: 3
+  - from: 10
+    to: 7
+    frames: 4
   keys:
   - from: WalkForward
     to: Idle

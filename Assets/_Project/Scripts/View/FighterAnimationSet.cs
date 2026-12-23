@@ -19,6 +19,9 @@ namespace ConceptHaus.Fighting.View
             Native,
         }
 
+        /// <summary>The limb a move strikes with, for the contact correction on hit.</summary>
+        public enum ContactLimb : byte { None, RightHand, RightFoot, LeftHand, LeftFoot, BothHands }
+
         [Serializable]
         public struct Entry
         {
@@ -41,6 +44,15 @@ namespace ConceptHaus.Fighting.View
             public bool overrideBlend;
             [Tooltip("Crossfade frames into this clip when overrideBlend is on. 0 snaps.")]
             public int blendIn;
+            [Tooltip("On hit, this limb is drawn onto the victim's body during hitstop. None: the clip plays as keyed.")]
+            public ContactLimb contactLimb;
+            [Tooltip("Metres between the fighters this strike needs to be drawn at full stretch; closer than that the attacker is drawn stepping back. 0: the limb's default.")]
+            public float contactRoom;
+            [Tooltip("Shows the strike pose for the whole freeze, on whichever active frame it landed (spinning kicks).")]
+            public bool holdStrike;
+
+            [Tooltip("Jump attacks only: key of the clip to come down with instead of the plain landing (\"LandingKneel\"). Its start frame is the one the feet arrive on. Empty: the plain landing.")]
+            public string landing;
 
             /// <summary>Strike markers are set and ordered.</summary>
             public bool HasStrikeMarkers => strikeMarkers && strikeStart >= 0 && strikeEnd >= strikeStart;
@@ -61,18 +73,52 @@ namespace ConceptHaus.Fighting.View
             public const string JumpForward = "JumpForward";
             public const string JumpBack = "JumpBack";
             public const string Landing = "Landing";
+            /// <summary>Down on one knee and up again; only after jump attacks that ask for it, see <see cref="Entry.landing"/>.</summary>
+            public const string LandingKneel = "LandingKneel";
             public const string DashForward = "DashForward";
             public const string DashBack = "DashBack";
             public const string BlockStand = "BlockStand";
             public const string BlockCrouch = "BlockCrouch";
             public const string HitStand = "HitStand";
             public const string HitCrouch = "HitCrouch";
+            // Grounded hits by where they landed and how hard; HitStand and HitCrouch are the fallbacks.
+            public const string HitHeadLight = "HitHeadLight";
+            public const string HitHeadHeavy = "HitHeadHeavy";
+            public const string HitBodyLight = "HitBodyLight";
+            public const string HitBodyHeavy = "HitBodyHeavy";
+            public const string HitLegLight = "HitLegLight";
+            public const string HitLegHeavy = "HitLegHeavy";
+            public const string HitCrouchLight = "HitCrouchLight";
+            public const string HitCrouchHeavy = "HitCrouchHeavy";
+            // Blocked hits by where the guard met them and how hard; BlockStand and BlockCrouch are the fallbacks.
+            public const string BlockHighLight = "BlockHighLight";
+            public const string BlockHighHeavy = "BlockHighHeavy";
+            public const string BlockBodyLight = "BlockBodyLight";
+            public const string BlockBodyHeavy = "BlockBodyHeavy";
+            public const string BlockCrouchLight = "BlockCrouchLight";
+            public const string BlockCrouchHeavy = "BlockCrouchHeavy";
+            public const string BlockLowLight = "BlockLowLight";
+            public const string BlockLowHeavy = "BlockLowHeavy";
+            /// <summary>Launched or hit in the air; opens on a head blow. The others open folded over the blow, or swept.</summary>
             public const string AirHit = "AirHit";
+            public const string AirHitBody = "AirHitBody";
+            public const string AirHitLeg = "AirHitLeg";
+            /// <summary>Knocked off standing feet by a blow to the head, the body or the legs, or already falling.</summary>
             public const string Knockdown = "Knockdown";
+            public const string KnockdownBody = "KnockdownBody";
+            public const string KnockdownLeg = "KnockdownLeg";
+            public const string KnockdownLand = "KnockdownLand";
             public const string Thrown = "Thrown";
             public const string ThrowHold = "ThrowHold";
+            public const string BackThrowHold = "BackThrowHold";
+            /// <summary>What this fighter's throws do to the victim; played by the victim from the thrower's set.</summary>
+            public const string ThrowVictim = "ThrowVictim";
+            public const string BackThrowVictim = "BackThrowVictim";
             public const string ThrowTech = "ThrowTech";
             public const string KO = "KO";
+            public const string KOBody = "KOBody";
+            public const string KOLeg = "KOLeg";
+            public const string KOLand = "KOLand";
             public const string Parry = "Parry";
             public const string ParryRecovery = "ParryRecovery";
             public const string DriveRush = "DriveRush";
@@ -87,14 +133,20 @@ namespace ConceptHaus.Fighting.View
 
             public static readonly string[] All =
             {
-                Idle, WalkForward, WalkBack, Crouch, PreJump, JumpNeutral, JumpForward, JumpBack, Landing,
-                DashForward, DashBack, BlockStand, BlockCrouch, HitStand, HitCrouch, AirHit, Knockdown,
-                Thrown, ThrowHold, ThrowTech, KO, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Win,
+                Idle, WalkForward, WalkBack, Crouch, PreJump, JumpNeutral, JumpForward, JumpBack, Landing, LandingKneel,
+                DashForward, DashBack, BlockStand, BlockCrouch, HitStand, HitCrouch,
+                HitHeadLight, HitHeadHeavy, HitBodyLight, HitBodyHeavy,
+                HitLegLight, HitLegHeavy, HitCrouchLight, HitCrouchHeavy,
+                BlockHighLight, BlockHighHeavy, BlockBodyLight, BlockBodyHeavy,
+                BlockCrouchLight, BlockCrouchHeavy, BlockLowLight, BlockLowHeavy,
+                AirHit, AirHitBody, AirHitLeg, Knockdown, KnockdownBody, KnockdownLeg, KnockdownLand,
+                Thrown, ThrowHold, BackThrowHold, ThrowVictim, BackThrowVictim, ThrowTech,
+                KO, KOBody, KOLeg, KOLand, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Win,
             };
 
             /// <summary>Loops by default: everything else plays once over the action.</summary>
             public static bool LoopsByDefault(string key) =>
-                key == Idle || key == WalkForward || key == WalkIn || key == WalkBack || key == Crouch || key == AirHit ||
+                key == Idle || key == WalkForward || key == WalkIn || key == WalkBack || key == Crouch ||
                 key == BlockStand || key == BlockCrouch || key == Parry || key == DriveRush;
         }
 
@@ -122,6 +174,9 @@ namespace ConceptHaus.Fighting.View
             entry = default;
             return false;
         }
+
+        /// <summary>Index of the entry for this key when it has a clip, or -1.</summary>
+        public int IndexOf(string key) => TryGet(key, out _) ? _lookup[key] : -1;
 
         void BuildLookup()
         {

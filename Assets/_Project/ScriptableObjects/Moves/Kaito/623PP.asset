@@ -27,15 +27,15 @@ MonoBehaviour:
     to: 13
     box:
       left: 10
-      right: 75
-      bottom: 70
+      right: 78
+      bottom: 92
       top: 210
     damage: 1600
     height: 0
     reaction: 1
     hitstun: 1
     blockstun: 0
-    hitstop: 12
+    hitstop: 14
     pushbackCm: 0
     blockPushbackCm: 0
     launchVelXCm: 2
@@ -61,7 +61,7 @@ MonoBehaviour:
     takeOffVelYCm: 0
   - from: 6
     to: 13
-    velXCm: 1.5
+    velXCm: 0
     takeOffVelYCm: 15
   projectile:
     enabled: 0

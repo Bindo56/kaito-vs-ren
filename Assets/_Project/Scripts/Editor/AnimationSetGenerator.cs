@@ -50,7 +50,7 @@ namespace ConceptHaus.Fighting.Editor
         }
 
         [MenuItem("Concept Haus/Move Sets/Create Or Update Animation Sets")]
-        static void UpdateAll()
+        public static void UpdateAll()
         {
             foreach (var guid in AssetDatabase.FindAssets("t:CharacterData"))
             {
