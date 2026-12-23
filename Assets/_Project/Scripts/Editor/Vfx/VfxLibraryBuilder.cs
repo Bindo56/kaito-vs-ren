@@ -46,6 +46,11 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         [MenuItem("Concept Haus/VFX/Build Drive Rush")]
         public static void BuildDriveRush() => Rebuild(VfxIds.DriveRush, DriveRushEffects.Trail, DriveRushEffects.Kick);
 
+        /// <summary>Rebuilds only the hit sparks and puts them in the existing library.</summary>
+        [MenuItem("Concept Haus/VFX/Build Hit Sparks")]
+        public static void BuildHitSparks() => Rebuild(VfxIds.DriveRushKick, HitSparkEffects.Light, HitSparkEffects.Medium, HitSparkEffects.Heavy, HitSparkEffects.Counter,
+            HitSparkEffects.Punish, HitSparkEffects.Block, HitSparkEffects.ThrowBreak, HitSparkEffects.Clash, HitSparkEffects.RushFist, HitSparkEffects.RushHit);
+
         /// <summary>Builds some effects and puts them in the existing library, new ones right after <paramref name="after"/>.</summary>
         static void Rebuild(string after, params Func<GameObject>[] builders)
         {
@@ -86,8 +91,9 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
             var builders = new List<Func<GameObject>>
             {
-                HitLight, HitMedium, HitHeavy, HitCounter, HitPunish, Block, ThrowTech, DustLand, DustKnockdown, KoBurst, ProjectileClash,
-                DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, DriveParry, DriveRushEffects.Trail, DriveRushEffects.Kick, Burnout,
+                HitSparkEffects.Light, HitSparkEffects.Medium, HitSparkEffects.Heavy, HitSparkEffects.Counter, HitSparkEffects.Punish, HitSparkEffects.Block,
+                HitSparkEffects.ThrowBreak, DustLand, DustKnockdown, KoBurst, HitSparkEffects.Clash,
+                DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, DriveParry, DriveRushEffects.Trail, DriveRushEffects.Kick, HitSparkEffects.RushFist, HitSparkEffects.RushHit, Burnout,
                 KaitoKiCharge, KaitoKiOrb, KaitoKiMuzzle, KaitoKiDissipate, KaitoRisingFist, KaitoCycloneKick, KaitoStormFocus, KaitoThunderPalm, KaitoSuperAura,
                 CineVsFireworks, CineIntroHaze, CineWinKaito, CineWinRen,
                 RenFlameOrb, RenFlameMuzzle, RenFlameDissipate, RenRisingFlame, RenDragonHeel, RenCycloneKick, RenBurn, RenGroundFire, RenSuperAura,
@@ -233,76 +239,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             ps.OverLife(Fade((0f, 0f), (0.8f, 0.2f), (0.8f, 0.7f), (0f, 1f)));
         }
 
-        /// <summary>Hit spark family: flash + star + streaks (+ ring, smoke, embers, light by size).</summary>
-        static GameObject HitSparkSet(string id, Color core, Color spark, float scale, int streaks, bool heavy, float duration)
-        {
-            var root = Begin(id, duration, preview: new Vector3(0.35f, 1.2f, -0.3f));
-            Flash(root, Vector3.zero, Hdr(core, 2f), 1.1f * scale, 0.07f + 0.02f * scale);
-            Star(root, Vector3.zero, Hdr(spark, 1.6f), 1.0f * scale, heavy);
-            Streaks(root, Vector3.zero, Hdr(spark, 2f), streaks, 4f * scale, 11f * scale, 0.12f * scale, coneAngle: heavy ? 55f : -1f);
-            if (scale >= 0.9f) Ring(root, Vector3.zero, Hdr(spark, 1.5f), 1.4f * scale);
-            if (heavy)
-            {
-                Ring(root, Vector3.zero, Hdr(core, 1.2f), 2.0f * scale, 0.22f, 0.03f);
-                Embers(root, Vector3.zero, Hdr(spark, 2f), 14, 2f, 5f * scale);
-                SmokePuffs(root, Vector3.zero, new Color(0.7f, 0.66f, 0.6f, 0.45f), 4, 0.6f * scale, 1.2f);
-            }
-            LightFlash(root, new Vector3(0f, 0f, -0.4f), spark, 3f * scale, 4f * scale, 0.1f);
-            return root;
-        }
-
         // ================================================================== 1. shared combat
-
-        static GameObject HitLight() => HitSparkSet(VfxIds.HitLight, HitCore, HitSpark, 0.55f, 8, false, 0.4f);
-        static GameObject HitMedium() => HitSparkSet(VfxIds.HitMedium, HitCore, HitSpark, 0.9f, 12, false, 0.5f);
-        static GameObject HitHeavy() => HitSparkSet(VfxIds.HitHeavy, HitCore, HitSpark, 1.3f, 20, true, 0.8f);
-
-        static GameObject HitCounter()
-        {
-            var root = HitSparkSet(VfxIds.HitCounter, new Color(1f, 1f, 0.75f), CounterGold, 1.2f, 18, true, 0.8f);
-            Flash(root, Vector3.zero, Hdr(CounterGold, 1.5f), 2.2f, 0.05f, 0.04f);
-            return root;
-        }
-
-        static GameObject HitPunish()
-        {
-            var root = HitSparkSet(VfxIds.HitPunish, new Color(1f, 0.9f, 0.7f), PunishRed, 1.45f, 24, true, 0.9f);
-            Ring(root, Vector3.zero, Hdr(PunishRed, 2f), 2.8f, 0.25f, 0.05f);
-            return root;
-        }
-
-        static GameObject Block()
-        {
-            var root = Begin(VfxIds.Block, 0.45f, preview: new Vector3(0f, 1.2f, 0f));
-            Flash(root, Vector3.zero, Hdr(BlockBlue, 2f), 1.0f, 0.08f);
-            Ring(root, Vector3.zero, Hdr(BlockBlue, 2f), 1.1f, 0.14f);
-            var hex = Sys(root, "Shield", Add("M_ShieldHex", "T_Hex", Hdr(UnityEngine.Color.white, 0.8f)), Vector3.zero);
-            hex.Life(0.12f, 0.12f);
-            hex.Size(0.9f, 0.9f);
-            hex.AddBurst(1);
-            hex.OverLife(Fade((0.8f, 0f), (0f, 1f)));
-            hex.SizeOverLife((0f, 0.8f), (1f, 1.1f));
-            var mask = Sys(root, "ShieldMask", MGlow, Vector3.zero);   // soft round glow behind the hex flash
-            mask.Life(0.12f, 0.12f);
-            mask.Size(1.0f, 1.0f);
-            mask.Tint(Hdr(BlockBlue, 0.6f));
-            mask.AddBurst(1);
-            mask.OverLife(Fade((1f, 0f), (0f, 1f)));
-            Streaks(root, Vector3.zero, Hdr(BlockBlue, 2.2f), 10, 3f, 7f, 0.1f, coneAngle: 50f, backwards: true);
-            LightFlash(root, new Vector3(0f, 0f, -0.4f), BlockBlue, 2.5f, 3f, 0.08f);
-            return root;
-        }
-
-        static GameObject ThrowTech()
-        {
-            var root = Begin(VfxIds.ThrowTech, 0.5f, preview: new Vector3(0f, 1.1f, 0f));
-            Flash(root, Vector3.zero, Hdr(UnityEngine.Color.white, 2.5f), 1.6f, 0.09f);
-            Star(root, Vector3.zero, Hdr(UnityEngine.Color.white, 1.5f), 1.4f, true, 0.1f);
-            Ring(root, Vector3.zero, Hdr(new Color(0.8f, 0.9f, 1f), 2f), 1.8f, 0.2f);
-            Streaks(root, Vector3.zero, Hdr(UnityEngine.Color.white, 2f), 14, 5f, 10f, 0.1f);
-            LightFlash(root, new Vector3(0f, 0f, -0.4f), UnityEngine.Color.white, 3f, 4f, 0.1f);
-            return root;
-        }
 
         static GameObject DustLand()
         {
@@ -364,31 +301,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             Embers(root, Vector3.zero, Hdr(HitSpark, 2f), 40, 3f, 9f, 1.4f, 0.9f);
             SmokePuffs(root, Vector3.zero, new Color(0.75f, 0.7f, 0.62f, 0.5f), 8, 1.2f, 2.5f, 0.9f);
             LightFlash(root, new Vector3(0f, 0f, -0.6f), HitSpark, 7f, 14f, 0.35f);
-            return root;
-        }
-
-        static GameObject ProjectileClash()
-        {
-            var root = Begin(VfxIds.ProjectileClash, 0.8f, preview: new Vector3(0f, 1.1f, 0f));
-            Flash(root, Vector3.zero, Hdr(UnityEngine.Color.white, 3f), 2.4f, 0.12f);
-            Ring(root, Vector3.zero, Hdr(new Color(0.9f, 0.85f, 1f), 2f), 2.6f, 0.25f);
-            foreach (bool back in new[] { false, true })
-            {
-                var sh = Sys(root, back ? "ShardsBack" : "ShardsFront", MShard, Vector3.zero);
-                sh.Life(0.25f, 0.45f);
-                sh.Speed(4f, 9f);
-                sh.Size(0.08f, 0.2f);
-                sh.Rotation();
-                sh.Spin(-720f, 720f);
-                sh.Tint(Hdr(back ? FireOrange : KiBlue, 2f));
-                sh.AddBurst(14);
-                sh.ShapeConeX(55f, 0.1f, back);
-                sh.SheetRandom(2);
-                sh.Drag(0.2f);
-                sh.OverLife(Fade((1f, 0f), (0f, 1f)));
-            }
-            Streaks(root, Vector3.zero, Hdr(UnityEngine.Color.white, 2f), 24, 6f, 14f, 0.12f);
-            LightFlash(root, new Vector3(0f, 0f, -0.5f), new Color(0.9f, 0.9f, 1f), 4f, 8f, 0.15f);
             return root;
         }
 

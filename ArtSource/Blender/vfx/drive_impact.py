@@ -422,6 +422,19 @@ def capsule(D, axes, a, b, ra, rb, blend):
     D[tuple(sl)] = old * (1 - h) + d * h - blend * h * (1 - h)
 
 
+def finish_field(fields, axes, name, target):
+    """fields: (zone, field). One mesh with flat colour zones, mapped straight on from the camera."""
+    obs = []
+    for zone, D in fields:
+        ob = field_mesh(D, np.array([a[0] for a in axes]), VOXEL, target, "p")
+        co = np.array([v.co for v in ob.data.vertices])
+        set_uv(ob.data, "UV0", np.stack([co[:, 0] / 1.8 + .6, co[:, 2] / 1.8 + .5], 1))
+        set_uv(ob.data, "UV1", np.tile((0, zone), (len(co), 1)))
+        set_uv(ob.data, "UV2", np.tile((1.8, .2 + zone * .5), (len(co), 1)))
+        obs.append(ob)
+    export(join(obs, name), name)
+
+
 # moment: reach (m), how much of the sheet is left, how far the root has let go, sag (m)
 MOMENTS = {1: (1.05, 1.0, 0.0, 0.0), 2: (2.1, 1.0, .0, .02), 3: (2.75, .82, .08, .08), 4: (3.05, .5, .26, .22), 5: (3.2, .12, .46, .48)}
 # colour layer: zone, cone half-angle (deg), share of the reach, jets, sheet

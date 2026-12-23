@@ -44,6 +44,8 @@ namespace ConceptHaus.Fighting.View
             public bool Feet;
             /// <summary>Set for paint tied to a move: it stands at the fighter's feet and follows the move's own frame.</summary>
             public bool OnMoveClock;
+            /// <summary>Set for the smear on the striking fist or foot; the move's startup, to time it to the contact.</summary>
+            public int OnLimb;
             public float Until;
         }
         readonly System.Collections.Generic.List<Aura> _auras = new System.Collections.Generic.List<Aura>();
@@ -89,7 +91,8 @@ namespace ConceptHaus.Fighting.View
             if (fresh)
             {
                 for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue; // the frame count starts over
-                if (vfx != null) CutPaint();
+                if (vfx != null) { CutPaint(); PrewarmSparks(); }
+                _before[0] = _before[1] = default;
             }
             for (int i = 0; i < _source.FrameEventCount; i++)
             {
@@ -99,7 +102,11 @@ namespace ConceptHaus.Fighting.View
                 if (vfx != null) PlayVfx(e);
             }
             if (vfx != null) { UpdateOrbs(); UpdateAuras(); UpdateTints(fresh); }
+            if (_state != null) { _before[0] = _state.State.P1; _before[1] = _state.State.P2; }
         }
+
+        /// <summary>Both fighters as they were in the last picture: what someone was doing when a hit caught them.</summary>
+        readonly FighterState[] _before = new FighterState[2];
 
         /// <summary>A new round or match has begun since the last picture. A rollback only goes back a few frames.</summary>
         bool Restarted()
@@ -130,18 +137,18 @@ namespace ConceptHaus.Fighting.View
                 case SimEventType.Hit:
                 {
                     float size = Mathf.Lerp(0.35f, 1.1f, Mathf.Clamp01(e.Value / 1500f));
-                    Spark(at, new Color(1f, 0.65f, 0.2f), size, 10 + e.Value / 60);
+                    PlainSpark(at, new Color(1f, 0.65f, 0.2f), size, 10 + e.Value / 60);
                     if (e.Value >= heavyHitDamage) Shake(e.Value * shakePerDamage, 0.18f);
                     break;
                 }
                 case SimEventType.Block:
-                    Spark(at, new Color(0.35f, 0.7f, 1f), 0.45f, 8);
+                    PlainSpark(at, new Color(0.35f, 0.7f, 1f), 0.45f, 8);
                     break;
                 case SimEventType.Parry:
-                    Spark(at, new Color(0.3f, 1f, 0.9f), 1.1f, 24);
+                    PlainSpark(at, new Color(0.3f, 1f, 0.9f), 1.1f, 24);
                     break;
                 case SimEventType.Armor:
-                    Spark(at, Color.white, 0.8f, 14);
+                    PlainSpark(at, Color.white, 0.8f, 14);
                     Shake(0.05f, 0.12f);
                     break;
                 case SimEventType.WallSplat:
@@ -204,17 +211,17 @@ namespace ConceptHaus.Fighting.View
                 case SimEventType.Hit when CurrentMove(e.Player) == "DI": DriveImpactLands(e, other, false); break;
                 case SimEventType.Block when CurrentMove(e.Player) == "DI": DriveImpactLands(e, other, true); break;
                 case SimEventType.Hit:
-                    Fx(e.Value >= 1100 ? VfxIds.HitHeavy : e.Value >= 700 ? VfxIds.HitMedium : VfxIds.HitLight, HitPoint(who, other, at, BodyFront), e.Player, null, 1f / Simulation.TicksPerSecond);
+                    HitSpark(e, HitPoint(who, other, at, BodyFront));
                     if (Character(e.Player) == "Ren" && IsFireMove(CurrentMove(e.Player)))
                     {
                         AddAura(VfxIds.RenBurn, 1 - e.Player, _ => true, false, 0.6f);
                         _burnUntil[1 - e.Player] = Time.time + 0.6f;
                     }
                     break;
-                case SimEventType.Block: Fx(VfxIds.Block, HitPoint(who, other, at, GuardFront), e.Player, null, 1f / Simulation.TicksPerSecond); break;
+                case SimEventType.Block: Spark(VfxIds.Block, HitPoint(who, other, at, GuardFront), e.Player, 0f); break;
                 case SimEventType.Parry: AddAura(VfxIds.DriveParry, e.Player, f => f.ActionId == ActionId.Parry, false, 0.4f); break;
                 case SimEventType.Armor: _armorPaint[e.Player] = Paint(VfxIds.DriveImpactBlock, SimSpace.ToWorld(e.X, e.Y), e.Player, e.Player); break;
-                case SimEventType.ThrowTech: Fx(VfxIds.ThrowTech, Mid(), e.Player); break;
+                case SimEventType.ThrowTech: Halves(VfxIds.ThrowTech, Mid() + Vector3.up * 0.15f); break;
                 case SimEventType.Land: Fx(VfxIds.DustLand, Feet(who), e.Player); break;
                 case SimEventType.Knockdown when CurrentMove(1 - e.Player) == "DI": break; // nothing in front of the contact
                 case SimEventType.Knockdown: Fx(VfxIds.DustKnockdown, Feet(who), e.Player); break;
@@ -229,7 +236,9 @@ namespace ConceptHaus.Fighting.View
         {
             if (string.IsNullOrEmpty(id) || who == null) return;
             bool kaito = Character(player) == "Kaito";
-            short action = (player == 0 ? _state.State.P1 : _state.State.P2).Action;
+            var f = player == 0 ? _state.State.P1 : _state.State.P2;
+            short action = f.Action;
+            if (Rushing(f) && id != "DI") RushFistStarts(player, f, who);
             if (id == "DI") { DriveImpactStarts(player, action, who); return; }
             if (id.StartsWith("236") && id.EndsWith("P"))
                 Fx(kaito ? VfxIds.KaitoKiMuzzle : VfxIds.RenFlameMuzzle, Body(who) + Forward(player) * 0.5f, player);
@@ -260,11 +269,12 @@ namespace ConceptHaus.Fighting.View
         PaintColors Colors(int player) => vfx.Library.Palette != null ? vfx.Library.Palette.For(Character(player)) : default;
 
         /// <summary>Spawns a paint effect in one fighter's colours, thrown the way that another one faces.</summary>
-        VfxEffect Paint(string id, Vector3 at, int colorsOf, int facingOf)
+        VfxEffect Paint(string id, Vector3 at, int colorsOf, int facingOf, float angle = 0f)
         {
             var fx = vfx.Spawn(id, at, Forward(facingOf).x < 0f);
             if (fx == null) return null;
             if (vfx.Library.Palette != null) fx.SetColors(Colors(colorsOf));
+            fx.Aim(angle);
             fx.Fit(fightCamera);
             return fx;
         }
@@ -286,9 +296,112 @@ namespace ConceptHaus.Fighting.View
             _auras.Add(new Aura { Fx = fx, Player = player, Keep = f => f.ActionId == ActionId.DriveRush, OnMoveClock = true, Until = float.MaxValue });
         }
 
+        // ------------------------------------------------------------------ hit sparks
+
+        /// <summary>The frame of the Drive Rush fist smear at which the fist lands.</summary>
+        public const int SmearContactFrame = 8;
+        /// <summary>Body paint of a strong hit: a small patch, for a moment.</summary>
+        const float PatchSeconds = 0.35f, PatchReach = 0.22f, PatchDelay = 3f / 60f;
+        static readonly string[] SparkIds = { VfxIds.HitLight, VfxIds.HitMedium, VfxIds.HitHeavy, VfxIds.HitCounter, VfxIds.HitPunish,
+            VfxIds.Block, VfxIds.ThrowTech, VfxIds.ProjectileClash, VfxIds.DriveRushHit, VfxIds.DriveRushFist };
+        readonly System.Collections.Generic.List<(VfxEffect fx, int picture)> _sparks = new System.Collections.Generic.List<(VfxEffect, int)>();
+
+        void PrewarmSparks()
+        {
+            foreach (string id in SparkIds) vfx.Prewarm(id, 3);
+        }
+
+        /// <summary>Picks the spark: caught in a move first, then the hit out of a Drive Rush, then the button's strength.</summary>
+        void HitSpark(in SimEvent e, Vector3 at)
+        {
+            var victimTable = _state.Data.Character(1 - e.Player);
+            var caught = HitResolver.CounterOf(_before[1 - e.Player], victimTable);
+            var attacker = e.Player == 0 ? _state.State.P1 : _state.State.P2;
+            int strength = Strength(CurrentMove(e.Player), e.Value);
+            string id = caught == HitResolver.CounterKind.PunishCounter ? VfxIds.HitPunish
+                : caught == HitResolver.CounterKind.Counter ? VfxIds.HitCounter
+                : Rushing(attacker) ? VfxIds.DriveRushHit
+                : strength == 2 ? VfxIds.HitHeavy : strength == 1 ? VfxIds.HitMedium : VfxIds.HitLight;
+            Spark(id, at, e.Player, StrikeAngle(e.Player));
+            if (id == VfxIds.HitLight || id == VfxIds.HitMedium) return;
+            var tint = _tints[1 - e.Player];
+            if (tint != null) tint.Splash(vfx.Library.BodyPaint, Colors(e.Player), -Forward(e.Player).x, new Vector3(at.x, at.y, 0f), PatchDelay, PatchSeconds, PatchReach);
+        }
+
+        /// <summary>
+        /// 0 light, 1 medium, 2 heavy, by the button pressed, so a heavy looks like one late in a combo as well, when its
+        /// damage is scaled down. Specials are never light, supers always heavy.
+        /// </summary>
+        public static int Strength(string id, int damage)
+        {
+            if (string.IsNullOrEmpty(id)) return 1; // a projectile that lands after its throw is over
+            if (id.StartsWith("SA") || id == "CA") return 2;
+            char button = id.Length >= 2 ? id[id.Length - 2] : ' ', kind = id[id.Length - 1];
+            if (kind != 'P' && kind != 'K') return damage >= 800 ? 2 : 1;
+            bool special = id.StartsWith("236") || id.StartsWith("623") || id.StartsWith("214");
+            return button == 'L' ? (special ? 1 : 0) : button == 'M' ? 1 : 2;
+        }
+
+        /// <summary>How far the paint of a strike rises, in degrees: most of the way the limb points from the shoulder or hip.</summary>
+        float StrikeAngle(int player)
+        {
+            const float Level = 4f, Lowest = -30f, Highest = 66f, Share = 0.75f;
+            Transform who = player == 0 ? p1 : p2;
+            if (who == null || !who.TryGetComponent<FighterView>(out var view) || !view.StrikingLimb(out var joint, out var tip)) return Level;
+            float ahead = Mathf.Max(0.12f, (tip.x - joint.x) * Forward(player).x);
+            return Mathf.Clamp(Mathf.Atan2(tip.y - joint.y, ahead) * Mathf.Rad2Deg * Share + Level, Lowest, Highest);
+        }
+
+        /// <summary>Starts a spark and hurries the ones before it off the screen, so a quick combo never piles paint up.</summary>
+        void Spark(string id, Vector3 at, int player, float angle)
+        {
+            for (int i = _sparks.Count - 1; i >= 0; i--)
+            {
+                if (_sparks[i].picture == Time.frameCount) continue; // both fighters hit each other
+                if (_sparks[i].fx != null) _sparks[i].fx.Stop();
+                _sparks.RemoveAt(i);
+            }
+            var fx = Paint(id, new Vector3(at.x, at.y, 0f), player, player, angle);
+            if (fx != null) _sparks.Add((fx, Time.frameCount));
+        }
+
+        /// <summary>Two forces that meet: each fighter's paint is thrown back to their own side.</summary>
+        void Halves(string id, Vector3 at)
+        {
+            const float Lean = 17f; // the seam between the two is slanted, not a mirror line
+            float lean = Forward(0).x * Lean;
+            Spark(id, at, 0, lean);
+            Spark(id, at, 1, -lean);
+        }
+
+        /// <summary>The attack that comes out of a Drive Rush drags yellow paint behind its fist or foot.</summary>
+        void RushFistStarts(int player, in FighterState f, Transform who)
+        {
+            var table = _state.Data.Character(player);
+            if (!table.IsMove(f.Action)) return;
+            short action = f.Action;
+            var fx = Paint(VfxIds.DriveRushFist, Body(who), player, player);
+            if (fx == null) return;
+            _auras.Add(new Aura { Fx = fx, Player = player, Keep = s => s.Action == action, OnMoveClock = true, OnLimb = table.MoveFor(f.Action).Startup, Until = float.MaxValue });
+        }
+
+        void FollowLimb(in Aura a, Transform who, in FighterState f)
+        {
+            if (!who.TryGetComponent<FighterView>(out var view) || !view.StrikingLimb(out var joint, out var tip))
+            {
+                a.Fx.SetTime(0f); // nothing to paint on: the smear is not on screen yet at its start
+                return;
+            }
+            float side = Forward(a.Player).x;
+            float angle = Mathf.Atan2(tip.y - joint.y, Mathf.Max(0.1f, (tip.x - joint.x) * side)) * Mathf.Rad2Deg;
+            a.Fx.transform.SetPositionAndRotation(new Vector3(tip.x, tip.y, 0f), Quaternion.Euler(0f, 0f, angle * side));
+            a.Fx.SetTime(Mathf.Max(0, f.ActionFrame - a.OnLimb + SmearContactFrame) / (float)Simulation.TicksPerSecond);
+        }
+
         /// <summary>A new round starts clean: no paint of the last one stays in the air.</summary>
         void CutPaint()
         {
+            _sparks.Clear();
             CutMoveAuras(0);
             CutMoveAuras(1);
             vfx.CutPaint();
@@ -385,6 +498,7 @@ namespace ConceptHaus.Fighting.View
                     _auras.RemoveAt(i);
                     continue;
                 }
+                if (a.OnLimb > 0) { FollowLimb(a, who, f); continue; }
                 a.Fx.transform.position = a.OnMoveClock ? UnderHips(who) : a.Feet ? Feet(who) : Body(who);
                 if (a.OnMoveClock) a.Fx.SetTime(f.ActionFrame / (float)Simulation.TicksPerSecond);
             }
@@ -437,6 +551,7 @@ namespace ConceptHaus.Fighting.View
         {
             if (_state == null) return;
             var set = _state.State.Projectiles;
+            bool clash = Clashed(ref set);
             for (int i = 0; i < ProjectileSet.Capacity; i++)
             {
                 var p = ProjectileSet.At(ref set, i);
@@ -456,10 +571,35 @@ namespace ConceptHaus.Fighting.View
                     var last = _orbs[i].transform.position;
                     _orbs[i].Stop();
                     _orbs[i] = null;
-                    vfx.Spawn(_orbIds[i], Burst(p.Owner, last));
+                    if (!clash) vfx.Spawn(_orbIds[i], Burst(p.Owner, last));
                 }
             }
         }
+
+        /// <summary>
+        /// Two projectiles have just met: one ended next to one of the other fighter's while nobody was hit. Plays the
+        /// clash between them.
+        /// </summary>
+        bool Clashed(ref ProjectileSet set)
+        {
+            if (_state.State.P1.Hitstop > 0 || _state.State.P2.Hitstop > 0) return false;
+            for (int i = 0; i < ProjectileSet.Capacity; i++)
+            {
+                var a = ProjectileSet.At(ref set, i);
+                if (a.Active || _orbs[i] == null) continue;
+                for (int j = 0; j < ProjectileSet.Capacity; j++)
+                {
+                    if (j == i || _orbs[j] == null || ProjectileSet.At(ref set, j).Owner == a.Owner) continue;
+                    Vector3 from = _orbs[i].transform.position, to = _orbs[j].transform.position;
+                    if (Mathf.Abs(from.x - to.x) > ClashRange || Mathf.Abs(from.y - to.y) > ClashRange) continue;
+                    Halves(VfxIds.ProjectileClash, (from + to) * 0.5f);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        const float ClashRange = 1.1f;
 
         /// <summary>Where a finished projectile bursts: on the opponent it just hit, else where it was.</summary>
         Vector3 Burst(int owner, Vector3 last)
@@ -524,7 +664,7 @@ namespace ConceptHaus.Fighting.View
 
         // ------------------------------------------------------------------ sparks
 
-        void Spark(Vector3 at, Color color, float size, int count)
+        void PlainSpark(Vector3 at, Color color, float size, int count)
         {
             if (sparkMaterial == null || vfx != null) return;
             _pool ??= BuildPool();

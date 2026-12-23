@@ -12,7 +12,6 @@ namespace ConceptHaus.Fighting.View.Vfx
     public sealed class VfxPaintPart : VfxAnimated
     {
         const float Fps = 60f;
-        const float StopFrames = 9f;
 
         [Tooltip("Frames each drawing is held.")] public int hold = 2;
         [Tooltip("Hidden before this frame.")] public float from;
@@ -22,6 +21,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Paint eaten away: 0 none, 1 all of it.")] public AnimationCurve erode = AnimationCurve.Constant(0f, 1f, 0f);
         [Tooltip("Size over time, times the authored scale.")] public AnimationCurve size = AnimationCurve.Constant(0f, 1f, 1f);
         [Tooltip("How far the pieces of the mesh are spread over the paint-on time (0 together).")] public float stagger = 0.5f;
+        [Tooltip("Frames it takes to break up when the effect is stopped early.")] public float breakUp = 9f;
+        [Tooltip("Turns with the strike (VfxEffect.Aim) around the pivot.")] public bool aimed;
         [Tooltip("Frames between changes of the ragged edge (0 = never).")] public int boil = 4;
         [Tooltip("1 paints the part in the ink colour.")] public float ink;
         [Tooltip("Share of the flying drops that are shown.")] [Range(0f, 1f)] public float density = 1f;
@@ -59,6 +60,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         [SerializeField, HideInInspector] Vector3 baseScale = Vector3.one;
         Vector3 _homeAt, _homeScale;
         Quaternion _homeTurn;
+        float _aim;
         bool _homeKnown;
 
         MeshFilter _filter;
@@ -83,7 +85,10 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// <summary>Where the shader draws a point of this part, seen from <paramref name="eye"/>.</summary>
         public Vector3 AsDrawn(Vector3 world, Vector3 eye) => pinned ? world + (Vector3)FightCamera.Lean(PivotPoint, eye, world.z) : world;
 
-        /// <summary>Puts the part back as authored.</summary>
+        /// <summary>Degrees the strike goes up (or down) by; takes effect at the next <see cref="ResetFit"/>.</summary>
+        public void Aim(float degrees) => _aim = aimed ? degrees : 0f;
+
+        /// <summary>Puts the part back as authored, turned with the strike.</summary>
         public void ResetFit()
         {
             if (!_homeKnown)
@@ -93,10 +98,8 @@ namespace ConceptHaus.Fighting.View.Vfx
                 _homeTurn = transform.localRotation;
                 _homeScale = baseScale;
             }
-            transform.localPosition = _homeAt;
-            transform.localRotation = _homeTurn;
             baseScale = _homeScale;
-            transform.localScale = baseScale;
+            Pose(0f, 1f);
         }
 
         /// <summary>
@@ -128,6 +131,8 @@ namespace ConceptHaus.Fighting.View.Vfx
                 }
                 case FitTo.Floor:
                 {
+                    // on the floor, whatever height the effect was started at
+                    transform.position = new Vector3(transform.position.x, _homeAt.y, transform.position.z);
                     Vector2 walls = view.Walls;
                     Rect shown = view.ViewAt(transform.position.z);
                     float min = Mathf.Max(walls.x, shown.xMin), max = Mathf.Min(walls.y, shown.xMax);
@@ -179,7 +184,7 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         void Pose(float degrees, float shrink)
         {
-            var turn = Quaternion.Euler(0f, 0f, degrees);
+            var turn = Quaternion.Euler(0f, 0f, degrees + _aim);
             var hinge = new Vector3(pivot.x, pivot.y, _homeAt.z);
             transform.localPosition = hinge + turn * (_homeAt - hinge) * shrink;
             transform.localRotation = turn * _homeTurn;
@@ -235,7 +240,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             float raw = time * Fps + 0.01f;
             float frame = Mathf.Floor(raw / Mathf.Max(1, hold)) * Mathf.Max(1, hold);
             // told to stop early: whatever is on screen breaks up at once
-            float stopped = time > stopTime ? Mathf.Floor((time - stopTime) * Fps / 2f) * 2f / StopFrames : 0f;
+            float stopped = time > stopTime ? Mathf.Floor((time - stopTime) * Fps / 2f) * 2f / breakUp : 0f;
             float gone = Mathf.Clamp01(Mathf.Max(erode.Evaluate(frame), stopped));
             bool visible = raw >= from && raw < to && gone < 0.995f;
             _renderer.enabled = visible;

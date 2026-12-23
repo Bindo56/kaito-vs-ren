@@ -1,14 +1,14 @@
 # Builds the paint meshes and masks of the graffiti effects, three Blender processes at a time.
 #   .\run.ps1            everything
-#   .\run.ps1 strokes    one group (groups below, or a comma list of parts); parts named rush_ are the Drive Rush
-param([string[]]$Groups = @("strokes,burst,textures", "splash1,splash2,blot", "splash3,splash4,splash5", "rush_strokes,rush_cloud,rush_splat"))
+#   .\run.ps1 strokes    one group (groups below, or a comma list of parts); parts named rush_ are the Drive Rush, hit_ the hit sparks
+param([string[]]$Groups = @("strokes,burst,textures", "splash1,splash2,blot", "splash3,splash4,splash5", "rush_strokes,rush_cloud,rush_splat", "hit_flick,hit_splash,hit_crown,hit_lines", "hit_streak,hit_guard,hit_half,hit_smear"))
 $root = (Resolve-Path "$PSScriptRoot\..\..\..").Path
 $launcher = "$env:LOCALAPPDATA\Microsoft\WindowsApps\blender-launcher.exe"
 $preview = "$PSScriptRoot\out"
 New-Item -ItemType Directory -Force $preview | Out-Null
 Get-ChildItem $preview -Filter *.done | Remove-Item
 foreach ($g in $Groups) {
-    $script, $folder = if ($g -like "rush_*") { "drive_rush.py", "DriveRush" } else { "drive_impact.py", "DriveImpact" }
+    $script, $folder = if ($g -like "rush_*") { "drive_rush.py", "DriveRush" } elseif ($g -like "hit_*") { "hit_sparks.py", "HitSparks" } else { "drive_impact.py", "DriveImpact" }
     $log = "$preview\log_" + ($g -split ",")[0] + ".txt"
     $a = "-b --factory-startup -P `"$PSScriptRoot\$script`" --log-file `"$log`" -- $g `"$root\Assets\_Project\Art\VFX\Meshes\$folder`" `"$root\Assets\_Project\Art\VFX\Textures`" `"$preview`""
     Start-Process $launcher -ArgumentList $a -WindowStyle Hidden -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err"

@@ -197,6 +197,16 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Where the striking limb meets the victim, on the first frame of a corrected contact; otherwise null.</summary>
         public Vector3? ContactPoint { get; private set; }
 
+        /// <summary>The shoulder or hip and the knuckles or foot of the limb that strikes in the move on screen, if it names one.</summary>
+        public bool StrikingLimb(out Vector3 joint, out Vector3 tip)
+        {
+            joint = tip = default;
+            var limb = _animator != null ? _animator.CurrentContactLimb : FighterAnimationSet.ContactLimb.None;
+            if (limb == FighterAnimationSet.ContactLimb.None) return false;
+            ContactCorrection.Ends(model, limb, out joint, out tip);
+            return true;
+        }
+
         /// <summary>Draws a struck or blocking fighter into the first part of its slide. See <see cref="ContactCorrection.Knock"/>.</summary>
         void ApplyKnock(in FighterState f, in FighterState attacker)
         {

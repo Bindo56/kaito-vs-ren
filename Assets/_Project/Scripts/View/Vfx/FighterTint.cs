@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ConceptHaus.Fighting.View.Vfx
@@ -42,6 +42,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         // it runs out from the contact point over the body, in held steps
         const float PaintSpread = 0.1f, PaintReach = 1.3f, PaintStart = 0.22f;
         Vector3 _paintAt;
+        float _paintFor, _paintReach;
         float _sweep = SweepDone;
         Vector2 _sweepDir = FeetToHead;
 
@@ -96,11 +97,15 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// <summary>
         /// Splashes paint over the fighter from one side (world x, -1 or 1). After <paramref name="delay"/> real
         /// seconds it runs out from the contact point, stays for <see cref="paintSeconds"/>, then flakes off. Another
-        /// hit starts it afresh.
+        /// hit starts it afresh. With <paramref name="seconds"/> and <paramref name="reach"/> it is a small patch round
+        /// the contact instead, which never takes the place of the big one.
         /// </summary>
-        public void Splash(Material template, in PaintColors colors, float from, Vector3 contact, float delay)
+        public void Splash(Material template, in PaintColors colors, float from, Vector3 contact, float delay, float seconds = 0f, float reach = 0f)
         {
             if (template == null || _overlay == null) return;
+            if (reach > 0f && _paintReach <= 0f && !float.IsPositiveInfinity(_paintTime)) return;
+            _paintFor = seconds > 0f ? seconds : paintSeconds;
+            _paintReach = reach;
             if (_paint == null) _paint = new Material(template) { name = "BodyPaint (instance)" };
             _paint.SetColor(ColorAId, colors.main);
             _paint.SetColor(ColorBId, colors.second);
@@ -126,14 +131,15 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (_paint == null || float.IsPositiveInfinity(_paintTime)) return;
             _paintTime += step;
-            float left = Mathf.Ceil((paintSeconds - _paintTime) * 20f - 0.01f) / 20f;
+            float left = Mathf.Ceil((_paintFor - _paintTime) * 20f - 0.01f) / 20f;
             _paint.SetFloat(AmountId, Mathf.Clamp01(left / PaintBreakUp));
             float spread = Mathf.Clamp01((Mathf.Floor(Mathf.Max(0f, _paintTime) * 30f + 0.01f) / 30f) / PaintSpread);
             Vector4 at = transform.TransformPoint(_paintAt);
-            at.w = Mathf.Lerp(PaintStart, PaintReach, spread) + (spread >= 1f ? 100f : 0f); // then it covers all of it
+            at.w = _paintReach > 0f ? Mathf.Lerp(_paintReach * 0.5f, _paintReach, spread)
+                : Mathf.Lerp(PaintStart, PaintReach, spread) + (spread >= 1f ? 100f : 0f); // then it covers all of it
             _paint.SetVector(ContactId, at);
-            bool on = _paintTime >= 0f && _paintTime < paintSeconds;
-            if (_paintTime >= paintSeconds) _paintTime = float.PositiveInfinity;
+            bool on = _paintTime >= 0f && _paintTime < _paintFor;
+            if (_paintTime >= _paintFor) _paintTime = float.PositiveInfinity;
             if (on == _paintAttached) return;
             _paintAttached = on;
             Reattach();

@@ -13,7 +13,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         void OnPreprocessModel()
         {
-            if (!assetPath.StartsWith(DriveImpactEffects.MeshFolder) && !assetPath.StartsWith(DriveImpactEffects.RushMeshFolder)) return;
+            if (!assetPath.StartsWith(DriveImpactEffects.MeshFolder) && !assetPath.StartsWith(DriveImpactEffects.RushMeshFolder) &&
+                !assetPath.StartsWith(DriveImpactEffects.SparkMeshFolder)) return;
             var m = (ModelImporter)assetImporter;
             m.bakeAxisConversion = true;
             m.globalScale = 1f;

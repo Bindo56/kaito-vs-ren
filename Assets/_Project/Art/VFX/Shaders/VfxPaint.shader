@@ -75,18 +75,21 @@ Shader "ConceptHaus/VFX/Paint"
     {
         Varyings o;
         float3 p = v.positionOS.xyz;
+        float fall = 0; // straight down, however the part is turned
         if (_Fly > 0.5)
         {
             // thrown from the origin: air drag first, then gravity; shrinks to nothing near the end
             float age = max(0, _Age - v.uv1.x * 0.05);
             float reach = (1 - exp(-_Drag * age)) / _Drag;
             float size = saturate(age * 40) * saturate((1 - _Erode) * 1.6 - v.uv2.y * 0.6) * step(v.uv2.y, _Density);
-            p = p * size + float3(v.uv0.x, v.uv0.y, v.uv2.x) * reach - float3(0, 0.5 * _Gravity * age * age, 0);
+            p = p * size + float3(v.uv0.x, v.uv0.y, v.uv2.x) * reach;
+            fall = 0.5 * _Gravity * age * age * length(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21));
             o.paint = float4(0.5, 0.5, 0, v.uv1.y);
         }
         else o.paint = float4(v.uv0, v.uv1);
         float3 n = TransformObjectToWorldNormal(v.normalOS);
         float3 w = TransformObjectToWorld(p) + n * grow;
+        w.y -= fall;
         // Paint deeper than the fighter would slide off them as they move away from the middle of the picture. Pinned
         // paint is moved along with that, so it meets the fighter at the same point of the picture from everywhere.
         if (_Pin.w > 0.5) w.xy += (_Pin.xy - _WorldSpaceCameraPos.xy) * (w.z - _Pin.z) / max(0.5, _Pin.z - _WorldSpaceCameraPos.z);
