@@ -253,7 +253,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             const float Hold = 4f;
             var root = New(VfxIds.RenFlameHit, 66f);
             HitSparkEffects.Accent(root, 0.3f, 6f, 0.42f);
-            var splash = Moments(root, "FI_Splash", Fire("M_FireHit", heat: 0.16f), new Vector3(0.08f, 0f, 0.68f), new Vector3(1f, 0.92f, 0.7f), 17f, 32f, Hold - 1f, Hold + 1f, Hold + 4f, Hold + 8f, Hold + 14f, Hold + 21f);
+            var splash = Moments(root, "FI_Splash", Fire("M_FireHit", heat: 0.16f), new Vector3(0.08f, 0f, 0.8f), new Vector3(1f, 0.92f, 0.7f), 17f, 32f, Hold - 1f, Hold + 1f, Hold + 4f, Hold + 8f, Hold + 14f, Hold + 21f);
             splash.hold = 1;
             splash.aimed = true;
             Pin(Fit(splash, VfxPaintPart.FitTo.Swing, 0.78f, Vector2.zero, 110f, 0.85f), Vector2.zero);
