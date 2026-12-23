@@ -20,7 +20,7 @@ namespace ConceptHaus.Fighting.Game
             NetStats s = session.Stats;
             var net = _runner.Network;
             string text =
-                $"ROLLBACK (loopback)  ping {s.RoundTripMs} ms  delay {session.Settings.InputDelay}f  adv {s.FrameAdvantage:+0.0;-0.0}\n" +
+                $"ROLLBACK ({(net != null ? "loopback" : "online, player " + session.LocalSide)})  ping {s.RoundTripMs} ms  delay {session.Settings.InputDelay}f  adv {s.FrameAdvantage:+0.0;-0.0}\n" +
                 $"frame {s.Frame}  confirmed {s.ConfirmedFrame}  rollback last {s.LastRollback} max {s.MaxRollback}  " +
                 $"stalls {s.Stalls}  waits {s.Waits}\n" +
                 $"hashes checked {s.HashesCompared}  desyncs {s.Desyncs}" +

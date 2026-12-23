@@ -15,6 +15,7 @@ namespace ConceptHaus.Fighting.Game
     /// In SyncTest mode every tick is also rolled back and re-simulated to prove determinism. In loopback
     /// rollback mode both players run their own <see cref="RollbackSession"/> over a simulated network with
     /// latency, jitter and loss, and the screen shows P1's machine: online play without a second PC.
+    /// An online match runs one session over the real connection, with this machine's player on either side.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public sealed class MatchRunner : MonoBehaviour, IMatchStateProvider, IMatchStateSource, IMatchEventSource
@@ -85,7 +86,11 @@ namespace ConceptHaus.Fighting.Game
         float _winStart = -1f;
         LoopbackNetwork _network;
         SimRunner _netP1, _netP2;
-        RollbackSession _sessionP1, _sessionP2;
+        RollbackSession _sessionP1, _sessionP2; // online: only the first, for whichever side is local
+        IOnlineLink _online;
+        int _onlineSide;
+        uint _onlineSeed;
+        bool _desyncLogged;
 
         public ref readonly GameState State
         {
@@ -105,7 +110,7 @@ namespace ConceptHaus.Fighting.Game
         public uint StateHash { get; private set; }
         public int SyncMismatches => _syncTester?.Mismatches ?? 0;
         public bool SyncTestEnabled => _syncTester != null;
-        /// <summary>P1's rollback session in loopback mode, otherwise null.</summary>
+        /// <summary>This machine's rollback session: online, or P1's in loopback mode. Otherwise null.</summary>
         public RollbackSession Session => _sessionP1;
         public LoopbackNetwork Network => _network;
         /// <summary>Training dummy behaviour, changed from the pause menu.</summary>
@@ -120,6 +125,8 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>False before the first match is configured, and while paused.</summary>
         public bool Running => _running && !Paused;
         public bool Paused { get; set; }
+        /// <summary>Online, a menu cannot pause the other player, so the local fighter just stands still.</summary>
+        public bool InputMuted { get; set; }
 
         /// <summary>True while the round 1 intro plays; the sim waits at frame 0 until it ends or is skipped.</summary>
         public bool InIntro => _introElapsed >= 0f;
@@ -169,6 +176,31 @@ namespace ConceptHaus.Fighting.Game
         /// </summary>
         public void Configure(MatchSetup setup)
         {
+            _online = null;
+            ConfigureMatch(setup);
+        }
+
+        /// <summary>Sets up and starts a match against the player at the other end of the link.</summary>
+        /// <param name="side">1 or 2: the side this machine plays.</param>
+        public void ConfigureOnline(MatchSetup setup, IOnlineLink link, int side, uint seed)
+        {
+            setup.Mode = GameMode.Online;
+            _online = link;
+            _onlineSide = side;
+            _onlineSeed = seed;
+            ConfigureMatch(setup);
+        }
+
+        /// <summary>Drops the online match, leaving the last frame on screen.</summary>
+        public void StopOnline()
+        {
+            Paused = true;
+            _online = null;
+            InputMuted = false;
+        }
+
+        void ConfigureMatch(MatchSetup setup)
+        {
             _setup = setup;
             var e1 = roster != null ? roster.Get(setup.P1Character) : null;
             var e2 = roster != null ? roster.Get(setup.P2Character) : null;
@@ -183,7 +215,9 @@ namespace ConceptHaus.Fighting.Game
                 p2View.SetCharacter(e2.model, e2.animations, setup.Mirror ? e2.greyboxColor * e2.alternateTint : e2.greyboxColor,
                     setup.Mirror ? e2.alternateTint : Color.white);
 
-            if (controls != null)
+            if (_online != null)
+                SetInputSources(controls != null ? new DeviceInputSource(controls, p1Scheme) : null, null);
+            else if (controls != null)
             {
                 IInputSource p2 = setup.P2IsCpu
                     ? new CpuInputSource(this, _data, 1, Mathf.Clamp(setup.CpuLevel, 1, 8), (uint)Random.Range(1, int.MaxValue))
@@ -197,13 +231,15 @@ namespace ConceptHaus.Fighting.Game
 
         public void ResetMatch()
         {
-            _state = _setup.Mode == GameMode.Training ? GameState.CreateFighting(_rules) : GameState.Create(_rules);
+            _state = _setup.Mode == GameMode.Training ? GameState.CreateFighting(_rules)
+                : GameState.Create(_rules, _online != null ? _onlineSeed : 1);
             Meter.Reset();
-            _syncTester = syncTest && !loopbackRollback ? new SyncTester(_state, _data, syncTestDepth) : null;
+            _syncTester = syncTest && !loopbackRollback && _online == null ? new SyncTester(_state, _data, syncTestDepth) : null;
             _network = null;
             _netP1 = _netP2 = null;
             _sessionP1 = _sessionP2 = null;
-            if (loopbackRollback) StartLoopback();
+            if (_online != null) StartOnline();
+            else if (loopbackRollback) StartLoopback();
             _accumulator = 0;
             _loggedMismatches = 0;
             StateHash = GameState.Hash(ref _state);
@@ -215,7 +251,7 @@ namespace ConceptHaus.Fighting.Game
         {
             _winStart = -1f;
             _winner = 0;
-            bool intro = playIntro && _setup.Mode != GameMode.Training && !loopbackRollback;
+            bool intro = playIntro && _setup.Mode != GameMode.Training && (!loopbackRollback || _online != null);
             _introElapsed = intro ? 0f : -1f;
             if (!intro) { EndIntro(); return; }
             _vsFired = false;
@@ -272,6 +308,14 @@ namespace ConceptHaus.Fighting.Game
             return false;
         }
 
+        void StartOnline()
+        {
+            _desyncLogged = false;
+            _netP1 = new SimRunner(_state, _data);
+            _sessionP1 = new RollbackSession(new MatchLink(_online, _onlineSeed), _onlineSide, RollbackSettings.Default, _netP1);
+            if (Debug.isDebugBuild && GetComponent<NetStatsOverlay>() == null) gameObject.AddComponent<NetStatsOverlay>();
+        }
+
         void StartLoopback()
         {
             _network = new LoopbackNetwork(netRoundTripMs, netJitterMs, netLoss, seed: 1);
@@ -287,6 +331,7 @@ namespace ConceptHaus.Fighting.Game
         void Update()
         {
             _frameEventCount = 0;
+            _online?.Pump();
             if (InIntro) StageIntro();
             if (!Running)
             {
@@ -309,11 +354,12 @@ namespace ConceptHaus.Fighting.Game
             while (_accumulator >= TickSeconds && ticks < MaxTicksPerFrame)
             {
                 Tick();
-                CollectEvents(Events);
+                if (_netP1 == null) CollectEvents(Events);
                 _accumulator -= TickSeconds;
                 ticks++;
             }
             if (ticks == MaxTicksPerFrame) _accumulator = 0; // drop the backlog after a long hitch
+            if (_netP1 != null) CollectFreshEvents();
 
             Render();
         }
@@ -323,7 +369,17 @@ namespace ConceptHaus.Fighting.Game
             var p1 = _p1Input?.Sample() ?? InputFrame.Neutral;
             var p2 = _p2Input?.Sample() ?? InputFrame.Neutral;
 
-            if (_sessionP1 != null)
+            if (_online != null)
+            {
+                _sessionP1.Advance(InputMuted ? InputFrame.Neutral : p1);
+                StateHash = _netP1.Hash();
+                if (_sessionP1.Stats.Desyncs > 0 && !_desyncLogged)
+                {
+                    _desyncLogged = true;
+                    Debug.LogError($"[Online] The two machines disagree from frame {_sessionP1.Stats.FirstDesyncFrame}");
+                }
+            }
+            else if (_sessionP1 != null)
             {
                 // Each "machine" gets only its own player's input; the other arrives over the fake network.
                 _network.RoundTripMs = netRoundTripMs;
@@ -358,6 +414,14 @@ namespace ConceptHaus.Fighting.Game
         {
             for (int i = 0; i < events.Count && _frameEventCount < _frameEvents.Length; i++)
                 _frameEvents[_frameEventCount++] = events[i];
+        }
+
+        /// <summary>Under rollback a tick may replay frames or wait, so the sim runner says which events are new.</summary>
+        void CollectFreshEvents()
+        {
+            foreach (var e in _netP1.FreshEvents)
+                if (_frameEventCount < _frameEvents.Length) _frameEvents[_frameEventCount++] = e;
+            _netP1.ClearFreshEvents();
         }
 
         /// <summary>

@@ -5,6 +5,7 @@ namespace ConceptHaus.Fighting.Game
         Versus,     // two people on one machine
         VsCpu,
         Training,
+        Online,     // the other player is on another machine
     }
 
     /// <summary>Everything chosen before a match: mode, fighters and the CPU's level.</summary>
