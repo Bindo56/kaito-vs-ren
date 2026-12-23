@@ -34,7 +34,7 @@ namespace ConceptHaus.Fighting.View
         [Header("Super focus")]
         [SerializeField] float focusDistance = 3.2f;
         [SerializeField] float focusHeight = 1.3f;
-        float focusDistanceNow = 3.2f, focusHeightNow = 1.3f;
+        float focusDistanceNow = 3.2f, focusHeightNow = 1.3f, focusPastWall = float.PositiveInfinity;
 
         bool hasOverride;
         Vector3 overridePosition;
@@ -67,13 +67,17 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Pushes in on one fighter for a moment (super flash); framing resumes afterwards.</summary>
         public void Focus(Transform target, float seconds) => Focus(target, seconds, focusDistance, focusHeight);
 
-        /// <summary>As <see cref="Focus(Transform, float)"/> at a chosen distance and height (a full-body win shot).</summary>
-        public void Focus(Transform target, float seconds, float distance, float height)
+        /// <summary>
+        /// As <see cref="Focus(Transform, float)"/> at a chosen distance and height (a full-body win shot).
+        /// <paramref name="pastWall"/> limits how far beyond the stage walls the shot may look, in metres.
+        /// </summary>
+        public void Focus(Transform target, float seconds, float distance, float height, float pastWall = float.PositiveInfinity)
         {
+            focusPastWall = pastWall;
             focusDistanceNow = distance;
             focusHeightNow = height;
             focus = target;
-            focusUntil = Time.unscaledTime + seconds;
+            focusUntil = Time.time + seconds;
         }
 
         /// <summary>Shakes the view for impact; a stronger shake replaces a weaker one still running.</summary>
@@ -86,25 +90,62 @@ namespace ConceptHaus.Fighting.View
             shakeTime = 0f;
         }
 
+        bool Focusing => focus != null && Time.time < focusUntil;
+
+        /// <summary>Where the camera wants to stand to frame both fighters.</summary>
+        Vector3 Framing()
+        {
+            float midX = (fighterA.position.x + fighterB.position.x) * 0.5f;
+            float separation = Mathf.Abs(fighterA.position.x - fighterB.position.x);
+            float distance = Mathf.Clamp(minDistance + separation * zoomPerMetre, minDistance, maxDistance);
+            // Clamp so the visible frustum width never goes past the stage walls.
+            return new Vector3(BetweenWalls(midX, distance, 0f), height, -distance);
+        }
+
+        Vector3 FocusShot() => new Vector3(BetweenWalls(focus.position.x, focusDistanceNow, focusPastWall), focusHeightNow, -focusDistanceNow);
+
+        float BetweenWalls(float x, float distance, float past)
+        {
+            if (float.IsPositiveInfinity(past)) return x;
+            float halfWidth = distance * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect;
+            float minX = stageMinX - past + halfWidth, maxX = stageMaxX + past - halfWidth;
+            return minX < maxX ? Mathf.Clamp(x, minX, maxX) : (stageMinX + stageMaxX) * 0.5f;
+        }
+
+        /// <summary>
+        /// What the picture shows at a depth, in world X and Y: from where the camera is heading (it may still be on its
+        /// way), or everything it shows from here until it gets there and back. For placing effects once, as they start.
+        /// </summary>
+        public Rect ViewAt(float z, bool wholeMove = false)
+        {
+            if (cam == null) cam = GetComponent<Camera>();
+            if (hasOverride || fighterA == null || fighterB == null) return Shown(transform.position, z);
+            var view = Shown(Focusing ? FocusShot() : Framing(), z);
+            if (!wholeMove) return view;
+            foreach (var from in new[] { Shown(transform.position, z), Shown(Framing(), z) })
+                view = Rect.MinMaxRect(Mathf.Min(view.xMin, from.xMin), Mathf.Min(view.yMin, from.yMin), Mathf.Max(view.xMax, from.xMax), Mathf.Max(view.yMax, from.yMax));
+            return view;
+        }
+
+        Rect Shown(Vector3 eye, float z)
+        {
+            float h = (z - eye.z) * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), w = h * cam.aspect;
+            return new Rect(eye.x - w, eye.y - h, 2f * w, 2f * h);
+        }
+
+        /// <summary>World X of the stage walls.</summary>
+        public Vector2 Walls => new Vector2(stageMinX, stageMaxX);
+
         void LateUpdate()
         {
             if (fighterA == null || fighterB == null) return;
 
-            float midX = (fighterA.position.x + fighterB.position.x) * 0.5f;
-            float separation = Mathf.Abs(fighterA.position.x - fighterB.position.x);
-            float distance = Mathf.Clamp(minDistance + separation * zoomPerMetre, minDistance, maxDistance);
-
-            // Clamp so the visible frustum width never goes past the stage walls.
-            float halfWidth = distance * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect;
-            float minX = stageMinX + halfWidth, maxX = stageMaxX - halfWidth;
-            midX = minX < maxX ? Mathf.Clamp(midX, minX, maxX) : (stageMinX + stageMaxX) * 0.5f;
-
-            var target = new Vector3(midX, height, -distance);
             if (hasOverride)
             {
                 transform.SetPositionAndRotation(overridePosition, overrideRotation);
                 return;
             }
+            var target = Framing();
             if (snapNext)
             {
                 // A hard cut into the fight view, not a swoop from the last staged shot.
@@ -114,22 +155,21 @@ namespace ConceptHaus.Fighting.View
                 hasBase = true;
                 transform.rotation = Quaternion.identity;
             }
-            if (focus != null && Time.unscaledTime < focusUntil)
-                target = new Vector3(focus.position.x, focusHeightNow, -focusDistanceNow);
+            if (Focusing) target = FocusShot();
             if (!hasBase) { basePosition = transform.position; hasBase = true; }
             basePosition = Vector3.SmoothDamp(basePosition, target, ref velocity, smoothTime);
 
             Vector3 offset = Vector3.zero;
             if (shakeTime < shakeDuration)
             {
-                shakeTime += Time.unscaledDeltaTime;
+                shakeTime += Time.deltaTime;
                 float strength = shakeAmplitude * (1f - Mathf.Clamp01(shakeTime / shakeDuration));
-                float t = Time.unscaledTime * 60f;
+                float t = Time.time * 60f;
                 offset = new Vector3(Mathf.PerlinNoise(t, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, t) - 0.5f, 0f) * (2f * strength);
             }
             transform.position = basePosition + offset;
             // Eases back to the side view after the intro's angled shots; the fight view is always square on.
-            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.identity, 1f - Mathf.Exp(-Time.unscaledDeltaTime / Mathf.Max(0.01f, smoothTime)));
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.identity, 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(0.01f, smoothTime)));
         }
     }
 }
