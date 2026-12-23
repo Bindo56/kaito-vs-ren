@@ -66,7 +66,7 @@ CHIN_RISE = merged(CHIN, hips=(0.0, 0.08, -0.10), hips_rot=(-28, 0, -14), spine=
                    arm_L=dict(reach=(0.46, -0.34, 1.16)), arm_R=dict(reach=(-0.46, -0.24, 1.14)),
                    leg_L=dict(ankle=(0.06, -0.34, 0.16), pitch=0), leg_R=dict(ankle=(-0.10, -0.08, 0.12), pitch=-15))
 # Folded over the blow: hips shot back, arms and legs trailing toward the attacker.
-FOLD = merged(BODY_H, balance=0, hips=(0.0, 0.16, -0.12), hips_rot=(10, 0, -18), spine=(22, 0, -4), chest=(18, 0, -4), neck=(4, 0, 6), head=(8, 0, 6),
+FOLD = merged(BODY_H, balance=0, hips=(0.0, 0.16, -0.12), hips_rot=(4, 0, -18), spine=(17, 0, -4), chest=(13, 0, -4), neck=(4, 0, 6), head=(8, 0, 6),
               arm_L=dict(reach=(0.24, -0.58, 1.00)), arm_R=dict(reach=(-0.26, -0.52, 0.98)),
               leg_L=dict(ankle=(0.05, -0.32, 0.03), pitch=10), leg_R=dict(ankle=(-0.08, 0.06, 0.04), pitch=-15))
 FOLD_FLY = merged(FOLD, hips=(0.0, 0.24, -0.16), hips_rot=(-6, 0, -14), spine=(26, 0, 0), chest=(20, 0, 0),

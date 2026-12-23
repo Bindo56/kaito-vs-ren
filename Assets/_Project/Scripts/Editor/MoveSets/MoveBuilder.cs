@@ -189,7 +189,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             int recovery = total - (startup + active - 1);
 
             var m = Create(id, displayName, MoveKind.Special, Posture.Standing, startup, active, recovery, 0, onBlock);
-            var hit = Hit(startup, startup + active - 1, new RectCm(10, 75, 70, 210), damage, HitHeight.Mid, SpecialHitstop(buttons), 0);
+            var hit = Hit(startup, startup + active - 1, new RectCm(10, 78, 92, 210), damage, HitHeight.Mid, SpecialHitstop(buttons), 0);
             hit.reaction = HitReaction.Launch;
             hit.launchVelXCm = 2f;
             hit.launchVelYCm = 10f;
@@ -202,7 +202,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             m.motion = new[]
             {
                 new MotionKeyData { from = 1, to = startup - 1, velXCm = 3f },
-                new MotionKeyData { from = startup, to = startup + active - 1, velXCm = 1.5f, takeOffVelYCm = riseCm },
+                new MotionKeyData { from = startup, to = startup + active - 1, velXCm = 0f, takeOffVelYCm = riseCm },
             };
             m.command = Special(Motion.DragonPunch, buttons, DpPriority);
             return m;

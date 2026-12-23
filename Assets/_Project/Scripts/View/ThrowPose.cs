@@ -17,8 +17,10 @@ namespace ConceptHaus.Fighting.View
         public const int PullFrames = 4;
         /// <summary>Frames of the hold: the victim leaves the hands, and is on the sim position again.</summary>
         public const int ReleaseFrame = 21, SettleFrame = 28;
+        /// <summary>A back throw lets go sooner, once the victim is past the thrower's head.</summary>
+        public const int BackReleaseFrame = 16;
         /// <summary>A back throw carries the victim past the thrower between these frames.</summary>
-        const int TurnFrom = 8, TurnTo = 19;
+        const int TurnFrom = 8, TurnTo = 21;
         /// <summary>Frames of a tech in which the hands meet.</summary>
         const int TechFrames = 3;
         /// <summary>Furthest a hand moves from where the clip has it to the grip, in metres.</summary>
@@ -33,7 +35,7 @@ namespace ConceptHaus.Fighting.View
             int frame = v.ActionFrame;
             bool back = (v.Flags & FighterFlags.ThrowIsBack) != 0;
             victim.transform.position += new Vector3(Offset(f, v, frame, back), 0f, 0f);
-            float hold = 1f - Mathf.Clamp01((frame - ReleaseFrame) / 2f);
+            float hold = 1f - Mathf.Clamp01((frame - (back ? BackReleaseFrame : ReleaseFrame)) / 2f);
             if (hold <= 0f) return;
             Grip(thrower.Model, victim.Model, hold * Mathf.Clamp01((frame + 1) / 2f));
         }
@@ -43,9 +45,10 @@ namespace ConceptHaus.Fighting.View
         {
             float apart = SimSpace.ToMeters(v.X - f.X) * f.Facing;
             float held = HoldDistance;
-            // the sim puts a back-thrown victim one body width behind the thrower
-            float end = back ? -HoldDistance : apart;
-            if (back) held = Mathf.Lerp(HoldDistance, -HoldDistance, Smooth((frame - TurnFrom) / (float)(TurnTo - TurnFrom)));
+            // the sim puts a back-thrown victim down behind the thrower, clear of the legs
+            float behind = -HoldDistance - SimSpace.ToMeters(Throws.BackThrowClearance);
+            float end = back ? behind : apart;
+            if (back) held = Mathf.Lerp(HoldDistance, behind, Smooth((frame - TurnFrom) / (float)(TurnTo - TurnFrom)));
             float pull = Smooth(frame / (float)PullFrames);
             float settle = Smooth((frame - ReleaseFrame) / (float)(SettleFrame - ReleaseFrame));
             float drawn = Mathf.Lerp(Mathf.Lerp(apart, held, pull), end, settle);

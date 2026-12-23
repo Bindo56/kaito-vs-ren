@@ -319,6 +319,8 @@ namespace ConceptHaus.Fighting.Sim
             v.Pushback = 0;
             v.Stun = 0;
             v.HitZone = HitZones.At(info.Y - snapV.Y);
+            // a juggled body lies across a low box, so its height says nothing about the legs
+            if (snapV.ActionId == ActionId.AirHit && v.HitZone == HitZone.Leg) v.HitZone = HitZone.Body;
             v.HitHeavy = HitZones.IsHeavy(h);
 
             if (v.Health > 0 && grounded && (h.Effects & HitEffects.Crumple) != 0 &&

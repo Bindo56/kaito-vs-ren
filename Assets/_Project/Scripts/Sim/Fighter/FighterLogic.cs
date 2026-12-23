@@ -231,7 +231,7 @@ namespace ConceptHaus.Fighting.Sim
             }
         }
 
-        static void StartDriveRush(ref FighterState f, bool fromParry, int player, int frame, in RulesConfig c, SimEvents events)
+        public static void StartDriveRush(ref FighterState f, bool fromParry, int player, int frame, in RulesConfig c, SimEvents events)
         {
             CommandBuffer.Clear(ref f);
             Gauges.LoseDrive(ref f, fromParry ? c.ParryDriveRushCost : c.CancelDriveRushCost, player, frame, c, events);

@@ -41,6 +41,9 @@ namespace ConceptHaus.Fighting.Sim
             events.Add(SimEventType.ThrowTech, 0, frame);
         }
 
+        /// <summary>Extra distance behind the thrower at which a back throw puts the victim down.</summary>
+        public static readonly int BackThrowClearance = Units.Cm(75);
+
         static void StartTech(ref FighterState f, int dir, in RulesConfig c)
         {
             f.Start(ActionId.ThrowTech);
@@ -67,8 +70,9 @@ namespace ConceptHaus.Fighting.Sim
 
             if (--victim.Stun > 0) return;
 
-            if ((victim.Flags & FighterFlags.ThrowIsBack) != 0)
-                victim.X = thrower.X - thrower.Facing * 2 * c.StandPushHalfWidth;
+            // A back throw lands them clear of the thrower's legs, head toward them, so they slide less.
+            bool back = (victim.Flags & FighterFlags.ThrowIsBack) != 0;
+            if (back) victim.X = thrower.X - thrower.Facing * (2 * c.StandPushHalfWidth + BackThrowClearance);
             victim.Health -= victim.PendingDamage;
             if (victim.Health < 0) victim.Health = 0;
             victim.ComboHits++;
@@ -76,7 +80,7 @@ namespace ConceptHaus.Fighting.Sim
             victim.PendingDamage = 0;
             victim.HitZone = HitZone.Falling;
             victim.Flags &= ~FighterFlags.ThrowIsBack;
-            victim.Pushback = Units.Cm(60);
+            victim.Pushback = Units.Cm(back ? 20 : 60);
             victim.PushDir = (sbyte)(Units.Sign(victim.X - thrower.X) == 0 ? thrower.Facing : Units.Sign(victim.X - thrower.X));
 
             if (victim.Health <= 0)

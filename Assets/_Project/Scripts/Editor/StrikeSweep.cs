@@ -20,7 +20,7 @@ namespace ConceptHaus.Fighting.Editor
     /// The strike review for the whole move list, without entering play mode: every attack of both fighters at
     /// point-blank, normal and furthest range, on both sides, on hit and on block. The sim is stepped directly and drawn
     /// with the real models through the same calls as a match; the drawn meshes are then measured.
-    /// Options (string, space separated): out=dir only=regex sides=1|2 air=frames crouch=1 fighters=Kaito,Ren pictures=1 strip=regex
+    /// Options (string, space separated): out=dir only=regex sides=1|2 air=frames crouch=1 rush=1 fighters=Kaito,Ren pictures=1 strip=regex
     ///   sweep.csv     one line per scenario: depth and gap on contact, through the freeze and after
     ///   sheet_*.jpg   the middle of the freeze: columns point-blank/normal/far for hit, then block; one row per fighter
     ///   strip_*.jpg   every second tick of one scenario, for judging the motion
@@ -42,6 +42,8 @@ namespace ConceptHaus.Fighting.Editor
         static int _airLead = 9;
         /// <summary>The defender crouches instead of standing.</summary>
         static bool _crouches;
+        /// <summary>Grounded normals come out of a Drive Rush instead of from standing.</summary>
+        static bool _rushes;
         const int TileW = 300, TileH = 330;
         static readonly string[] Ranges = { "blank", "normal", "far" };
 
@@ -63,6 +65,7 @@ namespace ConceptHaus.Fighting.Editor
             int sides = int.Parse(Get("sides", "1"));
             _airLead = int.Parse(Get("air", "9"));
             _crouches = Get("crouch", "0") == "1";
+            _rushes = Get("rush", "0") == "1";
 
             var clock = System.Diagnostics.Stopwatch.StartNew();
             using var stage = new Stage(pictures || strip != null);
@@ -230,7 +233,16 @@ namespace ConceptHaus.Fighting.Editor
                     int lead = rules.Config.JumpAirFrames - m.Startup - _airLead;
                     for (int i = 0; i < lead; i++) Tick(s, false);
                 }
+                bool rush = _rushes && m.Kind == MoveKind.Normal && m.Posture != Posture.Airborne;
+                if (rush)
+                {
+                    // run in from further out, and strike once the scenario's distance is reached
+                    _s.P1.X -= _s.P1.Facing * Units.Cm(120);
+                    FighterLogic.StartDriveRush(ref _s.P1, false, 0, _s.Frame, _data.Rules.Config, _events);
+                    for (int i = 0; i < 60 && _s.P1.ActionId == ActionId.DriveRush && Units.Abs(_s.P2.X - _s.P1.X) > Units.Cm(s.DistanceCm); i++) Tick(s, false);
+                }
                 FighterLogic.StartMove(ref _s.P1, index, 0, _s.Frame, _data.P1, _data.Rules.Config, _events);
+                if (rush) _s.P1.Flags |= FighterFlags.DriveRushBonus;
             }
 
             void Tick(in Scenario s, bool guards)
@@ -350,7 +362,7 @@ namespace ConceptHaus.Fighting.Editor
                         after++;
                         late = Mathf.Max(late, Look(s).Depth);
                     }
-                    if (touched && !_s.P1.InMove && !throws || tick > 40 && !touched && !_s.P1.InMove) break;
+                    if (touched && !_s.P1.InMove && !throws || tick > (m.Projectile != null ? 110 : 40) && !touched && !_s.P1.InMove) break;
                     if (throws && tick > 75) break;
                 }
                 if (picture && shot == null) shot = Shoot(s);
@@ -379,7 +391,7 @@ namespace ConceptHaus.Fighting.Editor
 
             Texture2D Shoot(in Scenario s)
             {
-                float middle = SimSpace.ToMeters((_s.P1.X + _s.P2.X) / 2);
+                float middle = _views.Values.Average(v => v.transform.position.x);
                 float lift = Mathf.Max(0f, SimSpace.ToMeters(Mathf.Max(_s.P1.Y, _s.P2.Y)) - 0.35f) * 0.5f;
                 float far = Mathf.Max(5.2f, 2.6f + 2f * SimSpace.ToMeters(Mathf.Abs(_s.P1.X - _s.P2.X)));
                 _cam.transform.SetPositionAndRotation(new Vector3(middle, 0.98f + lift, -far), Quaternion.identity);

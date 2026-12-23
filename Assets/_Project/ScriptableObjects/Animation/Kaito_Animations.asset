@@ -557,7 +557,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 5
-    contactRoom: 0.9
+    contactRoom: 1.14
     holdStrike: 0
   - key: 236MP
     clip: {fileID: -623603649343465320, guid: 6adb15f0b07ed2346903e30e03f151af, type: 3}
@@ -570,7 +570,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 5
-    contactRoom: 0.9
+    contactRoom: 1.14
     holdStrike: 0
   - key: 236HP
     clip: {fileID: -623603649343465320, guid: e7ff040cff7600d4a9037697fd27900b, type: 3}
@@ -583,7 +583,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 5
-    contactRoom: 0.9
+    contactRoom: 1.14
     holdStrike: 0
   - key: 236PP
     clip: {fileID: -623603649343465320, guid: 7d8959bdeced0a44f91f915cc9a96763, type: 3}
@@ -596,7 +596,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 5
-    contactRoom: 0.9
+    contactRoom: 1.14
     holdStrike: 0
   - key: 623LP
     clip: {fileID: -623603649343465320, guid: b35cdcb6acaba4c4b8f7da33033caa4d, type: 3}
@@ -609,7 +609,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 0.7
+    contactRoom: 1.08
     holdStrike: 0
   - key: 623MP
     clip: {fileID: -623603649343465320, guid: 328ac37fb06bcd8499f590622639a8c2, type: 3}
@@ -622,7 +622,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 0.7
+    contactRoom: 1.08
     holdStrike: 0
   - key: 623HP
     clip: {fileID: -623603649343465320, guid: c4df43587a36891438ea7f9a9c23e464, type: 3}
@@ -635,7 +635,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 0.7
+    contactRoom: 1.08
     holdStrike: 0
   - key: 623PP
     clip: {fileID: -623603649343465320, guid: 6fba2534bff039d4e9a7c0fb77ca352c, type: 3}
@@ -648,7 +648,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 0.7
+    contactRoom: 1.08
     holdStrike: 0
   - key: 214LK
     clip: {fileID: -623603649343465320, guid: 37e5cdd29ec80454dbfbc763dc4cbad9, type: 3}
@@ -713,7 +713,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 4
-    contactRoom: 1.05
+    contactRoom: 1.14
     holdStrike: 0
   - key: 236MK
     clip: {fileID: -623603649343465320, guid: cde8ebcf26eda854dbaa374fd190bd44, type: 3}
@@ -726,7 +726,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 4
-    contactRoom: 1.05
+    contactRoom: 1.14
     holdStrike: 0
   - key: 236HK
     clip: {fileID: -623603649343465320, guid: 95512a185582f2844a28b109118022f2, type: 3}
@@ -739,7 +739,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 4
-    contactRoom: 1.05
+    contactRoom: 1.14
     holdStrike: 0
   - key: 236KK
     clip: {fileID: -623603649343465320, guid: b69cd868684d8884fb22b5a21bb719ab, type: 3}
@@ -752,7 +752,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 4
-    contactRoom: 1.05
+    contactRoom: 1.14
     holdStrike: 0
   - key: Parry
     clip: {fileID: -623603649343465320, guid: 3354945a78647ca4084f890f81c2748b, type: 3}
@@ -830,7 +830,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 0.95
+    contactRoom: 1.08
     holdStrike: 0
   - key: SA1
     clip: {fileID: -623603649343465320, guid: 65005c37c40d02a46a4531d56793beae, type: 3}
@@ -843,7 +843,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 5
-    contactRoom: 0.9
+    contactRoom: 1.14
     holdStrike: 0
   - key: SA3
     clip: {fileID: -623603649343465320, guid: 2cad1638a0daafe4da403112c809ea84, type: 3}
@@ -856,7 +856,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 0.75
+    contactRoom: 1.12
     holdStrike: 0
   - key: CA
     clip: {fileID: -623603649343465320, guid: 4d456d2db547a8d49832852c08e078cc, type: 3}
@@ -869,7 +869,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 0.75
+    contactRoom: 1.12
     holdStrike: 0
   - key: Intro
     clip: {fileID: -623603649343465320, guid: 518303e447c0aeb438abdf76cf8b603c, type: 3}
@@ -1184,7 +1184,7 @@ MonoBehaviour:
     contactRoom: 0
     holdStrike: 0
   - key: BackThrowHold
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: b8b96845a9ebefc4f8c257d6615d60fc, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -1197,7 +1197,7 @@ MonoBehaviour:
     contactRoom: 0
     holdStrike: 0
   - key: ThrowVictim
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 0b3138538e17fbc468d6be58c35ef596, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0
@@ -1210,7 +1210,7 @@ MonoBehaviour:
     contactRoom: 0
     holdStrike: 0
   - key: BackThrowVictim
-    clip: {fileID: 0}
+    clip: {fileID: -623603649343465320, guid: 9015e331d9d202a4abe746ba76535611, type: 3}
     loop: 0
     timing: 0
     strikeMarkers: 0

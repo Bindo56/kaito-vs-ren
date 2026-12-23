@@ -27,8 +27,8 @@ MonoBehaviour:
     to: 14
     box:
       left: 10
-      right: 75
-      bottom: 70
+      right: 78
+      bottom: 92
       top: 210
     damage: 1100
     height: 0
@@ -61,7 +61,7 @@ MonoBehaviour:
     takeOffVelYCm: 0
   - from: 5
     to: 14
-    velXCm: 1.5
+    velXCm: 0
     takeOffVelYCm: 11
   projectile:
     enabled: 0
