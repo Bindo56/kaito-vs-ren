@@ -34,7 +34,7 @@ namespace ConceptHaus.Fighting.Editor
         /// Non-interactive entry point (used from the CLI). <paramref name="includeModels"/> false builds the
         /// greybox-only stage, which needs no imported character art.
         /// </summary>
-        public static string BuildScene(bool includeModels = true) => BuildStage(includeModels, ScenePath, false);
+        public static string BuildScene(bool includeModels = true) => BuildStage(includeModels, ScenePath, Flow.None);
 
         public const string MainScenePath = "Assets/_Project/Scenes/Main.unity";
         public const string RosterPath = "Assets/_Project/ScriptableObjects/Characters/Roster.asset";
@@ -54,8 +54,23 @@ namespace ConceptHaus.Fighting.Editor
         public static string BuildMainScene(bool includeModels = true)
         {
             GetOrCreateRoster(includeModels);
-            return BuildStage(false, MainScenePath, true);
+            return BuildStage(false, MainScenePath, Flow.Menus);
         }
+
+        public const string PracticeScenePath = "Assets/_Project/Scenes/Practice.unity";
+
+        [MenuItem("Concept Haus/Build Practice Scene")]
+        public static void BuildPractice()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            BuildPracticeScene();
+        }
+
+        /// <summary>The stage with the F5 practice menu: P1 is played, P2 is the training dummy.</summary>
+        public static string BuildPracticeScene() => BuildStage(false, PracticeScenePath, Flow.Practice);
+
+        /// <summary>What starts the fight: nothing but the runner itself, the menus, or the practice room.</summary>
+        enum Flow { None, Menus, Practice }
 
         /// <summary>Kaito and Ren with their data, clips and (when imported) models.</summary>
         public static CharacterRoster GetOrCreateRoster(bool includeModels = true)
@@ -96,7 +111,7 @@ namespace ConceptHaus.Fighting.Editor
             return roster;
         }
 
-        static string BuildStage(bool includeModels, string scenePath, bool withFlow)
+        static string BuildStage(bool includeModels, string scenePath, Flow flow)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var rules = GetOrCreateGameRules();
@@ -188,14 +203,14 @@ namespace ConceptHaus.Fighting.Editor
             var hud = match.AddComponent<FightHud>();
             hud.Bind(runner);
             hud.SetNames("KAITO", "REN");
-            if (withFlow)
+            if (flow != Flow.None)
             {
                 so = new SerializedObject(runner);
                 so.FindProperty("roster").objectReferenceValue = AssetDatabase.LoadAssetAtPath<CharacterRoster>(RosterPath);
                 so.FindProperty("autoStart").boolValue = false;
                 so.ApplyModifiedPropertiesWithoutUndo();
-                var flow = new GameObject("Game Flow").AddComponent<GameFlow>();
-                flow.Bind(runner, hud);
+                if (flow == Flow.Menus) new GameObject("Game Flow").AddComponent<GameFlow>().Bind(runner, hud);
+                else new GameObject("Practice Room").AddComponent<PracticeRoom>().Bind(runner, hud, debugView, controls);
             }
             var effects = new GameObject("Effects").AddComponent<EventPlayer>();
             effects.Bind(runner, fightCam, GetOrCreateSparkMaterial(), p1.transform, p2.transform);
@@ -337,7 +352,8 @@ namespace ConceptHaus.Fighting.Editor
         {
             var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             if (scenes.Exists(s => s.path == path)) return;
-            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            // The game starts in its first scene, so only the menus may go in front.
+            scenes.Insert(path == MainScenePath ? 0 : scenes.Count, new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
     }
