@@ -1,4 +1,5 @@
 using ConceptHaus.Fighting.View.Vfx;
+using Unity.Collections;
 using UnityEditor;
 using UnityEngine;
 using static ConceptHaus.Fighting.Editor.Vfx.VfxKit;
@@ -125,6 +126,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             var p = Part(root, "Drops", Flying, Contact + new Vector3(0.6f, 0.1f, 0.9f), from, to);
             Place(p, null, p.transform.localPosition, new Vector3(scale, scale, 0.2f));
+            Fit(p, VfxPaintPart.FitTo.Squeeze, 0.35f);
+            p.extent = new Bounds(new Vector3(0.95f, 0f, 0f), new Vector3(1.9f, 0.1f, 0.1f)); // as far as drag lets them fly
             p.density = density;
             p.erode = Curve((from + (to - from) * 0.55f, 0f), (to, 1f));
         }
@@ -161,10 +164,50 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             return p;
         }
 
+        /// <summary>How a part suits itself to the picture when a stage wall is close (VfxPaintPart.Fit).</summary>
+        static VfxPaintPart Fit(VfxPaintPart p, VfxPaintPart.FitTo how, float minSize = 1f, Vector2 pivot = default, float swing = 0f, float wanted = 0.8f)
+        {
+            p.fit = how;
+            p.minSize = minSize;
+            p.pivot = pivot;
+            p.maxSwing = swing;
+            p.wanted = wanted;
+            var mesh = p.drawings != null && p.drawings.Length > 0 ? p.drawings[p.drawings.Length - 1] : p.GetComponent<MeshFilter>().sharedMesh;
+            p.extent = mesh.bounds;
+            if (how == VfxPaintPart.FitTo.Swing) p.samples = SpreadOver(p.drawings != null && p.drawings.Length > 1 ? p.drawings[1] : mesh, 48);
+            return p;
+        }
+
+        /// <summary>Points spread evenly over a mesh by its area as seen from the camera.</summary>
+        static Vector3[] SpreadOver(Mesh mesh, int count)
+        {
+            using var all = MeshUtility.AcquireReadOnlyMeshData(mesh);
+            using var v = new NativeArray<Vector3>(all[0].vertexCount, Allocator.Temp);
+            using var t = new NativeArray<int>((int)mesh.GetIndexCount(0), Allocator.Temp);
+            all[0].GetVertices(v);
+            all[0].GetIndices(t, 0);
+            float Area(int i)
+            {
+                Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]];
+                return Mathf.Abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y));
+            }
+            float total = 0f, run = 0f;
+            for (int i = 0; i + 2 < t.Length; i += 3) total += Area(i);
+            var points = new Vector3[count];
+            int next = 0;
+            for (int i = 0; i + 2 < t.Length && next < count; i += 3)
+            {
+                run += Area(i);
+                while (next < count && run >= (next + 0.5f) / count * total) points[next++] = (v[t[i]] + v[t[i + 1]] + v[t[i + 2]]) / 3f;
+            }
+            return points;
+        }
+
         /// <summary>Paint on the floor behind the victim: lands small, spreads in held steps and settles.</summary>
         static void Puddle(GameObject root, float scale, float from, float off0, float off1)
         {
             var blot = Part(root, "Blot", Splash, new Vector3(0.75f, 0.03f, 0f), from, off1, scale);
+            Fit(blot, VfxPaintPart.FitTo.Floor, 0.7f);
             blot.hold = 4;
             blot.size = Curve((from, 0.4f), (from + 4f, 0.7f), (from + 8f, 0.88f), (from + 16f, 1f));
             blot.erode = Curve((off0, 0f), (off1, 1f));
@@ -201,20 +244,23 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             var sheet = Splashes(root, Vector3.zero, 1f, 21f, 31f, (1, 1f), (2, 4f), (3, 14f));
             Place(sheet, BackSheet, new Vector3(-0.15f, 1.1f, 1f), new Vector3(-0.95f, 0.95f, 0.8f));
             Gap(sheet, 0f, 0.95f, 0.5f, 1.05f);
+            Fit(sheet, VfxPaintPart.FitTo.Swing, 0.7f, new Vector2(-0.15f, 1.1f), -62f, 0.85f);
 
             // one turn round the waist, one round the feet
             var wrap = Only(Stroke(root, "BodyWrap", 3f, 11f, 13f, 21f), 0f);
             Place(wrap, null, Vector3.zero, new Vector3(1f, 0.72f, 1f));
-            Only(Stroke(root, "FootSweep", 8f, 16f, 18f, 27f), 0f);
+            Fit(Only(Stroke(root, "FootSweep", 8f, 16f, 18f, 27f), 0f), VfxPaintPart.FitTo.Floor, 0.65f);
 
             // the ribbons whip out and are already tearing when the fist arrives, with one ink ribbon over them
             var ribbons = Only(Stroke(root, "BackRibbons", 13f, 20f, 23f, 32f, 0.6f), 0.45f);
             Place(ribbons, Back, new Vector3(0f, 0f, 0.55f), Vector3.one);
             Gap(ribbons, 0.35f, 0.95f, 0.95f, 1.15f);
+            Fit(ribbons, VfxPaintPart.FitTo.Swing, 0.55f, new Vector2(0f, 1.2f), -85f, 0.65f);
             var ink = Only(Stroke(root, "InkRibbon", 14f, 21f, 22f, 31f, 0.5f), 0f);
             ink.ink = 1f;
             Place(ink, null, new Vector3(0f, 0f, 0.3f), Vector3.one);
             Gap(ink, 0f, 0.95f, 0.55f, 1.1f);
+            Fit(ink, VfxPaintPart.FitTo.Swing, 0.55f, new Vector2(0f, 1.3f), -85f, 0.7f);
             var hook = Only(Stroke(root, "FistSmear", 17f, 21f, 21f, 25f), 0f);
             Place(hook, DryBrush, new Vector3(-0.1f, 0.05f, 0.45f), Vector3.one * 0.8f);
 
@@ -227,9 +273,10 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             var root = New(VfxIds.DriveImpactSplash, 74f);
             ContactAccent(root, 26f);
             // smaller, flatter and thrown lower than the back paint, and wholly behind both fighters
-            var splash = Splashes(root, Vector3.zero, 1f, 34f, 46f, (1, Hold), (4, Hold + 2f), (5, 28f));
-            Place(splash, null, Contact + new Vector3(0.25f, 0.05f, 0.85f), new Vector3(0.68f, 0.44f, 0.4f), -20f);
-            Gap(splash, 0.4f, 0.95f, 0.42f, 1f);
+            var splash = Splashes(root, Vector3.zero, 1f, 34f, 46f, (1, Hold), (3, Hold + 2f), (4, 22f), (5, 28f));
+            // the point of the fan is hidden behind the victim, so it leaves the back as one narrow root
+            Place(splash, null, Contact + new Vector3(0.3f, 0.02f, 0.6f), new Vector3(0.68f, 0.44f, 0.4f), -14f);
+            Fit(splash, VfxPaintPart.FitTo.Swing, 0.7f, Contact + new Vector3(0.3f, 0.02f, 0f), 125f, 0.8f);
             Drops(root, Hold + 1f, 46f, 0.22f);
             Puddle(root, 0.85f, 14f, 56f, 74f);
             LightFlash(root, new Vector3(0f, 1.3f, -0.6f), Color.white, 4f, 0.25f, 0.25f);
@@ -242,9 +289,9 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             var root = New(VfxIds.DriveImpactBlock, 40f);
             var body = Child(root, "Contact", -Contact);
             ContactAccent(body, 22f);
-            var splash = Splashes(body, Vector3.zero, 1f, 14f, 24f, (1, Hold), (4, Hold + 2f));
+            var splash = Splashes(body, Vector3.zero, 1f, 14f, 24f, (1, Hold), (3, Hold + 2f));
             Place(splash, null, Contact + new Vector3(0.2f, 0f, 0.85f), new Vector3(0.45f, 0.32f, 0.3f), -20f);
-            Gap(splash, 0.35f, -0.3f, 0.4f, 1f); // the effect stands at the contact point
+            Fit(splash, VfxPaintPart.FitTo.Swing, 0.7f, Contact + new Vector3(0.2f, 0f, 0f), 125f, 0.9f);
             Drops(body, Hold + 1f, 30f, 0.12f, 0.7f);
             LightFlash(root, new Vector3(0f, 0f, -0.6f), Color.white, 3.5f, 0.8f, 0.15f);
             return root;
@@ -258,10 +305,17 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             var wash = Stroke(root, "BackWash", Hold, 10f, 52f, 62f);
             wash.ink = 1f;
             Place(wash, null, new Vector3(0f, -0.9f, 0f), new Vector3(1.4f, 1.6f, 1f));
+            Fit(wash, VfxPaintPart.FitTo.Backdrop);
+            // a second coat, the other way up, closes the gaps between the first one's strokes
+            var under = Stroke(root, "BackWash", Hold, 10f, 52f, 62f);
+            under.ink = 1f;
+            Place(under, null, new Vector3(0f, 0f, 0.1f), new Vector3(1.4f, 1.6f, 1f), 180f);
+            Fit(under, VfxPaintPart.FitTo.Backdrop);
             var beams = Stroke(root, "Beams", 7f, 16f, 50f, 60f, 0.6f);
             beams.stagger = 0.7f;
             Place(beams, Backdrop, Vector3.zero, Vector3.one);
             Gap(beams, 0.05f, 1f, 0.95f, 1.15f);
+            Fit(beams, VfxPaintPart.FitTo.Rays, 1f, Contact);
             Drops(root, Hold + 1f, 46f, 0.2f, 1.1f);
             Puddle(root, 1.2f, 14f, 90f, 112f);
             LightFlash(root, new Vector3(0f, 1.3f, -0.6f), Color.white, 5f, 0.35f, 0.4f, sustain: 0.3f);

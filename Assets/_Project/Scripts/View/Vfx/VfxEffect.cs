@@ -76,6 +76,20 @@ namespace ConceptHaus.Fighting.View.Vfx
         }
 
         /// <summary>
+        /// Suits the paint to what the camera shows from here, near a stage wall above all. Done once, right after the
+        /// effect is spawned, and from view data only.
+        /// </summary>
+        public void Fit(FightCamera view)
+        {
+            Cache();
+            foreach (var p in _paint)
+            {
+                p.Fit(view);
+                if (_playing) p.Evaluate(_time, _stopTime);
+            }
+        }
+
+        /// <summary>
         /// Puts the scripted parts at a time given by the caller, until <see cref="Stop"/>. An effect tied to a move
         /// follows the move's own frame this way, so it holds during hitstop and freezes with it.
         /// </summary>

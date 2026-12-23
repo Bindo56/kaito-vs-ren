@@ -250,6 +250,8 @@ namespace ConceptHaus.Fighting.View
         readonly bool[] _armLit = new bool[2];
         readonly VfxEffect[] _armorPaint = new VfxEffect[2]; // from a hit the wind-up absorbed
         const float PunishFocusSeconds = 0.95f, PunishFocusDistance = 4.6f, PunishFocusHeight = 1.35f;
+        /// <summary>The floor ends 2 m past the walls; the push-in stays short of that.</summary>
+        const float PunishFocusPastWall = 1.2f;
 
         PaintColors Colors(int player) => vfx.Library.Palette != null ? vfx.Library.Palette.For(Character(player)) : default;
 
@@ -257,7 +259,9 @@ namespace ConceptHaus.Fighting.View
         VfxEffect Paint(string id, Vector3 at, int colorsOf, int facingOf)
         {
             var fx = vfx.Spawn(id, at, Forward(facingOf).x < 0f);
-            if (fx != null && vfx.Library.Palette != null) fx.SetColors(Colors(colorsOf));
+            if (fx == null) return null;
+            if (vfx.Library.Palette != null) fx.SetColors(Colors(colorsOf));
+            fx.Fit(fightCamera);
             return fx;
         }
 
@@ -279,6 +283,8 @@ namespace ConceptHaus.Fighting.View
             bool punish = hit.ActionId == ActionId.Crumple;
             Vector3 fist = Fist(e.Player == 0 ? p1 : p2, Forward(e.Player).x, SimSpace.ToWorld(e.X, e.Y), out _);
             Vector3 at = new Vector3(fist.x, Mathf.Max(0f, fist.y - 1.25f), 0f);
+            if (punish && fightCamera != null && victim != null) // first, so the paint is sized for the shot it will be seen in
+                fightCamera.Focus(victim, PunishFocusSeconds, PunishFocusDistance, PunishFocusHeight, PunishFocusPastWall);
             Paint(punish ? VfxIds.DriveImpactPunish : blocked ? VfxIds.DriveImpactBlock : VfxIds.DriveImpactSplash,
                 blocked && !punish ? at + Vector3.up * 1.25f : at, e.Player, e.Player);
             CutMoveAuras(e.Player);
@@ -288,8 +294,6 @@ namespace ConceptHaus.Fighting.View
             if (blocked && !punish) return;
             var tint = _tints[1 - e.Player];
             if (tint != null && !blocked) tint.Splash(vfx.Library.BodyPaint, Colors(e.Player), -Forward(e.Player).x, fist, ContactSeconds);
-            if (punish && fightCamera != null && victim != null)
-                fightCamera.Focus(victim, PunishFocusSeconds, PunishFocusDistance, PunishFocusHeight);
         }
 
         /// <summary>The knuckles of a fighter's leading hand as drawn, and that arm's shoulder; the sim's point without a model.</summary>
