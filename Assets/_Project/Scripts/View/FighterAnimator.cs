@@ -37,6 +37,7 @@ namespace ConceptHaus.Fighting.View
         public const int RehitClipEnd = RehitFrames + 1;
 
         readonly Animator _animator;
+        readonly Outfit.ModularOutfit _outfit;
         readonly FighterAnimationSet _set;
         PlayableGraph _graph;
         AnimationMixerPlayable _mixer;
@@ -97,6 +98,7 @@ namespace ConceptHaus.Fighting.View
         public FighterAnimator(Animator animator, FighterAnimationSet set)
         {
             _animator = animator;
+            _outfit = animator.GetComponent<Outfit.ModularOutfit>();
             _set = set;
             _animator.applyRootMotion = false;
             _animator.runtimeAnimatorController = null;
@@ -280,6 +282,7 @@ namespace ConceptHaus.Fighting.View
 
             _shown = true;
             _graph.Evaluate(0f);
+            if (_outfit != null) _outfit.ShapeFists(_animator);
         }
 
         void Bind(int slot, AnimationClip clip)

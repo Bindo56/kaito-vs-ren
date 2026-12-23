@@ -25,7 +25,8 @@ namespace ConceptHaus.Fighting.Editor
             importer.globalScale = 1f;
             importer.useFileScale = true;
             importer.bakeAxisConversion = true; // Blender Z-up -> Unity Y-up without a -90 X root rotation
-            importer.importBlendShapes = false;
+            importer.importBlendShapes = assetPath == ModularBody; // the flesh of a closed fist
+            importer.importBlendShapeNormals = ModelImporterNormals.None; // it only moves: the skin round it keeps its shading
             importer.importCameras = false;
             importer.importLights = false;
             importer.animationType = ModelImporterAnimationType.Human;

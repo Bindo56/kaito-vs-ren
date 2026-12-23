@@ -9,7 +9,7 @@ STANCE = dict(
     neck=(-4, 0, 12), head=(-4, 0, 14),
     # Fists are placed in space (wrist points, rig space: -Y is toward the opponent, Z up) so they stay in front
     # of the body, elbows tucked down to the ribs: lead fist at shoulder height, rear fist at the chin.
-    arm_L=dict(reach=(0.14, -0.44, 1.24), elbow=(0.2, -0.1, -1), hand=(-0.1, -0.85, 0.5), knuckles=(-0.25, 0.4, 1)),
+    arm_L=dict(reach=(0.14, -0.44, 1.24), elbow=(0.2, -0.1, -1), hand=(0.0, -0.85, 0.5), knuckles=(0.1, 0.5, 1)),
     arm_R=dict(reach=(-0.12, -0.30, 1.29), elbow=(-0.55, -0.1, -1), hand=(0.1, -0.85, 0.5), knuckles=(0.25, 0.4, 1)),
     leg_L=dict(ankle=(0.05, -0.29, 0.0), pole=(0.35, -1, 0.0), foot=(0.25, -1.0)),
     leg_R=dict(ankle=(-0.08, 0.27, 0.0), pole=(-0.45, -1, 0.0), foot=(-0.75, -0.65)),

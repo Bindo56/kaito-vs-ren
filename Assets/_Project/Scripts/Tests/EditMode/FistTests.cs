@@ -23,6 +23,27 @@ namespace ConceptHaus.Fighting.Tests
         /// <summary>Furthest the hand may roll about the forearm from one frame to the next, in degrees.</summary>
         const float MaxRoll = 45f;
 
+        /// <summary>
+        /// A closed fist, on its skin and in centimetres: every fingertip on the palm; the end of the thumb on the middle segments
+        /// of the index and middle fingers (bone to skin, so half a finger away) and not underneath them; and nothing to look
+        /// into from the thumb side deeper than the dent between two folded fingers.
+        /// </summary>
+        const float MaxTipToPalm = 0.8f, MaxThumb = 1.8f, MinThumbOver = -0.5f, MaxHole = 2f;
+        /// <summary>The nearest any fingertip may be to the palm on a hand that is meant to be open.</summary>
+        const float MinOpenTip = 2f;
+
+        struct Fist
+        {
+            public string Key, Phase;
+            public int Frame;
+            public bool Left;
+            public float[] Tips;
+            public float Thumb, ThumbOver, Hole;
+
+            public override string ToString() => string.Format(CultureInfo.InvariantCulture, "{0} frame {1} {2}: tips {3}, thumb {4} over {5}, hole {6}",
+                Key, Frame, Left ? "left" : "right", string.Join(" ", Tips), Thumb, ThumbOver, Hole);
+        }
+
         struct Row
         {
             public string Key, Phase;
@@ -33,6 +54,7 @@ namespace ConceptHaus.Fighting.Tests
 
         readonly string _fighter;
         List<Row> _every, _strikes;
+        List<Fist> _fists;
 
         public FistTests(string fighter) => _fighter = fighter;
 
@@ -40,8 +62,20 @@ namespace ConceptHaus.Fighting.Tests
         public void Measure()
         {
             _every = Review("every=1");
-            _strikes = Review("");
+            _strikes = Review("shape=1");
+            _fists = File.ReadAllLines($"Temp/Fists_{_fighter}/fists.csv").Skip(1).Select(l => l.Split(',')).Select(c =>
+            {
+                float F(int i) => float.Parse(c[i], CultureInfo.InvariantCulture);
+                return new Fist
+                {
+                    Key = c[1], Frame = int.Parse(c[2]), Phase = c[3], Left = c[4] == "L",
+                    Tips = new[] { F(5), F(6), F(7), F(8) }, Thumb = F(9), ThumbOver = F(10), Hole = F(11),
+                };
+            }).ToList();
         }
+
+        /// <summary>Strikes that hit with an open hand, or whose hands grab.</summary>
+        bool IsOpenHanded(string key) => IsKiBlast(key) || Regex.IsMatch(key, "Throw|Parry");
 
         List<Row> Review(string options)
         {
@@ -92,6 +126,32 @@ namespace ConceptHaus.Fighting.Tests
                 Assert.Greater(r.Hand.Knuckles.y, 0.5f, $"knuckles up, frame {r.Frame}");
                 Assert.Less(r.Hand.Palm.z, -0.5f, $"palm back, frame {r.Frame}");
             }
+        }
+
+        [Test]
+        public void EveryStrikeHasFistsToCheck() =>
+            Assert.GreaterOrEqual(_fists.Where(f => f.Phase == "contact" && !IsOpenHanded(f.Key)).Select(f => f.Key).Distinct().Count(), 28);
+
+        [Test]
+        public void ClosedFists_HaveEveryFingertipOnThePalm_AndNoHole()
+        {
+            var closed = _fists.Where(f => !IsOpenHanded(f.Key) && (f.Phase == "contact" || f.Key == "Idle" || f.Key == "Crouch"));
+            CollectionAssert.IsEmpty(closed.Where(f => f.Tips.Max() > MaxTipToPalm || f.Hole > MaxHole).Select(f => f.ToString()));
+        }
+
+        [Test]
+        public void ClosedFists_LockTheThumbOverTheFingers()
+        {
+            var closed = _fists.Where(f => !IsOpenHanded(f.Key) && (f.Phase == "contact" || f.Key == "Idle" || f.Key == "Crouch"));
+            CollectionAssert.IsEmpty(closed.Where(f => f.Thumb > MaxThumb || f.ThumbOver < MinThumbOver).Select(f => f.ToString()));
+        }
+
+        [Test]
+        public void OpenHands_StayOpen()
+        {
+            var open = _fists.Where(f => IsKiBlast(f.Key) && f.Phase == "contact" || f.Key == "Parry").ToList();
+            Assert.Greater(open.Count, 0);
+            CollectionAssert.IsEmpty(open.Where(f => f.Tips.Min() < MinOpenTip).Select(f => f.ToString()));
         }
 
         [Test]

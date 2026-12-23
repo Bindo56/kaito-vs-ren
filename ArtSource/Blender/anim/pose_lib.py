@@ -10,7 +10,7 @@ A pose is a dict of armature-space controls, so a key reads like a description o
   leg_L / leg_R : dict(ankle=(dx,dy,dz) from rest ankle, pole=dir, foot=(hx,hy) heading, pitch=deg)  two-bone IK
                   hand is where the knuckles point. The wrist only follows it as far as FIST_BEND allows, so that a fist
                   always sits straight behind its knuckles; an open hand may bend further.
-  fist_L / fist_R : 0 = open hand (rest), 1 = closed fist (default 1), see FIST.
+  fist_L / fist_R : 0 = open hand (rest), 1 = closed fist (default 1), see FIST and LOOSE.
   claw_L / claw_R : (proximal, intermediate, distal) curl in radians for the four fingers, replacing fist (thumb
                     keeps the plain curl, and the wrist bends freely to `hand`); spread_L / spread_R : degrees the fingers fan apart at the knuckles.
 Every control is optional; missing bones keep the rotation they inherit from their parent.
@@ -23,9 +23,18 @@ FINGERS = ("Thumb", "Index", "Middle", "Ring", "Little")
 # full-fist curl per segment, radians about the bone's local X (the rig rolls finger bones so +X curls to the palm)
 CURL = {"Proximal": 1.2, "Intermediate": 1.4, "Distal": 1.0}
 THUMB_SCALE = 0.6
-# The closed fist, right hand: rotation (w, x, y, z) of every finger bone from rest. The fingers fold flat against the palm
-# and the thumb locks across the index and middle fingers. The left hand is its mirror image (y and z negated).
+# Two hands, right side: rotation (w, x, y, z) of every finger bone from rest. The left is the mirror image (y and z negated).
+# FIST is closed: every joint folded, the fingertips on the palm, the thumb across the index and middle fingers.
+# LOOSE is a hand that is only partly closed; fist amounts up to FIRM_FROM are a share of it, and from there it tightens into FIST.
 FIST = {
+    "ThumbProximal": (0.9869, -0.1192, -0.0019, 0.1089), "ThumbIntermediate": (0.9346, 0.0230, 0.0787, 0.3462), "ThumbDistal": (0.8421, 0.0440, 0.0741, 0.5324),
+    "IndexProximal": (0.7346, 0.6279, -0.1377, 0.2173), "IndexIntermediate": (0.5370, 0.8291, -0.0320, 0.1521), "IndexDistal": (0.7585, 0.6407, -0.0382, 0.1130),
+    "MiddleProximal": (0.7413, 0.6447, -0.1157, 0.1465), "MiddleIntermediate": (0.5626, 0.7927, -0.0812, 0.2202), "MiddleDistal": (0.7641, 0.6173, -0.0955, 0.1610),
+    "RingProximal": (0.7387, 0.6466, -0.0555, 0.1821), "RingIntermediate": (0.5682, 0.7674, -0.0991, 0.2802), "RingDistal": (0.7676, 0.5961, -0.1166, 0.2048),
+    "LittleProximal": (0.7232, 0.6839, 0.0194, 0.0942), "LittleIntermediate": (0.5738, 0.7213, -0.1139, 0.3709), "LittleDistal": (0.7710, 0.5596, -0.1340, 0.2727),
+}
+FIRM_FROM = 0.6
+LOOSE = {
     "ThumbProximal": (0.9825, 0.0490, -0.0325, 0.1767), "ThumbIntermediate": (0.9346, 0.0230, 0.0787, 0.3462), "ThumbDistal": (0.8932, 0.0337, 0.0768, 0.4417),
     "IndexProximal": (0.6222, 0.7060, -0.1561, 0.3003), "IndexIntermediate": (0.7189, 0.6834, -0.0372, 0.1218), "IndexDistal": (0.7834, 0.6110, -0.0388, 0.1070),
     "MiddleProximal": (0.6649, 0.7177, -0.1129, 0.1734), "MiddleIntermediate": (0.7253, 0.6593, -0.0930, 0.1749), "MiddleDistal": (0.7885, 0.5881, -0.0970, 0.1515),
@@ -401,8 +410,13 @@ class Poser:
             return Quaternion()
         side, finger, seg = parts
         amount = pose.get(f"fist_{side[0]}", 1.0)
-        w, x, y, z = FIST[finger + seg]
-        fist = Quaternion().slerp(Quaternion((w, x, y, z) if side == "Right" else (w, x, -y, -z)), amount)
+
+        def turned(table):
+            w, x, y, z = table[finger + seg]
+            return Quaternion((w, x, y, z) if side == "Right" else (w, x, -y, -z))
+
+        firm = min(max((amount - FIRM_FROM) / (1.0 - FIRM_FROM), 0.0), 1.0)
+        fist = Quaternion().slerp(turned(LOOSE), amount).slerp(turned(FIST), firm * firm * (3.0 - 2.0 * firm))
         claw = pose.get(f"claw_{side[0]}")
         if claw is None:
             return fist

@@ -366,13 +366,16 @@ namespace ConceptHaus.Fighting.View
             Vector3 tip = root.InverseTransformPoint(Tip(model, end, kick, left));
             float skin = airborne && !guard && zone == HitZone.Body && !Crouches(line) ? AirSkin : 0f;
             // the front of a rising fist points up, so it goes a little further in to touch
-            if (!kick && !guard && limb != FighterAnimationSet.ContactLimb.BothHands && Crouches(line)
-                && (Tip(model, end, false, left) - end.position).normalized.y > 0.5f) skin = -RisingReach;
+            bool rising = !kick && (Tip(model, end, false, left) - end.position).normalized.y > 0.5f;
+            if (rising && !guard && limb != FighterAnimationSet.ContactLimb.BothHands && Crouches(line)) skin = -RisingReach;
             Vector3 delta = Target(tip, line, zone, kick, guard) - Vector3.forward * skin - tip;
             // an uppercut meets a crouching opponent on the way up: the arm may be drawn lower by much more
             float down = airborne ? 0f : Mathf.Max(0f, Mathf.Min(MaxLower, -delta.y) - MaxCorrection);
             delta.y += down;
+            float wanted = Mathf.Clamp(delta.y, -MaxAirCorrection, MaxAirCorrection);
             delta = Vector3.ClampMagnitude(delta, airborne ? MaxAirCorrection : MaxCorrection + (kick && !guard && Crouches(line) ? CrouchKickReach : 0f));
+            // a fist coming down right on top of a guard is deep behind it: backing out must not use up what lowers it onto the arms
+            if (airborne && guard && !kick && !rising) delta.y = Mathf.Lerp(delta.y, wanted, 0.65f);
             delta.y -= down;
             delta *= weight;
             float over = Mathf.Max(Overshoot(tip + delta + Vector3.forward * skin, line, zone, kick, guard), tip.z + delta.z - furthest);
