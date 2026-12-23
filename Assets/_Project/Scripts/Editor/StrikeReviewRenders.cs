@@ -152,7 +152,7 @@ namespace ConceptHaus.Fighting.Editor
             PlayerLoop.SetPlayerLoop(loop);
         }
 
-        static void Hook<TPhase, TName>(ref PlayerLoopSystem loop, PlayerLoopSystem.UpdateFunction call, string before)
+        internal static void Hook<TPhase, TName>(ref PlayerLoopSystem loop, PlayerLoopSystem.UpdateFunction call, string before)
         {
             for (int i = 0; i < loop.subSystemList.Length; i++)
             {
