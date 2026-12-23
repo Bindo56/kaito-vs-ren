@@ -40,6 +40,7 @@ Shader "ConceptHaus/VFX/Paint"
         [HideInInspector] _InkOnly ("Ink only", Float) = 0
         [HideInInspector] _Density ("Share of the drops shown", Float) = 1
         [HideInInspector] _Clear ("Kept clear: world centre xy, radii zw", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _Pin ("Point it hangs on (world xyz), on (w)", Vector) = (0, 0, 0, 0)
     }
 
     HLSLINCLUDE
@@ -50,7 +51,7 @@ Shader "ConceptHaus/VFX/Paint"
     CBUFFER_START(UnityPerMaterial)
         half4 _ColorA, _ColorB, _ColorC, _Ink;
         float4 _MaskScale;
-        float4 _Clear;
+        float4 _Clear, _Pin;
         half _Bright, _Dry, _EdgeWear, _Streaks, _Shade, _InkEdge, _Dots, _Rough, _Mute;
         float _Outline, _Fly, _Gravity, _Drag;
         float _Head, _Tail, _Erode, _Boil, _Age, _Stagger, _InkOnly, _Density, _NoAccent;
@@ -67,7 +68,7 @@ Shader "ConceptHaus/VFX/Paint"
         float4 paint : TEXCOORD0;   // along, across, delay, zone
         float3 normalWS : TEXCOORD1;
         float2 piece : TEXCOORD2;   // length, random
-        float2 posWS : TEXCOORD3;
+        float3 posWS : TEXCOORD3;
     };
 
     Varyings Paint(Attributes v, float grow)
@@ -86,8 +87,11 @@ Shader "ConceptHaus/VFX/Paint"
         else o.paint = float4(v.uv0, v.uv1);
         float3 n = TransformObjectToWorldNormal(v.normalOS);
         float3 w = TransformObjectToWorld(p) + n * grow;
+        // Paint deeper than the fighter would slide off them as they move away from the middle of the picture. Pinned
+        // paint is moved along with that, so it meets the fighter at the same point of the picture from everywhere.
+        if (_Pin.w > 0.5) w.xy += (_Pin.xy - _WorldSpaceCameraPos.xy) * (w.z - _Pin.z) / max(0.5, _Pin.z - _WorldSpaceCameraPos.z);
         o.positionCS = TransformWorldToHClip(w);
-        o.posWS = w.xy;
+        o.posWS = w;
         o.normalWS = n;
         o.piece = v.uv2;
         return o;
@@ -117,8 +121,10 @@ Shader "ConceptHaus/VFX/Paint"
         if (_NoAccent > 0.5 && i.paint.w > 0.75) cover = -1;
         if (_Clear.z > 0)
         {
-            // a gap around the fighter's silhouette
-            float2 d = (i.posWS - _Clear.xy) / _Clear.zw;
+            // a gap around the fighter's silhouette, measured where the fighter stands
+            float2 eye = _WorldSpaceCameraPos.xy;
+            float2 seen = eye + (i.posWS.xy - eye) * (_Pin.z - _WorldSpaceCameraPos.z) / max(0.1, i.posWS.z - _WorldSpaceCameraPos.z);
+            float2 d = (seen - _Clear.xy) / _Clear.zw;
             cover = min(cover, (length(d) - 1) * 1.5 + (mask.g - 0.5h) * 0.25h);
         }
         return cover;

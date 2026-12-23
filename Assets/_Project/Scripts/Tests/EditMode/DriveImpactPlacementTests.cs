@@ -58,7 +58,7 @@ namespace ConceptHaus.Fighting.Tests
 
         float Seen(VfxPaintPart part)
         {
-            Rect shown = _view.ViewAt(part.transform.position.z);
+            Rect shown = _view.ViewAt(part.transform.position.z, false, part.Pin);
             return part.samples.Count(p => shown.Contains(part.transform.TransformPoint(p))) / (float)part.samples.Length;
         }
 
@@ -95,6 +95,26 @@ namespace ConceptHaus.Fighting.Tests
             var parts = Parts(fx, VfxPaintPart.FitTo.Swing);
             Assert.IsNotEmpty(parts);
             foreach (var part in parts) Assert.GreaterOrEqual(Seen(part), 0.6f, part.name);
+        }
+
+        [Test]
+        public void PinnedPaint_MeetsTheFighterAtTheSamePointOfThePicture([Values(-Corner, -3f, 0f, 3f, Corner)] float at, [Values(false, true)] bool left,
+            [Values(VfxIds.DriveImpactAura, VfxIds.DriveImpactSplash, VfxIds.DriveImpactBlock, VfxIds.DriveImpactPunish)] string id)
+        {
+            var fx = Spawn(id, at, left);
+            var pinned = fx.GetComponentsInChildren<VfxPaintPart>(true).Where(p => p.pinned).ToArray();
+            Assert.IsNotEmpty(pinned);
+            foreach (float eye in new[] { -3.5f, 0f, 3.5f })
+            {
+                _camera.transform.position = new Vector3(eye, 1.6f, -6.5f);
+                foreach (var part in pinned)
+                {
+                    Vector3 pin = part.Pin.Value, deep = pin;
+                    deep.z = part.transform.position.z;
+                    Vector2 want = _camera.WorldToViewportPoint(pin), is_ = _camera.WorldToViewportPoint(part.AsDrawn(deep, _camera.transform.position));
+                    Assert.Less(Vector2.Distance(want, is_), 0.001f, part.name);
+                }
+            }
         }
 
         [Test]

@@ -202,8 +202,8 @@ MonoBehaviour:
   boil: 4
   ink: 0
   density: 1
-  clearAt: {x: 0, y: 0.95}
-  clearSize: {x: 0.5, y: 1.05}
+  clearAt: {x: 0, y: 0}
+  clearSize: {x: 0, y: 0}
   drawings:
   - {fileID: 7603389735803719524, guid: 8d879d29d3bf02847be14e1174501c45, type: 3}
   - {fileID: -6646376084612862605, guid: a4993ea7295db3142a34a4bb5bf78f8d, type: 3}
@@ -214,6 +214,7 @@ MonoBehaviour:
   - 14
   fit: 1
   pivot: {x: -0.15, y: 1.1}
+  pinned: 1
   maxSwing: -62
   minSize: 0.7
   wanted: 0.85
@@ -478,6 +479,7 @@ MonoBehaviour:
   drawingFrames: []
   fit: 2
   pivot: {x: 0, y: 0}
+  pinned: 0
   maxSwing: 0
   minSize: 0.65
   wanted: 0.8
@@ -688,12 +690,13 @@ MonoBehaviour:
   boil: 4
   ink: 0
   density: 1
-  clearAt: {x: 0.35, y: 0.95}
-  clearSize: {x: 0.95, y: 1.15}
+  clearAt: {x: 0.4, y: 1.05}
+  clearSize: {x: 0.5, y: 0.97}
   drawings: []
   drawingFrames: []
   fit: 1
   pivot: {x: 0, y: 1.2}
+  pinned: 1
   maxSwing: -85
   minSize: 0.55
   wanted: 0.65
@@ -952,12 +955,13 @@ MonoBehaviour:
   boil: 4
   ink: 1
   density: 1
-  clearAt: {x: 0, y: 0.95}
-  clearSize: {x: 0.55, y: 1.1}
+  clearAt: {x: 0.1, y: 1}
+  clearSize: {x: 0.3, y: 0.95}
   drawings: []
   drawingFrames: []
   fit: 1
   pivot: {x: 0, y: 1.3}
+  pinned: 1
   maxSwing: -85
   minSize: 0.55
   wanted: 0.7
@@ -1221,7 +1225,8 @@ MonoBehaviour:
   drawings: []
   drawingFrames: []
   fit: 0
-  pivot: {x: 0, y: 0}
+  pivot: {x: 0.7, y: 1.3}
+  pinned: 1
   maxSwing: 0
   minSize: 1
   wanted: 0.8
@@ -1554,6 +1559,7 @@ MonoBehaviour:
   drawingFrames: []
   fit: 0
   pivot: {x: 0, y: 0}
+  pinned: 0
   maxSwing: 0
   minSize: 1
   wanted: 0.8

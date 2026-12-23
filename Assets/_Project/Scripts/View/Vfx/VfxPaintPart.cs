@@ -49,6 +49,7 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         [Tooltip("What the part does near the edge of the picture.")] public FitTo fit;
         [Tooltip("The point the part is attached at, in metres from the effect.")] public Vector2 pivot;
+        [Tooltip("Keeps the part on the pivot in the picture wherever the camera is, however deep it stands behind the fighter.")] public bool pinned;
         [Tooltip("Furthest swing in degrees; positive lifts a part that points towards the opponent.")] public float maxSwing;
         [Tooltip("Smallest size it may shrink to.")] [Range(0.2f, 1f)] public float minSize = 1f;
         [Tooltip("Share of the part that must be in the picture.")] [Range(0f, 1f)] public float wanted = 0.8f;
@@ -68,11 +69,19 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         static readonly int Head = Shader.PropertyToID("_Head"), Tail = Shader.PropertyToID("_Tail"), Erode = Shader.PropertyToID("_Erode"),
             Boil = Shader.PropertyToID("_Boil"), Age = Shader.PropertyToID("_Age"), Stagger = Shader.PropertyToID("_Stagger"), InkOnly = Shader.PropertyToID("_InkOnly"),
-            Density = Shader.PropertyToID("_Density"), Clear = Shader.PropertyToID("_Clear"),
+            Density = Shader.PropertyToID("_Density"), Clear = Shader.PropertyToID("_Clear"), PinId = Shader.PropertyToID("_Pin"),
             ColorA = Shader.PropertyToID("_ColorA"), ColorB = Shader.PropertyToID("_ColorB"), ColorC = Shader.PropertyToID("_ColorC"), Ink = Shader.PropertyToID("_Ink");
 
         /// <summary>Records the authored scale, which <see cref="size"/> multiplies.</summary>
         public void CaptureBase() => baseScale = transform.localScale;
+
+        Vector3 PivotPoint => transform.parent.TransformPoint(pivot);
+
+        /// <summary>The world point a pinned part hangs on.</summary>
+        public Vector3? Pin => pinned ? PivotPoint : (Vector3?)null;
+
+        /// <summary>Where the shader draws a point of this part, seen from <paramref name="eye"/>.</summary>
+        public Vector3 AsDrawn(Vector3 world, Vector3 eye) => pinned ? world + (Vector3)FightCamera.Lean(PivotPoint, eye, world.z) : world;
 
         /// <summary>Puts the part back as authored.</summary>
         public void ResetFit()
@@ -103,7 +112,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             {
                 case FitTo.Swing:
                 {
-                    Rect shown = view.ViewAt(transform.position.z);
+                    Rect shown = view.ViewAt(transform.position.z, false, Pin);
                     float best = -1f, bestTurn = 0f, bestSize = 1f;
                     for (int s = 0; s <= 6 && best < wanted; s++)
                         for (int a = 0; a <= 8 && best < wanted; a++)
@@ -134,7 +143,7 @@ namespace ConceptHaus.Fighting.View.Vfx
                 }
                 case FitTo.Squeeze:
                 {
-                    Rect shown = view.ViewAt(transform.position.z);
+                    Rect shown = view.ViewAt(transform.position.z, false, Pin);
                     Span(out float left, out float right);
                     float at = transform.position.x;
                     float room = Mathf.Min(right > shown.xMax ? (shown.xMax - at) / (right - at) : 1f, left < shown.xMin ? (at - shown.xMin) / (at - left) : 1f);
@@ -155,7 +164,7 @@ namespace ConceptHaus.Fighting.View.Vfx
                 }
                 case FitTo.Rays:
                 {
-                    Rect shown = view.ViewAt(transform.position.z + extent.max.z * _homeScale.z, true);
+                    Rect shown = view.ViewAt(transform.position.z + extent.max.z * _homeScale.z, true, Pin);
                     Vector2 from = root.TransformPoint(pivot);
                     float far = Mathf.Max(from.x - shown.xMin, shown.xMax - from.x), reach = extent.extents.x * _homeScale.x;
                     float grow = Mathf.Max(1f, new Vector2(far, shown.yMax - from.y).magnitude / reach);
@@ -212,6 +221,14 @@ namespace ConceptHaus.Fighting.View.Vfx
                 _renderer = GetComponent<MeshRenderer>();
                 _filter = GetComponent<MeshFilter>();
                 _effect = GetComponentInParent<VfxEffect>(true);
+                if (pinned)
+                {
+                    // the shader moves it, so it must not be culled by where the mesh was
+                    var room = _filter.sharedMesh.bounds;
+                    if (drawings != null) foreach (var d in drawings) room.Encapsulate(d.bounds);
+                    room.Expand(2f / Mathf.Max(0.2f, Mathf.Min(baseScale.x, baseScale.y)));
+                    _renderer.localBounds = room;
+                }
             }
             _block ??= new MaterialPropertyBlock();
 
@@ -242,6 +259,9 @@ namespace ConceptHaus.Fighting.View.Vfx
             _block.SetFloat(Stagger, stagger);
             _block.SetFloat(InkOnly, ink);
             _block.SetFloat(Density, density);
+            Vector4 pin = PivotPoint;
+            pin.w = pinned ? 1f : 0f;
+            _block.SetVector(PinId, pin);
             if (clearSize.x > 0f && _effect != null)
             {
                 Vector3 centre = _effect.transform.TransformPoint(clearAt);

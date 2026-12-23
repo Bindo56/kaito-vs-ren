@@ -117,23 +117,31 @@ namespace ConceptHaus.Fighting.View
         /// <summary>
         /// What the picture shows at a depth, in world X and Y: from where the camera is heading (it may still be on its
         /// way), or everything it shows from here until it gets there and back. For placing effects once, as they start.
+        /// For paint hanging on a point (<see cref="Lean"/>) it is where that paint has to be, before it is moved along.
         /// </summary>
-        public Rect ViewAt(float z, bool wholeMove = false)
+        public Rect ViewAt(float z, bool wholeMove = false, Vector3? pin = null)
         {
             if (cam == null) cam = GetComponent<Camera>();
-            if (hasOverride || fighterA == null || fighterB == null) return Shown(transform.position, z);
-            var view = Shown(Focusing ? FocusShot() : Framing(), z);
+            if (hasOverride || fighterA == null || fighterB == null) return Shown(transform.position, z, pin);
+            var view = Shown(Focusing ? FocusShot() : Framing(), z, pin);
             if (!wholeMove) return view;
-            foreach (var from in new[] { Shown(transform.position, z), Shown(Framing(), z) })
+            foreach (var from in new[] { Shown(transform.position, z, pin), Shown(Framing(), z, pin) })
                 view = Rect.MinMaxRect(Mathf.Min(view.xMin, from.xMin), Mathf.Min(view.yMin, from.yMin), Mathf.Max(view.xMax, from.xMax), Mathf.Max(view.yMax, from.yMax));
             return view;
         }
 
-        Rect Shown(Vector3 eye, float z)
+        Rect Shown(Vector3 eye, float z, Vector3? pin)
         {
             float h = (z - eye.z) * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), w = h * cam.aspect;
-            return new Rect(eye.x - w, eye.y - h, 2f * w, 2f * h);
+            var shift = pin is Vector3 p ? Lean(p, eye, z) : Vector2.zero;
+            return new Rect(eye.x - w - shift.x, eye.y - h - shift.y, 2f * w, 2f * h);
         }
+
+        /// <summary>
+        /// How far something at a depth has to move to be seen behind the same point <paramref name="pin"/> from
+        /// <paramref name="eye"/> as from straight in front of it. The paint shader does the same.
+        /// </summary>
+        public static Vector2 Lean(Vector3 pin, Vector3 eye, float z) => (Vector2)(pin - eye) * ((z - pin.z) / Mathf.Max(0.5f, pin.z - eye.z));
 
         /// <summary>World X of the stage walls.</summary>
         public Vector2 Walls => new Vector2(stageMinX, stageMaxX);
