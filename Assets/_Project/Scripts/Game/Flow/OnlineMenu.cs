@@ -12,13 +12,16 @@ namespace ConceptHaus.Fighting.Game
 {
     /// <summary>
     /// The online screens: quick match, create, browse and join by code, then the room where both players
-    /// pick a fighter and ready up. It ends with an agreed <see cref="MatchTicket"/>, which the online fight
-    /// will start from. <see cref="GameFlow"/> owns the canvas; this only fills it.
+    /// pick a fighter and ready up. An agreed <see cref="MatchTicket"/> plus a live connection starts the fight.
+    /// <see cref="GameFlow"/> owns the canvas; this only fills it.
     /// </summary>
     public sealed class OnlineMenu : MonoBehaviour
     {
         const string NamePref = "online.playerName";
         const int VisibleRooms = 6;
+        const string MatchScreen = "Online Match";
+        const float ConnectSeconds = 25f;
+        const int WaitingTicks = 60;
 
         GameFlow _flow;
         ILobbyService _lobby;
@@ -28,6 +31,10 @@ namespace ConceptHaus.Fighting.Game
         bool _roomBusy;
         bool _startShown;       // START MATCH was on the last room screen
         bool _quitting;
+        MatchTicket _match;      // the match being fought or whose result is showing
+        uint _playedSeed;       // the last match started, so its ticket is not started twice
+        float _connectUntil;
+        Text _waiting;
 
         /// <summary>The room this player is in, or null.</summary>
         public LobbyRoom Room => _lobby?.Room;
@@ -51,6 +58,120 @@ namespace ConceptHaus.Fighting.Game
             if (Gamepad.current == null || !Gamepad.current.buttonEast.wasPressedThisFrame) return;
             var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             if (selected != null && selected.TryGetComponent(out InputField field) && field.isFocused) field.DeactivateInputField();
+        }
+
+        void LateUpdate()
+        {
+            // Also carries the fight's packets of this frame out: the match loop has already run.
+            _lobby.Link.Pump();
+            if (_match != null) WatchFight();
+            else if (_flow.IsOpen(MatchScreen)) WaitForConnection();
+        }
+
+        void WaitForConnection()
+        {
+            var room = _lobby.Room;
+            var match = NextMatch(room);
+            if (match == null) return;
+            if (_lobby.Link.IsConnected)
+            {
+                _match = match;
+                _playedSeed = match.Seed;
+                _flow.StartOnlineMatch(match, _lobby.Link, match.SideOf(room.Local.Id));
+            }
+            else if (Time.unscaledTime > _connectUntil)
+            {
+                _playedSeed = match.Seed;
+                BackToRoom(false, "Could not connect to the other player. Please try again.");
+            }
+        }
+
+        void WatchFight()
+        {
+            bool fighting = _flow.Current == GameFlow.Screen.Fight || _flow.Current == GameFlow.Screen.Paused;
+            if (fighting && !_lobby.Link.IsConnected)
+            {
+                EndFight();
+                ShowError("The other player left the match.", () => BackToRoom(false));
+                return;
+            }
+            if (_flow.Current == GameFlow.Screen.Results && NextMatch(_lobby.Room) != null)
+            {
+                // The host started again before this player left the results.
+                EndFight();
+                ShowRoom();
+                return;
+            }
+            var session = _flow.Runner.Session;
+            bool waiting = fighting && !_flow.Runner.InIntro && session != null && session.Stats.TicksSinceReceive > WaitingTicks;
+            if (waiting && _waiting == null) _waiting = _flow.Notice("Waiting for the other player...");
+            else if (!waiting && _waiting != null) HideWaiting();
+        }
+
+        void HideWaiting()
+        {
+            if (_waiting != null) Destroy(_waiting.gameObject);
+            _waiting = null;
+        }
+
+        void EndFight()
+        {
+            HideWaiting();
+            _match = null;
+            _flow.Runner.StopOnline();
+        }
+
+        /// <summary>The room's match, unless it is the one that was just played.</summary>
+        MatchTicket NextMatch(LobbyRoom room) => room?.Match != null && room.Match.Seed != _playedSeed ? room.Match : null;
+
+        /// <summary>A finished match clears READY, so the next one waits until both players choose to go on.</summary>
+        async void StandDown()
+        {
+            string fighter = _lobby.Room?.Local?.Character;
+            if (string.IsNullOrEmpty(fighter)) return;
+            var previous = _last;
+            var finished = new TaskCompletionSource<bool>();
+            _last = finished.Task;
+            try
+            {
+                await previous;
+                await _lobby.SetChoiceAsync(fighter, false);
+            }
+            catch (LobbyException e)
+            {
+                Debug.LogWarning("Could not clear READY after the match. " + e.Message);
+            }
+            finally
+            {
+                finished.SetResult(true);
+            }
+        }
+
+        internal void AddResultButtons(Transform screen)
+        {
+            StandDown();
+            var again = UiKit.Button(screen, "REMATCH", () => BackToRoom(true));
+            UiKit.Button(screen, "BACK TO ROOM", () => BackToRoom(false));
+            UiKit.Button(screen, "LEAVE ROOM", LeaveRoom);
+            UiKit.Select(again);
+        }
+
+        /// <summary>Back in the room, already ready for a rematch or free to change fighter.</summary>
+        void BackToRoom(bool ready, string message = null)
+        {
+            EndFight();
+            var room = _lobby.Room;
+            if (room == null)
+            {
+                ShowMenu();
+                return;
+            }
+            string fighter = room.Local?.Character;
+            Run("BACK TO ROOM", async () =>
+            {
+                if (_lobby.Room.IsHost) await _lobby.ClearMatchAsync();
+                if (!string.IsNullOrEmpty(fighter)) await _lobby.SetChoiceAsync(fighter, ready);
+            }, () => ShowRoom(message), () => ShowMenu());
         }
 
         void OnDestroy()
@@ -99,6 +220,12 @@ namespace ConceptHaus.Fighting.Game
             Run("CONNECTING", () => _lobby.SignInAsync(), () => ShowMenu(), _flow.ShowModeSelect);
         }
 
+        internal void LeaveRoom()
+        {
+            EndFight();
+            Leave();
+        }
+
         void Leave() => Run("LEAVING", () => _lobby.LeaveAsync(), () => ShowMenu(), () => ShowMenu());
 
         void EnterRoom(string title, Func<Task> join) => Run(title, join, ShowRoom, () => ShowMenu());
@@ -107,12 +234,13 @@ namespace ConceptHaus.Fighting.Game
         /// Shows a waiting screen while the call runs. Cancel returns at once; if the call then turns out to
         /// have entered a room, that room is left again before the next call begins.
         /// </summary>
-        async void Run(string title, Func<Task> call, Action done, Action back)
+        /// <param name="cancelled">Where CANCEL leads, if not to the same place as an error.</param>
+        async void Run(string title, Func<Task> call, Action done, Action back, Action cancelled = null)
         {
             int operation = ++_operation;
             var s = Open(title);
             UiKit.Label(s, title + "...", 60, UiKit.Accent);
-            UiKit.Select(UiKit.Button(s, "CANCEL", () => { _operation++; back(); }));
+            UiKit.Select(UiKit.Button(s, "CANCEL", () => { _operation++; (cancelled ?? back)(); }));
 
             string error = null;
             var previous = _last;
@@ -257,9 +385,9 @@ namespace ConceptHaus.Fighting.Game
         {
             var room = _lobby.Room;
             if (room == null) return; // closed while the screen was on its way
-            if (room.Match != null)
+            if (NextMatch(room) != null)
             {
-                ShowMatch(room);
+                if (!_flow.IsOpen(MatchScreen)) ShowMatch(room);
                 return;
             }
 
@@ -281,7 +409,7 @@ namespace ConceptHaus.Fighting.Game
 
             var buttons = new List<Button>();
             if (room.CanStart)
-                buttons.Add(Named("Start", UiKit.Button(s, "START MATCH", () => Change(_lobby.StartMatchAsync), 560f)));
+                buttons.Add(Named("Start", UiKit.Button(s, "START MATCH", () => Run("STARTING", _lobby.StartMatchAsync, ShowRoom, ShowRoom, ShowMenu), 560f)));
             else if (room.EveryoneReady)
                 UiKit.Label(s, "Waiting for the host to start.", 28, UiKit.Ink);
             buttons.Add(Named("Ready", UiKit.Button(s, ready ? "NOT READY" : "READY",
@@ -300,22 +428,20 @@ namespace ConceptHaus.Fighting.Game
         void ShowMatch(LobbyRoom room)
         {
             var match = room.Match;
+            _connectUntil = Time.unscaledTime + ConnectSeconds;
             var s = Open("Match");
-            UiKit.Label(s, "MATCH SET", 72, UiKit.Accent);
+            UiKit.Label(s, "CONNECTING", 72, UiKit.Accent);
             UiKit.Label(s, NameOf(room, match.P1Id) + "   ·   " + match.P1Character.ToUpperInvariant(), 52, new Color(0.45f, 0.7f, 1f));
             UiKit.Label(s, "VS", 80, UiKit.Accent);
             UiKit.Label(s, NameOf(room, match.P2Id) + "   ·   " + match.P2Character.ToUpperInvariant(), 52, new Color(1f, 0.45f, 0.4f));
-            UiKit.Label(s, "You are player " + match.SideOf(room.Local?.Id) + ". The online fight is not connected yet.", 28, UiKit.Ink);
-            Button first = null;
-            if (room.IsHost) first = UiKit.Button(s, "BACK TO ROOM", () => Change(_lobby.ClearMatchAsync));
-            var leave = UiKit.Button(s, "LEAVE ROOM", Leave);
-            UiKit.Select(first != null ? first : leave);
+            UiKit.Label(s, "You are player " + match.SideOf(room.Local?.Id) + ".", 28, UiKit.Ink);
+            UiKit.Select(UiKit.Button(s, "LEAVE ROOM", Leave));
         }
 
         void OnRoomChanged(LobbyRoom room)
         {
             // While a waiting screen is up, its own ending decides what comes next.
-            if (_flow.Current == GameFlow.Screen.Online && _flow.IsOpen("Online Room", "Online Match")) ShowRoom();
+            if (_flow.Current == GameFlow.Screen.Online && _flow.IsOpen("Online Room", MatchScreen)) ShowRoom();
         }
 
         void OnRoomClosed(string reason)

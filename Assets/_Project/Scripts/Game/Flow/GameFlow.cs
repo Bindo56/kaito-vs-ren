@@ -1,4 +1,5 @@
 using ConceptHaus.Fighting.AI;
+using ConceptHaus.Fighting.Net;
 using ConceptHaus.Fighting.Sim;
 using ConceptHaus.Fighting.View;
 using UnityEngine;
@@ -92,6 +93,16 @@ namespace ConceptHaus.Fighting.Game
             if (hud != null) hud.enabled = screen == Screen.Fight || screen == Screen.Paused || screen == Screen.Results;
             ShowTrainingPanel(screen == Screen.Fight || screen == Screen.Paused);
             return _current;
+        }
+
+        /// <summary>A line of text over the fight. The caller destroys it.</summary>
+        internal Text Notice(string message)
+        {
+            var label = UiKit.Label(_canvas.transform, message, 34, UiKit.Ink);
+            var rt = (RectTransform)label.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.7f);
+            rt.anchoredPosition = Vector2.zero;
+            return label;
         }
 
         /// <summary>True while one of the named screens is up.</summary>
@@ -201,14 +212,19 @@ namespace ConceptHaus.Fighting.Game
             else ShowVs();
         }
 
+        void SetHudNames()
+        {
+            if (hud == null) return;
+            hud.SetNames(NameOf(_setup.P1Character).ToUpperInvariant(), NameOf(_setup.P2Character).ToUpperInvariant(),
+                    TaglineOf(_setup.P1Character), TaglineOf(_setup.P2Character));
+            hud.SetProfiles(ProfileOf(_setup.P1Character), ProfileOf(_setup.P2Character));
+        }
+
         void ShowVs()
         {
             runner.Configure(_setup);
             runner.Paused = true;
-            if (hud != null)
-                hud.SetNames(NameOf(_setup.P1Character).ToUpperInvariant(), NameOf(_setup.P2Character).ToUpperInvariant(),
-                    TaglineOf(_setup.P1Character), TaglineOf(_setup.P2Character));
-            if (hud != null) hud.SetProfiles(ProfileOf(_setup.P1Character), ProfileOf(_setup.P2Character));
+            SetHudNames();
             var s = Open("VS", Screen.Vs, 0.55f);
             string p2 = NameOf(_setup.P2Character) + (_setup.P2IsCpu ? $"  (CPU {_setup.CpuLevel})" : "");
             UiKit.Label(s, NameOf(_setup.P1Character).ToUpperInvariant(), 96, new Color(0.45f, 0.7f, 1f));
@@ -228,8 +244,45 @@ namespace ConceptHaus.Fighting.Game
             runner.Paused = false;
         }
 
+        /// <summary>Fight against the other player in the room, on the side the ticket gives this machine.</summary>
+        internal void StartOnlineMatch(MatchTicket ticket, IOnlineLink link, int side)
+        {
+            _setup.Mode = GameMode.Online;
+            _setup.P1Character = FighterIndex(ticket.P1Character);
+            _setup.P2Character = FighterIndex(ticket.P2Character);
+            runner.ConfigureOnline(_setup, link, side, ticket.Seed);
+            SetHudNames();
+            StartFight();
+        }
+
+        internal MatchRunner Runner => runner;
+
+        int FighterIndex(string fighter)
+        {
+            for (int i = 0; i < FighterCount; i++)
+                if (FighterName(i) == fighter) return i;
+            return 0;
+        }
+
+        /// <summary>Online the fight goes on behind this menu; only the local fighter stops.</summary>
+        void ShowOnlinePause()
+        {
+            runner.InputMuted = true;
+            var s = Open("Pause", Screen.Paused, 0.6f);
+            UiKit.Label(s, "MENU", 80, UiKit.Accent);
+            UiKit.Label(s, "The fight is still running.", 30, UiKit.Ink);
+            var resume = UiKit.Button(s, "RESUME", Resume);
+            UiKit.Button(s, "LEAVE MATCH", _online.LeaveRoom);
+            UiKit.Select(resume);
+        }
+
         public void ShowPause()
         {
+            if (_setup.Mode == GameMode.Online)
+            {
+                ShowOnlinePause();
+                return;
+            }
             runner.Paused = true;
             var s = Open("Pause", Screen.Paused, 0.6f);
             UiKit.Label(s, "PAUSED", 80, UiKit.Accent);
@@ -269,17 +322,25 @@ namespace ConceptHaus.Fighting.Game
             Close();
             Current = Screen.Fight;
             runner.Paused = false;
+            runner.InputMuted = false;
         }
 
         void ShowResults()
         {
-            runner.Paused = true;
+            // The other machine may be a few frames behind and still needs our inputs to finish.
+            bool online = _setup.Mode == GameMode.Online;
+            runner.Paused = !online;
             var r = runner.State.Round;
             string winner = r.MatchWinner == 1 ? NameOf(_setup.P1Character) : r.MatchWinner == 2 ? NameOf(_setup.P2Character) : null;
             var s = Open("Results", Screen.Results, 0.7f);
             UiKit.Label(s, winner != null ? winner.ToUpperInvariant() + " WINS" : "DRAW", 100, UiKit.Accent);
             if (winner != null && r.MatchWinner == 2 && _setup.P2IsCpu) UiKit.Label(s, $"CPU level {_setup.CpuLevel}", 32, UiKit.Ink);
             UiKit.Label(s, $"Rounds  {r.P1Wins} - {r.P2Wins}", 40, UiKit.Ink);
+            if (online)
+            {
+                _online.AddResultButtons(s);
+                return;
+            }
             var again = UiKit.Button(s, "REMATCH", Rematch);
             UiKit.Button(s, "CHARACTER SELECT", () => ShowCharacterSelect(0));
             UiKit.Button(s, "TITLE", ShowTitle);
