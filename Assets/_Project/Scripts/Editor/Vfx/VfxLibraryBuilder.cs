@@ -10,7 +10,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
     /// <summary>
     /// Builds the whole fight-VFX set from code: textures, materials, meshes, one prefab per effect and the
     /// VfxLibrary asset. Effects are authored at a fighter's feet facing +X (1 unit = 1 m, fighter ~1.75 m).
-    /// Colour identity: Kaito blue-white ki, Ren orange-red fire, Drive system green.
+    /// Colour identity: Kaito blue-white ki, Ren orange-red fire, Drive system green
+    /// (the Drive Impact wears the fighters' own colours, see <see cref="DriveImpactEffects"/>).
     /// Menu: Concept Haus > VFX > Build VFX Library. Re-run after editing; prefabs are overwritten.
     /// </summary>
     public static class VfxLibraryBuilder
@@ -36,6 +37,34 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         static Mesh _arcRise, _arcHeel, _ringBand;
 
+        /// <summary>Rebuilds only the Drive Impact effects and puts them in the existing library.</summary>
+        [MenuItem("Concept Haus/VFX/Build Drive Impact")]
+        public static void BuildDriveImpact()
+        {
+            VfxKit.Reset();
+            EnsureFolders();
+            var lib = AssetDatabase.LoadAssetAtPath<VfxLibrary>(LibraryPath);
+            var entries = new List<VfxLibrary.Entry>(lib.Entries);
+            foreach (var build in new Func<GameObject>[] { DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked })
+            {
+                var entry = SavePrefab(build());
+                int at = entries.FindIndex(e => e.id == entry.id);
+                if (at >= 0) entries[at] = entry;
+                else entries.Insert(entries.FindIndex(e => e.id == VfxIds.DriveImpactSplash) + 1, entry);
+            }
+            lib.SetEntries(entries);
+            lib.SetPaint(DriveImpactEffects.BodyPaint, DriveImpactEffects.Palette());
+            EditorUtility.SetDirty(lib);
+            AssetDatabase.SaveAssets();
+        }
+
+        static VfxLibrary.Entry SavePrefab(GameObject go)
+        {
+            var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{PrefabFolder}/VFX_{go.name}.prefab");
+            UnityEngine.Object.DestroyImmediate(go);
+            return new VfxLibrary.Entry { id = prefab.name.Substring(4), prefab = prefab.GetComponent<VfxEffect>() };
+        }
+
         [MenuItem("Concept Haus/VFX/Build VFX Library")]
         public static void BuildAll()
         {
@@ -50,21 +79,14 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             var builders = new List<Func<GameObject>>
             {
                 HitLight, HitMedium, HitHeavy, HitCounter, HitPunish, Block, ThrowTech, DustLand, DustKnockdown, KoBurst, ProjectileClash,
-                DriveImpactAura, DriveImpactSplash, DriveParry, DriveRush, Burnout,
+                DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, DriveParry, DriveRush, Burnout,
                 KaitoKiCharge, KaitoKiOrb, KaitoKiMuzzle, KaitoKiDissipate, KaitoRisingFist, KaitoCycloneKick, KaitoStormFocus, KaitoThunderPalm, KaitoSuperAura,
                 CineVsFireworks, CineIntroHaze, CineWinKaito, CineWinRen,
                 RenFlameOrb, RenFlameMuzzle, RenFlameDissipate, RenRisingFlame, RenDragonHeel, RenCycloneKick, RenBurn, RenGroundFire, RenSuperAura,
             };
 
             var entries = new List<VfxLibrary.Entry>();
-            foreach (var build in builders)
-            {
-                var go = build();
-                string path = $"{PrefabFolder}/VFX_{go.name}.prefab";
-                var prefab = PrefabUtility.SaveAsPrefabAsset(go, path);
-                UnityEngine.Object.DestroyImmediate(go);
-                entries.Add(new VfxLibrary.Entry { id = prefab.name.Substring(4), prefab = prefab.GetComponent<VfxEffect>() });
-            }
+            foreach (var build in builders) entries.Add(SavePrefab(build()));
 
             var lib = AssetDatabase.LoadAssetAtPath<VfxLibrary>(LibraryPath);
             if (lib == null)
@@ -74,6 +96,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             }
             lib.SetEntries(entries);
             lib.SetBodyTint(BodyTintMaterial("M_BodyTint"));
+            lib.SetPaint(DriveImpactEffects.BodyPaint, DriveImpactEffects.Palette());
             lib.SetScreenMaterials(ScreenMaterial("M_ScreenInkWipe", "ConceptHaus/Screen/InkWipe", "T_InkWipe"),
                 ScreenMaterial("M_ScreenSpeedLines", "ConceptHaus/Screen/SpeedLines", "T_SpeedLines"));
             EditorUtility.SetDirty(lib);
@@ -362,77 +385,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         // ================================================================== 2. Drive system (green)
-
-        static GameObject DriveImpactAura()
-        {
-            var root = Begin(VfxIds.DriveImpactAura, 1f, loop: true, linger: 0.5f);
-            var ink = Sys(root, "InkStrokes", MInk);
-            ink.Looping(45f);
-            ink.Life(0.22f, 0.4f);
-            ink.Size(0.45f, 0.9f);
-            ink.Rotation();
-            ink.ColorRandom(Grad((Hdr(DriveGreen, 1.4f), 0f), (Hdr(DriveLime, 1.4f), 0.5f), (Hdr(DriveCyan, 1.2f), 1f)));
-            ink.ShapeBox(new Vector3(0.7f, 1.7f, 0.3f), new Vector3(0f, 0.9f, 0f));
-            ink.SheetRandom(2);
-            ink.Velocity(new Vector3(0f, 1.4f, 0f), orbitalY: 4f, radial: -0.4f);
-            ink.Spin(-120f, 120f);
-            ink.OverLife(Fade((0f, 0f), (1f, 0.25f), (0f, 1f)));
-            ink.SizeOverLife((0f, 0.7f), (1f, 1.2f));
-
-            Lightning(root, "Arcs", Vector3.zero, MBeam,
-                Grad((Hdr(DriveLime, 1.5f), 0f), (Hdr(DriveGreen, 1.5f), 1f)), VfxLightning.Shape.Around, 3, 0.55f, 0.2f, 1.7f, 0.04f);
-
-            var sparks = Sys(root, "Sparks", MSpark);
-            sparks.Looping(30f);
-            sparks.Life(0.3f, 0.6f);
-            sparks.Speed(0.8f, 2f);
-            sparks.Size(0.03f, 0.06f);
-            sparks.Tint(Hdr(DriveLime, 2f));
-            sparks.ShapeBox(new Vector3(0.8f, 1.6f, 0.3f), new Vector3(0f, 0.9f, 0f));
-            sparks.Velocity(new Vector3(0f, 1.5f, 0f));
-
-            GroundGlow(root, Hdr(DriveGreen, 1.2f), 2.2f, 0.6f, loop: true);
-            LightFlash(root, new Vector3(0f, 1f, -0.6f), DriveGreen, 3.5f, 3f, 0.1f, sustain: 0.7f, flicker: 0.35f);
-            return root;
-        }
-
-        static GameObject DriveImpactSplash()
-        {
-            var root = Begin(VfxIds.DriveImpactSplash, 1.1f, preview: new Vector3(0f, 1.1f, 0f));
-            Flash(root, Vector3.zero, Hdr(new Color(0.85f, 1f, 0.75f), 2.5f), 2.2f, 0.1f);
-            var paintColors = Grad((DriveGreen, 0f), (DriveLime, 0.4f), (new Color(1f, 0.95f, 0.2f), 0.7f), (DriveCyan, 1f));
-
-            var paint = Sys(root, "Paint", MPaint);
-            paint.Life(0.35f, 0.65f);
-            paint.Speed(4f, 11f);
-            paint.Size(0.35f, 1.0f);
-            paint.Rotation();
-            paint.ColorRandom(paintColors);
-            paint.AddBurst(22);
-            paint.ShapeConeX(38f, 0.15f);
-            paint.SheetRandom(2);
-            paint.Gravity(0.5f);
-            paint.Drag(0.35f);
-            paint.SizeOverLife((0f, 0.5f), (0.3f, 1f), (1f, 1.15f));
-            paint.OverLife(Fade((1f, 0f), (0.9f, 0.5f), (0f, 1f)));
-
-            var glow = Sys(root, "PaintGlow", MPaintGlow);
-            glow.Life(0.25f, 0.45f);
-            glow.Speed(3f, 8f);
-            glow.Size(0.4f, 0.9f);
-            glow.Rotation();
-            glow.ColorRandom(paintColors);
-            glow.AddBurst(10);
-            glow.ShapeConeX(30f, 0.1f);
-            glow.SheetRandom(2);
-            glow.Drag(0.35f);
-            glow.OverLife(Fade((1f, 0f), (0f, 1f)));
-
-            Ring(root, Vector3.zero, Hdr(DriveGreen, 2f), 2.2f, 0.22f);
-            Streaks(root, Vector3.zero, Hdr(DriveLime, 2f), 20, 6f, 14f, 0.12f, coneAngle: 45f);
-            LightFlash(root, new Vector3(0f, 0f, -0.5f), DriveGreen, 4f, 8f, 0.18f);
-            return root;
-        }
 
         static GameObject DriveParry()
         {

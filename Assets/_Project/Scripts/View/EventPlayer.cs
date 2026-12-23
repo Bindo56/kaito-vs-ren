@@ -42,6 +42,8 @@ namespace ConceptHaus.Fighting.View
             public int Player;
             public System.Func<FighterState, bool> Keep;
             public bool Feet;
+            /// <summary>Set for paint tied to a move: it stands at the fighter's feet and follows the move's own frame.</summary>
+            public bool OnMoveClock;
             public float Until;
         }
         readonly System.Collections.Generic.List<Aura> _auras = new System.Collections.Generic.List<Aura>();
@@ -182,6 +184,8 @@ namespace ConceptHaus.Fighting.View
             Transform other = e.Player == 0 ? p2 : p1;
             switch (e.Type)
             {
+                case SimEventType.Hit when CurrentMove(e.Player) == "DI": DriveImpactLands(e, other, false); break;
+                case SimEventType.Block when CurrentMove(e.Player) == "DI": DriveImpactLands(e, other, true); break;
                 case SimEventType.Hit:
                     Fx(e.Value >= 1100 ? VfxIds.HitHeavy : e.Value >= 700 ? VfxIds.HitMedium : VfxIds.HitLight, at, e.Player);
                     if (Character(e.Player) == "Ren" && IsFireMove(CurrentMove(e.Player)))
@@ -192,12 +196,10 @@ namespace ConceptHaus.Fighting.View
                     break;
                 case SimEventType.Block: Fx(VfxIds.Block, at, e.Player); break;
                 case SimEventType.Parry: AddAura(VfxIds.DriveParry, e.Player, f => f.ActionId == ActionId.Parry, false, 0.4f); break;
-                case SimEventType.Armor: Fx(VfxIds.DriveImpactSplash, at, e.Player); break;
+                case SimEventType.Armor: Paint(VfxIds.DriveImpactBlock, at, e.Player, e.Player); break;
                 case SimEventType.ThrowTech: Fx(VfxIds.ThrowTech, Mid(), e.Player); break;
                 case SimEventType.Land: Fx(VfxIds.DustLand, Feet(who), e.Player); break;
                 case SimEventType.Knockdown: Fx(VfxIds.DustKnockdown, Feet(who), e.Player); break;
-                case SimEventType.WallSplat:
-                case SimEventType.Crumple: Fx(VfxIds.DriveImpactSplash, Body(who), e.Player); break;
                 case SimEventType.KO: Fx(VfxIds.KoBurst, Body(who), e.Player); break;
                 case SimEventType.DriveRush: AddAura(VfxIds.DriveRush, e.Player, f => f.ActionId == ActionId.DriveRush, true); break;
                 case SimEventType.Burnout: AddAura(VfxIds.Burnout, e.Player, f => f.Burnout, false); break;
@@ -210,7 +212,7 @@ namespace ConceptHaus.Fighting.View
             if (string.IsNullOrEmpty(id) || who == null) return;
             bool kaito = Character(player) == "Kaito";
             short action = (player == 0 ? _state.State.P1 : _state.State.P2).Action;
-            if (id == "DI") { AddAura(VfxIds.DriveImpactAura, player, f => f.Action == action, false); return; }
+            if (id == "DI") { DriveImpactStarts(player, action, who); return; }
             if (id.StartsWith("236") && id.EndsWith("P"))
                 Fx(kaito ? VfxIds.KaitoKiMuzzle : VfxIds.RenFlameMuzzle, Body(who) + Forward(player) * 0.5f, player);
             else if (id.StartsWith("623")) Fx(kaito ? VfxIds.KaitoRisingFist : VfxIds.RenRisingFlame, Body(who), player, who);
@@ -224,6 +226,65 @@ namespace ConceptHaus.Fighting.View
                 SuperVfx(kaito, player, action, who);
                 if (kaito) Fx(VfxIds.KaitoThunderPalm, Body(who) + Forward(player) * 0.6f, player);
             }
+        }
+
+        const float PunishFocusSeconds = 0.95f, PunishFocusDistance = 4.6f, PunishFocusHeight = 1.35f;
+
+        PaintColors Colors(int player) => vfx.Library.Palette != null ? vfx.Library.Palette.For(Character(player)) : default;
+
+        /// <summary>Spawns a paint effect in one fighter's colours, thrown the way that another one faces.</summary>
+        VfxEffect Paint(string id, Vector3 at, int colorsOf, int facingOf)
+        {
+            var fx = vfx.Spawn(id, at, Forward(facingOf).x < 0f);
+            if (fx != null && vfx.Library.Palette != null) fx.SetColors(Colors(colorsOf));
+            return fx;
+        }
+
+        void DriveImpactStarts(int player, short action, Transform who)
+        {
+            var fx = Paint(VfxIds.DriveImpactAura, UnderHips(who), player, player);
+            if (fx == null) return;
+            _auras.Add(new Aura { Fx = fx, Player = player, Keep = f => f.Action == action, OnMoveClock = true, Until = float.MaxValue });
+        }
+
+        /// <summary>
+        /// A Drive Impact connects. Its paint stands on the floor under the contact point. A hit that crumples (a
+        /// punish, or after taking hits on armor) or stuns through Block gets the full-screen version and a push-in.
+        /// </summary>
+        void DriveImpactLands(in SimEvent e, Transform victim, bool blocked)
+        {
+            var hit = e.Player == 0 ? _state.State.P2 : _state.State.P1;
+            bool punish = hit.ActionId == ActionId.Crumple;
+            Vector3 at = SimSpace.ToWorld(e.X, e.Y);
+            at.y = Mathf.Max(0f, at.y - 1.25f);
+            Paint(punish ? VfxIds.DriveImpactPunish : blocked ? VfxIds.DriveImpactBlock : VfxIds.DriveImpactSplash,
+                blocked && !punish ? at + Vector3.up * 1.25f : at, e.Player, e.Player);
+            if (blocked && !punish) return;
+            if (punish) EndMoveAuras(e.Player); // the wind-up paint tears open onto the beams behind it
+            var tint = _tints[1 - e.Player];
+            if (tint != null) tint.Splash(vfx.Library.BodyPaint, Colors(e.Player), -Forward(e.Player).x, punish ? 1.7f : 0.9f);
+            if (punish && fightCamera != null && victim != null)
+                fightCamera.Focus(victim, PunishFocusSeconds, PunishFocusDistance, PunishFocusHeight);
+        }
+
+        void EndMoveAuras(int player)
+        {
+            for (int i = _auras.Count - 1; i >= 0; i--)
+            {
+                if (_auras[i].Player != player || !_auras[i].OnMoveClock) continue;
+                _auras[i].Fx.Stop();
+                _auras.RemoveAt(i);
+            }
+        }
+
+        /// <summary>The floor under a fighter's hips, which run ahead of the root while the model lunges.</summary>
+        static Vector3 UnderHips(Transform who)
+        {
+            Vector3 at = who.position;
+            var model = who.TryGetComponent<FighterView>(out var view) ? view.Model : null;
+            var hips = model != null && model.isHuman ? model.GetBoneTransform(HumanBodyBones.Hips) : null;
+            if (hips != null) at.x = hips.position.x;
+            return at;
         }
 
         void SuperVfx(bool kaito, int player, short action, Transform who)
@@ -259,7 +320,8 @@ namespace ConceptHaus.Fighting.View
                     _auras.RemoveAt(i);
                     continue;
                 }
-                a.Fx.transform.position = a.Feet ? Feet(who) : Body(who);
+                a.Fx.transform.position = a.OnMoveClock ? UnderHips(who) : a.Feet ? Feet(who) : Body(who);
+                if (a.OnMoveClock) a.Fx.SetTime(f.ActionFrame / (float)Simulation.TicksPerSecond);
             }
         }
 
@@ -276,13 +338,18 @@ namespace ConceptHaus.Fighting.View
                 {
                     _tints[p] = who.GetComponent<FighterTint>();
                     if (_tints[p] == null) _tints[p] = who.gameObject.AddComponent<FighterTint>();
-                    _tints[p].Init(template);
                 }
+                _tints[p].Init(template);
                 var f = p == 0 ? _state.State.P1 : _state.State.P2;
                 var look = FighterTint.Look.None;
                 if (Time.time < _superUntil[p] && f.Action == _superAction[p])
                     look = Character(p) == "Kaito" ? FighterTint.Look.SuperKaito : FighterTint.Look.SuperRen;
                 else if (Time.time < _burnUntil[p]) look = FighterTint.Look.Burn;
+                else if (CurrentMove(p) == "DI")
+                {
+                    _tints[p].SetDriveColors(Colors(p));
+                    look = FighterTint.Look.Drive;
+                }
                 else if (f.Burnout) look = FighterTint.Look.Burnout;
                 _tints[p].Show(look);
             }

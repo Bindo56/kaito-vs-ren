@@ -22,7 +22,20 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Overlay material for FighterTint (Burnout, burn, super glow).")]
         [SerializeField] Material bodyTint;
 
+        [Tooltip("Overlay material for paint that lands on a fighter (Drive Impact).")]
+        [SerializeField] Material bodyPaint;
+        [Tooltip("Paint colours of the graffiti effects, per fighter.")]
+        [SerializeField] PaintPalette palette;
+
         public Material BodyTint => bodyTint;
+        public Material BodyPaint => bodyPaint;
+        public PaintPalette Palette => palette;
+
+        public void SetPaint(Material body, PaintPalette colors)
+        {
+            bodyPaint = body;
+            palette = colors;
+        }
 
         public void SetBodyTint(Material material) => bodyTint = material;
 
@@ -81,6 +94,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         // Drive system
         public const string DriveImpactAura = "Drive_ImpactAura";
         public const string DriveImpactSplash = "Drive_ImpactSplash";
+        public const string DriveImpactPunish = "Drive_ImpactPunish";
+        public const string DriveImpactBlock = "Drive_ImpactBlock";
         public const string DriveParry = "Drive_Parry";
         public const string DriveRush = "Drive_Rush";
         public const string Burnout = "Burnout";

@@ -39,6 +39,10 @@ MonoBehaviour:
     prefab: {fileID: 8418084822434847354, guid: 99b5f863bb0bd2a468c5f27c4498cad7, type: 3}
   - id: Drive_ImpactSplash
     prefab: {fileID: 6470083758901336913, guid: 8cf2eade69f3d50419e3800a9f65cdd3, type: 3}
+  - id: Drive_ImpactBlock
+    prefab: {fileID: 7148804917815813207, guid: 7c22e686cf99ae041824a0f946e8af36, type: 3}
+  - id: Drive_ImpactPunish
+    prefab: {fileID: 367301989427147026, guid: 8edc452238a93bb4c875d5769f553d5f, type: 3}
   - id: Drive_Parry
     prefab: {fileID: 3381199236699125218, guid: 59e4cbb8110dcd54b8c2c4ae25e6e4a2, type: 3}
   - id: Drive_Rush
@@ -90,5 +94,7 @@ MonoBehaviour:
   - id: Ren_SuperAura
     prefab: {fileID: 3594068819603825856, guid: f7b136c7c1061b54b9aa31e6f5196595, type: 3}
   bodyTint: {fileID: 2100000, guid: 64e601f0d98a6744485c32e885f98867, type: 2}
+  bodyPaint: {fileID: 2100000, guid: 58071dd3929389d48bac4722eee43ad2, type: 2}
+  palette: {fileID: 11400000, guid: 7d0a760374b8d07458ac476ccbd811a4, type: 2}
   screenInkWipe: {fileID: 2100000, guid: 2598ed24cbcb64342b5fadc7dce4a0d8, type: 2}
   screenSpeedLines: {fileID: 2100000, guid: 6d0b3d93469ff4248a55618a0211444c, type: 2}

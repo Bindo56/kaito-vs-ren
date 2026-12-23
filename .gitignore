@@ -68,4 +68,5 @@ Desktop.ini
 *.blend1
 ArtSource/Blender/out/*.png
 ArtSource/Blender/out/*.txt
+ArtSource/Blender/vfx/out/
 ArtSource/Blender/*_v[0-9].py

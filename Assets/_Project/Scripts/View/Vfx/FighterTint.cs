@@ -13,7 +13,7 @@ namespace ConceptHaus.Fighting.View.Vfx
     /// </summary>
     public sealed class FighterTint : MonoBehaviour
     {
-        public enum Look { None, Burnout, Burn, SuperKaito, SuperRen }
+        public enum Look { None, Burnout, Burn, SuperKaito, SuperRen, Drive }
 
         const float FadeIn = 0.08f;
         const float FadeOut = 0.3f;
@@ -40,24 +40,77 @@ namespace ConceptHaus.Fighting.View.Vfx
         Vector2 _sweepDir = FeetToHead;
 
         Material _overlay;
+        Animator _model;
         readonly List<Renderer> _renderers = new List<Renderer>();
         readonly List<Material[]> _originals = new List<Material[]>();
-        bool _attached;
+        bool _attached, _paintAttached;
+        Material _paint;
+        float _paintTime = float.PositiveInfinity, _paintSeconds;
+        PaintColors _drive;
+        static readonly int ColorAId = Shader.PropertyToID("_ColorA"), ColorBId = Shader.PropertyToID("_ColorB"),
+            ColorCId = Shader.PropertyToID("_ColorC"), InkId = Shader.PropertyToID("_Ink"), AmountId = Shader.PropertyToID("_Amount"), FromId = Shader.PropertyToID("_From");
         Look _look, _shown;
         float _weight;
 
-        /// <summary>Creates the overlay from the library's BodyTint material (no-op without one).</summary>
+        /// <summary>
+        /// Creates the overlay from the library's BodyTint material (no-op without one). Call it every frame: a new
+        /// match can give the fighter another model, whose renderers are then picked up.
+        /// </summary>
         public void Init(Material template)
         {
-            if (template == null || _overlay != null) return;
-            _overlay = new Material(template) { name = "BodyTint (instance)" };
+            if (template == null || (_overlay != null && !ModelReplaced())) return;
+            if (_overlay == null) _overlay = new Material(template) { name = "BodyTint (instance)" };
+            _model = CurrentModel;
             _renderers.Clear();
+            _originals.Clear();
+            _attached = _paintAttached = false;
+            _paintTime = float.PositiveInfinity;
             foreach (var r in GetComponentsInChildren<Renderer>(true))
             {
                 if (!(r is SkinnedMeshRenderer || r is MeshRenderer)) continue;
                 if (r.GetComponentInParent<VfxEffect>() != null) continue;
                 _renderers.Add(r);
             }
+        }
+
+        bool ModelReplaced()
+        {
+            if (_model != CurrentModel) return true;
+            foreach (var r in _renderers) if (r == null) return true;
+            return false;
+        }
+
+        Animator CurrentModel => TryGetComponent<FighterView>(out var view) ? view.Model : null;
+
+        /// <summary>Colours of <see cref="Look.Drive"/> on this fighter.</summary>
+        public void SetDriveColors(in PaintColors colors) => _drive = colors;
+
+        /// <summary>Splashes paint over the fighter from one side (world x, -1 or 1): it lands in two steps, stays, then flakes off.</summary>
+        public void Splash(Material template, in PaintColors colors, float from, float seconds)
+        {
+            if (template == null || _overlay == null) return;
+            if (_paint == null) _paint = new Material(template) { name = "BodyPaint (instance)" };
+            _paint.SetColor(ColorAId, colors.main);
+            _paint.SetColor(ColorBId, colors.second);
+            _paint.SetColor(ColorCId, colors.accent);
+            _paint.SetColor(InkId, colors.ink);
+            _paint.SetFloat(FromId, from);
+            _paintTime = 0f;
+            _paintSeconds = seconds;
+            UpdatePaint(0f);
+        }
+
+        void UpdatePaint(float step)
+        {
+            if (_paint == null || _paintTime > _paintSeconds) return;
+            _paintTime += step;
+            float frame = Mathf.Floor(_paintTime * 60f / 3f) * 3f, last = _paintSeconds * 60f;
+            float amount = frame < 3f ? 0.55f : Mathf.Clamp01((last - frame) / 14f);
+            _paint.SetFloat(AmountId, amount);
+            bool on = _paintTime < _paintSeconds;
+            if (on == _paintAttached) return;
+            _paintAttached = on;
+            Reattach();
         }
 
         /// <summary>The look wanted this frame. None fades the current one out.</summary>
@@ -98,6 +151,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         void LateUpdate()
         {
             if (_overlay == null) return;
+            UpdatePaint(Time.deltaTime);
             if (_look != Look.None && _look != _shown)
             {
                 if (_weight < 0.01f) PlaySweep(_sweepDir); // a look starting from nothing climbs over the body
@@ -128,26 +182,28 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         void Attach(bool on)
         {
-            if (on)
-            {
-                _originals.Clear();
-                foreach (var r in _renderers)
-                {
-                    var mats = r != null ? r.sharedMaterials : null;
-                    _originals.Add(mats);
-                    if (mats == null) continue;
-                    var withOverlay = new Material[mats.Length + 1];
-                    mats.CopyTo(withOverlay, 0);
-                    withOverlay[mats.Length] = _overlay;
-                    r.sharedMaterials = withOverlay;
-                }
-            }
-            else
-            {
-                for (int i = 0; i < _renderers.Count; i++)
-                    if (_renderers[i] != null && _originals[i] != null) _renderers[i].sharedMaterials = _originals[i];
-            }
             _attached = on;
+            Reattach();
+        }
+
+        /// <summary>Gives every renderer its own materials plus the overlays in use: paint first, tint on top.</summary>
+        void Reattach()
+        {
+            if (_originals.Count == 0)
+            {
+                if (!_attached && !_paintAttached) return;
+                foreach (var r in _renderers) _originals.Add(r != null ? r.sharedMaterials : null);
+            }
+            for (int i = 0; i < _renderers.Count; i++)
+            {
+                var own = _originals[i];
+                if (_renderers[i] == null || own == null) continue;
+                var all = new List<Material>(own);
+                if (_paintAttached) all.Add(_paint);
+                if (_attached) all.Add(_overlay);
+                _renderers[i].sharedMaterials = all.ToArray();
+            }
+            if (!_attached && !_paintAttached) _originals.Clear();
         }
 
         void Apply(Look look)
@@ -159,6 +215,9 @@ namespace ConceptHaus.Fighting.View.Vfx
                     break;
                 case Look.Burn:
                     Set(new Color(1f, 0.45f, 0.1f) * 2.2f, 1.8f, 1.2f, new Color(0.35f, 0.08f, 0.02f), 0.25f, 0.8f, new Vector4(0f, -2.5f, 3f, 3f));
+                    break;
+                case Look.Drive:
+                    Set(_drive.main * 1.3f, 2.6f, 0.9f, _drive.ink, 0.08f, 0.35f, new Vector4(-0.6f, -0.8f, 2f, 2f));
                     break;
                 case Look.SuperKaito:
                     Set(new Color(0.3f, 0.6f, 1f) * 2.6f, 1.6f, 1.4f, new Color(0.15f, 0.3f, 0.7f), 0.18f, 0.55f, new Vector4(0.3f, -1.2f, 2.5f, 2.5f));
@@ -183,7 +242,9 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         void OnDestroy()
         {
-            if (_attached) Attach(false);
+            _paintAttached = false;
+            Attach(false);
+            if (_paint != null) { if (Application.isPlaying) Destroy(_paint); else DestroyImmediate(_paint); }
             if (_overlay != null) { if (Application.isPlaying) Destroy(_overlay); else DestroyImmediate(_overlay); }
         }
     }

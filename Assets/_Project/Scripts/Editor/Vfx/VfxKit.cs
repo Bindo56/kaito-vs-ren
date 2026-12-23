@@ -57,7 +57,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         // ------------------------------------------------------------------ materials
 
-        static Material SaveMaterial(string name, Shader shader, System.Action<Material> setup)
+        internal static Material SaveMaterial(string name, Shader shader, System.Action<Material> setup)
         {
             if (Materials.TryGetValue(name, out var cached)) return cached;
             string path = $"{MaterialFolder}/{name}.mat";

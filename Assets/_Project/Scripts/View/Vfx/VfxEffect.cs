@@ -7,7 +7,7 @@ namespace ConceptHaus.Fighting.View.Vfx
     /// Root of one effect prefab. Plays every particle system and scripted part under it, then reports when it
     /// is done so a pool can take it back. One-shot effects end after <see cref="duration"/>; looping effects
     /// (auras, projectiles, barriers) run until <see cref="Stop"/> and end once their particles have died.
-    /// Effects are authored facing +X; <see cref="SetFacing"/> mirrors them for a fighter facing left.
+    /// Effects are authored facing +X; <see cref="SetFacing"/> turns them for a fighter facing left.
     /// </summary>
     public sealed class VfxEffect : MonoBehaviour
     {
@@ -17,10 +17,15 @@ namespace ConceptHaus.Fighting.View.Vfx
         [SerializeField] float linger = 0.6f;
         [Tooltip("Where the gallery places this effect relative to a fighter's feet (projectiles float at hand height).")]
         [SerializeField] Vector3 previewOffset;
+        [Tooltip("Facing left mirrors the effect across the screen, so its back layers stay behind the fighter. " +
+                 "Off, it is turned half round instead, which swaps front and back.")]
+        [SerializeField] bool mirror;
 
         ParticleSystem[] _systems;
         VfxAnimated[] _parts;
-        float _time;
+        VfxPaintPart[] _paint;
+        float _time, _running;
+        bool _driven;
         float _stopTime = float.PositiveInfinity;
         bool _playing;
 
@@ -28,6 +33,9 @@ namespace ConceptHaus.Fighting.View.Vfx
         public bool Loop => loop;
         public float Duration => duration;
         public bool IsPlaying => _playing;
+        /// <summary>Seconds since Play, counting on while the effect is held by <see cref="SetTime"/>.</summary>
+        public float Running => _running;
+        public bool Mirror { get => mirror; set => mirror = value; }
 
         /// <summary>Raised once when the effect has finished (pools subscribe to this).</summary>
         public event Action<VfxEffect> Finished;
@@ -46,17 +54,44 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             _systems ??= GetComponentsInChildren<ParticleSystem>(true);
             _parts ??= GetComponentsInChildren<VfxAnimated>(true);
+            _paint ??= GetComponentsInChildren<VfxPaintPart>(true);
         }
 
         public void SetFacing(bool faceLeft)
         {
-            transform.rotation = faceLeft ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+            transform.rotation = faceLeft && !mirror ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+            if (mirror) transform.localScale = new Vector3(faceLeft ? -1f : 1f, 1f, 1f);
+        }
+
+        /// <summary>Paints the effect's solid paint parts and lights in a fighter's colours.</summary>
+        public void SetColors(in PaintColors colors)
+        {
+            Cache();
+            foreach (var p in _paint)
+            {
+                p.SetColors(colors);
+                if (_playing) p.Evaluate(_time, _stopTime); // the first picture is already on screen
+            }
+            foreach (var l in GetComponentsInChildren<Light>(true)) l.color = colors.main;
+        }
+
+        /// <summary>
+        /// Puts the scripted parts at a time given by the caller, until <see cref="Stop"/>. An effect tied to a move
+        /// follows the move's own frame this way, so it holds during hitstop and freezes with it.
+        /// </summary>
+        public void SetTime(float seconds)
+        {
+            if (!_playing || !float.IsPositiveInfinity(_stopTime)) return;
+            _driven = true;
+            _time = seconds;
+            foreach (var p in _parts) p.Evaluate(_time, _stopTime);
         }
 
         public void Play()
         {
             Cache();
-            _time = 0f;
+            _time = _running = 0f;
+            _driven = false;
             _stopTime = float.PositiveInfinity;
             _playing = true;
             foreach (var ps in _systems)
@@ -73,12 +108,15 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (!_playing || !float.IsPositiveInfinity(_stopTime)) return;
             Cache();
             _stopTime = _time;
+            _driven = false;
             foreach (var ps in _systems) ps.Stop(false, ParticleSystemStopBehavior.StopEmitting);
         }
 
         void Update()
         {
             if (!_playing) return;
+            _running += Time.deltaTime;
+            if (_driven) return;
             _time += Time.deltaTime;
             foreach (var p in _parts) p.Evaluate(_time, _stopTime);
 
@@ -105,6 +143,7 @@ namespace ConceptHaus.Fighting.View.Vfx
                 main.useUnscaledTime = false;
                 ps.Simulate(time, false, true, false);
             }
+            _running = time;
             foreach (var p in _parts) p.Evaluate(time, float.PositiveInfinity);
         }
     }
