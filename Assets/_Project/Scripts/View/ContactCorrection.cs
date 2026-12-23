@@ -248,6 +248,8 @@ namespace ConceptHaus.Fighting.View
                 guard = false; // under the arms
                 if (tip.y < line[0].y) zone = HitZone.Leg;
             }
+            // the thighs of a crouch lie flat: a foot above them meets the belly instead of dropping into the lap
+            if (kick && !guard && zone == HitZone.Leg && Crouches(line) && tip.y > Mathf.Max(line[0].y, line[Knee].y) + OverThigh) zone = HitZone.Body;
             if (guard && zone != HitZone.Leg)
             {
                 low = Mathf.Min(line[Forearms].y, line[Forearms + 2].y);
@@ -268,7 +270,7 @@ namespace ConceptHaus.Fighting.View
                 z = at;
                 break;
             }
-            return new Vector3(tip.x, y, z - (kick ? FootDepth : zone == HitZone.Head ? HeadDepth : Belly(line, y)));
+            return new Vector3(tip.x, y, z - (kick ? KickDepth(line) : zone == HitZone.Head ? HeadDepth : Belly(line, y)));
         }
 
         /// <summary>How far ahead a segment is at a height; false when it does not reach that height.</summary>
@@ -282,6 +284,13 @@ namespace ConceptHaus.Fighting.View
 
         /// <summary>Hips lower than this, in metres, are a crouch: the thighs stick out ahead and the back is rounded.</summary>
         const float CrouchHips = 0.7f, CrouchSkin = 0.05f, ThighAbove = 0.14f;
+
+        /// <summary>A foot this far above the bone of a crouching thigh clears the leg, in metres.</summary>
+        const float OverThigh = 0.1f;
+        /// <summary>How much earlier a foot stops at a crouching belly, and how much further it may be stretched to one.</summary>
+        const float CrouchKickSkin = 0.02f, CrouchKickReach = 0.05f;
+
+        static float KickDepth(Vector3[] line) => FootDepth + (Crouches(line) ? CrouchKickSkin : 0f);
 
         static bool Crouches(Vector3[] line) => line[0].y < CrouchHips && line[2].y > line[0].y;
 
@@ -334,7 +343,7 @@ namespace ConceptHaus.Fighting.View
             // an uppercut meets a crouching opponent on the way up: the arm may be drawn lower by much more
             float down = airborne ? 0f : Mathf.Max(0f, Mathf.Min(MaxLower, -delta.y) - MaxCorrection);
             delta.y += down;
-            delta = Vector3.ClampMagnitude(delta, airborne ? MaxAirCorrection : MaxCorrection);
+            delta = Vector3.ClampMagnitude(delta, airborne ? MaxAirCorrection : MaxCorrection + (kick && !guard && Crouches(line) ? CrouchKickReach : 0f));
             delta.y -= down;
             delta *= weight;
             float over = Mathf.Max(Overshoot(tip + delta + Vector3.forward * skin, line, zone, kick, guard), tip.z + delta.z - furthest);
@@ -417,7 +426,7 @@ namespace ConceptHaus.Fighting.View
                 if (Along(line[i], line[i + 1], y, out float at)) front = Mathf.Min(front, at);
             float off = Mathf.Abs(tip.y - line[3].y);
             if (off < HeadRadius) front = Mathf.Min(front, line[3].z + HeadRadius - Mathf.Sqrt(HeadRadius * HeadRadius - off * off));
-            float over = tip.z - front + (kick ? FootDepth : 0f);
+            float over = tip.z - front + (kick ? KickDepth(line) : 0f);
             if (!kick) over += Belly(line, tip.y);
             // a head is narrower than a chest, whether or not a hit has named the zone yet
             if (!kick) over += HeadDepth * (zone == HitZone.Head ? 1f : Mathf.InverseLerp(line[2].y - 0.05f, line[2].y + 0.05f, tip.y));

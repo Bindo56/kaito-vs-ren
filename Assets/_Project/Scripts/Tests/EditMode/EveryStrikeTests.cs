@@ -51,6 +51,29 @@ namespace ConceptHaus.Fighting.Tests
             CollectionAssert.IsEmpty(bad);
         }
 
+        /// <summary>Every 8 cm from point-blank to the furthest range, both sides, hit and block.</summary>
+        [TestCase("Kaito")]
+        [TestCase("Ren")]
+        public void StandingKicks_MeetACrouchingOpponent_AtEveryRange(string fighter)
+        {
+            string dir = $"Temp/CrouchKicks_{fighter}";
+            StrikeSweep.Run($"out={dir} fighters={fighter} only=^5[LMH]K$ crouch=1 sides=2 step=8");
+            var bad = new List<string>();
+            int rows = 0;
+            foreach (var line in File.ReadAllLines(Path.Combine(dir, "sweep.csv")).Skip(1))
+            {
+                var c = line.Split(',');
+                rows++;
+                if (c[2] == "WHIFF") { bad.Add($"{c[0]}: does not connect"); continue; }
+                float deepest = System.Math.Max(float.Parse(c[6], CultureInfo.InvariantCulture), float.Parse(c[7], CultureInfo.InvariantCulture));
+                float held = float.Parse(c[7], CultureInfo.InvariantCulture);
+                if (deepest > 15f) bad.Add($"{c[0]}: {deepest} cm deep");
+                if (held < -MaxGap) bad.Add($"{c[0]}: {-held} cm short");
+            }
+            Assert.Greater(rows, 60);
+            CollectionAssert.IsEmpty(bad);
+        }
+
         [TestCase("Kaito")]
         [TestCase("Ren")]
         public void Throws_HaveAMatchingClipForEachFighter(string fighter)
