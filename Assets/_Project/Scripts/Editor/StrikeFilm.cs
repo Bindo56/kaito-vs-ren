@@ -18,9 +18,10 @@ namespace ConceptHaus.Fighting.Editor
     /// <summary>
     /// Films moves and combos in the Main scene, played with real inputs, one picture per tick at 1920x1080,
     /// close in on single moves and from the fight camera for combos. Each line of the script is
-    ///   name|attacker|distance in cm|none, block, low, tech, crouch or crouchblock|step step step
-    /// with the steps press:id, jump:id, hold:direction:frames, hit, recover:n, land and rush. After the distance, r attacks
-    /// from the right and c puts the defender in the corner ("150rc"). Written to the output folder:
+    ///   name|attacker|distance in cm|none, block, low, tech, crouch, crouchblock or move:id:frames|step step step
+    /// where move:id:frames has the defender do a move of their own that many frames after the start (a counter, a punish, a
+    /// projectile clash). The steps are press:id, jump:id, hold:direction:frames, hit, recover:n, land and rush. After the distance, r attacks
+    /// from the right, c puts the defender in the corner and b the attacker ("150rc"). Written to the output folder:
     ///   {name}/c0000.jpg, w0000.jpg   the closer view, or the fight camera's for names with "combo"
     ///   {name}/a0000.jpg             the attacker from in front and a little above as well, for names with "angle"
     ///   {name}/h0000.jpg             the attacker's hand close up as well, for names ending in "handL" or "handR"
@@ -45,8 +46,11 @@ namespace ConceptHaus.Fighting.Editor
         }
 
         /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT.</summary>
-        public static void RenderBatch() =>
+        public static void RenderBatch()
+        {
+            if (System.Environment.GetEnvironmentVariable("CH_BUILD") == "1") Vfx.VfxLibraryBuilder.BuildHitSparks();
             Render(System.Environment.GetEnvironmentVariable("CH_SCRIPT"), System.Environment.GetEnvironmentVariable("CH_OUT"));
+        }
 
         public static void Render(string script, string folder)
         {
@@ -122,7 +126,8 @@ namespace ConceptHaus.Fighting.Editor
             File.WriteAllText(Path.Combine(_dir, "done.txt"), end);
             EditorSettings.asyncShaderCompilation = true;
             Time.captureFramerate = 0;
-            EditorApplication.ExitPlaymode();
+            if (Application.isBatchMode) EditorApplication.Exit(end == "done" ? 0 : 1);
+            else EditorApplication.ExitPlaymode();
         }
 
         IEnumerator<bool> Steps()
@@ -131,8 +136,8 @@ namespace ConceptHaus.Fighting.Editor
             _view1 = (FighterView)typeof(MatchRunner).GetField("p1View", Private).GetValue(_runner);
             _view2 = (FighterView)typeof(MatchRunner).GetField("p2View", Private).GetValue(_runner);
             string attacker = null;
-            ActionLibrary moves = null;
-            var hands = new InputScript();
+            ActionLibrary moves = null, theirs = null;
+            InputScript hands = new InputScript(), others = new InputScript();
             foreach (var line in File.ReadAllLines(_script))
             {
                 if (line.Trim() == "") continue;
@@ -144,6 +149,7 @@ namespace ConceptHaus.Fighting.Editor
                     _runner.Configure(new MatchSetup { Mode = GameMode.Training, P1Character = me, P2Character = 1 - me });
                     _runner.SetInputSources(_p1, _p2);
                     moves = new ActionLibrary(_runner.Data.P1, _runner.Rules.Config);
+                    theirs = new ActionLibrary(_runner.Data.P2, _runner.Rules.Config);
                     foreach (var smr in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None))
                         smr.forceMatrixRecalculationPerRender = true;
                 }
@@ -152,6 +158,8 @@ namespace ConceptHaus.Fighting.Editor
 
                 Directory.CreateDirectory(Path.Combine(_dir, part[0]));
                 var steps = Parse(part[4], moves);
+                var answer = part[3].StartsWith("move:") ? part[3].Split(':') : null;
+                others.Clear();
                 bool critical = part[4].Contains("press:CA");
                 _tick = _hits = 0;
                 int quiet = 0;
@@ -162,7 +170,8 @@ namespace ConceptHaus.Fighting.Editor
                     uint rng = 1;
                     var g = _runner.State;
                     _p1.Now = i < LeadIn ? default : hands.Next(g.P1, g.P2, _runner.Data.P1, _runner.Rules.Config, ref rng, 0);
-                    _p2.Now = Defend(part[3], g);
+                    if (answer != null && i == LeadIn + int.Parse(answer[2])) others.Begin(ConceptHaus.Fighting.AI.Step.Press(Known(theirs, answer[1])));
+                    _p2.Now = answer != null ? others.Next(g.P2, g.P1, _runner.Data.P2, _runner.Rules.Config, ref rng, 0) : Defend(part[3], g);
                     OneTick();
                     _shot = part[0];
                     yield return true;
@@ -182,8 +191,8 @@ namespace ConceptHaus.Fighting.Editor
                 var p = word.Split(':');
                 switch (p[0])
                 {
-                    case "press": list.Add(ConceptHaus.Fighting.AI.Step.Press(moves.Find(p[1]))); break;
-                    case "jump": list.Add(ConceptHaus.Fighting.AI.Step.JumpIn(moves.Find(p[1]))); break;
+                    case "press": list.Add(ConceptHaus.Fighting.AI.Step.Press(Known(moves, p[1]))); break;
+                    case "jump": list.Add(ConceptHaus.Fighting.AI.Step.JumpIn(Known(moves, p[1]))); break;
                     case "hold": list.Add(ConceptHaus.Fighting.AI.Step.Hold(int.Parse(p[1]), int.Parse(p[2]))); break;
                     case "hit": list.Add(ConceptHaus.Fighting.AI.Step.WaitHit()); break;
                     case "recover": list.Add(ConceptHaus.Fighting.AI.Step.WaitRecovery(int.Parse(p[1]))); break;
@@ -194,6 +203,9 @@ namespace ConceptHaus.Fighting.Editor
             }
             return list.ToArray();
         }
+
+        static MoveInfo Known(ActionLibrary moves, string id) =>
+            moves.Find(id) ?? throw new System.ArgumentException($"{moves.Table.Name} has no move {id} (of {moves.Table.Moves.Length})");
 
         /// <summary>Holds back just before the contact, so the defender does not walk away first.</summary>
         InputFrame Defend(string how, in GameState g)
@@ -219,14 +231,16 @@ namespace ConceptHaus.Fighting.Editor
 
         void Place(string where)
         {
-            int cm = int.Parse(where.TrimEnd('r', 'c')), side = where.Contains("r") ? -1 : 1;
-            int victim = where.Contains("c") ? _runner.Rules.Config.StageHalfWidth - _runner.Rules.Config.StandPushHalfWidth : Units.Cm(cm) / 2;
+            int cm = int.Parse(where.TrimEnd('r', 'c', 'b')), side = where.Contains("r") ? -1 : 1;
+            int wall = _runner.Rules.Config.StageHalfWidth - _runner.Rules.Config.StandPushHalfWidth;
+            int victim = where.Contains("c") ? wall : where.Contains("b") ? Units.Cm(cm) - wall : Units.Cm(cm) / 2;
             _runner.ResetMatch();
             var g = (GameState)_state.GetValue(_runner);
             g.P2.X = side * victim; g.P1.X = side * (victim - Units.Cm(cm));
             g.P1.Facing = (sbyte)side; g.P2.Facing = (sbyte)-side;
             g.P1.Super = _runner.Rules.Config.SuperBar * _runner.Rules.Config.SuperBars;
             _state.SetValue(_runner, g);
+            foreach (var fx in Object.FindObjectsByType<ConceptHaus.Fighting.View.Vfx.VfxEffect>(FindObjectsSortMode.None)) fx.Cut();
             // every scene restarts the frame count, so the effects would take its hits for replayed ones
             var player = Object.FindFirstObjectByType<EventPlayer>();
             if (typeof(EventPlayer).GetField("_played", Private)?.GetValue(player) is long[] played)
