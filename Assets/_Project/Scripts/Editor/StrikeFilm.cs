@@ -45,10 +45,12 @@ namespace ConceptHaus.Fighting.Editor
             };
         }
 
-        /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT.</summary>
+        /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT; CH_BUILD=fire rebuilds the fire first, 1 the hit sparks too.</summary>
         public static void RenderBatch()
         {
-            if (System.Environment.GetEnvironmentVariable("CH_BUILD") == "1") Vfx.VfxLibraryBuilder.BuildHitSparks();
+            string build = System.Environment.GetEnvironmentVariable("CH_BUILD");
+            if (build == "1") Vfx.VfxLibraryBuilder.BuildHitSparks();
+            if (build == "1" || build == "fire") Vfx.VfxLibraryBuilder.BuildFire();
             Render(System.Environment.GetEnvironmentVariable("CH_SCRIPT"), System.Environment.GetEnvironmentVariable("CH_OUT"));
         }
 
@@ -171,16 +173,25 @@ namespace ConceptHaus.Fighting.Editor
                     var g = _runner.State;
                     _p1.Now = i < LeadIn ? default : hands.Next(g.P1, g.P2, _runner.Data.P1, _runner.Rules.Config, ref rng, 0);
                     if (answer != null && i == LeadIn + int.Parse(answer[2])) others.Begin(ConceptHaus.Fighting.AI.Step.Press(Known(theirs, answer[1])));
-                    _p2.Now = answer != null ? others.Next(g.P2, g.P1, _runner.Data.P2, _runner.Rules.Config, ref rng, 0) : Defend(part[3], g);
+                    _p2.Now = answer != null ? others.Next(g.P2, g.P1, _runner.Data.P2, _runner.Rules.Config, ref rng, 0) : Defend(part[3], g, i - LeadIn);
                     OneTick();
                     _shot = part[0];
                     yield return true;
-                    bool busy = _runner.State.P1.InMove || _runner.State.P1.Airborne || hands.Active || _runner.State.P1.ActionId == ActionId.ThrowHold;
+                    bool busy = InTheAir() || _runner.State.P1.InMove || _runner.State.P1.Airborne || hands.Active || _runner.State.P1.ActionId == ActionId.ThrowHold;
                     quiet = i > LeadIn + 4 && !busy ? quiet + 1 : 0;
                 }
                 if (hands.Aborted) Debug.LogWarning($"Strike film: {part[0]} was cut short");
                 _csv.AppendLine($"{part[0]},end,{(hands.Aborted ? "aborted" : "ok")},,{_hits},,");
             }
+        }
+
+        /// <summary>A projectile is still flying: it is filmed to its end.</summary>
+        bool InTheAir()
+        {
+            var set = _runner.State.Projectiles;
+            for (int i = 0; i < ProjectileSet.Capacity; i++)
+                if (ProjectileSet.At(ref set, i).Active) return true;
+            return false;
         }
 
         static ConceptHaus.Fighting.AI.Step[] Parse(string text, ActionLibrary moves)
@@ -208,8 +219,9 @@ namespace ConceptHaus.Fighting.Editor
             moves.Find(id) ?? throw new System.ArgumentException($"{moves.Table.Name} has no move {id} (of {moves.Table.Moves.Length})");
 
         /// <summary>Holds back just before the contact, so the defender does not walk away first.</summary>
-        InputFrame Defend(string how, in GameState g)
+        InputFrame Defend(string how, in GameState g, int frame)
         {
+            if (how.StartsWith("over:")) return Mathf.Abs(frame - int.Parse(how.Substring(5))) < 4 ? InputFrame.FromNumpad(9, g.P2.Facing, InputBits.None) : default;
             if (how == "tech")
                 return g.P2.ActionId == ActionId.Thrown && g.P2.ActionFrame == 3 ? new InputFrame(InputBits.LP | InputBits.LK) : default;
             if (how == "none") return default;

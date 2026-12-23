@@ -51,7 +51,11 @@ namespace ConceptHaus.Fighting.View.Vfx
         readonly List<Renderer> _renderers = new List<Renderer>();
         readonly List<Material[]> _originals = new List<Material[]>();
         bool _attached, _paintAttached;
-        Material _paint;
+        Material _paint, _fire;
+        float _fireTime = float.PositiveInfinity, _fireFor;
+        bool _fireAttached;
+        const float FireClimb = 0.28f, FireBreakUp = 0.3f;
+        static readonly int FrontId = Shader.PropertyToID("_Front"), LeftId = Shader.PropertyToID("_Left"), StepId = Shader.PropertyToID("_Step");
         float _paintTime = float.PositiveInfinity;
         PaintColors _drive;
         static readonly int ColorAId = Shader.PropertyToID("_ColorA"), ColorBId = Shader.PropertyToID("_ColorB"),
@@ -68,12 +72,12 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (template == null || (_overlay != null && !ModelReplaced())) return;
             if (_overlay == null) _overlay = new Material(template) { name = "BodyTint (instance)" };
-            _attached = _paintAttached = false;
+            _attached = _paintAttached = _fireAttached = false;
             Reattach(); // take the overlays off whatever is left of the last model
             _model = CurrentModel;
             _renderers.Clear();
             _originals.Clear();
-            _paintTime = float.PositiveInfinity;
+            _paintTime = _fireTime = float.PositiveInfinity;
             foreach (var r in GetComponentsInChildren<Renderer>(true))
             {
                 if (!(r is SkinnedMeshRenderer || r is MeshRenderer)) continue;
@@ -118,12 +122,44 @@ namespace ConceptHaus.Fighting.View.Vfx
             UpdatePaint(0f);
         }
 
-        /// <summary>Takes the paint off at once (a new round).</summary>
+        /// <summary>Takes the paint and the fire off at once (a new round).</summary>
         public void ClearPaint()
         {
-            _paintTime = float.PositiveInfinity;
-            if (!_paintAttached) return;
-            _paintAttached = false;
+            _paintTime = _fireTime = float.PositiveInfinity;
+            if (!_paintAttached && !_fireAttached) return;
+            _paintAttached = _fireAttached = false;
+            Reattach();
+        }
+
+        /// <summary>
+        /// Sets the fighter alight for some seconds: charred, glowing paint climbs from the feet and falls off in patches
+        /// at the end. Lit again while burning, it burns on without starting over.
+        /// </summary>
+        public void Ignite(Material template, in PaintColors colors, float seconds)
+        {
+            if (template == null || _overlay == null) return;
+            if (_fire == null) _fire = new Material(template) { name = "BodyFire (instance)" };
+            _fire.SetColor(ColorAId, colors.main);
+            _fire.SetColor(ColorBId, colors.second);
+            _fire.SetColor(ColorCId, colors.accent);
+            bool burning = _fireAttached;
+            if (!burning) _fireTime = 0f;
+            _fireFor = (burning ? _fireTime : 0f) + seconds;
+            UpdateFire(0f);
+        }
+
+        void UpdateFire(float step)
+        {
+            if (_fire == null || float.IsPositiveInfinity(_fireTime)) return;
+            _fireTime += step;
+            float drawing = Mathf.Floor(_fireTime * 20f + 0.01f); // each picture is held for three frames
+            _fire.SetFloat(StepId, drawing);
+            _fire.SetFloat(FrontId, Mathf.Lerp(0f, 1.25f, (drawing + 1f) / 20f / FireClimb));
+            _fire.SetFloat(LeftId, Mathf.Clamp01((_fireFor - drawing / 20f) / FireBreakUp));
+            bool on = _fireTime < _fireFor;
+            if (!on) _fireTime = float.PositiveInfinity;
+            if (on == _fireAttached) return;
+            _fireAttached = on;
             Reattach();
         }
 
@@ -197,6 +233,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (_overlay == null) return;
             // the clock on the wall, unless pictures are being captured at a fixed rate
             UpdatePaint(Time.deltaTime);
+            UpdateFire(Time.deltaTime);
             if (_look != Look.None && _look != _shown)
             {
                 if (_weight < 0.01f) PlaySweep(_sweepDir); // a look starting from nothing climbs over the body
@@ -236,7 +273,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (_originals.Count == 0)
             {
-                if (!_attached && !_paintAttached) return;
+                if (!_attached && !_paintAttached && !_fireAttached) return;
                 foreach (var r in _renderers) _originals.Add(r != null ? r.sharedMaterials : null);
             }
             for (int i = 0; i < _renderers.Count; i++)
@@ -245,10 +282,11 @@ namespace ConceptHaus.Fighting.View.Vfx
                 if (_renderers[i] == null || own == null) continue;
                 var all = new List<Material>(own);
                 if (_paintAttached) all.Add(_paint);
+                if (_fireAttached) all.Add(_fire);
                 if (_attached) all.Add(_overlay);
                 _renderers[i].sharedMaterials = all.ToArray();
             }
-            if (!_attached && !_paintAttached) _originals.Clear();
+            if (!_attached && !_paintAttached && !_fireAttached) _originals.Clear();
         }
 
         void Apply(Look look)
@@ -259,7 +297,7 @@ namespace ConceptHaus.Fighting.View.Vfx
                     Set(new Color(0.5f, 0.62f, 1f) * 0.8f, 3f, 0.7f, new Color(0.42f, 0.45f, 0.52f), 0.55f, 0.2f, new Vector4(0f, -0.3f, 2f, 2f));
                     break;
                 case Look.Burn:
-                    Set(new Color(1f, 0.45f, 0.1f) * 2.2f, 1.8f, 1.2f, new Color(0.35f, 0.08f, 0.02f), 0.25f, 0.8f, new Vector4(0f, -2.5f, 3f, 3f));
+                    Set(new Color(1f, 0.4f, 0.06f) * 1.15f, 2.6f, 1f, new Color(0.35f, 0.08f, 0.02f), 0.12f, 0.8f, new Vector4(0f, -2.5f, 3f, 3f));
                     break;
                 case Look.Drive:
                     Set(_drive.main * 1.3f, 2.6f, 0.9f, _drive.ink, 0.08f, 0.35f, new Vector4(-0.6f, -0.8f, 2f, 2f));
@@ -287,8 +325,9 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         void OnDestroy()
         {
-            _paintAttached = false;
+            _paintAttached = _fireAttached = false;
             Attach(false);
+            if (_fire != null) { if (Application.isPlaying) Destroy(_fire); else DestroyImmediate(_fire); }
             if (_paint != null) { if (Application.isPlaying) Destroy(_paint); else DestroyImmediate(_paint); }
             if (_overlay != null) { if (Application.isPlaying) Destroy(_overlay); else DestroyImmediate(_overlay); }
         }

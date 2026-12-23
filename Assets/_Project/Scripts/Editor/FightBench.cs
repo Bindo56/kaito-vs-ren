@@ -19,6 +19,7 @@ namespace ConceptHaus.Fighting.Editor
     /// Measures frame times of real fighting in the Main scene: play mode, 1920x1080 with 4x MSAA, uncapped, combos and
     /// Drive Rushes played with real inputs at normal speed. Every frame waits for the graphics card, so a time is the
     /// whole cost of that frame. For batch mode; writes CH_OUT/bench.txt.
+    /// CH_BENCH=fire plays Ren's fireballs instead: on a burning opponent, up close and against Kaito's ki blast.
     /// </summary>
     [InitializeOnLoad]
     public static class FightBench
@@ -50,11 +51,12 @@ namespace ConceptHaus.Fighting.Editor
         {
             public readonly InputScript Script = new InputScript();
             public MatchRunner Runner;
+            public bool Second;
             public InputFrame Sample()
             {
                 uint rng = 1;
                 var g = Runner.State;
-                return Script.Next(g.P1, g.P2, Runner.Data.P1, Runner.Rules.Config, ref rng, 0);
+                return Second ? Script.Next(g.P2, g.P1, Runner.Data.P2, Runner.Rules.Config, ref rng, 0) : Script.Next(g.P1, g.P2, Runner.Data.P1, Runner.Rules.Config, ref rng, 0);
             }
         }
 
@@ -69,12 +71,21 @@ namespace ConceptHaus.Fighting.Editor
             new[] { "2MK", "hit", "236MP" },
         };
 
+        static readonly string[][] Fireballs =
+        {
+            new[] { "236PP", "hit", "236HP", "hit" },
+            new[] { "236MP", "hit", "236LP", "hit" },
+            new[] { "236LP", "236HP" },
+            new[] { "5HP", "hit", "236PP", "hit" },
+        };
+        static readonly bool Fire = System.Environment.GetEnvironmentVariable("CH_BENCH") == "fire";
+
         static MatchRunner _runner;
         static Camera _cam;
         static RenderTexture _rt;
         static Texture2D _pixel;
-        static Hands _hands;
-        static ActionLibrary _moves;
+        static Hands _hands, _theirs;
+        static ActionLibrary _moves, _theirMoves;
         static float _start, _next;
         static int _scene, _character = -1;
         static long _last;
@@ -124,7 +135,7 @@ namespace ConceptHaus.Fighting.Editor
             if (now > WarmUp + Seconds) { Report(); return; }
             if (!changing) return;
             _next = now + SceneSeconds;
-            Next(now > WarmUp + Seconds * 0.5f ? 1 : 0);
+            Next(Fire || now > WarmUp + Seconds * 0.5f ? 1 : 0);
             _last = Stopwatch.GetTimestamp(); // the reset itself does not count
         }
 
@@ -134,23 +145,39 @@ namespace ConceptHaus.Fighting.Editor
             {
                 _character = character;
                 _runner.Configure(new MatchSetup { Mode = GameMode.Training, P1Character = character, P2Character = 1 - character });
-                _runner.SetInputSources(_hands, new Still());
+                _theirs = new Hands { Runner = _runner, Second = true };
+                _runner.SetInputSources(_hands, Fire ? (IInputSource)_theirs : new Still());
+                _theirMoves = new ActionLibrary(_runner.Data.P2, _runner.Rules.Config);
                 _moves = new ActionLibrary(_runner.Data.P1, _runner.Rules.Config);
             }
             _runner.ResetMatch();
             var field = typeof(MatchRunner).GetField("_state", Private);
             var g = (GameState)field.GetValue(_runner);
-            g.P1.X = -Units.Cm(45);
-            g.P2.X = Units.Cm(45);
+            int apart = Units.Cm(Fire && _scene % 3 != 0 ? 130 : 45);
+            g.P1.X = -apart;
+            g.P2.X = apart;
             field.SetValue(_runner, g);
-            var steps = Combos[_scene++ % Combos.Length].Select(w => w == "hit" ? Step.WaitHit() : w == "rush" ? Step.DriveRush() : Step.Press(_moves.Find(w))).ToList();
+            var steps = (Fire ? Fireballs[_scene % Fireballs.Length] : Combos[_scene % Combos.Length]).Select(w => w == "hit" ? Step.WaitHit() : w == "rush" ? Step.DriveRush() : Step.Press(_moves.Find(w))).ToList();
             steps.Insert(0, Step.Hold(5, 25));
             _hands.Script.Begin(steps.ToArray(), steps.Count, 0);
+            _theirs.Script.Clear();
+            if (Fire && _scene % 4 == 2) _theirs.Script.Begin(new[] { Step.Hold(5, 25), Step.Press(_theirMoves.Find("236LP")) }, 2, 0);
+            _scene++;
         }
 
         static string Doing()
         {
             var f = _runner.State.P1;
+            if (Fire)
+            {
+                bool burning = false, ball = false;
+                foreach (var fx in Object.FindObjectsByType<View.Vfx.VfxEffect>(FindObjectsSortMode.None))
+                {
+                    burning |= fx.Id == View.Vfx.VfxIds.RenBurn;
+                    ball |= fx.Id == View.Vfx.VfxIds.RenFlameOrb;
+                }
+                return burning && ball ? "burning body and fireball" : burning ? "burning body" : ball ? "fireball" : "the rest";
+            }
             bool rush = f.ActionId == ActionId.DriveRush || (f.InMove && (f.Flags & FighterFlags.DriveRushBonus) != 0);
             return rush ? "Drive Rush and its hit" : _runner.State.P2.ComboHits > 0 ? "combo hits" : "the rest";
         }

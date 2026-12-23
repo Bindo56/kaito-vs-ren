@@ -87,6 +87,10 @@ MonoBehaviour:
     prefab: {fileID: 1394341696115418631, guid: dbc700cb347c00d4a8350f0a7aa7cd43, type: 3}
   - id: Ren_FlameDissipate
     prefab: {fileID: 530364908822362724, guid: 751b885b847d82c43aadafa76dc93b3f, type: 3}
+  - id: Ren_FlameBlock
+    prefab: {fileID: 152713444744005996, guid: c657687fd7804654c9197dcf9030607d, type: 3}
+  - id: Ren_FlameHit
+    prefab: {fileID: 277346410871568646, guid: c96ca148d082b3e4893fd2096a2cb753, type: 3}
   - id: Ren_RisingFlame
     prefab: {fileID: 8643286847938565370, guid: 9b011e9176ea6ac45915d141937ddf6c, type: 3}
   - id: Ren_DragonHeel
@@ -102,5 +106,6 @@ MonoBehaviour:
   bodyTint: {fileID: 2100000, guid: 64e601f0d98a6744485c32e885f98867, type: 2}
   bodyPaint: {fileID: 2100000, guid: 58071dd3929389d48bac4722eee43ad2, type: 2}
   palette: {fileID: 11400000, guid: 7d0a760374b8d07458ac476ccbd811a4, type: 2}
+  bodyFire: {fileID: 2100000, guid: 06e33accbe257c345bce6a240b535815, type: 2}
   screenInkWipe: {fileID: 2100000, guid: 2598ed24cbcb64342b5fadc7dce4a0d8, type: 2}
   screenSpeedLines: {fileID: 2100000, guid: 6d0b3d93469ff4248a55618a0211444c, type: 2}

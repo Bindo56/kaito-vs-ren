@@ -74,7 +74,8 @@ namespace ConceptHaus.Fighting.View.Vfx
                 p.SetColors(colors);
                 if (_playing) p.Evaluate(_time, _stopTime); // the first picture is already on screen
             }
-            foreach (var l in _lights) l.color = colors.main;
+            foreach (var l in _lights)
+                if (!l.TryGetComponent<VfxLightFlash>(out var flash) || !flash.ownColor) l.color = colors.main;
         }
 
         /// <summary>

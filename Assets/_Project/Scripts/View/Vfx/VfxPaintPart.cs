@@ -30,6 +30,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Half width and half height of the oval kept free of paint, so a fighter's outline stays readable. 0 = off.")] public Vector2 clearSize;
         [Tooltip("Meshes shown one after the other, from the frames below. Empty keeps the filter's mesh.")] public Mesh[] drawings;
         public float[] drawingFrames;
+        [Tooltip("Goes round and round through the drawings, each held for hold frames, on the running clock (flames burn on through hitstop).")] public bool loopDrawings;
+        [Tooltip("The drawing a loop starts with, so that several of them side by side are out of step.")] public int firstDrawing;
 
         /// <summary>What a part does when the picture ends too close to it. Worked out once, when the effect starts.</summary>
         public enum FitTo
@@ -246,7 +248,13 @@ namespace ConceptHaus.Fighting.View.Vfx
             _renderer.enabled = visible;
             if (!visible) return;
 
-            if (drawings != null && drawings.Length > 0)
+            if (loopDrawings && drawings.Length > 0)
+            {
+                float burning = (_effect != null ? _effect.Running : time) * Fps + 0.01f;
+                var next = drawings[(Mathf.FloorToInt(burning / Mathf.Max(1, hold)) + firstDrawing) % drawings.Length];
+                if (_filter.sharedMesh != next) _filter.sharedMesh = next;
+            }
+            else if (drawings != null && drawings.Length > 0)
             {
                 int k = 0;
                 while (k + 1 < drawings.Length && raw >= drawingFrames[k + 1]) k++;

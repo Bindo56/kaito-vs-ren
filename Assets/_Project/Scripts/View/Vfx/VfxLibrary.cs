@@ -27,7 +27,11 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Paint colours of the graffiti effects, per fighter.")]
         [SerializeField] PaintPalette palette;
 
+        [Tooltip("Overlay material for a fighter on fire.")]
+        [SerializeField] Material bodyFire;
+
         public Material BodyTint => bodyTint;
+        public Material BodyFire => bodyFire;
         public Material BodyPaint => bodyPaint;
         public PaintPalette Palette => palette;
 
@@ -36,6 +40,8 @@ namespace ConceptHaus.Fighting.View.Vfx
             bodyPaint = body;
             palette = colors;
         }
+
+        public void SetBodyFire(Material material) => bodyFire = material;
 
         public void SetBodyTint(Material material) => bodyTint = material;
 
@@ -118,6 +124,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string RenFlameOrb = "Ren_FlameOrb";
         public const string RenFlameMuzzle = "Ren_FlameMuzzle";
         public const string RenFlameDissipate = "Ren_FlameDissipate";
+        public const string RenFlameHit = "Ren_FlameHit";
+        public const string RenFlameBlock = "Ren_FlameBlock";
         public const string RenRisingFlame = "Ren_RisingFlame";
         public const string RenDragonHeel = "Ren_DragonHeel";
         public const string RenCycloneKick = "Ren_CycloneKick";

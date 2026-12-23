@@ -51,6 +51,10 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static void BuildHitSparks() => Rebuild(VfxIds.DriveRushKick, HitSparkEffects.Light, HitSparkEffects.Medium, HitSparkEffects.Heavy, HitSparkEffects.Counter,
             HitSparkEffects.Punish, HitSparkEffects.Block, HitSparkEffects.ThrowBreak, HitSparkEffects.Clash, HitSparkEffects.RushFist, HitSparkEffects.RushHit);
 
+        /// <summary>Rebuilds only the painted fire and puts it in the existing library.</summary>
+        [MenuItem("Concept Haus/VFX/Build Fire")]
+        public static void BuildFire() => Rebuild(VfxIds.RenFlameDissipate, FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, FireEffects.Burning);
+
         /// <summary>Builds some effects and puts them in the existing library, new ones right after <paramref name="after"/>.</summary>
         static void Rebuild(string after, params Func<GameObject>[] builders)
         {
@@ -67,6 +71,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             }
             lib.SetEntries(entries);
             lib.SetPaint(DriveImpactEffects.BodyPaint, DriveImpactEffects.Palette());
+            lib.SetBodyFire(FireEffects.BodyFire);
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
         }
@@ -96,7 +101,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, DriveParry, DriveRushEffects.Trail, DriveRushEffects.Kick, HitSparkEffects.RushFist, HitSparkEffects.RushHit, Burnout,
                 KaitoKiCharge, KaitoKiOrb, KaitoKiMuzzle, KaitoKiDissipate, KaitoRisingFist, KaitoCycloneKick, KaitoStormFocus, KaitoThunderPalm, KaitoSuperAura,
                 CineVsFireworks, CineIntroHaze, CineWinKaito, CineWinRen,
-                RenFlameOrb, RenFlameMuzzle, RenFlameDissipate, RenRisingFlame, RenDragonHeel, RenCycloneKick, RenBurn, RenGroundFire, RenSuperAura,
+                FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, RenRisingFlame, RenDragonHeel, RenCycloneKick, FireEffects.Burning, RenGroundFire, RenSuperAura,
             };
 
             var entries = new List<VfxLibrary.Entry>();
@@ -111,6 +116,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             lib.SetEntries(entries);
             lib.SetBodyTint(BodyTintMaterial("M_BodyTint"));
             lib.SetPaint(DriveImpactEffects.BodyPaint, DriveImpactEffects.Palette());
+            lib.SetBodyFire(FireEffects.BodyFire);
             lib.SetScreenMaterials(ScreenMaterial("M_ScreenInkWipe", "ConceptHaus/Screen/InkWipe", "T_InkWipe"),
                 ScreenMaterial("M_ScreenSpeedLines", "ConceptHaus/Screen/SpeedLines", "T_SpeedLines"));
             EditorUtility.SetDirty(lib);
@@ -611,73 +617,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             ps.OverLife(Fade((1f, 0f), (1f, 0.5f), (0f, 1f)));
         }
 
-        static GameObject RenFlameOrb()
-        {
-            var root = Begin(VfxIds.RenFlameOrb, 1f, loop: true, linger: 0.4f, preview: new Vector3(0.6f, 1.15f, 0f));
-            var core = Sys(root, "Core", MGlow);
-            core.Looping(40f);
-            core.Life(0.1f, 0.14f);
-            core.Size(0.5f, 0.6f);
-            core.Tint(Hdr(FireCore, 2.5f));
-
-            var body = Sys(root, "Body", MFlame);
-            body.Looping(80f);
-            body.Life(0.16f, 0.22f);
-            body.Size(0.5f, 0.8f);
-            body.Rotation(-30f, 30f);
-            body.ColorBetween(Hdr(FireOrange, 1.8f), Hdr(FireCore, 1.8f));
-            body.ShapeSphere(0.1f);
-            body.SheetAnimate(4);
-
-            var tail = Sys(root, "Tail", MFlame);
-            tail.Looping(90f);
-            tail.Life(0.2f, 0.28f);
-            tail.Speed(3f, 5f);
-            tail.Size(0.35f, 0.6f);
-            tail.Rotation(60f, 120f);
-            tail.ColorBetween(Hdr(FireRed, 1.8f), Hdr(FireOrange, 1.8f));
-            tail.ShapeConeX(10f, 0.14f, backwards: true);
-            tail.SheetAnimate(4);
-            tail.Velocity(new Vector3(0f, 0.8f, 0f));
-            tail.SizeOverLife((0f, 1f), (1f, 0.3f));
-            tail.OverLife(Fade((1f, 0f), (0f, 1f)));
-
-            var embers = Sys(root, "Embers", MSpark);
-            embers.Looping(30f);
-            embers.Life(0.3f, 0.5f);
-            embers.Speed(2f, 4f);
-            embers.Size(0.03f, 0.06f);
-            embers.Tint(Hdr(FireOrange, 2.5f));
-            embers.ShapeConeX(25f, 0.15f, backwards: true);
-            embers.Velocity(new Vector3(0f, 0.8f, 0f));
-            embers.Noise(0.6f);
-
-            LightFlash(root, new Vector3(0f, 0f, -0.4f), FireOrange, 3f, 3.5f, 0.1f, sustain: 1f, flicker: 0.35f);
-            return root;
-        }
-
-        static GameObject RenFlameMuzzle()
-        {
-            var root = Begin(VfxIds.RenFlameMuzzle, 0.55f);
-            Flash(root, Hands, Hdr(FireCore, 2.5f), 1.3f, 0.09f);
-            Ring(root, Hands, Hdr(FireOrange, 2f), 1.3f, 0.15f);
-            Flames(root, "Burst", Hands, 16, 2f, 5f, 0.35f, 0.65f, 0.2f, 0.32f, coneAngle: 35f);
-            Embers(root, Hands, Hdr(FireOrange, 2.5f), 14, 2f, 5f, 0.6f, 0.5f);
-            LightFlash(root, Hands + new Vector3(0f, 0f, -0.4f), FireOrange, 3f, 5f, 0.12f);
-            return root;
-        }
-
-        static GameObject RenFlameDissipate()
-        {
-            var root = Begin(VfxIds.RenFlameDissipate, 0.8f, preview: new Vector3(0.6f, 1.15f, 0f));
-            Flash(root, Vector3.zero, Hdr(FireCore, 2f), 1.1f, 0.08f);
-            Flames(root, "Puffs", Vector3.zero, 12, 0.8f, 2.2f, 0.35f, 0.6f, 0.25f, 0.4f);
-            Embers(root, Vector3.zero, Hdr(FireOrange, 2.5f), 16, 1.5f, 4f, -0.2f, 0.6f);
-            SmokePuffs(root, Vector3.zero, new Color(0.2f, 0.17f, 0.15f, 0.45f), 5, 0.5f, 0.8f, 0.7f, delay: 0.05f);
-            LightFlash(root, new Vector3(0f, 0f, -0.4f), FireOrange, 2.5f, 3f, 0.12f);
-            return root;
-        }
-
         static GameObject RenRisingFlame()
         {
             var root = Begin(VfxIds.RenRisingFlame, 1.1f);
@@ -747,33 +686,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             Slash("M_SlashFireWide", Hdr(FireOrange, 1.10f), Hdr(FireCore, 1.50f), new Vector4(-3f, 0f, 4f, 1f)),
             Slash("M_SlashFireRed", Hdr(FireRed, 1.38f), Hdr(FireOrange, 1.80f)),
             Hdr(FireOrange, 1.8f), FireOrange, true);
-
-        static GameObject RenBurn()
-        {
-            var root = Begin(VfxIds.RenBurn, 1f, loop: true, linger: 0.8f);
-            var embers = Sys(root, "Embers", MSpark);
-            embers.Looping(40f);
-            embers.Life(0.4f, 0.8f);
-            embers.Size(0.025f, 0.06f);
-            embers.ColorBetween(Hdr(FireOrange, 2.5f), Hdr(FireCore, 2.5f));
-            embers.ShapeBox(new Vector3(0.6f, 1.6f, 0.3f), new Vector3(0f, 0.9f, 0f));
-            embers.Velocity(new Vector3(0f, 1.6f, 0f));
-            embers.Noise(0.7f);
-            embers.OverLife(Fade((1f, 0f), (0f, 1f)));
-
-            var licks = Sys(root, "Licks", MFlame);
-            licks.Looping(20f);
-            licks.Life(0.22f, 0.32f);
-            licks.Size(0.25f, 0.45f);
-            licks.Rotation(-20f, 20f);
-            licks.ColorBetween(Hdr(FireRed, 1.6f), Hdr(FireOrange, 1.6f));
-            licks.ShapeBox(new Vector3(0.5f, 1.5f, 0.3f), new Vector3(0f, 0.9f, 0f));
-            licks.SheetAnimate(4);
-            licks.Velocity(new Vector3(0f, 1f, 0f));
-
-            LightFlash(root, new Vector3(0f, 1f, -0.6f), FireOrange, 2.5f, 1.8f, 0.1f, sustain: 1f, flicker: 0.5f);
-            return root;
-        }
 
         static GameObject RenGroundFire()
         {

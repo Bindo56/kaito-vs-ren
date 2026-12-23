@@ -50,7 +50,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         /// <summary>The first frames of the contact: a small star behind the fist, on a dark one for the stronger hits.</summary>
-        static void Accent(GameObject root, float size, float until, float dark = 0f)
+        internal static void Accent(GameObject root, float size, float until, float dark = 0f)
         {
             var star = Short(Part(root, "Star", Flat, new Vector3(0f, 0f, 0.4f), 0f, until, size));
             star.size = Curve((0f, 1.1f), (2f, 1f), (until, 0.6f));
