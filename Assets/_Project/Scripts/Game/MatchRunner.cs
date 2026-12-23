@@ -118,6 +118,13 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>Training readout: startup, frame advantage and damage.</summary>
         public FrameMeter Meter { get; } = new FrameMeter();
 
+        /// <summary>Raised after every Training tick, while its state and events are current.</summary>
+        public event System.Action TrainingTicked;
+        /// <summary>Training only: P1 refills to the health that unlocks the Critical Art instead of to full.</summary>
+        public bool TrainingLowHealth { get; set; }
+        /// <summary>Offline game speed for practice, 1 is normal. The caller slows Unity's clock to match.</summary>
+        public float Speed { get; set; } = 1f;
+
         public int FrameEventCount => _frameEventCount;
         public SimEvent FrameEvent(int index) => _frameEvents[index];
         public CharacterRoster Roster => roster;
@@ -246,6 +253,19 @@ namespace ConceptHaus.Fighting.Game
             StartIntro();
         }
 
+        /// <summary>Training: starts over with both fighters standing at these positions, facing each other.</summary>
+        public void ResetTraining(int p1X, int p2X)
+        {
+            ResetMatch();
+            if (_setup.Mode != GameMode.Training || _syncTester != null || _netP1 != null) return;
+            _state.P1.X = p1X;
+            _state.P2.X = p2X;
+            _state.P1.Facing = (sbyte)(p2X >= p1X ? 1 : -1);
+            _state.P2.Facing = (sbyte)-_state.P1.Facing;
+            TrainingUpkeep(ref _state);
+            StateHash = GameState.Hash(ref _state);
+        }
+
         /// <summary>Round 1 intro for a fresh match; not in Training, where the fight starts at once.</summary>
         void StartIntro()
         {
@@ -349,7 +369,7 @@ namespace ConceptHaus.Fighting.Game
                 Render();
                 return;
             }
-            _accumulator += Time.unscaledDeltaTime;
+            _accumulator += Time.unscaledDeltaTime * (_online == null ? Speed : 1f);
             int ticks = 0;
             while (_accumulator >= TickSeconds && ticks < MaxTicksPerFrame)
             {
@@ -405,6 +425,7 @@ namespace ConceptHaus.Fighting.Game
                 {
                     Meter.Step(in _state, _events);
                     TrainingUpkeep(ref _state);
+                    TrainingTicked?.Invoke();
                 }
             }
         }
@@ -432,14 +453,14 @@ namespace ConceptHaus.Fighting.Game
         {
             var c = _rules.Config;
             s.Round.Timer = c.RoundTimerCounts * c.FramesPerTimerCount;
-            Refill(ref s.P1, s.P2.ComboHits == 0, c);
-            Refill(ref s.P2, s.P1.ComboHits == 0, c);
+            Refill(ref s.P1, s.P2.ComboHits == 0, TrainingLowHealth ? c.CriticalArtHealth : c.MaxHealth, c);
+            Refill(ref s.P2, s.P1.ComboHits == 0, c.MaxHealth, c);
         }
 
-        static void Refill(ref FighterState f, bool comboOver, in RulesConfig c)
+        static void Refill(ref FighterState f, bool comboOver, int health, in RulesConfig c)
         {
             if (!comboOver || f.ActionId.IsReaction()) return;
-            f.Health = c.MaxHealth;
+            f.Health = health;
             f.Super = c.SuperBar * c.SuperBars;
             if (!f.Burnout) f.Drive = c.DriveMax;
         }
