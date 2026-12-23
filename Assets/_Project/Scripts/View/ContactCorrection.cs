@@ -52,7 +52,16 @@ namespace ConceptHaus.Fighting.View
         /// <summary>The same for a guarding forearm, which the limb meets rather than sinks into.</summary>
         const float FootAtGuard = 0.15f, FistAtGuard = 0.06f;
         /// <summary>A limb this far above the knuckles or below the elbows still meets the guard, in metres.</summary>
-        const float GuardAbove = 0.12f, GuardBelow = 0.15f;
+        const float GuardAbove = 0.15f, GuardBelow = 0.15f;
+        /// <summary>Height above the knuckles at which the guard starts to let go of a limb passing over it.</summary>
+        const float OverGuard = 0.06f;
+        /// <summary>
+        /// A head bowed towards the attacker leads with its crown: how far that is beyond the face, how far short of it a
+        /// fist stops, and the lean (sine of the angle from upright) over which this comes in.
+        /// </summary>
+        const float CrownAbove = 0.13f, FistAtCrown = 0.09f, BowFrom = 0.4f, BowFull = 0.55f;
+        /// <summary>Hair stands this far above the crown, and the chin this far below the face; under it the limit lets go over the last length.</summary>
+        const float HairAbove = 0.1f, ChinBelow = 0.12f, UnderChin = 0.05f;
         /// <summary>
         /// Points of a victim's body line: hips, chest, neck, face; the leading leg's knee and ankle; then both
         /// forearms, elbow and knuckles.
@@ -270,7 +279,22 @@ namespace ConceptHaus.Fighting.View
                 z = at;
                 break;
             }
-            return new Vector3(tip.x, y, z - (kick ? KickDepth(line) : zone == HitZone.Head ? HeadDepth : Belly(line, y)));
+            z -= kick ? KickDepth(line) : zone == HitZone.Head ? HeadDepth : Belly(line, y);
+            if (!kick) z = Mathf.Min(z, CrownStop(line, tip.y));
+            return new Vector3(tip.x, y, z);
+        }
+
+        static Vector3 Crown(Vector3[] line) => line[3] + (line[3] - line[2]).normalized * CrownAbove;
+
+        /// <summary>Where a fist stops at a head bowed towards it at this height, or MaxValue for a head held up.</summary>
+        static float CrownStop(Vector3[] line, float y)
+        {
+            float bow = Mathf.InverseLerp(BowFrom, BowFull, -(line[3] - line[2]).normalized.z);
+            Vector3 crown = Crown(line);
+            float low = Mathf.Min(line[3].y, crown.y), high = Mathf.Max(line[3].y, crown.y);
+            if (bow <= 0f || y < low - ChinBelow - UnderChin || y > high + HairAbove + OverHead) return float.MaxValue;
+            Along(line[3], crown, Mathf.Clamp(y, low, high), out float z);
+            return z - FistAtCrown * bow + CrownAbove * (1f - bow) + MaxCorrection * Mathf.Clamp01((low - ChinBelow - y) / UnderChin);
         }
 
         /// <summary>How far ahead a segment is at a height; false when it does not reach that height.</summary>
@@ -433,12 +457,20 @@ namespace ConceptHaus.Fighting.View
             if (tip.y < Mathf.Min(line[0].y, line[3].y)) over = 0f; // under the hips there are only legs
             float leg = LegStop(line, tip.y, kick);
             if (leg < float.MaxValue) over = Mathf.Max(over, tip.z - leg);
+            over *= 1f - Mathf.Clamp01((tip.y - top) / OverHead);
+            if (!kick)
+            {
+                float crown = CrownStop(line, tip.y);
+                if (crown < float.MaxValue) over = Mathf.Max(over, (tip.z - crown) * (1f - Mathf.Clamp01((tip.y - Crown(line).y - HairAbove) / OverHead)));
+            }
             if (guard)
             {
                 float arm = GuardStop(line, tip.y, kick);
-                if (arm < float.MaxValue) over = Mathf.Max(over, tip.z - arm);
+                // raised forearms stand higher than the face, so they let go by their own height
+                float hands = Mathf.Max(line[Forearms + 1].y, line[Forearms + 3].y);
+                if (arm < float.MaxValue) over = Mathf.Max(over, (tip.z - arm) * (1f - Mathf.InverseLerp(OverGuard, GuardAbove, tip.y - hands)));
             }
-            return Mathf.Max(0f, over) * (1f - Mathf.Clamp01((tip.y - top) / OverHead));
+            return Mathf.Max(0f, over);
         }
 
         /// <summary>Knuckles of the fist, or the middle of the foot.</summary>

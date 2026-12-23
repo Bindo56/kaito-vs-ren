@@ -74,6 +74,62 @@ namespace ConceptHaus.Fighting.Tests
             CollectionAssert.IsEmpty(bad);
         }
 
+        /// <summary>
+        /// Rising Fist and Drive Impact every 12 cm on both sides, the other specials, supers and jump attacks at
+        /// point-blank, normal and furthest range: none sinks far into a crouching opponent, on hit or on block.
+        /// </summary>
+        [TestCase("Kaito", "^623|^DI$", "sides=2 step=12")]
+        [TestCase("Ren", "^623|^DI$", "sides=2 step=12")]
+        [TestCase("Kaito", "^214|^236|^S|^C|^j", "")]
+        [TestCase("Ren", "^214|^236|^S|^C|^j", "")]
+        public void Specials_StopAtACrouchingOpponent(string fighter, string moves, string options)
+        {
+            string dir = $"Temp/CrouchSpecials_{fighter}";
+            StrikeSweep.Run($"out={dir} fighters={fighter} only={moves} crouch=1 {options}");
+            var bad = new List<string>();
+            int measured = 0;
+            foreach (var line in File.ReadAllLines(Path.Combine(dir, "sweep.csv")).Skip(1))
+            {
+                var c = line.Split(',');
+                string name = c[0], move = name.Split('_')[1];
+                if (c[2] == "WHIFF")
+                {
+                    if (!move.StartsWith("j.")) bad.Add($"{name}: does not connect"); // high jump punches pass over a crouch
+                    continue;
+                }
+                if (c[7] == "") continue; // a projectile hit has no limb to measure
+                measured++;
+                float first = c[6] == "" ? float.MinValue : float.Parse(c[6], CultureInfo.InvariantCulture);
+                float deepest = System.Math.Max(first, float.Parse(c[7], CultureInfo.InvariantCulture));
+                if (deepest > 15f) bad.Add($"{name}: {deepest} cm deep");
+                bool single = move.StartsWith("623") || move == "DI";
+                if (single && name.Contains("_hit") && float.Parse(c[8], CultureInfo.InvariantCulture) < -MaxGap) bad.Add($"{name}: {c[8]} cm, short of the body");
+            }
+            Assert.Greater(measured, 20);
+            CollectionAssert.IsEmpty(bad);
+        }
+
+        /// <summary>A blocked rising or jumping strike stops at the raised forearms of a standing guard as well.</summary>
+        [TestCase("Kaito")]
+        [TestCase("Ren")]
+        public void HighStrikes_StopAtAStandingGuard(string fighter)
+        {
+            string dir = $"Temp/HighBlocks_{fighter}";
+            StrikeSweep.Run($"out={dir} fighters={fighter} only=^623|^j");
+            var bad = new List<string>();
+            int measured = 0;
+            foreach (var line in File.ReadAllLines(Path.Combine(dir, "sweep.csv")).Skip(1))
+            {
+                var c = line.Split(',');
+                if (!c[0].Contains("_block") || c[7] == "") continue;
+                measured++;
+                float deepest = float.Parse(c[7], CultureInfo.InvariantCulture);
+                if (deepest > 15f) bad.Add($"{c[0]}: {deepest} cm deep");
+            }
+            Assert.Greater(measured, 20);
+            CollectionAssert.IsEmpty(bad);
+        }
+
         [TestCase("Kaito")]
         [TestCase("Ren")]
         public void Throws_HaveAMatchingClipForEachFighter(string fighter)
