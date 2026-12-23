@@ -91,7 +91,7 @@ namespace ConceptHaus.Fighting.View
             if (fresh)
             {
                 for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue; // the frame count starts over
-                if (vfx != null) { CutPaint(); PrewarmSparks(); }
+                if (vfx != null) { CutPaint(); Prewarm(); }
                 _before[0] = _before[1] = default;
             }
             for (int i = 0; i < _source.FrameEventCount; i++)
@@ -306,9 +306,13 @@ namespace ConceptHaus.Fighting.View
             VfxIds.Block, VfxIds.ThrowTech, VfxIds.ProjectileClash, VfxIds.DriveRushHit, VfxIds.DriveRushFist };
         readonly System.Collections.Generic.List<(VfxEffect fx, int picture)> _sparks = new System.Collections.Generic.List<(VfxEffect, int)>();
 
-        void PrewarmSparks()
+        static readonly string[] ProjectileIds = { VfxIds.KaitoKiMuzzle, VfxIds.KaitoKiOrb, VfxIds.KaitoKiDissipate, VfxIds.RenFlameMuzzle, VfxIds.RenFlameOrb, VfxIds.RenFlameDissipate };
+
+        /// <summary>Everything a normal exchange needs is made before the round starts, not on the first hit.</summary>
+        void Prewarm()
         {
             foreach (string id in SparkIds) vfx.Prewarm(id, 3);
+            foreach (string id in ProjectileIds) vfx.Prewarm(id, 1);
         }
 
         /// <summary>Picks the spark: caught in a move first, then the hit out of a Drive Rush, then the button's strength.</summary>

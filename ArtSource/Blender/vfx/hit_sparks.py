@@ -81,25 +81,6 @@ def hit_splash():
         p.finish(f"HS_Splash{k}", 2600)
 
 
-def hit_crown():
-    """Ink knocked out round the contact: brush marks standing in a broken ring, open towards the attacker."""
-    clear()
-    rng = np.random.default_rng(6)
-    p = Paint((-.8, 1.0), (-.95, .95), .015, .12)
-    n = 17
-    for k in range(n):
-        a = math.radians(-128 + 256 * k / (n - 1) + rng.uniform(-5, 5))
-        ahead = .5 + .5 * math.cos(a)
-        r0, r1 = .4 + rng.uniform(-.04, .04), .58 + .24 * ahead * rng.uniform(.6, 1) + rng.uniform(-.04, .04)
-        w = rng.uniform(.026, .05)
-        lean = math.radians(rng.uniform(4, 11))
-        mid = (r0 + r1) / 2
-        p.line(0, [(math.cos(a - lean) * r0, math.sin(a - lean) * r0, w * .8), (math.cos(a) * mid, math.sin(a) * mid, w), (math.cos(a + lean * .5) * r1, math.sin(a + lean * .5) * r1, .005)], .03)
-    for a0, a1, w in ((-104, -38, .03), (-20, 48, .038), (66, 112, .026)):
-        p.line(0, [(math.cos(a) * .42, math.sin(a) * .42, w * math.sin(math.pi * f) ** .6 + .005) for f, a in zip(np.linspace(0, 1, 9), np.radians(np.linspace(a0, a1, 9)))], .03)
-    p.finish("HS_Crown", 2600)
-
-
 def hit_lines():
     """Counter: long slim wedges straight through the contact, mostly along the strike."""
     clear()
@@ -178,4 +159,4 @@ def hit_smear():
     S.finish("HS_FistSmear")
 
 
-run("hit_flick,hit_splash,hit_crown,hit_lines,hit_streak,hit_guard,hit_half,hit_smear".split(",") if PARTS == ["all"] else PARTS, lambda part: globals()[part]())
+run("hit_flick,hit_splash,hit_lines,hit_streak,hit_guard,hit_half,hit_smear".split(",") if PARTS == ["all"] else PARTS, lambda part: globals()[part]())

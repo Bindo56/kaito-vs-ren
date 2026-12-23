@@ -1,0 +1,174 @@
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using ConceptHaus.Fighting.AI;
+using ConceptHaus.Fighting.Game;
+using ConceptHaus.Fighting.Sim;
+using ConceptHaus.Fighting.View;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.LowLevel;
+
+namespace ConceptHaus.Fighting.Editor
+{
+    /// <summary>
+    /// Measures frame times of real fighting in the Main scene: play mode, 1920x1080 with 4x MSAA, uncapped, combos and
+    /// Drive Rushes played with real inputs at normal speed. Every frame waits for the graphics card, so a time is the
+    /// whole cost of that frame. For batch mode; writes CH_OUT/bench.txt.
+    /// </summary>
+    [InitializeOnLoad]
+    public static class FightBench
+    {
+        const string Pending = "ConceptHaus.FightBench";
+        const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
+        const float WarmUp = 4f, Seconds = 44f, SceneSeconds = 2.2f;
+
+        struct AfterScripts { }
+
+        static FightBench()
+        {
+            EditorApplication.playModeStateChanged += change =>
+            {
+                if (change != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(Pending, false)) return;
+                SessionState.EraseBool(Pending);
+                Begin();
+            };
+        }
+
+        public static void RunBatch()
+        {
+            EditorSceneManager.OpenScene(TestStageBuilder.MainScenePath);
+            SessionState.SetBool(Pending, true);
+            EditorApplication.EnterPlaymode();
+        }
+
+        sealed class Hands : IInputSource
+        {
+            public readonly InputScript Script = new InputScript();
+            public MatchRunner Runner;
+            public InputFrame Sample()
+            {
+                uint rng = 1;
+                var g = Runner.State;
+                return Script.Next(g.P1, g.P2, Runner.Data.P1, Runner.Rules.Config, ref rng, 0);
+            }
+        }
+
+        sealed class Still : IInputSource { public InputFrame Sample() => default; }
+
+        static readonly string[][] Combos =
+        {
+            new[] { "5MP", "hit", "rush", "5HP", "hit" },
+            new[] { "5LP", "hit", "5LP", "hit", "5LP", "hit" },
+            new[] { "5MP", "hit", "rush", "5MP", "hit" },
+            new[] { "5HP", "hit" },
+            new[] { "2MK", "hit", "236MP" },
+        };
+
+        static MatchRunner _runner;
+        static Camera _cam;
+        static RenderTexture _rt;
+        static Texture2D _pixel;
+        static Hands _hands;
+        static ActionLibrary _moves;
+        static float _start, _next;
+        static int _scene, _character = -1;
+        static long _last;
+        static readonly List<(float ms, string what)> Frames = new List<(float, string)>();
+        static readonly List<string> Slow = new List<string>();
+        const float SlowMs = 11f;
+        static int _collections;
+
+        static void Begin()
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            _runner = Object.FindFirstObjectByType<MatchRunner>();
+            _cam = Camera.main;
+            _rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            _cam.targetTexture = _rt;
+            _cam.enabled = false;
+            _pixel = new Texture2D(1, 1, TextureFormat.RGB24, false);
+            Object.FindFirstObjectByType<GameFlow>().gameObject.SetActive(false);
+            _hands = new Hands { Runner = _runner };
+            _start = Time.realtimeSinceStartup;
+            var loop = PlayerLoop.GetCurrentPlayerLoop();
+            StrikeReviewCapture.Hook<UnityEngine.PlayerLoop.PostLateUpdate, AfterScripts>(ref loop, Frame, "FinishFrameRendering");
+            PlayerLoop.SetPlayerLoop(loop);
+        }
+
+        static void Frame()
+        {
+            if (_runner == null) return;
+            float now = Time.realtimeSinceStartup - _start;
+            _cam.Render();
+            RenderTexture.active = _rt;
+            _pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); // waits for the graphics card
+            RenderTexture.active = null;
+            long stamp = Stopwatch.GetTimestamp();
+            float ms = (stamp - _last) * 1000f / Stopwatch.Frequency;
+            _last = stamp;
+            bool changing = now >= _next;
+            if (now > WarmUp && !changing && _character >= 0)
+            {
+                Frames.Add((ms, Doing()));
+                if (ms > SlowMs)
+                    Slow.Add($"  {now:0.0} s, scene {_scene}: {ms:0.0} ms, {Doing()}, collected memory: {System.GC.CollectionCount(0) != _collections}, on screen: " +
+                        string.Join(" ", Object.FindObjectsByType<View.Vfx.VfxEffect>(FindObjectsSortMode.None).Select(f => $"{f.Id}@{f.Running * 60f:0}")));
+            }
+            _collections = System.GC.CollectionCount(0);
+            if (now > WarmUp + Seconds) { Report(); return; }
+            if (!changing) return;
+            _next = now + SceneSeconds;
+            Next(now > WarmUp + Seconds * 0.5f ? 1 : 0);
+            _last = Stopwatch.GetTimestamp(); // the reset itself does not count
+        }
+
+        static void Next(int character)
+        {
+            if (_character != character)
+            {
+                _character = character;
+                _runner.Configure(new MatchSetup { Mode = GameMode.Training, P1Character = character, P2Character = 1 - character });
+                _runner.SetInputSources(_hands, new Still());
+                _moves = new ActionLibrary(_runner.Data.P1, _runner.Rules.Config);
+            }
+            _runner.ResetMatch();
+            var field = typeof(MatchRunner).GetField("_state", Private);
+            var g = (GameState)field.GetValue(_runner);
+            g.P1.X = -Units.Cm(45);
+            g.P2.X = Units.Cm(45);
+            field.SetValue(_runner, g);
+            var steps = Combos[_scene++ % Combos.Length].Select(w => w == "hit" ? Step.WaitHit() : w == "rush" ? Step.DriveRush() : Step.Press(_moves.Find(w))).ToList();
+            steps.Insert(0, Step.Hold(5, 25));
+            _hands.Script.Begin(steps.ToArray(), steps.Count, 0);
+        }
+
+        static string Doing()
+        {
+            var f = _runner.State.P1;
+            bool rush = f.ActionId == ActionId.DriveRush || (f.InMove && (f.Flags & FighterFlags.DriveRushBonus) != 0);
+            return rush ? "Drive Rush and its hit" : _runner.State.P2.ComboHits > 0 ? "combo hits" : "the rest";
+        }
+
+        static void Report()
+        {
+            var text = new StringBuilder($"{SystemInfo.graphicsDeviceName}, {SystemInfo.processorType}, 1920x1080 4x MSAA\n");
+            foreach (var part in Frames.GroupBy(f => f.what).Select(g => (g.Key, All: g.Select(f => f.ms))).Append(("everything", All: Frames.Select(f => f.ms))))
+            {
+                var ms = part.All.OrderBy(v => v).ToArray();
+                float mean = ms.Average();
+                text.AppendLine($"{part.Item1}: {ms.Length} frames, mean {mean:0.0} ms ({1000f / mean:0} fps), 99% {ms[(int)(ms.Length * 0.99f)]:0.0} ms, worst {ms[ms.Length - 1]:0.0} ms, over 16.7 ms: {ms.Count(v => v > 16.7f)}");
+            }
+            text.AppendLine($"frames over {SlowMs} ms:");
+            foreach (string line in Slow) text.AppendLine(line);
+            File.WriteAllText(Path.Combine(System.Environment.GetEnvironmentVariable("CH_OUT"), "bench.txt"), text.ToString());
+            _runner = null;
+            EditorApplication.Exit(0);
+        }
+    }
+}

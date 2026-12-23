@@ -1,7 +1,7 @@
 # Builds the paint meshes and masks of the graffiti effects, three Blender processes at a time.
 #   .\run.ps1            everything
 #   .\run.ps1 strokes    one group (groups below, or a comma list of parts); parts named rush_ are the Drive Rush, hit_ the hit sparks
-param([string[]]$Groups = @("strokes,burst,textures", "splash1,splash2,blot", "splash3,splash4,splash5", "rush_strokes,rush_cloud,rush_splat", "hit_flick,hit_splash,hit_crown,hit_lines", "hit_streak,hit_guard,hit_half,hit_smear"))
+param([string[]]$Groups = @("strokes,burst,textures", "splash1,splash2,blot", "splash3,splash4,splash5", "rush_strokes,rush_cloud,rush_splat", "hit_flick,hit_splash,hit_lines", "hit_streak,hit_guard,hit_half,hit_smear"))
 $root = (Resolve-Path "$PSScriptRoot\..\..\..").Path
 $launcher = "$env:LOCALAPPDATA\Microsoft\WindowsApps\blender-launcher.exe"
 $preview = "$PSScriptRoot\out"
