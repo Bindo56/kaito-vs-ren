@@ -9,7 +9,7 @@ namespace ConceptHaus.Fighting.View.Vfx
     /// Full-screen cinematic effects that game code triggers: the round-start greyscale ink wipe, the super
     /// backdrop (dim, vignette and character speed lines), the KO flash and drain, and white flashes.
     /// Only the look lives here: cameras, freezes and slow motion stay with whoever calls these.
-    /// Runs on unscaled time so it keeps playing through hit-stop, super freeze and KO slow motion.
+    /// Runs on the game clock: hit-stop and super freeze only stop the sim, so it keeps playing through them.
     /// Overlays are uGUI images on two overlay canvases: dim, speed lines and ink sit under the fight HUD
     /// (sort order 5) so health bars stay readable; full-screen flashes sit above every menu.
     /// Saturation and vignette go through a runtime URP Volume.
@@ -32,7 +32,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         ColorAdjustments _color;
         Vignette _vignette;
 
-        // timelines (unscaled seconds; start < 0 = idle)
+        // timelines (seconds; start < 0 = idle)
         float _wipeStart = -1f, _wipeLength;
         float _superStart = -1f, _superLength;
         Backdrop _superWho;
@@ -131,10 +131,10 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         public void StopAll() { _wipeStart = _superStart = _koStart = _flashStart = -1f; }
 
-        /// <summary>Editor previews: evaluate at a fixed clock instead of unscaled time.</summary>
+        /// <summary>Editor previews: evaluate at a fixed clock instead of game time.</summary>
         public void SetClock(float? seconds) { _clock = seconds; Evaluate(); }
 
-        float Now => _clock ?? Time.unscaledTime;
+        float Now => _clock ?? Time.time;
 
         // ------------------------------------------------------------------ evaluation
 

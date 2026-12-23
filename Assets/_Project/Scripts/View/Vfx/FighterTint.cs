@@ -190,7 +190,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (_overlay == null) return;
             // the clock on the wall, unless pictures are being captured at a fixed rate
-            UpdatePaint(Time.captureDeltaTime > 0f ? Time.deltaTime : Time.unscaledDeltaTime);
+            UpdatePaint(Time.deltaTime);
             if (_look != Look.None && _look != _shown)
             {
                 if (_weight < 0.01f) PlaySweep(_sweepDir); // a look starting from nothing climbs over the body
