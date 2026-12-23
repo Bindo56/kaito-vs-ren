@@ -1,7 +1,12 @@
 namespace ConceptHaus.Fighting.Sim
 {
     /// <summary>Part of the body a strike landed on, by the height of the contact above the victim's feet.</summary>
-    public enum HitZone : byte { None, Head, Body, Leg }
+    public enum HitZone : byte
+    {
+        None, Head, Body, Leg,
+        /// <summary>Not struck where they stand: came down from the air or out of a throw.</summary>
+        Falling,
+    }
 
     public static class HitZones
     {

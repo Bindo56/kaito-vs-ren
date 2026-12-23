@@ -209,6 +209,14 @@ namespace ConceptHaus.Fighting.View
                     return BlendCategory.Neutral;
                 case FighterAnimationSet.Keys.BlockStand:
                 case FighterAnimationSet.Keys.BlockCrouch:
+                case FighterAnimationSet.Keys.BlockHighLight:
+                case FighterAnimationSet.Keys.BlockHighHeavy:
+                case FighterAnimationSet.Keys.BlockBodyLight:
+                case FighterAnimationSet.Keys.BlockBodyHeavy:
+                case FighterAnimationSet.Keys.BlockCrouchLight:
+                case FighterAnimationSet.Keys.BlockCrouchHeavy:
+                case FighterAnimationSet.Keys.BlockLowLight:
+                case FighterAnimationSet.Keys.BlockLowHeavy:
                 case FighterAnimationSet.Keys.Parry:
                 case FighterAnimationSet.Keys.ParryRecovery:
                     return BlendCategory.Guard;
@@ -224,7 +232,11 @@ namespace ConceptHaus.Fighting.View
                 case FighterAnimationSet.Keys.DriveRush:
                     return BlendCategory.Dash;
                 case FighterAnimationSet.Keys.Knockdown:
+                case FighterAnimationSet.Keys.KnockdownBody:
+                case FighterAnimationSet.Keys.KnockdownLeg:
+                case FighterAnimationSet.Keys.KnockdownLand:
                     return BlendCategory.Down;
+                case FighterAnimationSet.Keys.BackThrowHold:
                 case FighterAnimationSet.Keys.ThrowHold:
                     return BlendCategory.Attack;
                 case FighterAnimationSet.Keys.HitStand:
@@ -238,6 +250,13 @@ namespace ConceptHaus.Fighting.View
                 case FighterAnimationSet.Keys.HitCrouchLight:
                 case FighterAnimationSet.Keys.HitCrouchHeavy:
                 case FighterAnimationSet.Keys.AirHit:
+                case FighterAnimationSet.Keys.AirHitBody:
+                case FighterAnimationSet.Keys.AirHitLeg:
+                case FighterAnimationSet.Keys.ThrowVictim:
+                case FighterAnimationSet.Keys.BackThrowVictim:
+                case FighterAnimationSet.Keys.KOBody:
+                case FighterAnimationSet.Keys.KOLeg:
+                case FighterAnimationSet.Keys.KOLand:
                 case FighterAnimationSet.Keys.Thrown:
                 case FighterAnimationSet.Keys.ThrowTech:
                 case FighterAnimationSet.Keys.KO:

@@ -136,12 +136,56 @@ namespace ConceptHaus.Fighting.Editor
             FighterAnimationSet.Keys.HitBodyLight, FighterAnimationSet.Keys.HitBodyHeavy,
             FighterAnimationSet.Keys.HitLegLight, FighterAnimationSet.Keys.HitLegHeavy,
             FighterAnimationSet.Keys.HitCrouchLight, FighterAnimationSet.Keys.HitCrouchHeavy,
+            FighterAnimationSet.Keys.BlockHighLight, FighterAnimationSet.Keys.BlockHighHeavy,
+            FighterAnimationSet.Keys.BlockBodyLight, FighterAnimationSet.Keys.BlockBodyHeavy,
+            FighterAnimationSet.Keys.BlockCrouchLight, FighterAnimationSet.Keys.BlockCrouchHeavy,
+            FighterAnimationSet.Keys.BlockLowLight, FighterAnimationSet.Keys.BlockLowHeavy,
         };
 
-        /// <summary>Moves whose striking limb is drawn onto the victim on hit (clips_feel.py). Opt-in per move.</summary>
-        public static FighterAnimationSet.ContactLimb ContactLimbFor(string key) =>
-            key == "5MP" || key == "5HP" ? FighterAnimationSet.ContactLimb.RightHand
-            : key == "5HK" ? FighterAnimationSet.ContactLimb.RightFoot : FighterAnimationSet.ContactLimb.None;
+        /// <summary>
+        /// The limb a move strikes with, and the metres between the fighters it is drawn from at the least: about the
+        /// reach of the clip less what the elbow or knee can bend. Moves not listed here play as keyed.
+        /// </summary>
+        public struct Contact
+        {
+            public string Key, Fighter;
+            public FighterAnimationSet.ContactLimb Limb;
+            public float Room;
+            public bool Hold;
+
+            public Contact(string key, FighterAnimationSet.ContactLimb limb, float room, bool hold = false, string fighter = null)
+            {
+                Key = key; Limb = limb; Room = room; Hold = hold; Fighter = fighter;
+            }
+        }
+
+        const FighterAnimationSet.ContactLimb
+            RH = FighterAnimationSet.ContactLimb.RightHand, LH = FighterAnimationSet.ContactLimb.LeftHand,
+            RF = FighterAnimationSet.ContactLimb.RightFoot, LF = FighterAnimationSet.ContactLimb.LeftFoot,
+            Both = FighterAnimationSet.ContactLimb.BothHands;
+
+        public static readonly Contact[] Contacts =
+        {
+            new Contact("5LP", LH, 0.80f), new Contact("5LK", LF, 0.85f), new Contact("5MP", RH, 0.93f),
+            new Contact("5MK", RF, 1.05f), new Contact("5HP", RH, 1.08f), new Contact("5HK", RF, 1.12f),
+            new Contact("2LP", LH, 0.80f), new Contact("2LK", LF, 0.85f), new Contact("2MP", RH, 0.88f),
+            new Contact("2MK", RF, 0.96f), new Contact("2HP", RH, 0.84f), new Contact("2HK", RF, 0.96f),
+            new Contact("j.LP", LH, 0.70f), new Contact("j.LK", LF, 0.75f), new Contact("j.MP", RH, 0.75f),
+            new Contact("j.MK", LF, 0.85f), new Contact("j.HP", RH, 0.80f), new Contact("j.HK", RF, 0.90f),
+            new Contact("DI", RH, 0.95f), new Contact("Throw", Both, 0.80f), new Contact("BackThrow", Both, 0.80f),
+            new Contact("236LP", Both, 0.90f), new Contact("236MP", Both, 0.90f), new Contact("236HP", Both, 0.90f), new Contact("236PP", Both, 0.90f),
+            new Contact("623LP", RH, 0.70f), new Contact("623MP", RH, 0.70f), new Contact("623HP", RH, 0.70f), new Contact("623PP", RH, 0.70f),
+            new Contact("214LK", RF, 0.95f, true), new Contact("214MK", RF, 0.95f, true), new Contact("214HK", RF, 0.95f, true), new Contact("214KK", RF, 0.95f, true),
+            new Contact("236LK", LF, 1.05f, fighter: "Kaito"), new Contact("236MK", LF, 1.05f, fighter: "Kaito"),
+            new Contact("236HK", LF, 1.05f, fighter: "Kaito"), new Contact("236KK", LF, 1.05f, fighter: "Kaito"),
+            new Contact("236LK", RF, 1.05f, fighter: "Ren"), new Contact("236MK", RF, 1.05f, fighter: "Ren"),
+            new Contact("236HK", RF, 1.05f, fighter: "Ren"), new Contact("236KK", RF, 1.05f, fighter: "Ren"),
+            new Contact("SA1", Both, 0.90f, fighter: "Kaito"), new Contact("SA3", RH, 0.75f, fighter: "Kaito"), new Contact("CA", RH, 0.75f, fighter: "Kaito"),
+            new Contact("SA1", RF, 1.00f, fighter: "Ren"), new Contact("SA3", RH, 0.75f, fighter: "Ren"), new Contact("CA", RH, 0.75f, fighter: "Ren"),
+        };
+
+        public static Contact ContactFor(string key, string fighter) =>
+            Contacts.FirstOrDefault(c => c.Key == key && (c.Fighter == null || c.Fighter == fighter));
 
         [MenuItem("Concept Haus/Animation/Apply Phase Markers And Blending")]
         public static void ApplyAll()
@@ -184,7 +228,10 @@ namespace ConceptHaus.Fighting.Editor
                 e.strikeStart = t.StrikeStart;
                 e.strikeEnd = t.StrikeEnd;
                 e.startFrame = 0;
-                e.contactLimb = ContactLimbFor(t.Key);
+                var contact = ContactFor(t.Key, fighter);
+                e.contactLimb = contact.Limb;
+                e.contactRoom = contact.Room;
+                e.holdStrike = contact.Hold;
                 set.entries[i] = e;
                 marked++;
                 if (e.clip != null)

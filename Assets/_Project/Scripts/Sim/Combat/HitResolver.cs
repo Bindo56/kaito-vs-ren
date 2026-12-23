@@ -257,6 +257,8 @@ namespace ConceptHaus.Fighting.Sim
                 v.Stun = (short)(h.Blockstun + bonus);
                 v.Pushback = h.BlockPushback;
                 v.PushDir = (sbyte)away;
+                v.HitZone = HitZones.At(info.Y - snapV.Y);
+                v.HitHeavy = HitZones.IsHeavy(h);
                 v.VelX = 0;
                 v.Hitstop = h.Hitstop;
                 Freeze(ref a, h, info, MoveFlags.Blocked);
@@ -316,6 +318,8 @@ namespace ConceptHaus.Fighting.Sim
             v.HitsLanded = 0;
             v.Pushback = 0;
             v.Stun = 0;
+            v.HitZone = HitZones.At(info.Y - snapV.Y);
+            v.HitHeavy = HitZones.IsHeavy(h);
 
             if (v.Health > 0 && grounded && (h.Effects & HitEffects.Crumple) != 0 &&
                 (counter == CounterKind.PunishCounter || snapA.ArmorUsed > 0))
@@ -366,8 +370,6 @@ namespace ConceptHaus.Fighting.Sim
                           : counter == CounterKind.PunishCounter ? c.PunishCounterHitstunBonus : 0;
                 if (driveRushNormal) bonus += c.DriveRushStunBonus;
                 v.Stun = (short)(h.Hitstun + bonus);
-                v.HitZone = HitZones.At(info.Y - snapV.Y);
-                v.HitHeavy = HitZones.IsHeavy(h);
                 v.VelX = 0;
                 v.Pushback = h.Pushback;
                 v.PushDir = (sbyte)away;

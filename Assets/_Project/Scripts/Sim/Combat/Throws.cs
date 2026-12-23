@@ -74,6 +74,7 @@ namespace ConceptHaus.Fighting.Sim
             victim.ComboHits++;
             victim.ComboDamage += victim.PendingDamage;
             victim.PendingDamage = 0;
+            victim.HitZone = HitZone.Falling;
             victim.Flags &= ~FighterFlags.ThrowIsBack;
             victim.Pushback = Units.Cm(60);
             victim.PushDir = (sbyte)(Units.Sign(victim.X - thrower.X) == 0 ? thrower.Facing : Units.Sign(victim.X - thrower.X));

@@ -160,24 +160,65 @@ namespace ConceptHaus.Fighting.View
             transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, yaw, 0f));
         }
 
-        /// <summary>Where the striking limb meets the victim, on the first frame of a corrected hit; otherwise null.</summary>
+        /// <summary>
+        /// Everything two posed fighters do to each other on screen: throws are lined up and gripped, a struck fighter
+        /// is knocked back, an attacker with too little room steps back, and striking limbs meet the body or the guard.
+        /// Call once per picture, after both <see cref="Render(in FighterState, CharacterTable, in RulesConfig)"/>.
+        /// The sim states are only read.
+        /// </summary>
+        public static void Interact(FighterView p1, FighterView p2, in GameState s, SimData data)
+        {
+            p1.ApplyKnock(s.P1, s.P2);
+            p2.ApplyKnock(s.P2, s.P1);
+            p1.ApplyStepBack(s.P1, data.P1, s.P2);
+            p2.ApplyStepBack(s.P2, data.P2, s.P1);
+            p1.ApplyContact(s.P1, data.P1, s.P2, p2);
+            p2.ApplyContact(s.P2, data.P2, s.P1, p1);
+            ThrowPose.Apply(p1, s.P1, p2, s.P2);
+            ThrowPose.Apply(p2, s.P2, p1, s.P1);
+        }
+
+        /// <summary>Before rendering: tells both fighters which throw they are in, so they pick matching clips.</summary>
+        public static void Pair(FighterView p1, FighterView p2, in GameState s)
+        {
+            PairWith(p1, s.P1, p2, s.P2);
+            PairWith(p2, s.P2, p1, s.P1);
+        }
+
+        static void PairWith(FighterView view, in FighterState f, FighterView other, in FighterState o)
+        {
+            if (view._animator == null) return;
+            view._animator.ThrownBy = f.ActionId == ActionId.Thrown ? other.animations : null;
+            // once the victim is down, the side they lie on says which throw it was
+            view._animator.HoldsBackThrow = f.ActionId == ActionId.ThrowHold &&
+                (o.ActionId == ActionId.Thrown ? (o.Flags & FighterFlags.ThrowIsBack) != 0 : (o.X - f.X) * f.Facing < 0);
+        }
+
+        /// <summary>Where the striking limb meets the victim, on the first frame of a corrected contact; otherwise null.</summary>
         public Vector3? ContactPoint { get; private set; }
 
+        /// <summary>Draws a struck or blocking fighter into the first part of its slide. See <see cref="ContactCorrection.Knock"/>.</summary>
+        void ApplyKnock(in FighterState f, in FighterState attacker)
+        {
+            if (_animator != null) transform.position += new Vector3(f.PushDir * ContactCorrection.Knock(f, attacker), 0f, 0f);
+        }
+
         /// <summary>
-        /// After both fighters are posed and before <see cref="ApplyContact"/>: draws an attacker who is too close for
-        /// the strike a little further back. The sim position is not touched. When the strike is cut short, the step
-        /// on screen is given up over the next action's first frames, like the pose it fades out of.
+        /// Draws an attacker who is too close for the strike a little further back. The sim position is not touched.
+        /// When the strike is cut short, the step on screen is given up over the next action's first frames, like the
+        /// pose it fades out of.
         /// </summary>
-        public void ApplyStepBack(in FighterState f, CharacterTable character, in FighterState victim)
+        void ApplyStepBack(in FighterState f, CharacterTable character, in FighterState victim)
         {
             if (_animator == null) return;
             var limb = _animator.CurrentContactLimb;
             bool striking = f.InMove && limb != FighterAnimationSet.ContactLimb.None;
-            if (f.Action != _stepAction || f.ActionFrame < _stepFrame) _stepFrom = striking ? 0f : _step;
+            if (f.Action != _stepAction || f.ActionFrame < _stepFrame) _stepFrom = _step;
             _stepAction = f.Action;
             _stepFrame = f.ActionFrame;
-            _step = striking ? ContactCorrection.StepBack(f, character, victim, limb)
-                             : ContactCorrection.StepBackAfter(_stepFrom, f.ActionFrame);
+            // a strike that follows another one takes the step over instead of starting from the sim position again
+            float left = ContactCorrection.StepBackAfter(_stepFrom, f.ActionFrame);
+            _step = striking ? Mathf.Max(left, ContactCorrection.StepBack(f, character, victim, limb, _animator.CurrentContactRoom)) : left;
             transform.position += new Vector3(-f.Facing * _step, 0f, 0f);
         }
 
@@ -186,10 +227,10 @@ namespace ConceptHaus.Fighting.View
         short _stepAction, _stepFrame;
 
         /// <summary>
-        /// After both fighters are posed: with a move that names its striking limb, stops that limb at the victim's
-        /// body and, on a hit, draws it onto the body. See <see cref="ContactCorrection"/>.
+        /// With a move that names its striking limb, stops that limb at the victim's body and, on a hit or a block, draws
+        /// it onto the body or the guard. See <see cref="ContactCorrection"/>.
         /// </summary>
-        public void ApplyContact(in FighterState f, CharacterTable character, in FighterState victim, FighterView victimView)
+        void ApplyContact(in FighterState f, CharacterTable character, in FighterState victim, FighterView victimView)
         {
             ContactPoint = null;
             if (_animator == null || !f.InMove || victimView == null || victimView._animator == null) return;
@@ -204,8 +245,9 @@ namespace ConceptHaus.Fighting.View
             // The victim's body line in this fighter's own space, then solved with the mirroring off.
             ContactCorrection.BodyLine(victimView.model, transform, shake, _bodyLine);
             transform.localScale = PoseScale(_baseScale, false);
+            bool guard = victim.ActionId.IsBlockstun();
             Vector3 tip = ContactCorrection.Solve(model, transform, limb, weight > 0f ? victim.HitZone : HitZone.Body, _bodyLine,
-                                                  weight, creep, ContactCorrection.FollowThrough(f, character, victim, limb == FighterAnimationSet.ContactLimb.RightFoot) + _step);
+                weight, creep, ContactCorrection.FollowThrough(f, character, victim, ContactCorrection.IsKick(limb)) + _step, guard, f.Airborne);
             transform.localScale = scale;
             if (victim.Hitstop > 0 && weight > 0f && weight < 1f) ContactPoint = transform.TransformPoint(tip);
         }

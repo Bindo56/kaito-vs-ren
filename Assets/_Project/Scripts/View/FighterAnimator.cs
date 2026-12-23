@@ -80,6 +80,14 @@ namespace ConceptHaus.Fighting.View
         public int RehitSide { get; private set; } = -1;
         /// <summary>Striking limb of the move on screen, when its entry asks for contact correction.</summary>
         public FighterAnimationSet.ContactLimb CurrentContactLimb { get; private set; }
+        /// <summary>Room that strike asks for, in metres; 0 leaves it to the limb's default.</summary>
+        public float CurrentContactRoom { get; private set; }
+        /// <summary>
+        /// The set of the fighter throwing this one, whose clips say how the victim goes; null outside a throw.
+        /// </summary>
+        public FighterAnimationSet ThrownBy { get; set; }
+        /// <summary>This fighter is holding a back throw. The thrower's own state does not say which throw it is.</summary>
+        public bool HoldsBackThrow { get; set; }
         /// <summary>The same for the strike pose still fading out after a cancel.</summary>
         public FighterAnimationSet.ContactLimb FadingContactLimb =>
             FromKey != null && _set.TryGet(FromKey, out var from) ? from.contactLimb : FighterAnimationSet.ContactLimb.None;
@@ -155,7 +163,20 @@ namespace ConceptHaus.Fighting.View
         public bool Pose(in FighterState f, CharacterTable character, in RulesConfig rules)
         {
             string stateKey = KeyFor(f, character);
-            if (!_set.TryGet(stateKey, out var entry))
+            FighterAnimationSet.Entry entry = default;
+            bool found = false;
+            if (f.ActionId == ActionId.Thrown && ThrownBy != null)
+            {
+                string key = (f.Flags & FighterFlags.ThrowIsBack) != 0 ? FighterAnimationSet.Keys.BackThrowVictim : FighterAnimationSet.Keys.ThrowVictim;
+                found = ThrownBy.TryGet(key, out entry);
+                if (found) stateKey = key;
+            }
+            else if (f.ActionId == ActionId.ThrowHold && HoldsBackThrow)
+            {
+                found = _set.TryGet(FighterAnimationSet.Keys.BackThrowHold, out entry);
+                if (found) stateKey = FighterAnimationSet.Keys.BackThrowHold;
+            }
+            if (!found && !_set.TryGet(stateKey, out entry))
             {
                 string fallback = FallbackKey(f);
                 if (_set.TryGet(fallback, out entry)) stateKey = fallback;
@@ -239,6 +260,7 @@ namespace ConceptHaus.Fighting.View
             Bind(_to, entry.clip);
             CurrentKey = key;
             CurrentContactLimb = entry.contactLimb;
+            CurrentContactRoom = entry.contactRoom;
             CurrentTime = time;
             _slots[_to].SetTime(time);
 
@@ -383,6 +405,7 @@ namespace ConceptHaus.Fighting.View
             else if (retime && e.HasStrikeMarkers && f.InMove && t.IsMove(f.Action))
             {
                 var m = t.MoveFor(f.Action);
+                if (e.holdStrike && f.Hitstop > 0 && f.HitsLanded != 0) elapsed = m.Startup - 1;
                 frame = StrikePhaseFrame(elapsed, m.Startup, m.Active, m.Total, e.strikeStart, e.strikeEnd, clipFrames);
             }
             else
@@ -457,10 +480,32 @@ namespace ConceptHaus.Fighting.View
             }
         }
 
-        /// <summary>The clip a set without zone reactions shows instead, or null.</summary>
-        static string FallbackKey(in FighterState f) =>
-            f.ActionId == ActionId.Hitstun ? FighterAnimationSet.Keys.HitStand
-            : f.ActionId == ActionId.CrouchHitstun ? FighterAnimationSet.Keys.HitCrouch : null;
+        static string BlockKey(in FighterState f)
+        {
+            if (f.ActionId == ActionId.Blockstun)
+                return f.HitZone == HitZone.None ? FighterAnimationSet.Keys.BlockStand
+                     : f.HitZone == HitZone.Head ? f.HitHeavy ? FighterAnimationSet.Keys.BlockHighHeavy : FighterAnimationSet.Keys.BlockHighLight
+                     : f.HitHeavy ? FighterAnimationSet.Keys.BlockBodyHeavy : FighterAnimationSet.Keys.BlockBodyLight;
+            return f.HitZone == HitZone.None ? FighterAnimationSet.Keys.BlockCrouch
+                 : f.HitZone == HitZone.Leg ? f.HitHeavy ? FighterAnimationSet.Keys.BlockLowHeavy : FighterAnimationSet.Keys.BlockLowLight
+                 : f.HitHeavy ? FighterAnimationSet.Keys.BlockCrouchHeavy : FighterAnimationSet.Keys.BlockCrouchLight;
+        }
+
+        /// <summary>The clip a set without the zone's own version shows instead, or null.</summary>
+        static string FallbackKey(in FighterState f)
+        {
+            switch (f.ActionId)
+            {
+                case ActionId.Hitstun: return FighterAnimationSet.Keys.HitStand;
+                case ActionId.CrouchHitstun: return FighterAnimationSet.Keys.HitCrouch;
+                case ActionId.Blockstun: return FighterAnimationSet.Keys.BlockStand;
+                case ActionId.CrouchBlockstun: return FighterAnimationSet.Keys.BlockCrouch;
+                case ActionId.AirHit: return FighterAnimationSet.Keys.AirHit;
+                case ActionId.Knockdown: return FighterAnimationSet.Keys.Knockdown;
+                case ActionId.KO: return FighterAnimationSet.Keys.KO;
+                default: return null;
+            }
+        }
 
         public static string KeyFor(in FighterState f, CharacterTable t)
         {
@@ -483,14 +528,22 @@ namespace ConceptHaus.Fighting.View
                 case ActionId.CrouchHitstun:
                     return f.HitZone == HitZone.None ? FighterAnimationSet.Keys.HitCrouch
                          : f.HitHeavy ? FighterAnimationSet.Keys.HitCrouchHeavy : FighterAnimationSet.Keys.HitCrouchLight;
-                case ActionId.Blockstun: return FighterAnimationSet.Keys.BlockStand;
-                case ActionId.CrouchBlockstun: return FighterAnimationSet.Keys.BlockCrouch;
-                case ActionId.AirHit: return FighterAnimationSet.Keys.AirHit;
-                case ActionId.Knockdown: return FighterAnimationSet.Keys.Knockdown;
+                case ActionId.Blockstun:
+                case ActionId.CrouchBlockstun: return BlockKey(f);
+                case ActionId.AirHit:
+                    return f.HitZone == HitZone.Body ? FighterAnimationSet.Keys.AirHitBody
+                         : f.HitZone == HitZone.Leg ? FighterAnimationSet.Keys.AirHitLeg : FighterAnimationSet.Keys.AirHit;
+                case ActionId.Knockdown:
+                    return f.HitZone == HitZone.Body ? FighterAnimationSet.Keys.KnockdownBody
+                         : f.HitZone == HitZone.Leg ? FighterAnimationSet.Keys.KnockdownLeg
+                         : f.HitZone == HitZone.Falling ? FighterAnimationSet.Keys.KnockdownLand : FighterAnimationSet.Keys.Knockdown;
                 case ActionId.Thrown: return FighterAnimationSet.Keys.Thrown;
                 case ActionId.ThrowHold: return FighterAnimationSet.Keys.ThrowHold;
                 case ActionId.ThrowTech: return FighterAnimationSet.Keys.ThrowTech;
-                case ActionId.KO: return FighterAnimationSet.Keys.KO;
+                case ActionId.KO:
+                    return f.HitZone == HitZone.Body ? FighterAnimationSet.Keys.KOBody
+                         : f.HitZone == HitZone.Leg ? FighterAnimationSet.Keys.KOLeg
+                         : f.HitZone == HitZone.Falling ? FighterAnimationSet.Keys.KOLand : FighterAnimationSet.Keys.KO;
                 case ActionId.Parry: return FighterAnimationSet.Keys.Parry;
                 case ActionId.ParryRecovery: return FighterAnimationSet.Keys.ParryRecovery;
                 case ActionId.DriveRush: return FighterAnimationSet.Keys.DriveRush;

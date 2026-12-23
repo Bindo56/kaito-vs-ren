@@ -81,16 +81,17 @@ namespace ConceptHaus.Fighting.Tests
 
         [TestCase("Kaito")]
         [TestCase("Ren")]
-        public void BothFighters_HaveEveryReaction_AndOnlyTheThreeStrikesAreCorrected(string fighter)
+        public void BothFighters_HaveEveryReaction_AndALimbForEveryAttack(string fighter)
         {
             var set = AssetDatabase.LoadAssetAtPath<FighterAnimationSet>(AnimationSetGenerator.PathFor(fighter));
             foreach (var key in AnimationPhaseMarkers.Reactions)
             {
                 Assert.IsTrue(set.TryGet(key, out _), $"{fighter} {key}");
-                Assert.AreEqual(BlendCategory.Reaction, AnimationBlendTable.CategoryOf(key), key);
+                Assert.AreEqual(key.StartsWith("Block") ? BlendCategory.Guard : BlendCategory.Reaction, AnimationBlendTable.CategoryOf(key), key);
             }
-            var corrected = set.entries.Where(e => e.contactLimb != FighterAnimationSet.ContactLimb.None).Select(e => e.key);
-            CollectionAssert.AreEquivalent(new[] { "5MP", "5HP", "5HK" }, corrected);
+            var without = TestCharacters.ByName(fighter).Moves.Select(m => m.Id)
+                .Where(id => !set.TryGet(id, out var e) || e.contactLimb == FighterAnimationSet.ContactLimb.None);
+            CollectionAssert.IsEmpty(without, $"{fighter} attacks without a striking limb");
         }
 
         [Test]
@@ -123,7 +124,7 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
-        public void Correction_IsOffOnWhiffAndBlock()
+        public void Correction_IsOffOnWhiff_AndMeetsAGuardWithoutLeaningIn()
         {
             var whiff = new SimHarness(null, TestCharacters.Kaito, TestCharacters.Ren);
             whiff.Place(-Units.Cm(150), Units.Cm(150));
@@ -135,7 +136,11 @@ namespace ConceptHaus.Fighting.Tests
             }
             var blocked = Hit("Kaito", InputBits.HP, 70, victimHolds: InputBits.Right);
             Assert.IsTrue(blocked.P2.ActionId.IsBlockstun());
-            Assert.IsFalse(ContactCorrection.Weights(blocked.P1, blocked.Data.P1, blocked.P2, out _, out _));
+            blocked.Step(6, default, new InputFrame(InputBits.Right));
+            Assert.Greater(blocked.P2.Hitstop, 0);
+            Assert.IsTrue(ContactCorrection.Weights(blocked.P1, blocked.Data.P1, blocked.P2, out float weight, out float creep));
+            Assert.AreEqual(1f, weight, 1e-4f);
+            Assert.AreEqual(0f, creep, "a guard holds the limb where it met it");
         }
 
         [Test]
@@ -195,7 +200,7 @@ namespace ConceptHaus.Fighting.Tests
                 Assert.LessOrEqual(Mathf.Abs(back - last), 0.12f, $"no jump on frame {h.P1.ActionFrame}");
                 if (h.P2.Hitstop > 0)
                 {
-                    if (atHit < 0f) Assert.AreEqual(room - 0.6f, back, 1e-3f, "all the way back when the strike lands");
+                    if (atHit < 0f) Assert.AreEqual(room - 0.6f, back + ContactCorrection.Knock(h.P2, h.P1), 5e-3f, "the step and the knock make the room between them");
                     else Assert.AreEqual(atHit, back, 1e-5f, "still through the freeze");
                     atHit = back;
                 }
@@ -240,12 +245,10 @@ namespace ConceptHaus.Fighting.Tests
 
             public void Draw(SimHarness h)
             {
+                FighterView.Pair(_views[0], _views[1], h.State);
                 _views[0].Render(h.P1, h.Data.P1, h.Rules.Config);
                 _views[1].Render(h.P2, h.Data.P2, h.Rules.Config);
-                _views[0].ApplyStepBack(h.P1, h.Data.P1, h.P2);
-                _views[1].ApplyStepBack(h.P2, h.Data.P2, h.P1);
-                _views[0].ApplyContact(h.P1, h.Data.P1, h.P2, _views[1]);
-                _views[1].ApplyContact(h.P2, h.Data.P2, h.P1, _views[0]);
+                FighterView.Interact(_views[0], _views[1], h.State, h.Data);
             }
 
             /// <summary>Fist or middle of the foot in world space.</summary>

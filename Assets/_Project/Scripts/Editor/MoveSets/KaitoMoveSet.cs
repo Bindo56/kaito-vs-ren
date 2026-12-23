@@ -27,7 +27,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             moves.Add(Normal("5MP", "Standing Medium Punch", Posture.Standing, 6, 4, 11, +7, -1, 600, InputBits.MP,
                 new RectCm(25, 90, 110, 136), HitHeight.Mid, 11, 25, CancelKinds.Special));
             moves.Add(Normal("5MK", "Standing Medium Kick", Posture.Standing, 9, 3, 18, +4, -4, 700, InputBits.MK,
-                new RectCm(25, 110, 40, 90), HitHeight.Mid, 10, 30, CancelKinds.None));
+                new RectCm(25, 110, 40, 90), HitHeight.Mid, 11, 30, CancelKinds.None));
             moves.Add(Normal("5HP", "Standing Heavy Punch", Posture.Standing, 10, 5, 18, +4, -2, 800, InputBits.HP,
                 new RectCm(25, 95, 130, 162), HitHeight.Mid, 14, 35, CancelKinds.Special));
             moves.Add(Normal("5HK", "Standing Heavy Kick", Posture.Standing, 12, 4, 20, +9, +1, 900, InputBits.HK,
@@ -39,23 +39,23 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             moves.Add(Normal("2LK", "Crouching Light Kick", Posture.Crouching, 5, 2, 10, +3, -1, 200, InputBits.LK,
                 new RectCm(20, 85, 0, 30), HitHeight.Low, 8, 20, CancelKinds.Chain | CancelKinds.Special, light: true));
             moves.Add(Normal("2MP", "Crouching Medium Punch", Posture.Crouching, 6, 4, 13, +5, 0, 600, InputBits.MP,
-                new RectCm(25, 85, 60, 100), HitHeight.Mid, 10, 25, CancelKinds.Special));
+                new RectCm(25, 85, 60, 100), HitHeight.Mid, 11, 25, CancelKinds.Special));
             moves.Add(Normal("2MK", "Crouching Medium Kick", Posture.Crouching, 8, 3, 19, +1, -6, 500, InputBits.MK,
-                new RectCm(25, 110, 0, 30), HitHeight.Low, 10, 30, CancelKinds.Special));
+                new RectCm(25, 110, 0, 30), HitHeight.Low, 11, 30, CancelKinds.Special));
             moves.Add(Normal("2HP", "Crouching Heavy Punch", Posture.Crouching, 9, 6, 22, +1, -7, 800, InputBits.HP,
-                new RectCm(15, 70, 100, 200), HitHeight.Mid, 12, 35, CancelKinds.None));
+                new RectCm(15, 70, 100, 200), HitHeight.Mid, 14, 35, CancelKinds.None));
             var sweep = Normal("2HK", "Sweep", Posture.Crouching, 9, 3, 23, 30, -12, 900, InputBits.HK,
-                new RectCm(25, 120, 0, 25), HitHeight.Low, 12, 30, CancelKinds.None);
+                new RectCm(25, 120, 0, 25), HitHeight.Low, 14, 30, CancelKinds.None);
             sweep.hits[0].reaction = HitReaction.Knockdown;
             moves.Add(sweep);
 
             // Jumping normals: stun is set directly (air hits have no fixed advantage); all hit overhead.
             moves.Add(Air("j.LP", "Jumping Light Punch", 4, 4, 10, 300, InputBits.LP, new RectCm(10, 70, 40, 90), 8, 14, 10));
             moves.Add(Air("j.LK", "Jumping Light Kick", 6, 5, 10, 300, InputBits.LK, new RectCm(10, 75, 0, 50), 8, 14, 10));
-            moves.Add(Air("j.MP", "Jumping Medium Punch", 8, 4, 12, 700, InputBits.MP, new RectCm(10, 80, 30, 80), 10, 18, 14));
-            moves.Add(Air("j.MK", "Jumping Medium Kick", 7, 5, 12, 500, InputBits.MK, new RectCm(10, 85, 0, 50), 10, 18, 14));
-            moves.Add(Air("j.HP", "Jumping Heavy Punch", 9, 5, 14, 800, InputBits.HP, new RectCm(10, 85, 0, 60), 12, 22, 18));
-            moves.Add(Air("j.HK", "Jumping Heavy Kick", 10, 6, 14, 800, InputBits.HK, new RectCm(10, 90, -20, 40), 12, 22, 18));
+            moves.Add(Air("j.MP", "Jumping Medium Punch", 8, 4, 12, 700, InputBits.MP, new RectCm(10, 80, 30, 80), 11, 18, 14));
+            moves.Add(Air("j.MK", "Jumping Medium Kick", 7, 5, 12, 500, InputBits.MK, new RectCm(10, 85, 0, 50), 11, 18, 14));
+            moves.Add(Air("j.HP", "Jumping Heavy Punch", 9, 5, 14, 800, InputBits.HP, new RectCm(10, 85, 0, 60), 14, 22, 18));
+            moves.Add(Air("j.HK", "Jumping Heavy Kick", 10, 6, 14, 800, InputBits.HK, new RectCm(10, 90, -20, 40), 14, 22, 18));
 
             // Throws
             moves.Add(Throw("Throw", "Shoulder Throw", back: false, damage: 1200));

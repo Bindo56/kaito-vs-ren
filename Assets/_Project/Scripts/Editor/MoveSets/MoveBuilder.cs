@@ -77,6 +77,13 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             juggleIncrease = 1, // a juggled victim takes one normal at most
         };
 
+        /// <summary>
+        /// Freeze of a striking special by strength: light, medium, then heavy and Overdrive. Projectiles keep their own,
+        /// since only the victim freezes there and it would change the frame advantage.
+        /// </summary>
+        static int SpecialHitstop(InputBits buttons) =>
+            buttons == InputBits.LP || buttons == InputBits.LK ? 11 : buttons == InputBits.MP || buttons == InputBits.MK ? 12 : 14;
+
         public static CommandData Button(InputBits button, Posture posture, int priority) => new CommandData
         {
             buttons = button,
@@ -182,7 +189,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             int recovery = total - (startup + active - 1);
 
             var m = Create(id, displayName, MoveKind.Special, Posture.Standing, startup, active, recovery, 0, onBlock);
-            var hit = Hit(startup, startup + active - 1, new RectCm(10, 75, 70, 210), damage, HitHeight.Mid, 12, 0);
+            var hit = Hit(startup, startup + active - 1, new RectCm(10, 75, 70, 210), damage, HitHeight.Mid, SpecialHitstop(buttons), 0);
             hit.reaction = HitReaction.Launch;
             hit.launchVelXCm = 2f;
             hit.launchVelYCm = 10f;
@@ -205,7 +212,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             int onBlock, int damage)
         {
             var m = Create(id, displayName, MoveKind.Special, Posture.Standing, startup, active, recovery, 0, onBlock);
-            var hit = Hit(startup, startup + active - 1, new RectCm(-10, 95, 70, 135), damage, HitHeight.Mid, 12, 40);
+            var hit = Hit(startup, startup + active - 1, new RectCm(-10, 95, 70, 135), damage, HitHeight.Mid, SpecialHitstop(buttons), 40);
             hit.reaction = HitReaction.Knockdown;
             hit.hitstun = 1; // knockdown: stun is unused
             m.hits = new[] { hit };
@@ -218,7 +225,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             int onBlock, int damage, float lungeCm, bool knockdown = true)
         {
             var m = Create(id, displayName, MoveKind.Special, Posture.Standing, startup, 3, recovery, knockdown ? 0 : onBlock + 4, onBlock);
-            var hit = Hit(startup, startup + 2, new RectCm(20, 110, 90, 150), damage, HitHeight.Mid, 12, 45);
+            var hit = Hit(startup, startup + 2, new RectCm(20, 110, 90, 150), damage, HitHeight.Mid, SpecialHitstop(buttons), 45);
             if (knockdown)
             {
                 hit.reaction = HitReaction.Knockdown;

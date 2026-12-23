@@ -5,7 +5,7 @@ namespace ConceptHaus.Fighting.View
 {
     /// <summary>
     /// Presentation-only contact between a striking limb and the victim's body.
-    /// Too short: on a hit the fist or foot is moved onto the body by at most <see cref="MaxCorrection"/>, first with
+    /// Too short: on a hit or a block the fist or foot is moved onto the body by at most <see cref="MaxCorrection"/>, first with
     /// two-bone IK on the limb and, when a straight limb cannot reach, by pressing the hips forward over planted feet.
     /// Too deep: on every frame of the strike the limb stops at the body, by bending the elbow or knee, and an
     /// attacker standing closer than the strike has room for is drawn a little further back (<see cref="StepBack"/>).
@@ -26,7 +26,7 @@ namespace ConceptHaus.Fighting.View
         /// How far short of the middle of the body a limb stops, so it sinks about 10 cm in: the toes run on
         /// past the middle of the foot, and a head is narrower than a chest.
         /// </summary>
-        const float FootDepth = 0.205f, HeadDepth = 0.05f;
+        const float FootDepth = 0.205f, HeadDepth = 0.08f;
         /// <summary>
         /// Distance between the fighters, in metres, that a strike is drawn from at the least: with less room than
         /// this the elbow or knee would have to fold up to stop at the body.
@@ -39,20 +39,45 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Height above the victim's face over which the depth limit lets go, in metres.</summary>
         const float OverHead = 0.15f;
         const float HeadRadius = 0.12f;
-        /// <summary>Points of a victim's body line: hips, chest, neck, face.</summary>
-        public const int BodyPoints = 4;
+        /// <summary>How far short of the middle of a thigh or shin a foot and a fist stop: a leg is thinner than a chest.</summary>
+        const float FootAtLeg = 0.165f, FistAtLeg = 0.03f;
+        /// <summary>The same up at the hip, where the leg is as thick as the body; and what a belly adds for a fist.</summary>
+        const float FootAtHip = 0.34f, FistAtBelly = 0.28f;
+        /// <summary>The same for a guarding forearm, which the limb meets rather than sinks into.</summary>
+        const float FootAtGuard = 0.15f, FistAtGuard = 0.06f;
+        /// <summary>A limb this far above the knuckles or below the elbows still meets the guard, in metres.</summary>
+        const float GuardAbove = 0.12f, GuardBelow = 0.15f;
+        /// <summary>
+        /// Points of a victim's body line: hips, chest, neck, face; the leading leg's knee and ankle; then both
+        /// forearms, elbow and knuckles.
+        /// </summary>
+        public const int BodyPoints = 10;
+        const int Knee = 4, Ankle = 5, Forearms = 6;
+
+        public static bool IsKick(FighterAnimationSet.ContactLimb limb) =>
+            limb == FighterAnimationSet.ContactLimb.RightFoot || limb == FighterAnimationSet.ContactLimb.LeftFoot;
+
+        static bool IsLeft(FighterAnimationSet.ContactLimb limb) =>
+            limb == FighterAnimationSet.ContactLimb.LeftFoot || limb == FighterAnimationSet.ContactLimb.LeftHand;
+
+        /// <summary>Room a strike with this limb needs when its entry does not say.</summary>
+        public static float DefaultRoom(FighterAnimationSet.ContactLimb limb) => IsKick(limb) ? KickRoom : PunchRoom;
+
+        /// <summary>A fighter knocked about by a hit: every reaction except a throw's.</summary>
+        static bool IsStruck(ActionId id) => id.IsHitstun() || id == ActionId.KO || id == ActionId.Knockdown || id.IsJuggleable();
 
         /// <summary>
         /// Strength of the correction and forward creep in metres for this pair of states. False when the attacker's
-        /// move has not hit, or the victim is not in the hit reaction it caused.
+        /// move has not landed, or the victim is not in the reaction it caused.
         /// </summary>
         public static bool Weights(in FighterState attacker, CharacterTable table, in FighterState victim,
                                    out float weight, out float creep)
         {
             weight = creep = 0f;
-            if (!attacker.InMove || !table.IsMove(attacker.Action) || (attacker.Move & MoveFlags.Hit) == 0) return false;
+            if (!attacker.InMove || !table.IsMove(attacker.Action) || attacker.HitsLanded == 0) return false;
             var id = victim.ActionId;
-            if (id != ActionId.Hitstun && id != ActionId.CrouchHitstun && id != ActionId.KO) return false;
+            bool blocked = (attacker.Move & MoveFlags.Hit) == 0;
+            if (blocked ? (attacker.Move & MoveFlags.Blocked) == 0 || !id.IsBlockstun() : !IsStruck(id)) return false;
 
             int full = 0;
             var hits = table.MoveFor(attacker.Action).Hits;
@@ -65,12 +90,12 @@ namespace ConceptHaus.Fighting.View
                 int elapsed = Mathf.Max(0, full - victim.Hitstop);
                 weight = Mathf.Clamp01((elapsed + 1) / (float)RampFrames);
                 float t = Mathf.Clamp01(elapsed / (float)full);
-                creep = Creep * t * (2f - t);
+                creep = blocked ? 0f : Creep * t * (2f - t); // a guard holds the limb where it met it
                 return true;
             }
             float left = 1f - Mathf.Clamp01(victim.ActionFrame / (float)ReleaseFrames);
             weight = left * left * (3f - 2f * left);
-            creep = Creep * weight;
+            creep = blocked ? 0f : Creep * weight;
             return weight > 0f;
         }
 
@@ -80,13 +105,15 @@ namespace ConceptHaus.Fighting.View
         /// landed at: the victim's slide away afterwards is taken out, so the attacker does not slide after them.
         /// </summary>
         public static float StepBack(in FighterState attacker, CharacterTable table, in FighterState victim,
-                                     FighterAnimationSet.ContactLimb limb)
+                                     FighterAnimationSet.ContactLimb limb, float room = 0f)
         {
             if (limb == FighterAnimationSet.ContactLimb.None || !attacker.InMove || !table.IsMove(attacker.Action)) return 0f;
             if ((victim.X - attacker.X) * attacker.Facing <= 0) return 0f;
             var move = table.MoveFor(attacker.Action);
-            float room = limb == FighterAnimationSet.ContactLimb.RightFoot ? KickRoom : PunchRoom;
-            float back = Mathf.Max(0f, room - StruckFrom(attacker, move, victim));
+            if (room <= 0f) room = DefaultRoom(limb);
+            float from = StruckFrom(attacker, move, victim);
+            // the victim gives part of the room, once hit (see Knock); the rest is the attacker's
+            float back = Mathf.Max(0f, room - from - KnockFor(move, from));
 
             int intoRecovery = attacker.ActionFrame - (move.Startup + move.Active - 1);
             float ease = intoRecovery > 0
@@ -97,12 +124,43 @@ namespace ConceptHaus.Fighting.View
             return back * Smooth(ease) * grounded;
         }
 
+        /// <summary>Share of its coming slide a victim struck at close range is already drawn into on contact.</summary>
+        const float KnockShare = 0.45f;
+        /// <summary>Distance in metres under which that happens.</summary>
+        const float KnockRoom = 1f;
+        /// <summary>The same for a guard, which stands further out and needs the limb stopped earlier.</summary>
+        const float GuardKnockShare = 0.8f, GuardKnockRoom = 1.2f;
+
+        /// <summary>
+        /// How far a struck or blocking fighter is drawn away from the attacker ahead of the sim, in metres. The blow
+        /// moves them on the contact frame, and as the sim's own slide uses up the pushback this gives it back, so they
+        /// only ever move away.
+        /// </summary>
+        public static float Knock(in FighterState victim, in FighterState attacker)
+        {
+            var id = victim.ActionId;
+            if (victim.Pushback <= 0 || victim.Airborne || !(id == ActionId.Hitstun || id == ActionId.CrouchHitstun || id.IsBlockstun())) return 0f;
+            float apart = Mathf.Abs(SimSpace.ToMeters(victim.X - attacker.X));
+            bool guard = id.IsBlockstun();
+            return Mathf.Min((guard ? GuardKnockShare : KnockShare) * SimSpace.ToMeters(victim.Pushback),
+                Mathf.Max(0f, (guard ? GuardKnockRoom : KnockRoom) - apart));
+        }
+
+        /// <summary>The knock this move's first hit will give from here, so the attacker's step can count on it.</summary>
+        static float KnockFor(MoveDef move, float from)
+        {
+            if (move.Hits.Length == 0 || move.Hits[0].Reaction != HitReaction.Stun) return 0f;
+            return Mathf.Min(KnockShare * SimSpace.ToMeters(move.Hits[0].Pushback), Mathf.Max(0f, KnockRoom - from));
+        }
+
         /// <summary>Metres between the two when the strike landed, or now when it has not.</summary>
         static float StruckFrom(in FighterState attacker, MoveDef move, in FighterState victim)
         {
             int apart = (victim.X - attacker.X) * attacker.Facing;
             bool blocked = victim.ActionId.IsBlockstun();
-            if (attacker.HitsLanded != 0 && (blocked || victim.ActionId.IsHitstun()))
+            if (attacker.HitsLanded != 0 && (victim.ActionId == ActionId.AirHit || victim.ActionId == ActionId.KO))
+                apart -= victim.VelX * attacker.Facing * Mathf.Max(0, victim.ActionFrame - 1); // flying off
+            else if (attacker.HitsLanded != 0 && (blocked || victim.ActionId.IsHitstun()))
             {
                 int slide = 0;
                 for (int i = 0; i < move.Hits.Length; i++)
@@ -121,7 +179,7 @@ namespace ConceptHaus.Fighting.View
         public static float FollowThrough(in FighterState attacker, CharacterTable table, in FighterState victim, bool kick)
         {
             if (!table.IsMove(attacker.Action) || attacker.HitsLanded == 0 || victim.Hitstop > 0 ||
-                !(victim.ActionId.IsHitstun() || victim.ActionId.IsBlockstun())) return float.MaxValue;
+                !(IsStruck(victim.ActionId) || victim.ActionId.IsBlockstun())) return float.MaxValue;
             float from = StruckFrom(attacker, table.MoveFor(attacker.Action), victim);
             return victim.ActionId.IsBlockstun() || victim.HitZone == HitZone.Head
                 ? from + FollowSpeed * victim.ActionFrame
@@ -146,7 +204,7 @@ namespace ConceptHaus.Fighting.View
 
         static float Smooth(float t) => t * t * (3f - 2f * t);
 
-        /// <summary>The victim's hips, chest, neck and face in <paramref name="space"/>'s local coordinates.</summary>
+        /// <summary>The victim's body line (see <see cref="BodyPoints"/>) in <paramref name="space"/>'s local coordinates.</summary>
         public static void BodyLine(Animator victim, Transform space, Vector3 shake, Vector3[] line)
         {
             Vector3 head = victim.GetBoneTransform(HumanBodyBones.Head).position;
@@ -157,101 +215,205 @@ namespace ConceptHaus.Fighting.View
             line[1] = space.InverseTransformPoint(chest.position - shake);
             line[2] = space.InverseTransformPoint(neck - shake);
             line[3] = space.InverseTransformPoint(head + (head - neck).normalized * 0.08f - shake);
+            // the leg nearer the attacker
+            Vector3 left = space.InverseTransformPoint(victim.GetBoneTransform(HumanBodyBones.LeftFoot).position - shake);
+            Vector3 right = space.InverseTransformPoint(victim.GetBoneTransform(HumanBodyBones.RightFoot).position - shake);
+            bool lead = left.z <= right.z;
+            line[Knee] = space.InverseTransformPoint(victim.GetBoneTransform(lead ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg).position - shake);
+            line[Ankle] = lead ? left : right;
+            for (int i = 0; i < 2; i++)
+            {
+                var hand = victim.GetBoneTransform(i == 0 ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
+                var elbow = victim.GetBoneTransform(i == 0 ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm).position;
+                line[Forearms + 2 * i] = space.InverseTransformPoint(elbow - shake);
+                line[Forearms + 2 * i + 1] = space.InverseTransformPoint(hand.position + (hand.position - elbow).normalized * 0.07f - shake);
+            }
         }
 
-        /// <summary>Where a limb at <paramref name="tip"/> should end up: on the body line, close to its own height.</summary>
-        public static Vector3 Target(Vector3 tip, Vector3[] line, HitZone zone, bool kick)
+        /// <summary>
+        /// Where a limb at <paramref name="tip"/> should end up: on the body line, close to its own height; on the
+        /// forearms when the victim guards, or the leading leg when that is what covers a low kick.
+        /// </summary>
+        public static Vector3 Target(Vector3 tip, Vector3[] line, HitZone zone, bool kick, bool guard = false)
         {
             float low = Mathf.Min(line[0].y, line[3].y), high = Mathf.Max(line[0].y, line[3].y);
-            if (zone == HitZone.Head) low = Mathf.Max(low, Mathf.Lerp(line[2].y, line[3].y, 0.6f));
-            float y = Mathf.Clamp(tip.y, low, high);
-            float z = line[line.Length - 1].z;
-            for (int i = 0; i + 1 < line.Length; i++)
+            if (guard && zone != HitZone.Leg && tip.y < Mathf.Min(line[Forearms].y, line[Forearms + 2].y) - GuardBelow)
             {
-                float a = line[i].y, b = line[i + 1].y;
-                if (y < Mathf.Min(a, b) || y > Mathf.Max(a, b)) continue;
-                z = Mathf.Lerp(line[i].z, line[i + 1].z, Mathf.Abs(b - a) < 1e-4f ? 0f : (y - a) / (b - a));
+                guard = false; // under the arms
+                if (tip.y < line[0].y) zone = HitZone.Leg;
+            }
+            if (guard && zone != HitZone.Leg)
+            {
+                low = Mathf.Min(line[Forearms].y, line[Forearms + 2].y);
+                high = Mathf.Max(line[Forearms + 1].y, line[Forearms + 3].y);
+            }
+            else if (zone == HitZone.Leg) { high = Mathf.Max(low, line[0].y); low = line[Ankle].y; }
+            else if (zone == HitZone.Head) low = Mathf.Max(low, Mathf.Lerp(line[2].y, line[3].y, 0.6f));
+            float y = Mathf.Clamp(tip.y, low, high);
+            float stop = float.MaxValue;
+            if (guard) stop = Mathf.Min(GuardStop(line, y, kick), LegStop(line, y, kick));
+            else if (zone == HitZone.Leg) stop = LegStop(line, y, kick);
+            if (stop < float.MaxValue) return new Vector3(tip.x, y, stop);
+
+            float z = line[3].z;
+            for (int i = 0; i < 3; i++)
+            {
+                if (!Along(line[i], line[i + 1], y, out float at)) continue;
+                z = at;
                 break;
             }
-            return new Vector3(tip.x, y, z - (kick ? FootDepth : zone == HitZone.Head ? HeadDepth : 0f));
+            return new Vector3(tip.x, y, z - (kick ? FootDepth : zone == HitZone.Head ? HeadDepth : Belly(line, y)));
+        }
+
+        /// <summary>How far ahead a segment is at a height; false when it does not reach that height.</summary>
+        static bool Along(Vector3 a, Vector3 b, float y, out float z)
+        {
+            z = 0f;
+            if (y < Mathf.Min(a.y, b.y) || y > Mathf.Max(a.y, b.y)) return false;
+            z = Mathf.Lerp(a.z, b.z, Mathf.Abs(b.y - a.y) < 1e-4f ? 0f : (y - a.y) / (b.y - a.y));
+            return true;
+        }
+
+        /// <summary>What the belly stands out ahead of the line from the hips to the chest.</summary>
+        static float Belly(Vector3[] line, float y) =>
+            FistAtBelly * (1f - Mathf.Clamp01((y - line[0].y) / Mathf.Max(0.1f, line[1].y - line[0].y)));
+
+        /// <summary>Where a limb stops at the leading leg at this height, or MaxValue above it.</summary>
+        static float LegStop(Vector3[] line, float y, bool kick)
+        {
+            float stop = float.MaxValue, inset = kick ? FootAtLeg : FistAtLeg;
+            y = Mathf.Max(y, line[Ankle].y);
+            if (Along(line[0], line[Knee], y, out float z))
+                stop = Mathf.Min(stop, z - (kick ? Mathf.Lerp(FootAtLeg, FootAtHip, Mathf.InverseLerp(line[Knee].y, line[0].y, y)) : inset));
+            if (Along(line[Knee], line[Ankle], y, out z)) stop = Mathf.Min(stop, z - inset);
+            return stop;
+        }
+
+        /// <summary>Where a limb stops at the guarding forearms at this height, or MaxValue clear of them.</summary>
+        static float GuardStop(Vector3[] line, float y, bool kick)
+        {
+            float stop = float.MaxValue, inset = kick ? FootAtGuard : FistAtGuard;
+            for (int i = Forearms; i < Forearms + 4; i += 2)
+            {
+                float bottom = Mathf.Min(line[i].y, line[i + 1].y), top = Mathf.Max(line[i].y, line[i + 1].y);
+                if (y < bottom - GuardBelow || y > top + GuardAbove) continue;
+                if (Along(line[i], line[i + 1], Mathf.Clamp(y, bottom, top), out float z)) stop = Mathf.Min(stop, z - inset);
+            }
+            return stop;
         }
 
         /// <summary>
         /// Applies the correction to the posed model under <paramref name="root"/> (which must not be mirrored) and
         /// returns the limb's end in root space. The limb goes no further ahead than <paramref name="furthest"/>.
+        /// An airborne attacker has no planted feet to keep.
         /// </summary>
         public static Vector3 Solve(Animator model, Transform root, FighterAnimationSet.ContactLimb limb, HitZone zone,
                                     Vector3[] line, float weight, float creep,
-                                    float furthest = float.MaxValue)
+                                    float furthest = float.MaxValue, bool guard = false, bool airborne = false)
         {
-            bool kick = limb == FighterAnimationSet.ContactLimb.RightFoot;
+            bool kick = IsKick(limb), left = IsLeft(limb);
             var hips = model.GetBoneTransform(HumanBodyBones.Hips);
-            var upper = model.GetBoneTransform(kick ? HumanBodyBones.RightUpperLeg : HumanBodyBones.RightUpperArm);
-            var lower = model.GetBoneTransform(kick ? HumanBodyBones.RightLowerLeg : HumanBodyBones.RightLowerArm);
-            var end = model.GetBoneTransform(kick ? HumanBodyBones.RightFoot : HumanBodyBones.RightHand);
+            Limb(model, kick, left, out var upper, out var lower, out var end);
 
-            Vector3 tip = root.InverseTransformPoint(Tip(model, end, kick));
-            Vector3 delta = Vector3.ClampMagnitude(Target(tip, line, zone, kick) - tip, MaxCorrection) * weight;
-            float over = Mathf.Max(Overshoot(tip + delta, line, zone, kick), tip.z + delta.z - furthest);
+            Vector3 tip = root.InverseTransformPoint(Tip(model, end, kick, left));
+            Vector3 delta = Vector3.ClampMagnitude(Target(tip, line, zone, kick, guard) - tip, MaxCorrection) * weight;
+            float over = Mathf.Max(Overshoot(tip + delta, line, zone, kick, guard), tip.z + delta.z - furthest);
             if (weight <= 0f && over <= 0f) return tip;
             delta.z -= over;
-            Vector3 goal = end.position + root.TransformVector(delta + Vector3.forward * creep);
+            Vector3 shift = root.TransformVector(delta + Vector3.forward * creep);
+            Vector3 goal = end.position + shift;
+
+            bool both = limb == FighterAnimationSet.ContactLimb.BothHands;
+            Transform upper2 = null, lower2 = null, end2 = null;
+            Vector3 goal2 = default;
+            Quaternion turn2 = default;
+            if (both)
+            {
+                Limb(model, false, true, out upper2, out lower2, out end2);
+                goal2 = end2.position + shift;
+                turn2 = end2.rotation;
+            }
 
             var endRotation = end.rotation;
             float least = MinReach * (Vector3.Distance(upper.position, lower.position) + Vector3.Distance(lower.position, end.position));
             float tight = over > 0f ? Mathf.Clamp(least - Vector3.Distance(upper.position, goal), 0f, MaxLeanBack) : 0f;
-            if (tight > 0.001f) PressForward(model, hips, root.forward * -tight, kick);
+            if (tight > 0.001f) PressForward(model, hips, root.forward * -tight, kick, left, airborne);
             TwoBone(upper, lower, end, goal);
             Vector3 missing = root.InverseTransformVector(goal - end.position);
             float push = Mathf.Clamp(missing.z, 0f, MaxCorrection + Creep);
             if (push > 0.001f)
             {
-                PressForward(model, hips, root.forward * push, kick);
+                PressForward(model, hips, root.forward * push, kick, left, airborne);
                 TwoBone(upper, lower, end, goal);
             }
             end.rotation = endRotation;
-            return root.InverseTransformPoint(Tip(model, end, kick));
+            if (both)
+            {
+                TwoBone(upper2, lower2, end2, goal2);
+                end2.rotation = turn2;
+            }
+            return root.InverseTransformPoint(Tip(model, end, kick, left));
+        }
+
+        static void Limb(Animator model, bool kick, bool left, out Transform upper, out Transform lower, out Transform end)
+        {
+            upper = model.GetBoneTransform(kick ? left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg
+                                                : left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
+            lower = model.GetBoneTransform(kick ? left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg
+                                                : left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
+            end = model.GetBoneTransform(kick ? left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot
+                                              : left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
         }
 
         /// <summary>How far a limb at <paramref name="tip"/> is past where it should stop in the body, in metres.</summary>
-        public static float Overshoot(Vector3 tip, Vector3[] line, HitZone zone, bool kick)
+        public static float Overshoot(Vector3 tip, Vector3[] line, HitZone zone, bool kick, bool guard = false)
         {
             float top = Mathf.Max(line[0].y, line[3].y);
             // the front-most part of the body at this height: a victim folding over brings the head down onto the limb
             float y = Mathf.Clamp(tip.y, Mathf.Min(line[0].y, line[3].y), top), front = float.MaxValue;
-            for (int i = 0; i + 1 < line.Length; i++)
-            {
-                float a = line[i].y, b = line[i + 1].y;
-                if (y < Mathf.Min(a, b) || y > Mathf.Max(a, b)) continue;
-                front = Mathf.Min(front, Mathf.Lerp(line[i].z, line[i + 1].z, Mathf.Abs(b - a) < 1e-4f ? 0f : (y - a) / (b - a)));
-            }
+            for (int i = 0; i < 3; i++)
+                if (Along(line[i], line[i + 1], y, out float at)) front = Mathf.Min(front, at);
             float off = Mathf.Abs(tip.y - line[3].y);
             if (off < HeadRadius) front = Mathf.Min(front, line[3].z + HeadRadius - Mathf.Sqrt(HeadRadius * HeadRadius - off * off));
             float over = tip.z - front + (kick ? FootDepth : 0f);
+            if (!kick) over += Belly(line, tip.y);
             // a head is narrower than a chest, whether or not a hit has named the zone yet
             if (!kick) over += HeadDepth * (zone == HitZone.Head ? 1f : Mathf.InverseLerp(line[2].y - 0.05f, line[2].y + 0.05f, tip.y));
+            if (tip.y < Mathf.Min(line[0].y, line[3].y)) over = 0f; // under the hips there are only legs
+            float leg = LegStop(line, tip.y, kick);
+            if (leg < float.MaxValue) over = Mathf.Max(over, tip.z - leg);
+            if (guard)
+            {
+                float arm = GuardStop(line, tip.y, kick);
+                if (arm < float.MaxValue) over = Mathf.Max(over, tip.z - arm);
+            }
             return Mathf.Max(0f, over) * (1f - Mathf.Clamp01((tip.y - top) / OverHead));
         }
 
         /// <summary>Knuckles of the fist, or the middle of the foot.</summary>
-        static Vector3 Tip(Animator model, Transform end, bool kick)
+        static Vector3 Tip(Animator model, Transform end, bool kick, bool left)
         {
-            var next = model.GetBoneTransform(kick ? HumanBodyBones.RightToes : HumanBodyBones.RightMiddleProximal);
+            var next = model.GetBoneTransform(kick ? left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes
+                                                  : left ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
             if (next != null) return kick ? (end.position + next.position) * 0.5f : next.position;
             return end.position + (end.position - end.parent.position).normalized * 0.09f;
         }
 
-        /// <summary>Moves the hips while the standing feet stay where they are.</summary>
-        static void PressForward(Animator model, Transform hips, Vector3 offset, bool kick)
+        /// <summary>Moves the hips while the standing feet stay where they are; in the air the whole body moves.</summary>
+        static void PressForward(Animator model, Transform hips, Vector3 offset, bool kick, bool kicksLeft, bool airborne)
         {
             var left = model.GetBoneTransform(HumanBodyBones.LeftFoot);
             var right = model.GetBoneTransform(HumanBodyBones.RightFoot);
             Vector3 leftAt = left.position, rightAt = right.position;
             Quaternion leftTurn = left.rotation, rightTurn = right.rotation;
             hips.position += offset;
-            TwoBone(model.GetBoneTransform(HumanBodyBones.LeftUpperLeg), model.GetBoneTransform(HumanBodyBones.LeftLowerLeg), left, leftAt);
-            left.rotation = leftTurn;
-            if (kick) return;
+            if (airborne) return;
+            if (!kick || !kicksLeft)
+            {
+                TwoBone(model.GetBoneTransform(HumanBodyBones.LeftUpperLeg), model.GetBoneTransform(HumanBodyBones.LeftLowerLeg), left, leftAt);
+                left.rotation = leftTurn;
+            }
+            if (kick && !kicksLeft) return;
             TwoBone(model.GetBoneTransform(HumanBodyBones.RightUpperLeg), model.GetBoneTransform(HumanBodyBones.RightLowerLeg), right, rightAt);
             right.rotation = rightTurn;
         }
