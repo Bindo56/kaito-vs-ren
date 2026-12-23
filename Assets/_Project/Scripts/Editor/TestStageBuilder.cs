@@ -120,12 +120,14 @@ namespace ConceptHaus.Fighting.Editor
             RenderSettings.ambientGroundColor = new Color(0.2f, 0.2f, 0.2f);
 
             // --- Stage ---
+            // 5 m past the walls: beyond anything the corner view, a super or a win shot in the corner can show
+            float width = stageHalfWidth * 2f + 10f;
             var stage = new GameObject("Stage");
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "Floor";
             floor.transform.SetParent(stage.transform);
             floor.transform.localPosition = new Vector3(0f, -0.5f, 0f);
-            floor.transform.localScale = new Vector3(stageHalfWidth * 2f + 4f, 1f, 6f);
+            floor.transform.localScale = new Vector3(width, 1f, 6f);
             floor.GetComponent<Renderer>().sharedMaterial = floorMat;
 
             var centre = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -140,7 +142,7 @@ namespace ConceptHaus.Fighting.Editor
             backdrop.name = "Backdrop";
             backdrop.transform.SetParent(stage.transform);
             backdrop.transform.localPosition = new Vector3(0f, 4f, 3f);
-            backdrop.transform.localScale = new Vector3(stageHalfWidth * 3f, 10f, 1f);
+            backdrop.transform.localScale = new Vector3(width, 10f, 1f);
             backdrop.GetComponent<Renderer>().sharedMaterial = backdropMat;
             Object.DestroyImmediate(backdrop.GetComponent<Collider>());
 

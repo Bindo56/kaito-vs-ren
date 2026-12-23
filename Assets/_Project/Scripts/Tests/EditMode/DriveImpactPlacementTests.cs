@@ -66,6 +66,16 @@ namespace ConceptHaus.Fighting.Tests
             fx.GetComponentsInChildren<VfxPaintPart>(true).Where(p => p.fit == how).ToArray();
 
         [Test]
+        public void CorneredFighter_IsWhollyInThePicture([Values(false, true)] bool left, [Values(1f, 1.5f, 4f)] float apart)
+        {
+            const float Body = 0.6f; // furthest a standing fighter reaches back from the middle, with a margin
+            float side = left ? -1f : 1f;
+            Stand(side * (Corner - apart), side * Corner);
+            Rect shown = _view.ViewAt(0f);
+            Assert.GreaterOrEqual(left ? -shown.xMin : shown.xMax, Corner + Body);
+        }
+
+        [Test]
         public void CorneredOpponent_KeepsTheSplashInThePicture([Values(false, true)] bool left, [Values(VfxIds.DriveImpactSplash, VfxIds.DriveImpactBlock)] string id)
         {
             float side = left ? -1f : 1f;

@@ -4,7 +4,7 @@ namespace ConceptHaus.Fighting.View
 {
     /// <summary>
     /// Side-view fighting game camera. Keeps both fighters framed: tracks their midpoint on X,
-    /// zooms out as they separate, and never shows past the stage walls.
+    /// zooms out as they separate, and stops just past the stage walls.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public class FightCamera : MonoBehaviour
@@ -23,6 +23,8 @@ namespace ConceptHaus.Fighting.View
         [Header("Stage limits (world X)")]
         [SerializeField] float stageMinX = -10f;
         [SerializeField] float stageMaxX = 10f;
+        [Tooltip("How far past the walls the fight view may look, in metres, so a cornered fighter is wholly in the picture.")]
+        [SerializeField] float cornerRoom = 0.5f;
 
         Camera cam;
         Vector3 velocity;
@@ -98,8 +100,8 @@ namespace ConceptHaus.Fighting.View
             float midX = (fighterA.position.x + fighterB.position.x) * 0.5f;
             float separation = Mathf.Abs(fighterA.position.x - fighterB.position.x);
             float distance = Mathf.Clamp(minDistance + separation * zoomPerMetre, minDistance, maxDistance);
-            // Clamp so the visible frustum width never goes past the stage walls.
-            return new Vector3(BetweenWalls(midX, distance, 0f), height, -distance);
+            // Clamp so the picture ends just past the stage walls.
+            return new Vector3(BetweenWalls(midX, distance, cornerRoom), height, -distance);
         }
 
         Vector3 FocusShot() => new Vector3(BetweenWalls(focus.position.x, focusDistanceNow, focusPastWall), focusHeightNow, -focusDistanceNow);
