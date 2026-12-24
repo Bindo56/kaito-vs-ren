@@ -91,8 +91,10 @@ namespace ConceptHaus.Fighting.View
             {
                 for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue; // the frame count starts over
                 if (vfx != null) CutPaint();
+                if (Cine != null && _state.State.Round.Phase == RoundPhase.Ready) Cine.Reveal(0.45f); // the fighters step back to their places under paint
                 _before[0] = _before[1] = default;
             }
+            else if (RoundLeaves() && Cine != null) Cine.PaintCut(2f * CoverFrames / 60f);
             if (vfx != null) WarmUp();
             for (int i = 0; i < _source.FrameEventCount; i++)
             {
@@ -107,6 +109,22 @@ namespace ConceptHaus.Fighting.View
 
         /// <summary>Both fighters as they were in the last picture: what someone was doing when a hit caught them.</summary>
         readonly FighterState[] _before = new FighterState[2];
+
+        /// <summary>Frames in which the wipe covers the picture before the fighters step back to their places.</summary>
+        const int CoverFrames = 18;
+        bool _leaving;
+
+        /// <summary>True once, shortly before a finished round makes way for the next. After the last round nothing is wiped.</summary>
+        bool RoundLeaves()
+        {
+            if (_state == null) return false;
+            var r = _state.State.Round;
+            var c = _state.Rules.Config;
+            bool over = r.Phase == RoundPhase.KO || r.Phase == RoundPhase.TimeOver, before = _leaving;
+            bool last = r.LastWinner != 2 && r.P1Wins + 1 >= c.RoundsToWin || r.LastWinner != 1 && r.P2Wins + 1 >= c.RoundsToWin;
+            _leaving = over && !last && r.PhaseFrame >= c.RoundEndFrames - CoverFrames;
+            return _leaving && !before;
+        }
 
         /// <summary>A new round or match has begun since the last picture. A rollback only goes back a few frames.</summary>
         bool Restarted()
@@ -146,9 +164,6 @@ namespace ConceptHaus.Fighting.View
                 case SimEventType.KO:
                     Shake(0.22f, 0.45f);
                     if (Cine != null) Cine.KoFlash(1.6f);
-                    break;
-                case SimEventType.RoundStart:
-                    if (Cine != null) Cine.RoundStartWipe(0.9f);
                     break;
                 case SimEventType.SuperStart:
                     if (Cine != null)

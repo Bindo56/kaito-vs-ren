@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace ConceptHaus.Fighting.View.Vfx
 {
     /// <summary>
-    /// Full-screen cinematic effects that game code triggers: the ink wipe that starts a round and hides a cut, the super
+    /// Full-screen cinematic effects that game code triggers: the ink wipe that hides a cut and the step back between rounds, the super
     /// backdrop (dim, vignette and brush marks in the fighter's paint), and the KO's impact frame and drain.
     /// Only the look lives here: cameras, freezes and slow motion stay with whoever calls these.
     /// Runs on the game clock: hit-stop and super freeze only stop the sim, so it keeps playing through them.
@@ -37,19 +37,18 @@ namespace ConceptHaus.Fighting.View.Vfx
         Vignette _vignette;
 
         // timelines (seconds; negative infinity = idle)
-        float _wipeStart = float.NegativeInfinity, _wipeLength;
         float _superStart = float.NegativeInfinity, _superLength;
         Backdrop _superWho;
         float _koStart = float.NegativeInfinity, _koLength;
         const float ImpactSeconds = 0.05f;
         float _cutStart = float.NegativeInfinity, _cutLength;
         Color _flashColor;
-        /// <summary>Length of the wipe's strokes in picture widths: a band for a round, all of the picture for a cut.</summary>
-        const float RoundTail = 0.55f, CutTail = 2f, Covered = 1.33f, Clear = 3.75f;
+        /// <summary>The wipe in picture widths: how long its strokes are, and where their front is when they cover the picture and when they are gone.</summary>
+        const float CutTail = 2f, Covered = 1.33f, Clear = 3.75f;
         float? _clock;
 
         // evaluated each frame
-        float _sat, _vig, _dim, _ink, _inkTail, _lines, _flash;
+        float _sat, _vig, _dim, _ink, _lines, _flash;
         Color _vigColor = Color.black, _linesColor, _linesSecond, _linesInk;
 
         /// <summary>The scene's ScreenFx, created on first use from the library's screen materials.</summary>
@@ -138,9 +137,6 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         // ------------------------------------------------------------------ triggers
 
-        /// <summary>Round start: the scene drops to black and white, a brush of black ink with a yellow front sweeps across, colour returns behind it.</summary>
-        public void RoundStartWipe(float seconds = 0.9f) { _wipeStart = Now; _wipeLength = seconds; }
-
         /// <summary>Super / Critical Art backdrop: dim, vignette, and speed lines in the character's colour.</summary>
         public void SuperBackdrop(Backdrop who, float seconds = 0.6f) { _superStart = Now; _superLength = seconds; _superWho = who; }
 
@@ -153,7 +149,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// <summary>The second half of <see cref="PaintCut"/>: the picture starts under paint.</summary>
         public void Reveal(float seconds) { _cutStart = Now - seconds; _cutLength = seconds * 2f; }
 
-        public void StopAll() { _wipeStart = _superStart = _koStart = _cutStart = float.NegativeInfinity; }
+        public void StopAll() { _superStart = _koStart = _cutStart = float.NegativeInfinity; }
 
         /// <summary>Editor previews: evaluate at a fixed clock instead of game time.</summary>
         public void SetClock(float? seconds) { _clock = seconds; Evaluate(); }
@@ -166,15 +162,9 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         void Evaluate()
         {
-            _sat = 0f; _vig = 0f; _dim = 0f; _ink = -1f; _inkTail = RoundTail; _lines = 0f; _flash = 0f;
+            _sat = 0f; _vig = 0f; _dim = 0f; _ink = -1f; _lines = 0f; _flash = 0f;
             _vigColor = Color.black;
 
-            if (Active(_wipeStart, _wipeLength, out float w))
-            {
-                // grey hold, then the brush sweeps and colour comes back behind it
-                _ink = Mathf.Lerp(-0.1f, 2.05f, Mathf.InverseLerp(0.08f, 1f, w));
-                _sat = Mathf.Max(_sat, 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.9f, w)));
-            }
             if (Active(_superStart, _superLength, out float s))
             {
                 float env = Envelope(s * _superLength, _superLength, 0.06f, 0.2f);
@@ -200,7 +190,6 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (Active(_cutStart, _cutLength, out float f))
             {
                 _ink = f < 0.5f ? Mathf.Lerp(-0.1f, Covered, f * 2f) : Mathf.Lerp(Covered, Clear, f * 2f - 1f);
-                _inkTail = CutTail;
             }
 
             if (_volume != null)
@@ -261,7 +250,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         void SetWipe()
         {
             _inkWipe.SetFloat("_Progress", _ink);
-            _inkWipe.SetFloat("_Tail", _inkTail);
+            _inkWipe.SetFloat("_Tail", CutTail);
         }
 
         /// <summary>Draws the overlay layers into the current render target (editor previews; at runtime the canvases draw them).</summary>
