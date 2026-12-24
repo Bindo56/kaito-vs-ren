@@ -395,6 +395,7 @@ namespace ConceptHaus.Fighting.View
             // the front of a rising fist points up, so it stops a little earlier at a rounded back and at a guard
             bool rising = !kick && (Tip(model, end, false, left) - end.position).normalized.y > 0.5f;
             if (rising && limb != FighterAnimationSet.ContactLimb.BothHands && Crouches(line)) skin = guard ? RisingGuardSkin : RisingSkin;
+            if (kick && !airborne && zone == HitZone.Leg) skin = SweepSkin * FlatOnFloor(model, root, end, left, tip);
             Vector3 delta = Target(tip, line, zone, kick, guard) - Vector3.forward * skin - tip;
             // an uppercut meets a crouching opponent on the way up: the arm may be drawn lower by much more
             float down = airborne ? 0f : Mathf.Max(0f, Mathf.Min(MaxLower, -delta.y) - MaxCorrection);
@@ -568,6 +569,18 @@ namespace ConceptHaus.Fighting.View
                 if (arm < float.MaxValue) over = Mathf.Max(over, (tip.z - arm) * (1f - Mathf.InverseLerp(OverGuard, GuardAbove, tip.y - hands)));
             }
             return Mathf.Max(0f, over);
+        }
+
+        /// <summary>A sweeping foot lies flat and leads with its toes, so its middle stops this much earlier, in metres.</summary>
+        const float SweepSkin = 0.12f;
+
+        /// <summary>1 for a foot that slides over the floor toes first, 0 for one that leads with the heel or the sole.</summary>
+        static float FlatOnFloor(Animator model, Transform root, Transform foot, bool left, Vector3 tip)
+        {
+            var toes = model.GetBoneTransform(left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes);
+            if (toes == null) return 0f;
+            float ahead = root.InverseTransformVector(toes.position - foot.position).normalized.z;
+            return Mathf.InverseLerp(0.5f, 0.8f, ahead) * Mathf.InverseLerp(0.16f, 0.12f, tip.y);
         }
 
         /// <summary>Knuckles of the fist, or the middle of the foot.</summary>

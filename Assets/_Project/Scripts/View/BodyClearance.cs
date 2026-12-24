@@ -59,6 +59,26 @@ namespace ConceptHaus.Fighting.View
             }
         }
 
+        /// <summary>A landed fighter hovering up to the first height is set down on the floor; from the second on the pose means to be in the air.</summary>
+        const float SetDown = 0.05f, OffGround = 0.09f;
+
+        /// <summary>Lowers a fighter whose feet both hover a little above the floor until the lower one stands on it.</summary>
+        public static void SetOnFloor(Animator model, float floor)
+        {
+            float low = float.MaxValue;
+            for (int side = 0; side < 2; side++)
+            {
+                bool left = side == 0;
+                var foot = model.GetBoneTransform(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+                var toes = model.GetBoneTransform(left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes);
+                if (foot == null || toes == null) return;
+                low = Mathf.Min(low, Lowest(foot, FootSole, left).y, Lowest(toes, ToeSole, left).y);
+            }
+            float gap = low - floor;
+            if (gap <= 0f || gap >= OffGround) return;
+            model.GetBoneTransform(HumanBodyBones.Hips).position += Vector3.down * (gap * Mathf.InverseLerp(OffGround, SetDown, gap));
+        }
+
         /// <summary>How much the hips sink so that the knee of a kneeling landing rests on the floor, and the planted fist rises to rest on top of it, in metres.</summary>
         const float KneelSink = 0.02f, FistRise = 0.052f;
 
@@ -107,17 +127,66 @@ namespace ConceptHaus.Fighting.View
         /// <summary>How far skin may press into skin before the arm is moved, and the furthest it is moved, in metres.</summary>
         const float Press = 0.015f, MaxClear = 0.22f;
 
-        /// <summary>Moves hands and forearms that are inside the fighter's own head, trunk or thighs out to the skin.</summary>
-        public static void KeepArmsOutside(Animator model)
+        /// <summary>Head, trunk and thighs of a posed fighter as rounded shapes around its bones.</summary>
+        public struct Shape
         {
-            Vector3 hips = Bone(model, HumanBodyBones.Hips), neck = Bone(model, HumanBodyBones.Neck), head = Bone(model, HumanBodyBones.Head);
-            var chestBone = model.GetBoneTransform(HumanBodyBones.UpperChest);
-            if (chestBone == null) chestBone = model.GetBoneTransform(HumanBodyBones.Chest);
-            Vector3 chest = chestBone.position;
-            Vector3 across = (Bone(model, HumanBodyBones.RightUpperArm) - Bone(model, HumanBodyBones.LeftUpperArm)).normalized;
-            Vector3 low = (Bone(model, HumanBodyBones.RightUpperLeg) - Bone(model, HumanBodyBones.LeftUpperLeg)).normalized;
-            Vector3 crown = model.GetBoneTransform(HumanBodyBones.Head).position + (head - neck).normalized * HeadUp;
+            Vector3 _hips, _chest, _neck, _head, _armL, _armR, _legL, _legR, _kneeL, _kneeR;
 
+            public static Shape Of(Animator model)
+            {
+                var chest = model.GetBoneTransform(HumanBodyBones.UpperChest);
+                if (chest == null) chest = model.GetBoneTransform(HumanBodyBones.Chest);
+                return new Shape
+                {
+                    _hips = Bone(model, HumanBodyBones.Hips), _chest = chest.position,
+                    _neck = Bone(model, HumanBodyBones.Neck), _head = Bone(model, HumanBodyBones.Head),
+                    _armL = Bone(model, HumanBodyBones.LeftUpperArm), _armR = Bone(model, HumanBodyBones.RightUpperArm),
+                    _legL = Bone(model, HumanBodyBones.LeftUpperLeg), _legR = Bone(model, HumanBodyBones.RightUpperLeg),
+                    _kneeL = Bone(model, HumanBodyBones.LeftLowerLeg), _kneeR = Bone(model, HumanBodyBones.RightLowerLeg),
+                };
+            }
+
+            public Shape Through(in Matrix4x4 m) => new Shape
+            {
+                _hips = m.MultiplyPoint3x4(_hips), _chest = m.MultiplyPoint3x4(_chest), _neck = m.MultiplyPoint3x4(_neck), _head = m.MultiplyPoint3x4(_head),
+                _armL = m.MultiplyPoint3x4(_armL), _armR = m.MultiplyPoint3x4(_armR), _legL = m.MultiplyPoint3x4(_legL), _legR = m.MultiplyPoint3x4(_legR),
+                _kneeL = m.MultiplyPoint3x4(_kneeL), _kneeR = m.MultiplyPoint3x4(_kneeR),
+            };
+
+            Vector3 Across => (_armR - _armL).normalized;
+            public Vector3 HeadMiddle => _head + (_head - _neck).normalized * HeadUp;
+
+            /// <summary>The way out of the head for something <paramref name="round"/> thick at <paramref name="p"/>, or zero outside it.</summary>
+            public Vector3 OutOfHead(Vector3 p, float round) => OutsideHead(p, HeadMiddle, (_head - _neck).normalized, Across, round);
+
+            public Vector3 OutOfTrunk(Vector3 p, float round) => Longer(
+                Outside(p, _hips, _chest, (_legR - _legL).normalized, Across, round), Outside(p, _chest, _neck, Across, Across, round));
+
+            public Vector3 OutOfThighs(Vector3 p, float round) => Longer(OutsideThigh(p, _legL, _kneeL, round), OutsideThigh(p, _legR, _kneeR, round));
+
+            public Vector3 Out(Vector3 p, float round) => Longer(Longer(OutOfTrunk(p, round), OutOfHead(p, round)), OutOfThighs(p, round));
+
+            static Vector3 Longer(Vector3 a, Vector3 b) => b.sqrMagnitude > a.sqrMagnitude ? b : a;
+
+            /// <summary>Two spots on the front of the ribs, either side of the breastbone, <paramref name="off"/> above the skin; nearer the left arm first.</summary>
+            public void Ribs(Vector3 facing, float off, out Vector3 a, out Vector3 b)
+            {
+                Vector3 up = (_neck - _chest).normalized, right = Vector3.ProjectOnPlane(Across, up).normalized, front = Vector3.Cross(right, up);
+                if (Vector3.Dot(front, facing) < 0f) front = -front;
+                const float wide = 0.6f; // of the half width
+                float deep = Mathf.Sqrt(1f - wide * wide);
+                Vector3 middle = Vector3.Lerp(_hips, _chest, 0.92f) + front * (deep * (TrunkDeep + off));
+                a = middle - right * (wide * (TrunkWide + off));
+                b = middle + right * (wide * (TrunkWide + off));
+            }
+        }
+
+        /// <summary>Moves hands and forearms that are inside the fighter's own head, trunk or thighs out to the skin.</summary>
+        public static void KeepArmsOutside(Animator model) => KeepArmsOutside(model, Shape.Of(model), 1f);
+
+        /// <summary>Moves hands and forearms that are inside <paramref name="body"/> out to its skin, by <paramref name="weight"/>. The model must not be mirrored.</summary>
+        public static void KeepArmsOutside(Animator model, in Shape body, float weight)
+        {
             for (int side = 0; side < 2; side++)
             {
                 bool left = side == 0;
@@ -131,31 +200,15 @@ namespace ConceptHaus.Fighting.View
                 Vector3 wrist = hand.position, fist = knuckles.position, elbow = lower.position;
                 for (int i = 0; i < 4; i++)
                 {
-                    Vector3 most = Vector3.zero;
-                    void Try(Vector3 p, float round, float share)
-                    {
-                        round -= Press;
-                        Vector3 push = Outside(p, hips, chest, low, across, round);
-                        Vector3 up = Outside(p, chest, neck, across, across, round);
-                        if (up.sqrMagnitude > push.sqrMagnitude) push = up;
-                        up = OutsideHead(p, crown, (head - neck).normalized, across, round);
-                        if (up.sqrMagnitude > push.sqrMagnitude) push = up;
-                        for (int leg = 0; leg < 2; leg++)
-                        {
-                            up = OutsideThigh(p, Bone(model, leg == 0 ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg),
-                                Bone(model, leg == 0 ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg), round);
-                            if (up.sqrMagnitude > push.sqrMagnitude) push = up;
-                        }
-                        push /= share;
-                        if (push.sqrMagnitude > most.sqrMagnitude) most = push;
-                    }
-                    Try(fist + moved, FistRound, 1f);
-                    Try(wrist + moved, WristRound, 1f);
-                    Try(Vector3.Lerp(elbow, wrist + moved, 0.6f), ForearmRound, 0.8f);
+                    Vector3 most = body.Out(fist + moved, FistRound - Press);
+                    Vector3 push = body.Out(wrist + moved, WristRound - Press);
+                    if (push.sqrMagnitude > most.sqrMagnitude) most = push;
+                    push = body.Out(Vector3.Lerp(elbow, wrist + moved, 0.6f), ForearmRound - Press) / 0.8f;
+                    if (push.sqrMagnitude > most.sqrMagnitude) most = push;
                     if (most.sqrMagnitude < 1e-7f) break;
                     moved += most;
                 }
-                moved = Vector3.ClampMagnitude(moved, MaxClear);
+                moved = Vector3.ClampMagnitude(moved, MaxClear) * weight;
                 if (moved.sqrMagnitude < 1e-7f) continue;
                 ContactCorrection.TwoBone(upper, lower, hand, wrist + moved);
             }

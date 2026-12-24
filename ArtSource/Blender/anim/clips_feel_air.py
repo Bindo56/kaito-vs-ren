@@ -15,7 +15,7 @@ LP_CHAMBER = merged(FOLD, hips_rot=(8, 0, -14), spine=(16, 0, 2),
 LP_OUT = merged(FOLD, hips=(0.0, -0.06, -0.20), hips_rot=(20, 0, -36), spine=(24, 0, -8), chest=(12, 0, -12), upperchest=(4, 0, -6),
                 neck=(-18, 0, 26), head=(-20, 0, 26),
                 arm_L=dict(reach=(-0.02, -0.90, 0.72), elbow=(0.8, 0.0, -0.6), hand=(0.0, -0.85, -0.53), knuckles=(-1, 0, 0.1), shrug=(0, 0, -14)),
-                arm_R=dict(reach=(-0.14, -0.52, 1.10)))
+                arm_R=dict(reach=(-0.28, -0.40, 1.00), elbow=(-0.9, 0.3, -0.8), hand=(0.05, -0.8, 0.5)))  # clear of the chin
 LP_SETTLE = merged(LP_OUT, arm_L=dict(reach=(-0.01, -0.87, 0.71)))
 LP_FOLLOW = merged(LP_OUT, hips_rot=(12, 0, -28), spine=(18, 0, -6), arm_L=dict(reach=(0.08, -0.62, 0.86)))
 
