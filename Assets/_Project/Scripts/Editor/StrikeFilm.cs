@@ -203,7 +203,10 @@ namespace ConceptHaus.Fighting.Editor
                     _tick = 0;
                     for (int i = 0; i < (part[0].Contains("whole") ? 870 : 220); i++)
                     {
-                        if (_runner.InIntro) clock.SetValue(_runner, Mathf.Max(0f, (part[0].Contains("whole") ? 0f : MatchIntro.CutTime - 0.8f) + i / 60f - Time.unscaledDeltaTime));
+                        // held, so that the clock is exactly the picture's however long the last one took: a slow start would skip the first splashes
+                        float at = (part[0].Contains("whole") ? 0f : MatchIntro.CutTime - 0.8f) + i / 60f;
+                        _runner.Paused = _runner.InIntro && at < MatchIntro.Length;
+                        if (_runner.InIntro) clock.SetValue(_runner, at);
                         else _sinceIntro++;
                         OneTick();
                         _shot = part[0];

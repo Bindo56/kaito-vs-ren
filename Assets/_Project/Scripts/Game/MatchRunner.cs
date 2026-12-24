@@ -372,7 +372,7 @@ namespace ConceptHaus.Fighting.Game
             new Cue(56, "Ren", 0.3f), new Cue(82, "Ren", 0.4f), new Cue(258, "Kaito", 0.6f), new Cue(511, null, 0.62f),
         };
         /// <summary>The flame rises as it goes out: started below the hands it stays under the chin.</summary>
-        const float FlameDrop = 0.1f;
+        const float FlameDrop = 0.07f;
         int _cue;
 
         void Accent(in Cue cue)
