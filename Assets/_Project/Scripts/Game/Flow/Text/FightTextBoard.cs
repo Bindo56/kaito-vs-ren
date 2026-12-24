@@ -56,7 +56,7 @@ namespace ConceptHaus.Fighting.Game
         readonly CallOrder _order = new CallOrder();
         PaintWord[] _calls;             // two, so that one can break up while the next comes in
         int _call;
-        PaintWord _versus;
+        PaintWord _versus, _super;      // the last super's name, for as long as its paint is there
         SimData _data;
         string _round;
         int _lastFrame, _warm;
@@ -189,6 +189,7 @@ namespace ConceptHaus.Fighting.Game
             _call = 1 - _call;
             var w = _calls[_call];
             w.Cut();
+            if (rank == CallOrder.Rank.Super) _super = w; else if (_super == w) _super = null;
             w.MaxWidth = 1f;
             w.Pivot = w.Tilt = w.Life = 0f;
             w.Impact = rank == CallOrder.Rank.Super ? 0.6f : rank == CallOrder.Rank.Round ? 0.7f : 1f;
@@ -431,7 +432,7 @@ namespace ConceptHaus.Fighting.Game
         void ShowHits(int player)
         {
             var side = _sides[player];
-            bool on = side.HitsShown >= 2 && Time.time - side.HitsTime < HitsSeconds && _order.Now < CallOrder.Rank.Super;
+            bool on = side.HitsShown >= 2 && Time.time - side.HitsTime < HitsSeconds && _order.Now < CallOrder.Rank.Super && (_super == null || !_super.Visible);
             if (!on)
             {
                 side.Hits.Stop(8f);
