@@ -259,7 +259,7 @@ namespace ConceptHaus.Fighting.Game
                 return;
             }
             float t = runner.IntroTime;
-            var shot = ConceptHaus.Fighting.View.MatchIntro.ShotAt(t);
+            var shot = ConceptHaus.Fighting.View.MatchIntro.ShotAt(t, runner.IntroP2First);
             float k = ConceptHaus.Fighting.View.MatchIntro.ShotProgress(t);
             float cut = ConceptHaus.Fighting.View.MatchIntro.CutTime;
 

@@ -241,7 +241,7 @@ namespace ConceptHaus.Fighting.Editor
                 yield return true;
 
                 // walk-in on the spot, then the entrance clip and a short hold
-                const float walk = 1.6f;
+                const float walk = MatchIntro.SplitTime;
                 float length = walk + IntroLength(keys) + 0.6f;
                 for (int i = 0; i < length * Fps; i++)
                 {

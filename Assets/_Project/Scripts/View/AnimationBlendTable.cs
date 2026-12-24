@@ -132,6 +132,8 @@ namespace ConceptHaus.Fighting.View
                 new CategoryRule(BlendCategory.Dash, BlendCategory.Neutral, 3),
                 new CategoryRule(BlendCategory.Down, BlendCategory.Neutral, 4),
                 new CategoryRule(BlendCategory.Down, BlendCategory.Attack, 2),
+                // The walk-in ends standing, where the entrance begins.
+                new CategoryRule(BlendCategory.Pose, BlendCategory.Pose, 6),
                 // Out of the walk-in, entrance or victory pose into the fight.
                 new CategoryRule(BlendCategory.Pose, BlendCategory.Any, 4),
             };

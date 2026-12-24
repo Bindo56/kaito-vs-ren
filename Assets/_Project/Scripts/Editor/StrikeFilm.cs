@@ -196,9 +196,9 @@ namespace ConceptHaus.Fighting.Editor
                 {
                     var clock = typeof(MatchRunner).GetField("_introElapsed", Private);
                     _tick = 0;
-                    for (int i = 0; i < (part[0].Contains("whole") ? 560 : 220); i++)
+                    for (int i = 0; i < (part[0].Contains("whole") ? 780 : 220); i++)
                     {
-                        if (_runner.InIntro) clock.SetValue(_runner, Mathf.Max(0f, (part[0].Contains("whole") ? 0f : 6.2f) + i / 60f - Time.unscaledDeltaTime));
+                        if (_runner.InIntro) clock.SetValue(_runner, Mathf.Max(0f, (part[0].Contains("whole") ? 0f : MatchIntro.CutTime - 0.8f) + i / 60f - Time.unscaledDeltaTime));
                         OneTick();
                         _shot = part[0];
                         yield return true;

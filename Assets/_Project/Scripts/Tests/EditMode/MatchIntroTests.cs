@@ -1,0 +1,131 @@
+using ConceptHaus.Fighting.Editor;
+using ConceptHaus.Fighting.View;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace ConceptHaus.Fighting.Tests
+{
+    /// <summary>The match entrance: clips and stage run on one clock, planted feet stay put, the fists meet, nothing jumps.</summary>
+    public class MatchIntroTests
+    {
+        const float Step = 1f / 60f;
+
+        static FighterAnimationSet Set(string fighter) =>
+            AssetDatabase.LoadAssetAtPath<FighterAnimationSet>(AnimationSetGenerator.PathFor(fighter));
+
+        static GameObject Model(string fighter)
+        {
+            string path = fighter == "Kaito" ? TestStageBuilder.KaitoModel : TestStageBuilder.RenModel;
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        }
+
+        /// <summary>Both fighters on the stage at a time of the entrance.</summary>
+        sealed class Stage : System.IDisposable
+        {
+            readonly GameObject[] _go = new GameObject[2];
+            public readonly FighterView[] View = new FighterView[2];
+
+            public Stage(string p1, string p2)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    string who = i == 0 ? p1 : p2;
+                    _go[i] = new GameObject(who);
+                    View[i] = _go[i].AddComponent<FighterView>();
+                    View[i].SetCharacter(Model(who), Set(who), Color.white, Color.white);
+                }
+            }
+
+            public void At(float t)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    Assert.IsTrue(MatchIntro.Fighter(t, i + 1, out var p));
+                    View[i].RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds, i == 0);
+                }
+            }
+
+            public Vector3 Bone(int player, HumanBodyBones bone) => View[player].Model.GetBoneTransform(bone).position;
+            public void Dispose() { foreach (var go in _go) Object.DestroyImmediate(go); }
+        }
+
+        [Test]
+        public void Clips_AreAsLongAsTheStageExpects([Values("Kaito", "Ren")] string fighter)
+        {
+            var set = Set(fighter);
+            Assert.IsTrue(set.TryGet(FighterAnimationSet.Keys.WalkIn, out var walk));
+            Assert.IsTrue(set.TryGet(FighterAnimationSet.Keys.Intro, out var intro));
+            Assert.AreEqual(MatchIntro.SplitTime, walk.clip.length, 0.01f);
+            Assert.AreEqual(MatchIntro.CutTime - MatchIntro.SplitTime, intro.clip.length, 0.01f);
+            Assert.IsFalse(walk.loop, "the walk-in is one walk to a stop");
+        }
+
+        [Test]
+        public void PlantedFeet_DoNotSlide([Values("Kaito", "Ren")] string fighter)
+        {
+            using var stage = new Stage(fighter, fighter);
+            foreach (var foot in new[] { HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot })
+            {
+                float low = float.MaxValue;
+                for (float t = 0.1f; t < MatchIntro.SplitTime; t += Step) { stage.At(t); low = Mathf.Min(low, stage.Bone(1, foot).y); }
+                Vector3? planted = null;
+                float worst = 0f;
+                int steps = 0;
+                for (float t = 0.1f; t < MatchIntro.SplitTime; t += Step)
+                {
+                    stage.At(t);
+                    var at = stage.Bone(1, foot);
+                    if (at.y > low + 0.006f) { planted = null; continue; }
+                    if (planted == null) { planted = at; steps++; }
+                    worst = Mathf.Max(worst, Mathf.Abs(at.z - planted.Value.z));
+                }
+                Assert.GreaterOrEqual(steps, 3, $"{fighter} {foot} steps");
+                Assert.Less(worst, 0.02f, $"{fighter} {foot} slides while it stands");
+            }
+        }
+
+        [Test]
+        public void Fists_MeetInTheMiddle([Values("Kaito", "Ren")] string p1, [Values("Kaito", "Ren")] string p2)
+        {
+            using var stage = new Stage(p1, p2);
+            stage.At(MatchIntro.BumpTime);
+            // Both authored right hands are the inner ones; player 1 is mirrored by scale, which keeps the bone's name.
+            var a = stage.Bone(0, HumanBodyBones.RightMiddleProximal);
+            var b = stage.Bone(1, HumanBodyBones.RightMiddleProximal);
+            Assert.Less(a.x, b.x);
+            Assert.That(b.x - a.x, Is.InRange(0.02f, 0.09f), "knuckle to knuckle");
+            Assert.Less(Mathf.Abs(a.y - b.y) + Mathf.Abs(a.z - b.z), 0.03f);
+            Assert.Less(Vector3.Distance((a + b) * 0.5f, MatchIntro.BumpPoint), 0.08f, "the splash is where the fists are");
+        }
+
+        [Test]
+        public void NothingJumps_FromTheFirstStepToTheCut([Values("Kaito", "Ren")] string fighter)
+        {
+            using var stage = new Stage(fighter, fighter);
+            var bones = new[] { HumanBodyBones.Hips, HumanBodyBones.Head, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot,
+                HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm };
+            var last = new Vector3[bones.Length];
+            for (int i = 0; i * Step < MatchIntro.CutTime - Step; i++)
+            {
+                stage.At(i * Step);
+                for (int n = 0; n < bones.Length; n++)
+                {
+                    var at = stage.Bone(1, bones[n]);
+                    if (i > 0) Assert.Less(Vector3.Distance(at, last[n]), 0.10f, $"{fighter} {bones[n]} at frame {i}");
+                    last[n] = at;
+                }
+            }
+        }
+
+        [Test]
+        public void SecondPlayersCloseUp_ComesFirstWhenTheyAreKaito()
+        {
+            Assert.AreEqual(MatchIntro.Shot.P1Close, MatchIntro.ShotAt(3f));
+            Assert.AreEqual(MatchIntro.Shot.P2Close, MatchIntro.ShotAt(3f, true));
+            Assert.AreEqual(MatchIntro.Shot.P2Close, MatchIntro.ShotAt(5.5f));
+            Assert.AreEqual(MatchIntro.Shot.P1Close, MatchIntro.ShotAt(5.5f, true));
+            Assert.AreEqual(MatchIntro.Shot.TwoShot, MatchIntro.ShotAt(MatchIntro.BumpTime));
+        }
+    }
+}

@@ -276,6 +276,7 @@ namespace ConceptHaus.Fighting.Game
             _introElapsed = intro ? 0f : -1f;
             if (!intro) { EndIntro(); return; }
             _vsFired = _cutFired = false;
+            _cue = 0;
             var vfx = Vfx;
             if (vfx == null) return;
             // From the menus into the venue: the picture starts under paint, then mist lies over the stage for the walk-in.
@@ -306,6 +307,9 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>The character name ("Kaito", "Ren") a player is fighting as.</summary>
         string CharacterName(int player) => (player == 1 ? _data?.P1 : _data?.P2)?.Name;
 
+        /// <summary>The second player's close-up comes first when they are the one with the headband: Kaito's gestures come before Ren's.</summary>
+        public bool IntroP2First => CharacterName(2) == "Kaito" && CharacterName(1) != "Kaito";
+
         void EndIntro()
         {
             _introElapsed = -1f;
@@ -318,6 +322,8 @@ namespace ConceptHaus.Fighting.Game
         void StageIntro()
         {
             float t = _introElapsed;
+            for (; _cue < Cues.Length && t >= Cues[_cue].Time; _cue++)
+                if (t - Cues[_cue].Time < 0.2f) Accent(Cues[_cue]); // not after a hitch: it would sit on another pose
             if (!_vsFired && t >= MatchIntro.CutTime - StormSeconds)
             {
                 _vsFired = true;
@@ -332,7 +338,7 @@ namespace ConceptHaus.Fighting.Game
             if (t >= MatchIntro.CutTime) ClearIntroPaint();
             if (fightCamera != null)
             {
-                if (MatchIntro.Camera(t, out var pos, out var rot)) fightCamera.SetOverride(pos, rot);
+                if (MatchIntro.Camera(t, IntroP2First, out var pos, out var rot)) fightCamera.SetOverride(pos, rot);
                 else fightCamera.ClearOverride();
             }
             if (_sun != null)
@@ -341,6 +347,55 @@ namespace ConceptHaus.Fighting.Game
                 float lit = Mathf.InverseLerp(MatchIntro.CutTime - 0.3f, MatchIntro.CutTime, t);
                 _sun.intensity = _sunIntensity * Mathf.Lerp(introLightScale, 1f, lit);
             }
+        }
+
+        /// <summary>A splash of the fighter's own paint on a beat of the entrance, at a hand or between both fighters.</summary>
+        readonly struct Cue
+        {
+            public readonly float Time, Size;
+            /// <summary>Whose gesture it is; null for the fist bump, which is both fighters'.</summary>
+            public readonly string Fighter;
+            public Cue(int frame, string fighter, float size) { Time = frame / 60f; Fighter = fighter; Size = size; }
+        }
+
+        // Frames of the entrance clips: Ren's fist in his palm, twice, Kaito's hard pull at the headband, the bump.
+        static readonly Cue[] Cues =
+        {
+            new Cue(56, "Ren", 0.45f), new Cue(82, "Ren", 0.6f), new Cue(258, "Kaito", 0.6f), new Cue(511, null, 0.62f),
+        };
+        int _cue;
+
+        void Accent(in Cue cue)
+        {
+            var vfx = Vfx;
+            if (vfx == null) return;
+            if (cue.Fighter == null)
+            {
+                Splash(ClashOf(1), MatchIntro.BumpPoint, false, cue.Size, false);
+                Splash(ClashOf(2), MatchIntro.BumpPoint, true, cue.Size, true);
+                return;
+            }
+            for (int player = 1; player <= 2; player++)
+            {
+                if (CharacterName(player) != cue.Fighter) continue;
+                var model = (player == 1 ? p1View : p2View)?.Model;
+                if (model == null || !model.isHuman) continue;
+                Transform left = model.GetBoneTransform(HumanBodyBones.LeftHand), right = model.GetBoneTransform(HumanBodyBones.RightHand);
+                if (left == null || right == null) continue;
+                bool ren = cue.Fighter == "Ren";
+                Splash(ren ? ConceptHaus.Fighting.View.Vfx.VfxIds.RenFlameDissipate : ConceptHaus.Fighting.View.Vfx.VfxIds.KaitoKiDissipate,
+                    (left.position + right.position) * 0.5f, player == 2, cue.Size, false);
+            }
+        }
+
+        string ClashOf(int player) => CharacterName(player) == "Ren"
+            ? ConceptHaus.Fighting.View.Vfx.VfxIds.RenFlameClash : ConceptHaus.Fighting.View.Vfx.VfxIds.KaitoKiClash;
+
+        void Splash(string id, Vector3 at, bool faceLeft, float size, bool turned)
+        {
+            var fx = Vfx.Spawn(id, at, faceLeft);
+            // turned half round rather than mirrored, so that two halves do not make a flower
+            if (fx != null) fx.transform.localScale = Vector3.Scale(fx.transform.localScale, new Vector3(size, turned ? -size : size, size));
         }
 
         /// <summary>Seconds of the wipe that hides the cut from the walk-in to the fight.</summary>

@@ -90,6 +90,7 @@ class Poser:
         self.rig = rig
         self.bones = rig.data.bones
         self.rest = {b.name: b.matrix_local.copy() for b in self.bones}
+        self.keyed = {}  # last rotation keyed for each bone, and in which action
 
     def _inherit(self, name, posed):
         """Armature-space matrix a bone would have with an identity basis, given its parent's posed matrix."""
@@ -506,11 +507,15 @@ class Poser:
             loc, rot, _ = (inherited.inverted() @ posed[b.name]).decompose()
             rot = rot @ self._curl(b.name, pose)
             pb.rotation_mode = 'QUATERNION'
+            if self.rig.animation_data.action == self.keyed.get("action"):
+                rot.make_compatible(self.keyed.get(b.name, rot))  # the same turn has two signs: a switch between keys spins the bone
+            self.keyed[b.name] = rot
             pb.rotation_quaternion = rot
             pb.keyframe_insert("rotation_quaternion", frame=frame)
             if b.name == "Hips":
                 pb.location = loc
                 pb.keyframe_insert("location", frame=frame)
+        self.keyed["action"] = self.rig.animation_data.action
 
 
 def _finger_parts(name):

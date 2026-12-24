@@ -75,6 +75,9 @@ MonoBehaviour:
     to: 3
     frames: 2
   - from: 9
+    to: 9
+    frames: 6
+  - from: 9
     to: 0
     frames: 4
   - from: 3

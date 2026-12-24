@@ -265,20 +265,23 @@ namespace ConceptHaus.Fighting.View
 
         /// <summary>
         /// Samples the clip for <paramref name="key"/> at <paramref name="seconds"/> into it, held on its last
-        /// frame unless it loops. For poses the sim has no state for (walk-in, intros, win poses): these snap, and
-        /// the first sim state after them blends out of the pose. False without a clip.
+        /// frame unless it loops. For poses the sim has no state for (walk-in, intros, win poses): the first one snaps, one
+        /// staged pose crossfades into the next by the blend table, timed by the new clip's own clock, and the first sim
+        /// state after them blends out of the pose. False without a clip.
         /// </summary>
         public bool PoseAt(string key, float seconds)
         {
             if (!_set.TryGet(key, out var entry)) return false;
-            if (!_shown || _lastStateKey != key || _lastAction != PoseAction) Begin(0);
+            if (!_shown || _lastStateKey != key || _lastAction != PoseAction)
+                Begin(_shown && Blending && _lastAction == PoseAction ? Table.FramesFor(BlendCategory.Pose, _lastStateKey, BlendCategory.Pose, key) : 0);
+            float weight = BlendFrames > 0 ? Mathf.Clamp01(seconds * Simulation.TicksPerSecond / BlendFrames) : 1f;
 
             double length = Mathf.Max(entry.clip.length, 1f / 60f);
             double time = Mathf.Max(0f, seconds);
             time = entry.loop ? time % length : System.Math.Min(time, length - 1e-4);
             _joltSide = -1;
             ShowRehit(0);
-            Show(key, entry, time, 1f, 0f, 0);
+            Show(key, entry, time, weight, 0f, 0);
 
             _lastAction = PoseAction;
             _lastActionFrame = 0;
