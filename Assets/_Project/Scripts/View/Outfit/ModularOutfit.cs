@@ -170,7 +170,7 @@ namespace ConceptHaus.Fighting.View.Outfit
 
         /// <summary>Rows of covered skin that stay past the edge of the cut, and how far each is tucked in further than the one before, in metres.</summary>
         const int Rim = 2;
-        const float Tuck = 0.002f;
+        const float Tuck = 0.006f;
 
         /// <summary>
         /// A cuff or a hem stands off the skin, and a look in under it met the ragged edge of the cut. Takes a few rows of
