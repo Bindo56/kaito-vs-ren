@@ -155,5 +155,84 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(MatchIntro.Shot.P1Close, MatchIntro.ShotAt(5.5f, true));
             Assert.AreEqual(MatchIntro.Shot.Fists, MatchIntro.ShotAt(MatchIntro.BumpTime));
         }
+
+        [Test]
+        public void Cuts_ComeInOrder_AndHoldTheirGestures([Values(false, true)] bool p2First)
+        {
+            var seen = new System.Collections.Generic.List<MatchIntro.Shot>();
+            float before = 0f;
+            for (int i = 0; i * Step < MatchIntro.Length; i++)
+            {
+                var shot = MatchIntro.ShotAt(i * Step, p2First);
+                if (seen.Count == 0 || seen[seen.Count - 1] != shot) { seen.Add(shot); before = -1f; }
+                float progress = MatchIntro.ShotProgress(i * Step);
+                Assert.Greater(progress, before, $"{shot} runs through once, also over a cut within it");
+                before = progress;
+            }
+            var first = p2First ? MatchIntro.Shot.P2Close : MatchIntro.Shot.P1Close;
+            var second = p2First ? MatchIntro.Shot.P1Close : MatchIntro.Shot.P2Close;
+            CollectionAssert.AreEqual(new[] { MatchIntro.Shot.Feet, MatchIntro.Shot.Walk, first, second, MatchIntro.Shot.CallOut, MatchIntro.Shot.Salute,
+                MatchIntro.Shot.Behind, MatchIntro.Shot.Fists, MatchIntro.Shot.Crane, MatchIntro.Shot.Versus }, seen);
+            Assert.AreEqual(MatchIntro.Shot.Done, MatchIntro.ShotAt(MatchIntro.Length, p2First));
+            Assert.AreEqual(MatchIntro.Shot.CallOut, MatchIntro.ShotAt(456f / 60f), "Ren beckons");
+            Assert.AreEqual(MatchIntro.Shot.Salute, MatchIntro.ShotAt(480f / 60f), "Kaito salutes");
+        }
+
+        [Test]
+        public void Camera_IsMirroredWithTheFighters()
+        {
+            for (float t = 0f; t < MatchIntro.CutTime; t += Step)
+            {
+                Assert.IsTrue(MatchIntro.Camera(t, false, out var from, out var turn, out float lens));
+                Assert.IsTrue(MatchIntro.Camera(t, true, out var other, out var otherTurn, out float otherLens));
+                float knock = t >= MatchIntro.BumpTime && t < MatchIntro.BumpTime + 0.4f ? 0.03f : 0.001f; // the shake is not mirrored
+                Assert.AreEqual(lens, otherLens, 0.001f);
+                Assert.Less(Vector3.Distance(new Vector3(-from.x, from.y, from.z), other), knock);
+                Vector3 ahead = turn * Vector3.forward, otherAhead = otherTurn * Vector3.forward;
+                Assert.Less(Vector3.Distance(new Vector3(-ahead.x, ahead.y, ahead.z), otherAhead), Mathf.Max(0.03f * lens / 40f, knock));
+            }
+        }
+
+        [Test]
+        public void FightCamera_GetsItsLensAndPictureBack()
+        {
+            var go = new GameObject("Eye");
+            var backlight = new IntroBacklight();
+            var sunBefore = RenderSettings.sun;
+            try
+            {
+                var eye = go.AddComponent<Camera>();
+                var fight = go.AddComponent<FightCamera>();
+                eye.fieldOfView = 40f;
+                eye.backgroundColor = Color.red;
+                bool wide = false, lit = false;
+                foreach (float stop in new[] { 2.5f, 3.6f, 5f, 8.5f, 9f, MatchIntro.CutTime }) // skipped in different shots, and played to the end
+                {
+                    for (float t = 0f; t < stop; t += Step)
+                    {
+                        MatchIntro.Camera(t, false, out var from, out var turn, out float lens);
+                        fight.SetOverride(from, turn, lens);
+                        Assert.AreEqual(lens, eye.fieldOfView, 0.001f);
+                        if (MatchIntro.Backlit(t)) backlight.Show(eye, null, false); else backlight.Clear();
+                        Assert.AreEqual(MatchIntro.Backlit(t), eye.backgroundColor != Color.red);
+                        wide |= lens != 40f;
+                        lit |= backlight.Shown;
+                    }
+                    fight.ClearOverride();
+                    backlight.Clear();
+                    Assert.AreEqual(40f, eye.fieldOfView, $"the fight camera's lens after {stop} s");
+                    Assert.AreEqual(Color.red, eye.backgroundColor);
+                    Assert.AreEqual(sunBefore, RenderSettings.sun);
+                    var data = go.GetComponent("UniversalAdditionalCameraData");
+                    if (data != null) Assert.AreEqual(false, data.GetType().GetProperty("renderPostProcessing").GetValue(data), "the blur is off");
+                }
+                Assert.IsTrue(wide && lit);
+            }
+            finally
+            {
+                backlight.Dispose();
+                Object.DestroyImmediate(go);
+            }
+        }
     }
 }

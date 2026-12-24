@@ -22,15 +22,6 @@ namespace ConceptHaus.Fighting.View
         /// <summary>When the walk-in clip hands over to the entrance clip, both standing.</summary>
         public const float SplitTime = 200f / Fps;
 
-        /// <summary>When each shot ends, in seconds, in the order of <see cref="Shot"/>. The first close-up is long enough for the headband, the second for the hair.</summary>
-        static readonly float[] Ends =
-        {
-            1.05f, 2.10f,          // feet, low walk
-            4.65f, 6.60f,          // the close-ups
-            7.62f, 8.25f, 8.78f,   // Ren beckons, Kaito salutes, both from behind
-            9.32f, 9.95f, Length,  // fists, crane, guards and VS
-        };
-
         // Walk-in path: from the back of the stage towards the camera, ending in front of the fight line. The distance is that
         // of the clip's footsteps on the fighters' own legs, so a planted foot stays where it is.
         const float StopZ = -0.6f, WalkEnd = 192f / Fps, WalkDistance = 2.55f * LegScale;
@@ -53,7 +44,7 @@ namespace ConceptHaus.Fighting.View
         static int Index(float t)
         {
             int i = 0;
-            while (i < Ends.Length && t >= Ends[i]) i++;
+            while (i < Cuts.Length && t >= Cuts[i].End) i++;
             return i;
         }
 
@@ -63,18 +54,35 @@ namespace ConceptHaus.Fighting.View
         /// </summary>
         public static Shot ShotAt(float t, bool p2First = false)
         {
-            var shot = (Shot)Index(t);
+            int i = Index(t);
+            if (i == Cuts.Length) return Shot.Done;
+            var shot = Cuts[i].Shot;
             if (p2First && (shot == Shot.P1Close || shot == Shot.P2Close)) return shot == Shot.P1Close ? Shot.P2Close : Shot.P1Close;
             return shot;
         }
 
-        /// <summary>Progress through the current shot, 0 to 1.</summary>
+        /// <summary>Progress through the current shot, 0 to 1; cuts within one close-up count as one shot.</summary>
         public static float ShotProgress(float t)
         {
             int i = Index(t);
-            if (i == Ends.Length) return 1f;
-            float from = i == 0 ? 0f : Ends[i - 1];
-            return Mathf.Clamp01((t - from) / (Ends[i] - from));
+            if (i == Cuts.Length) return 1f;
+            int first = i, last = i;
+            while (first > 0 && Cuts[first - 1].Shot == Cuts[i].Shot) first--;
+            while (last < Cuts.Length - 1 && Cuts[last + 1].Shot == Cuts[i].Shot) last++;
+            return Share(t, first, last);
+        }
+
+        static float Share(float t, int first, int last)
+        {
+            float from = first == 0 ? 0f : Cuts[first - 1].End;
+            return Mathf.Clamp01((t - from) / (Cuts[last].End - from));
+        }
+
+        /// <summary>True in the shots that look out past the stage wall, which need a backdrop and light of their own.</summary>
+        public static bool Backlit(float t)
+        {
+            int i = Index(t);
+            return t < CutTime && i < Cuts.Length && Cuts[i].Backlit;
         }
 
         /// <summary>
@@ -118,20 +126,33 @@ namespace ConceptHaus.Fighting.View
             }
         }
 
-        // Start and end of every shot, for Kaito on the left; mirrored when he is on the right. Depth counts from the pair, so
-        // that the camera goes along with the walk.
-        static readonly Eye[,] Moves =
+        /// <summary>One cut: the shot it belongs to, when it ends in seconds, and the two ends of its move.</summary>
+        readonly struct Cut
         {
-            { new Eye(-1.17f, 0.13f, -1.20f, -0.50f, 0.17f, -0.19f, 37f), new Eye(-1.10f, 0.16f, -1.17f, -0.45f, 0.20f, -0.19f, 37f) },            // Feet
-            { new Eye(0.16f, 0.15f, -2.10f, 0f, 0.90f, 0f, 57f), new Eye(0.10f, 0.15f, -1.80f, 0f, 0.93f, 0f, 59f) },                              // Walk
-            { new Eye(-1.18f, 1.50f, -1.85f, -0.84f, 1.54f, 0f, 40f), new Eye(-0.98f, 1.62f, -1.50f, -0.84f, 1.54f, 0f, 40f) },                    // Kaito's close-up
-            { new Eye(1.18f, 1.28f, -1.75f, 0.84f, 1.60f, 0f, 40f), new Eye(0.98f, 1.36f, -1.55f, 0.84f, 1.60f, 0f, 40f) },                        // Ren's close-up
-            { new Eye(-1.66f, 1.69f, -1.32f, 0.61f, 1.35f, 0.75f, 27f), new Eye(-1.58f, 1.68f, -1.25f, 0.61f, 1.35f, 0.75f, 25.5f) },              // CallOut
-            { new Eye(1.40f, 1.69f, -1.65f, -0.73f, 1.35f, 0.56f, 29f), new Eye(1.32f, 1.68f, -1.58f, -0.73f, 1.33f, 0.56f, 27.5f) },              // Salute
-            { new Eye(0f, 0.28f, 2.55f, 0f, 0.91f, -0.10f, 48f), new Eye(0f, 0.32f, 2.35f, 0f, 0.93f, -0.10f, 48f) },                              // Behind
-            { new Eye(0f, 1.20f, -2.05f, 0f, 1.26f, -0.23f, 19f), new Eye(0f, 1.21f, -1.90f, 0f, 1.26f, -0.23f, 17f) },                           // Fists
-            { new Eye(-0.80f, 3.75f, -2.40f, 0f, 0.95f, 0.15f, 34f, -8f), new Eye(-0.95f, 4.15f, -2.60f, 0f, 0.92f, 0.15f, 34f, -5f) },           // Crane
-            { new Eye(1.58f, 1.62f, -1.98f, 0.12f, 1.18f, -0.15f, 36f), new Eye(1.47f, 1.59f, -1.87f, 0.12f, 1.18f, -0.15f, 34.5f) },             // Versus
+            public readonly Shot Shot;
+            public readonly float End;
+            public readonly Eye From, To;
+            public readonly bool Backlit;
+            /// <summary>How far to the side the camera looks along with a head that sways over once and back, in metres.</summary>
+            public readonly float Sway;
+            public Cut(Shot shot, float end, Eye from, Eye to, bool backlit = false, float sway = 0f) { Shot = shot; End = end; From = from; To = to; Backlit = backlit; Sway = sway; }
+        }
+
+        // Every cut, for Kaito on the left; mirrored when he is on the right. Depth counts from the pair, so that the camera goes along
+        // with the walk. The first close-up is long enough for the headband, the second for the hair.
+        static readonly Cut[] Cuts =
+        {
+            new Cut(Shot.Feet,    1.05f,  new Eye(-1.17f, 0.13f, -1.20f, -0.50f, 0.17f, -0.19f, 37f), new Eye(-1.10f, 0.16f, -1.17f, -0.45f, 0.20f, -0.19f, 37f)),
+            new Cut(Shot.Walk,    2.10f,  new Eye(0.16f, 0.15f, -2.55f, 0f, 0.86f, 0f, 58f), new Eye(0.10f, 0.15f, -2.20f, 0f, 0.86f, 0f, 63f)),
+            new Cut(Shot.P1Close, 3.20f,  new Eye(-0.68f, 1.60f, -1.88f, -0.690f, 1.690f, 0.02f, 6.4f), new Eye(-0.67f, 1.60f, -1.88f, -0.640f, 1.712f, 0.02f, 4.5f), sway: 0.062f),       // Kaito's eyes
+            new Cut(Shot.P1Close, 4.65f,  new Eye(-0.12f, 2.02f, 1.52f, -0.79f, 1.55f, 0.04f, 36f), new Eye(0f, 2.05f, 1.40f, -0.79f, 1.55f, 0.04f, 34f), backlit: true),     // he pulls the headband tight
+            new Cut(Shot.P2Close, 6.60f,  new Eye(0.98f, 2.30f, -1.26f, 0.67f, 1.54f, 0.09f, 35f), new Eye(1.08f, 2.32f, -1.12f, 0.64f, 1.56f, 0.09f, 34f)),                  // Ren looks up
+            new Cut(Shot.CallOut, 7.70f,  new Eye(-1.66f, 1.69f, -1.32f, 0.56f, 1.30f, 0.75f, 27.5f), new Eye(-1.58f, 1.68f, -1.25f, 0.56f, 1.30f, 0.75f, 26.5f)),               // Ren beckons
+            new Cut(Shot.Salute,  8.25f,  new Eye(1.40f, 1.69f, -1.65f, -0.70f, 1.35f, 0.56f, 29f), new Eye(1.36f, 1.69f, -1.61f, -0.66f, 1.34f, 0.56f, 28.5f)),               // Kaito salutes
+            new Cut(Shot.Behind,  8.78f,  new Eye(0f, 0.28f, 2.95f, 0f, 0.88f, -0.10f, 50f), new Eye(0f, 0.32f, 2.75f, 0f, 0.88f, -0.10f, 51f), backlit: true),
+            new Cut(Shot.Fists,   9.20f,  new Eye(0f, 1.20f, -2.05f, 0f, 1.26f, -0.23f, 19f), new Eye(0f, 1.21f, -1.90f, 0f, 1.26f, -0.23f, 17f)),
+            new Cut(Shot.Crane,   9.95f,  new Eye(-0.80f, 3.75f, -2.40f, 0f, 0.90f, 0.10f, 41f, -8f), new Eye(-0.95f, 4.10f, -2.60f, -0.06f, 0.80f, 0.02f, 41f, -5f)),
+            new Cut(Shot.Versus,  Length, new Eye(1.58f, 1.62f, -1.98f, 0.12f, 1.18f, -0.15f, 36f), new Eye(1.47f, 1.59f, -1.87f, 0.12f, 1.18f, -0.15f, 34.5f)),
         };
 
         /// <summary>The camera at time t, with its vertical field of view; false from the cut on, when the fight camera frames the fighters again.</summary>
@@ -143,11 +164,12 @@ namespace ConceptHaus.Fighting.View
             if (t >= CutTime) return false;
             int i = Index(t);
             // A slow move through each shot, already going at its first picture.
-            float k = Mathf.Lerp(ShotProgress(t), Smooth(ShotProgress(t)), 0.4f);
-            Eye a = Moves[i, 0], b = Moves[i, 1];
+            float share = Share(t, i, i), k = Mathf.Lerp(share, Smooth(share), 0.4f);
+            Eye a = Cuts[i].From, b = Cuts[i].To;
             float z = StopZ + WalkDistance - Walked(t);
             position = Vector3.Lerp(a.From, b.From, k);
             Vector3 look = Vector3.Lerp(a.At, b.At, k);
+            look.x += Cuts[i].Sway * Mathf.Sin(share * Mathf.PI);
             float roll = Mathf.Lerp(a.Roll, b.Roll, k);
             lens = Mathf.Lerp(a.Lens, b.Lens, k);
 

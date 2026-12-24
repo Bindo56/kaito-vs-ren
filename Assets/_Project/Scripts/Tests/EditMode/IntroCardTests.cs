@@ -65,6 +65,16 @@ namespace ConceptHaus.Fighting.Tests
                         looked++;
                         Assert.Less(x, inner, $"{shot} {bone} at {t:0.00} s");
                     }
+                    // and their eyes, seen from in front, and the emblem between the shoulder blades, seen from behind
+                    var model = views[player - 1].Model;
+                    var head = model.GetBoneTransform(HumanBodyBones.Head).position;
+                    foreach (var place in new[] { head + new Vector3(0.035f, 0.10f, -0.08f), head + new Vector3(-0.035f, 0.10f, -0.08f),
+                                 model.GetBoneTransform(HumanBodyBones.UpperChest).position + new Vector3(0f, 0f, 0.12f) })
+                    {
+                        if ((place.y > head.y) != (from.z < head.z)) continue;
+                        var seen = eye.WorldToViewportPoint(place);
+                        Assert.Less((seen.x - 0.5f) * 1920f * (player == 1 ? 1f : -1f), inner, $"{shot} face or emblem at {t:0.00} s");
+                    }
                 }
                 Assert.Greater(looked, 50);
             }

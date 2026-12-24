@@ -103,7 +103,9 @@ namespace ConceptHaus.Fighting.Editor
         MatchRunner _runner;
         FieldInfo _state, _accumulator;
         FighterView _view1, _view2;
-        Camera _cam;
+        Camera _cam, _over;
+        RenderTexture _hud;
+        Texture2D _hudTex;
         RenderTexture _rt;
         Texture2D _tex;
         IEnumerator<bool> _steps;
@@ -498,6 +500,39 @@ namespace ConceptHaus.Fighting.Editor
             _cam.fieldOfView = wide;
         }
 
+        /// <summary>The HUD has a camera and a picture of its own, laid over the finished one as in the game: a blurred background must not blur the HUD.</summary>
+        Camera Over(Canvas canvas)
+        {
+            const int Layer = 5;
+            foreach (var t in canvas.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
+            if (_over != null) return _over;
+            _over = new GameObject("HUD Eye").AddComponent<Camera>();
+            _over.enabled = false;
+            _over.cullingMask = 1 << Layer;
+            _cam.cullingMask &= ~(1 << Layer);
+            _over.nearClipPlane = 0.1f;
+            _over.clearFlags = CameraClearFlags.SolidColor;
+            _over.backgroundColor = Color.clear;
+            _over.allowHDR = false;
+            _over.targetTexture = _hud = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            _hudTex = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
+            return _over;
+        }
+
+        static readonly float[] Linear = Enumerable.Range(0, 256).Select(i => Mathf.GammaToLinearSpace(i / 255f)).ToArray();
+        static readonly byte[] Gamma = Enumerable.Range(0, 4097).Select(i => (byte)Mathf.RoundToInt(255f * Mathf.LinearToGammaSpace(i / 4096f))).ToArray();
+
+        /// <summary>Lays the HUD, whose colours carry their own cover, over a picture.</summary>
+        static void Lay(byte[] hud, byte[] picture)
+        {
+            for (int i = 0, n = 0; i < picture.Length; i += 3, n += 4)
+            {
+                if (hud[n + 3] == 0) continue;
+                float left = 1f - hud[n + 3] / 255f;
+                for (int c = 0; c < 3; c++) picture[i + c] = Gamma[(int)(Mathf.Min(1f, Linear[hud[n + c]] + Linear[picture[i + c]] * left) * 4096f)];
+            }
+        }
+
         void Shoot(string file)
         {
             if (Hud)
@@ -505,20 +540,31 @@ namespace ConceptHaus.Fighting.Editor
                     if (c.renderMode == RenderMode.ScreenSpaceOverlay)
                     {
                         c.renderMode = RenderMode.ScreenSpaceCamera;
-                        c.worldCamera = _cam;
+                        c.worldCamera = Over(c);
                         c.planeDistance = 0.12f;
                     }
             _cam.Render();
             RenderTexture.active = _rt;
             _tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            byte[] raw = _tex.GetRawTextureData(), hud = null;
+            if (_over != null)
+            {
+                _over.Render();
+                RenderTexture.active = _hud;
+                _hudTex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+                hud = _hudTex.GetRawTextureData();
+            }
             RenderTexture.active = null;
-            byte[] raw = _tex.GetRawTextureData();
             var format = _tex.graphicsFormat;
             string path = Path.Combine(_dir, file);
             _writers.Wait();
             Task.Run(() =>
             {
-                try { File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(raw, format, (uint)Width, (uint)Height, 0, 92)); }
+                try
+                {
+                    if (hud != null) Lay(hud, raw);
+                    File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(raw, format, (uint)Width, (uint)Height, 0, 92));
+                }
                 finally { _writers.Release(); }
             });
         }

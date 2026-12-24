@@ -78,6 +78,7 @@ namespace ConceptHaus.Fighting.Game
         bool _running;
         float _introElapsed = -1f;
         Light _sun;
+        readonly IntroBacklight _backlight = new IntroBacklight();
         ConceptHaus.Fighting.View.Vfx.VfxSpawner _vfx;
         ConceptHaus.Fighting.View.Vfx.VfxEffect _haze;
         bool _vsFired, _cutFired;
@@ -317,6 +318,7 @@ namespace ConceptHaus.Fighting.Game
             _introElapsed = -1f;
             ClearIntroPaint();
             if (fightCamera != null) fightCamera.ClearOverride();
+            _backlight.Clear();
             if (_sun != null) _sun.intensity = _sunIntensity;
         }
 
@@ -348,6 +350,8 @@ namespace ConceptHaus.Fighting.Game
             {
                 if (MatchIntro.Camera(t, IntroP2First, out var pos, out var rot, out float lens)) fightCamera.SetOverride(pos, rot, lens);
                 else fightCamera.ClearOverride();
+                if (MatchIntro.Backlit(t)) _backlight.Show(Eye, _sun, IntroP2First);
+                else _backlight.Clear();
             }
             if (_sun != null)
             {
@@ -637,7 +641,11 @@ namespace ConceptHaus.Fighting.Game
             if (view != null) Storm(winner, view.transform.position, f.Facing < 0, view.transform);
         }
 
-        void OnDestroy() => SetInputSources(null, null);
+        void OnDestroy()
+        {
+            SetInputSources(null, null);
+            _backlight.Dispose();
+        }
 
         static void DisposeSource(IInputSource source) => (source as System.IDisposable)?.Dispose();
     }
