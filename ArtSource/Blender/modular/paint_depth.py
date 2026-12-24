@@ -49,10 +49,32 @@ ARM_VEINS = (                                                 # (radius in mm, h
     (1.6, 1.2, ((1.62, -76), (1.50, -96), (1.36, -102), (1.24, -118))),
     (1.8, 1.4, ((.74, -36), (.64, -12), (.50, -6), (.36, -12))), (1.5, 1.1, ((.64, -12), (.56, 14), (.44, 20))),
 )
+# Planes and lines of the face, on both sides alike, measured on the head before it is enlarged.
+# (radius in mm, height in mm, how strongly it is painted, points as (out from the middle, up) seen from the front, or (out, front to back, up))
+FACE = (
+    (5.5, 1.7, .5, ((.010, 1.655), (.030, 1.665), (.050, 1.660), (.060, 1.650))),                 # brow
+    (4.6, -1.5, .8, ((.013, 1.646), (.022, 1.652), (.034, 1.654), (.047, 1.648))),                # eye socket under the brow
+    (2.0, -.45, .35, ((.0050, 1.650), (.0062, 1.659), (.0070, 1.669))),                             # frown
+    (2.6, -.35, .28, ((.013, 1.633), (.022, 1.6255), (.034, 1.6255), (.045, 1.632))),               # under the eye
+    (3.4, -.3, .12, ((.0155, 1.628), (.023, 1.617), (.034, 1.610))),
+    (8.0, 2.4, .70, ((.030, 1.612), (.047, 1.619), (.060, 1.625))),                               # cheekbone
+    (11., -2.4, .30, ((.071, -.028, 1.611), (.066, -.050, 1.601), (.057, -.072, 1.589), (.046, -.088, 1.575), (.038, -.098, 1.562))),   # hollow of the cheek
+    (3.0, -.7, .38, ((.0185, 1.609), (.0245, 1.598), (.0295, 1.585), (.0320, 1.572), (.0310, 1.561))),   # from the nose round the mouth
+    (4.0, -1.0, .55, ((.0095, 1.650), (.0105, 1.636), (.0140, 1.622))), (3.2, .9, .6, ((0, 1.652), (0, 1.635), (0, 1.616))),     # side and bridge of the nose
+    (1.7, -.7, .65, ((.0115, 1.615), (.0170, 1.612), (.0190, 1.603))),                             # wing of the nose
+    (1.7, -.5, .6, ((0, 1.597), (0, 1.583))), (4.6, -1.2, .55, ((0, 1.5545), (.010, 1.5555), (.018, 1.559))),   # over and under the lips
+    (2.4, -.5, .5, ((.0255, 1.570), (.0290, 1.564))), (1.9, -.6, .6, ((0, 1.546), (0, 1.534))),   # corner of the mouth, chin
+    (6.0, 1.3, .5, ((.008, 1.543), (.012, 1.538))),
+    (9.0, 2.2, .5, ((.071, -.028, 1.605), (.069, -.030, 1.585), (.064, -.034, 1.565))),           # jaw muscle
+    (5.5, 1.6, .4, ((.066, -.008, 1.572), (.060, -.035, 1.553), (.046, -.070, 1.538), (.024, -.098, 1.530))),   # edge of the jaw
+    (14., -1.8, .40, ((.066, -.066, 1.655), (.064, -.070, 1.672), (.062, -.066, 1.688))),          # temple
+    (1.5, .9, .5, ((.068, -.052, 1.648), (.0675, -.060, 1.662), (.066, -.056, 1.676), (.062, -.066, 1.692))),   # vein on the temple
+)
+HEAD_JOINT, HEAD_SIZE = np.array((0, -.02, 1.55)), 1.18       # before proportions.py, and how much it enlarges the head
 SHAPE_GAIN = .9                                               # how much the shape the mesh already has is pushed further
 NORMAL_GAIN = 1.5
 SHADOW, DEEP, LIGHT = (.78, .52, .37), (.42, .20, .14), (1.13, 1.12, 1.06)   # multiplied over skin (.8, .6, .5): burnt orange, dark red brown, sunlit
-VEIN = (.86, .93, 1.02)
+VEIN, FLUSH, STUBBLE = (.86, .93, 1.02), (.99, .82, .76), (.66, .61, .60)
 
 
 def ramp(x, a, b):
@@ -255,6 +277,42 @@ def draw_lines(tree, bones):
     return veins, cords
 
 
+def noise(points, size, seed):
+    """Smooth random values between about -1 and 1, in lumps of the given size in metres."""
+    grid = np.random.default_rng(seed).normal(size=(48, 48, 48))
+    return map_coordinates(grid, (points / size).T, order=1, mode="grid-wrap")
+
+
+def draw_face(P, N, tree, joint, on_head):
+    """Height of the face's planes and lines, and how much paint shades (below 0) or lights (above 0) them."""
+    height, paint = np.zeros(len(P)), np.zeros(len(P)); near = np.nonzero(on_head > .02)[0]; Q = P[near]
+    for radius, h, strength, points in FACE:
+        for x in (1, -1):
+            if x < 0 and all(p[0] == 0 for p in points): continue
+            path = []
+            for p in points:
+                q = joint + (np.array((x * p[0], p[1] if len(p) == 3 else -.3, p[-1])) - HEAD_JOINT) * HEAD_SIZE
+                hit = tree.ray_cast(Vector(q), Vector((0, 1, 0)))[0] if len(p) == 2 else None
+                path.append(np.array(hit if hit is not None else q))
+            line = Lines(tree); line.add(path, radius * HEAD_SIZE / 1000, 1, (.22, .22))
+            on = line.height(Q); height[near] += on * h / 1000; paint[near] += on * strength * np.sign(h)
+    # light from above: the head stays upright in a fight, so its undersides can be painted darker
+    paint += np.where(N[:, 2] < 0, .95, .30) * N[:, 2] * (np.abs(N[:, 2]) > .08)
+    return height * on_head, paint * on_head
+
+
+def face_grain(P, joint, on_head):
+    """Pores, uneven colour and stubble: (height, darkening, redness, stubble)."""
+    q = HEAD_JOINT + (P - joint) / HEAD_SIZE; ax, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]
+    pores = np.clip(noise(P, .0016, 5) - .35, 0, 2); blotch = noise(P, .011, 6) * .6 + noise(P, .005, 7) * .4
+    line = np.interp(y, (-.13, -.10, -.075, -.03, -.005), (1.592, 1.584, 1.573, 1.590, 1.615))
+    lips = (((ax / .029) ** 2 + ((z - 1.5695) / .0125) ** 2) < 1) & (y < -.08)
+    beard = ramp(line - z, -.004, .010) * ramp(z, 1.505, 1.530) * ramp(y, .012, -.012) * ~lips
+    warm = np.exp(-(((ax - .040) / .020) ** 2 + ((z - 1.612) / .014) ** 2)) * (y < -.05) + np.exp(-((ax / .014) ** 2 + ((z - 1.609) / .010) ** 2)) * (y < -.11)
+    front = on_head * ~lips * (y < .02)
+    return -.00011 * pores * front, .05 * pores * front + .025 * blotch * on_head, np.clip(.60 * warm + .10 * blotch, 0, 1) * front, beard * np.clip(.30 + .16 * noise(P, .0016, 8), 0, 1) * on_head
+
+
 def texture(name):
     im = Image.open(os.path.join(TEX, name + ".png"))
     return np.asarray(im.resize((WORK, WORK), Image.LANCZOS), np.float32)[::-1] / 255     # rows bottom-up, like the UVs
@@ -302,9 +360,11 @@ def build(body, rig):
 
     vein = veins.height(P) * (1 - .9 * face)
     beside = np.maximum(veins.height(P, 1.9) - veins.height(P, 1.0), 0) * (1 - .9 * face)   # the skin dips a little beside a vein
-    height = skin.blur(skin.sheet(here), 1.6) + skin.blur(skin.sheet(vein - .35 * beside), .9)
+    joint = np.array(bones["Head"].head_local); on_head = ramp(head, .25, .85)
+    planes, paint = draw_face(P, N, tree, joint, on_head); pores, dark, red, stubble = face_grain(P, joint, on_head)
+    height = skin.blur(skin.sheet(here + planes), 1.6) + skin.sheet(pores) + skin.blur(skin.sheet(vein - .35 * beside), .9)
     features = fine * ramp(head, .5, .9) * (P[:, 1] < bones["Head"].head_local[1] + .02)     # cheekbones, eye sockets, sides of the nose and mouth
-    return skin, P, height, *(skin.sheet(v) for v in (near, far, vein, beside, 1 - face, features))
+    return skin, P, height, *(skin.sheet(v) for v in (near, far, vein, beside, 1 - face, features, paint, dark, red, stubble))
 
 
 def slopes(skin, P, height):
@@ -319,7 +379,7 @@ def slopes(skin, P, height):
 
 
 def main(path):
-    skin, P, height, near, far, vein, beside, mild, features = build(*finished_body(path))
+    skin, P, height, near, far, vein, beside, mild, features, paint, dark, red, stubble = build(*finished_body(path))
     away = 1 - skin.known.astype(np.float32)
     su, sv = slopes(skin, P, height)
     flat = texture("T_Skin_Normal")[..., :3] * 2 - 1; flat[..., 2] = np.maximum(flat[..., 2], .2)
@@ -330,11 +390,14 @@ def main(path):
     valley = np.clip(-near / .0014, 0, 1) * .55 + np.clip(-far / .0050, 0, 1) * .60 + np.clip(beside / .0007, 0, 1) * .30
     ridge = np.clip(near / .0014, 0, 1) * .40 + np.clip(far / .0045, 0, 1) * .70
     valley, ridge = (np.clip(v * 1.2, 0, 1.2) * mild for v in (valley, ridge))
-    valley += .42 * np.clip(-features / .0035, 0, 1); ridge += .35 * np.clip(features / .0035, 0, 1)   # the face is shaded, never reshaped
+    valley += .30 * np.clip(-features / .0045, 0, 1); ridge += .35 * np.clip(features / .0035, 0, 1)   # the mesh's own cheeks, sockets and nose
     blue = np.clip(vein / .0018, 0, 1) * mild
+    valley += 1.15 * np.clip(-paint, 0, 1); ridge += .75 * np.clip(paint, 0, 1)
     tint = np.ones((WORK, WORK, 3), np.float32)
     for amount, colour in ((.85 * np.clip(valley, 0, 1), SHADOW), (.30 * ramp(valley, .65, 1.15), DEEP), (.80 * np.clip(ridge, 0, 1), LIGHT), (.55 * blue, VEIN)):
         tint *= 1 + amount[..., None] * (np.array(colour, np.float32) - 1)
+    tint *= 1 - dark[..., None]
+    for amount, colour in ((red, FLUSH), (stubble, STUBBLE)): tint *= 1 + amount[..., None] * (np.array(colour, np.float32) - 1)
     for who in ("Kaito", "Ren"): save(f"T_Skin_{who}_Depth", texture(f"T_Skin_{who}_Color")[..., :3] * tint)
 
     mask = texture("T_Skin_Mask"); mask[..., 1] *= 1 - .55 * np.clip(valley, 0, 1)
