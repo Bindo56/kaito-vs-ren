@@ -30,6 +30,12 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Overlay material for a fighter on fire.")]
         [SerializeField] Material bodyFire;
 
+        [Tooltip("Letters, colours and sizes of the on-screen text.")]
+        [SerializeField] FightTextStyle textStyle;
+
+        public FightTextStyle TextStyle => textStyle;
+        public void SetTextStyle(FightTextStyle style) => textStyle = style;
+
         public Material BodyTint => bodyTint;
         public Material BodyFire => bodyFire;
         public Material BodyPaint => bodyPaint;

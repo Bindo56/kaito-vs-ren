@@ -29,7 +29,10 @@ namespace ConceptHaus.Fighting.Editor
     ///   {name}/s0000.jpg             the pictures right after the match was reset as well, for names with "reset"; what the
     ///                                scene before left behind is not cleared away for these
     /// Names with "swap" set the fighters up anew first and are filmed like "reset"; names with "round" play a real round that the
-    /// next hit ends, on into the round after it.
+    /// next hit ends, on into the round after it. With "round" as well: "win" ends the match, "final" starts the last round,
+    /// "time" lets the clock run out, "double" knocks both out, "hurt" is no perfect round, "burnout" empties the defender's Drive;
+    /// "intro" films the end of the walk-in and the start of round 1 instead.
+    /// CH_HUD=1 films from the fight camera with the HUD and the screen effects; CH_SIZE=1728x1080 is another picture size.
     ///   film.csv                             name, tick, in a move, hitstop, hits so far, clips on both fighters
     ///   done.txt                             when finished
     /// </summary>
@@ -56,6 +59,7 @@ namespace ConceptHaus.Fighting.Editor
             string build = System.Environment.GetEnvironmentVariable("CH_BUILD");
             if (build == "1") Vfx.VfxLibraryBuilder.BuildHitSparks();
             if (build == "1" || build == "fire") Vfx.VfxLibraryBuilder.BuildFire();
+            if (build == "text") Vfx.VfxLibraryBuilder.BuildFightText();
             Render(System.Environment.GetEnvironmentVariable("CH_SCRIPT"), System.Environment.GetEnvironmentVariable("CH_OUT"));
         }
 
@@ -80,7 +84,9 @@ namespace ConceptHaus.Fighting.Editor
         struct AfterScripts { }
 
         const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
-        const int Width = 1920, Height = 1080, Settle = 40, LeadIn = 14, LeadOut = 26, Longest = 420, LandingOut = 56;
+        static readonly int Width = Size(0, 1920), Height = Size(1, 1080);
+        static readonly bool Hud = System.Environment.GetEnvironmentVariable("CH_HUD") == "1";
+        const int Settle = 40, LeadIn = 14, LeadOut = 26, Longest = 420, LandingOut = 56;
 
         readonly string _script, _dir;
         readonly Script _p1 = new Script(), _p2 = new Script();
@@ -99,6 +105,12 @@ namespace ConceptHaus.Fighting.Editor
         /// <summary>The first pictures a fresh editor draws lack textures and colours, so they are drawn and thrown away.</summary>
         const int Discarded = 10;
 
+        static int Size(int which, int usual)
+        {
+            string size = System.Environment.GetEnvironmentVariable("CH_SIZE");
+            return string.IsNullOrEmpty(size) ? usual : int.Parse(size.Split('x')[which]);
+        }
+
         public StrikeFilmCapture(string script, string dir) { _script = script; _dir = dir; }
 
         public void Begin()
@@ -115,7 +127,8 @@ namespace ConceptHaus.Fighting.Editor
             _cam.enabled = false;
             _tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
             Object.FindFirstObjectByType<GameFlow>().gameObject.SetActive(false);
-            foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) c.enabled = false;
+            if (Hud) Object.FindFirstObjectByType<FightHud>(FindObjectsInactive.Include).enabled = true;
+            else foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) c.enabled = false;
             _steps = Steps();
             var loop = PlayerLoop.GetCurrentPlayerLoop();
             StrikeReviewCapture.Hook<UnityEngine.PlayerLoop.Update, BeforeScripts>(ref loop, Step, null);
@@ -157,6 +170,7 @@ namespace ConceptHaus.Fighting.Editor
                     attacker = round ? null : part[1];
                     int me = part[1] == "Ren" ? 1 : 0;
                     _runner.Configure(new MatchSetup { Mode = round ? GameMode.Versus : GameMode.Training, P1Character = me, P2Character = 1 - me });
+                    if (Hud) Object.FindFirstObjectByType<FightHud>().SetNames(me == 0 ? "KAITO" : "REN", me == 0 ? "REN" : "KAITO");
                     _runner.SetInputSources(_p1, _p2);
                     moves = new ActionLibrary(_runner.Data.P1, _runner.Rules.Config);
                     theirs = new ActionLibrary(_runner.Data.P2, _runner.Rules.Config);
@@ -164,9 +178,23 @@ namespace ConceptHaus.Fighting.Editor
                         smr.forceMatrixRecalculationPerRender = true;
                 }
                 Directory.CreateDirectory(Path.Combine(_dir, part[0]));
+                if (part[0].Contains("intro"))
+                {
+                    var clock = typeof(MatchRunner).GetField("_introElapsed", Private);
+                    _tick = 0;
+                    for (int i = 0; i < 220; i++)
+                    {
+                        if (_runner.InIntro) clock.SetValue(_runner, 6.2f + i / 60f - Time.unscaledDeltaTime);
+                        OneTick();
+                        _shot = part[0];
+                        yield return true;
+                    }
+                    attacker = null;
+                    continue;
+                }
                 bool reset = part[0].Contains("reset") || part[0].Contains("swap");
                 Place(part[2], !reset);
-                if (round) LastBreath();
+                if (round) LastBreath(part[0]);
                 for (int i = 0; i < Settle; i++)
                 {
                     _p1.Now = _p2.Now = default;
@@ -183,7 +211,7 @@ namespace ConceptHaus.Fighting.Editor
                 bool critical = part[4].Contains("press:CA");
                 _tick = _hits = 0;
                 int quiet = 0;
-                for (int i = 0; i < Longest && quiet < (part[0].Contains("land") ? LandingOut : LeadOut); i++)
+                for (int i = 0; i < Longest && quiet < (part[0].Contains("win") ? 190 : round ? 125 : part[0].Contains("land") ? LandingOut : LeadOut); i++)
                 {
                     if (critical && !_runner.State.P1.InMove && _hits == 0) Weaken();
                     if (i == LeadIn) hands.Begin(steps, steps.Length, 0);
@@ -195,7 +223,7 @@ namespace ConceptHaus.Fighting.Editor
                     OneTick();
                     _shot = part[0];
                     yield return true;
-                    bool busy = round && _runner.State.Round.Round < 2 || InTheAir() || _runner.State.P1.InMove || _runner.State.P1.Airborne || hands.Active || _runner.State.P1.ActionId == ActionId.ThrowHold;
+                    bool busy = round && _runner.State.Round.Round < 2 && _runner.State.Round.Phase != RoundPhase.MatchOver || InTheAir() || _runner.State.P1.InMove || _runner.State.P1.Airborne || hands.Active || _runner.State.P1.ActionId == ActionId.ThrowHold;
                     quiet = i > LeadIn + 4 && !busy ? quiet + 1 : 0;
                 }
                 if (hands.Aborted) Debug.LogWarning($"Strike film: {part[0]} was cut short");
@@ -271,12 +299,18 @@ namespace ConceptHaus.Fighting.Editor
         }
 
         /// <summary>A real round, already under way, that the next hit ends.</summary>
-        void LastBreath()
+        void LastBreath(string name)
         {
             typeof(MatchRunner).GetMethod("EndIntro", Private).Invoke(_runner, null);
             var g = (GameState)_state.GetValue(_runner);
             g.Round.Phase = RoundPhase.Fight;
             g.P2.Health = 1;
+            if (name.Contains("hurt")) g.P1.Health /= 2;
+            if (name.Contains("win")) g.Round.P1Wins = 1;
+            if (name.Contains("final")) g.Round.P2Wins = 1;
+            if (name.Contains("time")) g.Round.Timer = Settle + LeadIn;
+            if (name.Contains("double")) g.P1.Health = g.P2.Health = 0;
+            if (name.Contains("burnout")) { g.P2.Flags |= FighterFlags.Burnout; g.P2.Drive = 0; g.P2.Health = _runner.Rules.Config.MaxHealth; }
             _state.SetValue(_runner, g);
         }
 
@@ -310,7 +344,7 @@ namespace ConceptHaus.Fighting.Editor
             ref readonly var g = ref _runner.State;
             _hits = Mathf.Max(_hits, g.P2.ComboHits);
             _csv.AppendLine($"{name},{_tick},{(g.P1.InMove ? 1 : 0)},{Mathf.Max(g.P1.Hitstop, g.P2.Hitstop)},{g.P2.ComboHits},{_view1.CurrentClipKey},{_view2.CurrentClipKey}");
-            if (name.Contains("combo")) Shoot($"{name}/w{_tick:0000}.jpg");
+            if (Hud || name.Contains("combo")) Shoot($"{name}/w{_tick:0000}.jpg");
             else
             {
                 Vector3 at = _cam.transform.position;
@@ -367,6 +401,14 @@ namespace ConceptHaus.Fighting.Editor
 
         void Shoot(string file)
         {
+            if (Hud)
+                foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                    if (c.renderMode == RenderMode.ScreenSpaceOverlay)
+                    {
+                        c.renderMode = RenderMode.ScreenSpaceCamera;
+                        c.worldCamera = _cam;
+                        c.planeDistance = 0.12f;
+                    }
             _cam.Render();
             RenderTexture.active = _rt;
             _tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
@@ -377,7 +419,7 @@ namespace ConceptHaus.Fighting.Editor
             _writers.Wait();
             Task.Run(() =>
             {
-                try { File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(raw, format, Width, Height, 0, 92)); }
+                try { File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(raw, format, (uint)Width, (uint)Height, 0, 92)); }
                 finally { _writers.Release(); }
             });
         }

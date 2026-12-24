@@ -31,6 +31,7 @@ Shader "ConceptHaus/VFX/Paint"
         _Fly ("Flying drops", Float) = 0
         _Gravity ("Drop gravity", Float) = 7
         _Drag ("Drop drag", Float) = 4
+        _Unlit ("Kept bright under a darkened picture (64) or not (0)", Float) = 0
         [HideInInspector] _Head ("Head", Float) = 1
         [HideInInspector] _Tail ("Tail", Float) = 0
         [HideInInspector] _Erode ("Erode", Float) = 0
@@ -53,7 +54,7 @@ Shader "ConceptHaus/VFX/Paint"
         float4 _MaskScale;
         float4 _Clear, _Pin;
         half _Bright, _Dry, _EdgeWear, _Streaks, _Shade, _InkEdge, _Dots, _Rough, _Mute;
-        float _Outline, _Fly, _Gravity, _Drag;
+        float _Outline, _Fly, _Gravity, _Drag, _Unlit;
         float _Head, _Tail, _Erode, _Boil, _Age, _Stagger, _InkOnly, _Density, _NoAccent;
     CBUFFER_END
 
@@ -148,6 +149,8 @@ Shader "ConceptHaus/VFX/Paint"
     SubShader
     {
         Tags { "RenderType" = "TransparentCutout" "Queue" = "AlphaTest+20" "RenderPipeline" = "UniversalPipeline" "IgnoreProjector" = "True" }
+        // the mark by which the super backdrop leaves the lettering out
+        Stencil { Ref [_Unlit] WriteMask 64 Pass Replace }
 
         Pass
         {

@@ -55,6 +55,17 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         [MenuItem("Concept Haus/VFX/Build Fire")]
         public static void BuildFire() => Rebuild(VfxIds.RenFlameDissipate, FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, FireEffects.Burning);
 
+        /// <summary>Rebuilds only the parts of the on-screen text and puts its style in the existing library.</summary>
+        [MenuItem("Concept Haus/VFX/Build Fight Text")]
+        public static void BuildFightText()
+        {
+            VfxKit.Reset();
+            var lib = AssetDatabase.LoadAssetAtPath<VfxLibrary>(LibraryPath);
+            lib.SetTextStyle(FightTextBuilder.Build());
+            EditorUtility.SetDirty(lib);
+            AssetDatabase.SaveAssets();
+        }
+
         /// <summary>Builds some effects and puts them in the existing library, new ones right after <paramref name="after"/>.</summary>
         static void Rebuild(string after, params Func<GameObject>[] builders)
         {
@@ -115,6 +126,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             }
             lib.SetEntries(entries);
             lib.SetBodyTint(BodyTintMaterial("M_BodyTint"));
+            lib.SetTextStyle(FightTextBuilder.Build());
             lib.SetPaint(DriveImpactEffects.BodyPaint, DriveImpactEffects.Palette());
             lib.SetBodyFire(FireEffects.BodyFire);
             lib.SetScreenMaterials(ScreenMaterial("M_ScreenInkWipe", "ConceptHaus/Screen/InkWipe", "T_InkWipe"),

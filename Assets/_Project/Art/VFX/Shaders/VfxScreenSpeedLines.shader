@@ -8,12 +8,16 @@ Shader "ConceptHaus/Screen/SpeedLines"
         [HDR] _Color ("Colour", Color) = (1, 0.85, 0.2, 1)
         _Aspect ("Screen aspect (w/h)", Float) = 1.777
         _Frame ("Flicker frame", Float) = 0
+        [HideInInspector] _Stencil ("Stencil", Float) = 0
+        [HideInInspector] _StencilComp ("Stencil comparison", Float) = 8
+        [HideInInspector] _StencilReadMask ("Stencil read mask", Float) = 255
     }
     SubShader
     {
         Tags { "Queue" = "Overlay" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
         Blend SrcAlpha One
         ZWrite Off ZTest Always Cull Off
+        Stencil { Ref [_Stencil] Comp [_StencilComp] ReadMask [_StencilReadMask] }
         Pass
         {
             HLSLPROGRAM

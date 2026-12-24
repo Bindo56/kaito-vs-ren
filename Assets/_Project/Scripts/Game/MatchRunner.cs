@@ -285,6 +285,23 @@ namespace ConceptHaus.Fighting.Game
         ConceptHaus.Fighting.View.Vfx.VfxSpawner Vfx =>
             _vfx != null ? _vfx : (_vfx = FindFirstObjectByType<ConceptHaus.Fighting.View.Vfx.VfxSpawner>());
 
+        /// <summary>The name of a move as written in its data, for the player's fighter (0 or 1) and the move's row.</summary>
+        public string MoveName(int player, int row)
+        {
+            var character = player == 0 ? p1Character : p2Character;
+            return character != null && row >= 0 && row < character.moves.Count ? character.moves[row].displayName : "";
+        }
+
+        /// <summary>The camera that shows the fight.</summary>
+        public Camera Eye => fightCamera != null ? fightCamera.GetComponent<Camera>() : Camera.main;
+
+        /// <summary>A player's fighter in the scene (0 or 1), or null.</summary>
+        public Transform Fighter(int player)
+        {
+            var view = player == 0 ? p1View : p2View;
+            return view != null ? view.transform : null;
+        }
+
         /// <summary>The character name ("Kaito", "Ren") a player is fighting as.</summary>
         string CharacterName(int player) => (player == 1 ? _data?.P1 : _data?.P2)?.Name;
 

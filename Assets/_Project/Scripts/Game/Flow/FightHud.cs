@@ -1,4 +1,5 @@
 using ConceptHaus.Fighting.Sim;
+using ConceptHaus.Fighting.View.Vfx;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,8 +7,9 @@ namespace ConceptHaus.Fighting.Game
 {
     /// <summary>
     /// The fight HUD, built in code with uGUI: health bars with a draining damage trail, Drive gauges with
-    /// Burnout, Super gauges with stocked bars, the round timer, round wins, combo counters, the round calls
-    /// (ROUND, FIGHT, K.O., TIME OVER, PERFECT, the winner) and the fighters' names during the round 1 intro.
+    /// Burnout, Super gauges with stocked bars, the round timer, round wins and the fighters' names during the round 1
+    /// intro. It also decides the round calls (ROUND, FIGHT, K.O., TIME OVER, PERFECT, the winner), which
+    /// <see cref="FightTextBoard"/> paints in the picture together with the hit counters, damage numbers and move names.
     /// Reads the match state only; nothing here feeds back into the sim.
     /// </summary>
     public sealed class FightHud : MonoBehaviour
@@ -24,7 +26,10 @@ namespace ConceptHaus.Fighting.Game
         static readonly Color P2Color = new Color(1f, 0.45f, 0.4f);
 
         const float BarWidth = 760f, BarHeight = 34f, Margin = 60f, Top = 34f;
+        const float DriveWidth = 460f;
         const int DriveSegments = 6;
+        /// <summary>How long FIGHT! still stands once the fighters can move.</summary>
+        const int FightCallFrames = 12;
 
         [SerializeField] MatchRunner runner;
 
@@ -32,13 +37,14 @@ namespace ConceptHaus.Fighting.Game
         CanvasGroup _group;
         RectTransform _bars;
         Side _p1, _p2;
-        Text _timer, _call, _introHeader, _introName, _introTag, _introProfile, _vs;
+        Text _timer, _introHeader, _introName, _introTag, _introProfile;
         RectTransform _introCard, _intro, _barTop, _barBottom;
         Image _flash;
         string _p1Profile = "", _p2Profile = "";
         string _p1Name = "KAITO", _p2Name = "REN", _p1Tag = "", _p2Tag = "";
-        string _lastCall;
-        float _callSince;
+        FightTextBoard _text;
+        int _calledRound;
+        string _roundText;
 
         public void Bind(MatchRunner matchRunner) => runner = matchRunner;
 
@@ -63,12 +69,35 @@ namespace ConceptHaus.Fighting.Game
         {
             if (_canvas == null) Build();
             _canvas.gameObject.SetActive(true);
+            if (_text != null) _text.gameObject.SetActive(true);
         }
 
         void OnDisable()
         {
             if (_canvas != null) _canvas.gameObject.SetActive(false);
+            if (_text != null) _text.gameObject.SetActive(false);
         }
+
+        /// <summary>The style of the painted text, from the effect library in the scene.</summary>
+        public FightTextStyle TextStyle { get; private set; }
+
+        void Start()
+        {
+            var spawner = FindFirstObjectByType<VfxSpawner>();
+            TextStyle = spawner != null && spawner.Library != null ? spawner.Library.TextStyle : null;
+            if (TextStyle != null && runner != null) _text = FightTextBoard.Create(runner, TextStyle);
+        }
+
+        void OnDestroy()
+        {
+            if (_text != null) Destroy(_text.gameObject);
+        }
+
+        /// <summary>Where the Burnout sign goes, in the HUD's units from the outer edge and the top.</summary>
+        public const float BurnoutX = Margin + DriveWidth + 18f, BurnoutY = Top + BarHeight + 36f;
+
+        /// <summary>One of the HUD's units as a share of the picture's height, as the canvas scaler has it.</summary>
+        public static float Unit(float aspect) => Mathf.Sqrt(aspect / (1920f * 1080f));
 
         // ------------------------------------------------------------------ layout
 
@@ -79,11 +108,9 @@ namespace ConceptHaus.Fighting.Game
             public Image HealthImage;
             public Image[] Drive, Super;
             public RectTransform[] DriveFill, SuperFill;
-            public Text Name, Burnout, Stock, Combo;
+            public Text Name, Stock;
             public Image[] Pips;
             public float Shown = 1f, TrailFill = 1f, LastHitTime;
-            public int ComboCurrent, ComboShown;
-            public float ComboTime;
         }
 
         void Build()
@@ -106,14 +133,6 @@ namespace ConceptHaus.Fighting.Game
             var timerBox = Box(root, "Timer", new Vector2(0.5f, 1f), new Vector2(0f, -Top + 14f), new Vector2(132f, 92f), Frame);
             _timer = Text(timerBox, "99", 76, UiKit.Ink, TextAnchor.MiddleCenter);
             Stretch(_timer.rectTransform);
-
-            _call = Text(root, "", 150, UiKit.Accent, TextAnchor.MiddleCenter);
-            var callRt = _call.rectTransform;
-            callRt.anchorMin = callRt.anchorMax = new Vector2(0.5f, 0.7f);
-            callRt.sizeDelta = new Vector2(1800f, 260f);
-            var outline = _call.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0f, 0f, 0f, 0.9f);
-            outline.effectDistance = new Vector2(5f, -5f);
 
             BuildIntro(_canvas.transform);
         }
@@ -146,7 +165,7 @@ namespace ConceptHaus.Fighting.Game
             }
 
             // Drive: six segments under the name.
-            float driveW = 460f, segGap = 5f, segW = (driveW - segGap * (DriveSegments - 1)) / DriveSegments;
+            float driveW = DriveWidth, segGap = 5f, segW = (driveW - segGap * (DriveSegments - 1)) / DriveSegments;
             side.Drive = new Image[DriveSegments];
             side.DriveFill = new RectTransform[DriveSegments];
             for (int i = 0; i < DriveSegments; i++)
@@ -156,8 +175,6 @@ namespace ConceptHaus.Fighting.Game
                 side.DriveFill[i] = Fill(seg, "Fill", DriveColor, left);
                 side.Drive[i] = side.DriveFill[i].GetComponent<Image>();
             }
-            side.Burnout = Text(root, "BURNOUT", 24, BurnoutColor, left ? TextAnchor.UpperLeft : TextAnchor.UpperRight);
-            Place(side.Burnout.rectTransform, anchor, new Vector2(sign * (Margin + driveW + 16f), -Top - BarHeight - 16f), new Vector2(200f, 30f), pivot);
 
             // Super: three segments and the stock count, bottom corner.
             var bottom = new Vector2(left ? 0f : 1f, 0f);
@@ -175,12 +192,6 @@ namespace ConceptHaus.Fighting.Game
                 side.Super[i] = side.SuperFill[i].GetComponent<Image>();
             }
 
-            side.Combo = Text(root, "", 64, UiKit.Accent, left ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
-            Place(side.Combo.rectTransform, new Vector2(left ? 0f : 1f, 0.66f), new Vector2(sign * Margin, 0f), new Vector2(520f, 90f),
-                new Vector2(left ? 0f : 1f, 0.5f));
-            var o = side.Combo.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            o.effectDistance = new Vector2(3f, -3f);
             return side;
         }
 
@@ -198,8 +209,8 @@ namespace ConceptHaus.Fighting.Game
             _group.alpha = Mathf.MoveTowards(_group.alpha, target, Time.unscaledDeltaTime * 3f);
             UpdateIntro();
 
-            UpdateSide(_p1, s.P1, s.P2.ComboHits, s.Round.P1Wins, c);
-            UpdateSide(_p2, s.P2, s.P1.ComboHits, s.Round.P2Wins, c);
+            UpdateSide(_p1, s.P1, s.Round.P1Wins, c);
+            UpdateSide(_p2, s.P2, s.Round.P2Wins, c);
 
             int secs = s.Round.TimerSeconds(c);
             _timer.text = training ? "∞" : secs.ToString("00");
@@ -229,12 +240,6 @@ namespace ConceptHaus.Fighting.Game
             var flash = Box(_intro, "Flash", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.clear);
             Stretch(flash);
             _flash = flash.GetComponent<Image>();
-            _vs = Text(_intro, "VS", 300, UiKit.Accent, TextAnchor.MiddleCenter);
-            _vs.rectTransform.anchorMin = _vs.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-            _vs.rectTransform.sizeDelta = new Vector2(1200f, 420f);
-            var o = _vs.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(0.6f, 0.1f, 0f, 0.95f);
-            o.effectDistance = new Vector2(8f, -8f);
         }
 
         Text CardText(RectTransform card, int size, Color color, float yMin, float yMax)
@@ -253,7 +258,11 @@ namespace ConceptHaus.Fighting.Game
         {
             bool active = runner.InIntro;
             _intro.gameObject.SetActive(active);
-            if (!active) return;
+            if (!active)
+            {
+                if (_text != null) _text.Versus(false);
+                return;
+            }
             float t = runner.IntroTime;
             var shot = ConceptHaus.Fighting.View.MatchIntro.ShotAt(t);
             float k = ConceptHaus.Fighting.View.MatchIntro.ShotProgress(t);
@@ -283,10 +292,8 @@ namespace ConceptHaus.Fighting.Game
                 _introProfile.text = first ? _p1Profile : _p2Profile;
             }
 
-            // VS slams in over the two-shot's end; a white-orange flash peaks on the cut.
-            bool versus = shot == ConceptHaus.Fighting.View.MatchIntro.Shot.Versus;
-            _vs.gameObject.SetActive(versus);
-            if (versus) _vs.rectTransform.localScale = Vector3.one * Mathf.Lerp(2.2f, 1f, Smooth01(k * 3f));
+            // VS slams in at the two-shot's end; a white-orange flash peaks on the cut.
+            if (_text != null) _text.Versus(shot == ConceptHaus.Fighting.View.MatchIntro.Shot.Versus);
             float flash = 1f - Mathf.Abs(t - cut) / 0.25f;
             _flash.color = new Color(1f, 0.85f, 0.55f, Mathf.Clamp01(flash));
         }
@@ -297,7 +304,7 @@ namespace ConceptHaus.Fighting.Game
             return x * x * (3f - 2f * x);
         }
 
-        void UpdateSide(Side side, in FighterState f, int comboAgainst, int wins, in RulesConfig c)
+        void UpdateSide(Side side, in FighterState f, int wins, in RulesConfig c)
         {
             // Health with a damage trail that waits, then drains to the new value.
             float health = Mathf.Clamp01(f.Health / (float)c.MaxHealth);
@@ -326,7 +333,6 @@ namespace ConceptHaus.Fighting.Game
                 SetFill(side.DriveFill[i], fill, side.Left);
                 side.Drive[i].color = f.Burnout ? BurnoutColor : fill >= 1f ? DriveColor : DriveColor * 0.7f;
             }
-            side.Burnout.gameObject.SetActive(f.Burnout && Mathf.Repeat(Time.unscaledTime, 0.6f) < 0.4f);
 
             int superBar = Mathf.Max(1, c.SuperBar);
             int stocked = f.Super / superBar;
@@ -338,78 +344,52 @@ namespace ConceptHaus.Fighting.Game
                 side.Super[i].color = full ? Color.Lerp(SuperColor, Color.white, 0.25f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f)) : SuperColor * 0.7f;
             }
             side.Stock.text = stocked.ToString();
-
-            // Combo counter: N HITS with a punch on each new hit, kept on screen a moment after the combo ends.
-            if (comboAgainst >= 2 && comboAgainst != side.ComboCurrent)
-            {
-                side.ComboShown = comboAgainst;
-                side.ComboTime = Time.unscaledTime;
-            }
-            side.ComboCurrent = comboAgainst;
-            float age = Time.unscaledTime - side.ComboTime;
-            bool showCombo = side.ComboShown >= 2 && age < 1.6f;
-            side.Combo.gameObject.SetActive(showCombo);
-            if (showCombo)
-            {
-                side.Combo.text = $"{side.ComboShown} HITS";
-                side.Combo.rectTransform.localScale = Vector3.one * (1f + 0.35f * Mathf.Clamp01(1f - age / 0.12f));
-                var col = side.Combo.color;
-                col.a = Mathf.Clamp01((1.6f - age) / 0.3f);
-                side.Combo.color = col;
-            }
         }
 
         void UpdateCall(in GameState s, in RulesConfig c)
         {
-            string call = RoundCall(s, c);
-            if (call != _lastCall)
-            {
-                _lastCall = call;
-                _callSince = Time.unscaledTime;
-            }
-            _call.gameObject.SetActive(call != null);
-            if (call == null) return;
-            _call.text = call;
-            // The winner is centred by the camera, so their name goes beside them rather than over their head.
-            int posing = runner.PosingWinner;
-            _call.rectTransform.anchorMin = _call.rectTransform.anchorMax =
-                posing == 1 ? new Vector2(0.74f, 0.55f) : posing == 2 ? new Vector2(0.26f, 0.55f) : new Vector2(0.5f, 0.7f);
-            // Slams in from large and settles.
-            float t = Mathf.Clamp01((Time.unscaledTime - _callSince) / 0.18f);
-            _call.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.8f, 1f, 1f - (1f - t) * (1f - t));
-            var col = _call.color;
-            col.a = t;
-            _call.color = col;
+            if (_text == null) return;
+            string call = RoundCall(s, c, out string second, out int posing);
+            _text.Round(call, second, posing);
         }
 
-        string RoundCall(in GameState s, in RulesConfig c)
+        /// <summary>What to call now, with a smaller second line, or null. <paramref name="posing"/> is the winner (1 or 2) while they pose.</summary>
+        string RoundCall(in GameState s, in RulesConfig c, out string second, out int posing)
         {
+            second = null;
+            posing = 0;
             if (runner.InIntro) return null;
             var r = s.Round;
             bool training = runner.Setup.Mode == GameMode.Training;
+            if (r.Phase != RoundPhase.Ready && r.Phase != RoundPhase.Fight && runner.PosingWinner != 0)
+            {
+                posing = runner.PosingWinner;
+                second = "WINS";
+                return posing == 1 ? _p1Name : _p2Name;
+            }
             switch (r.Phase)
             {
                 case RoundPhase.Ready:
                     if (r.PhaseFrame >= c.RoundReadyFrames * 2 / 3) return "FIGHT!";
                     bool final = r.P1Wins == c.RoundsToWin - 1 && r.P2Wins == c.RoundsToWin - 1;
-                    return final ? "FINAL ROUND" : $"ROUND {r.Round}";
+                    if (final) return "FINAL ROUND";
+                    if (_calledRound != r.Round) { _calledRound = r.Round; _roundText = $"ROUND {r.Round}"; }
+                    return _roundText;
                 case RoundPhase.Fight:
-                    return !training && r.PhaseFrame < 30 ? "FIGHT!" : null;
+                    return !training && r.PhaseFrame < FightCallFrames ? "FIGHT!" : null;
                 case RoundPhase.KO:
-                    if (runner.PosingWinner != 0) return WinnerCall(runner.PosingWinner);
                     if (r.LastWinner == 3) return "DOUBLE K.O.";
-                    return Perfect(s, c) ? "K.O.\n<size=70>PERFECT</size>" : "K.O.";
+                    if (Perfect(s, c)) second = "PERFECT";
+                    return "K.O.";
                 case RoundPhase.TimeOver:
-                    if (runner.PosingWinner != 0) return WinnerCall(runner.PosingWinner);
-                    return r.LastWinner == 3 ? "TIME OVER\n<size=70>DRAW</size>" : "TIME OVER";
+                    if (r.LastWinner == 3) second = "DRAW";
+                    return "TIME OVER";
                 case RoundPhase.MatchOver:
-                    return runner.PosingWinner != 0 ? WinnerCall(runner.PosingWinner) : r.MatchWinner == 3 ? "DRAW" : null;
+                    return r.MatchWinner == 3 ? "DRAW" : null;
                 default:
                     return null;
             }
         }
-
-        string WinnerCall(int winner) => $"{(winner == 1 ? _p1Name : _p2Name)}\n<size=90>WINS</size>";
 
         static bool Perfect(in GameState s, in RulesConfig c) =>
             s.Round.LastWinner == 1 ? s.P1.Health == c.MaxHealth : s.Round.LastWinner == 2 && s.P2.Health == c.MaxHealth;

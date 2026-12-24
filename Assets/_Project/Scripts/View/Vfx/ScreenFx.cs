@@ -10,8 +10,9 @@ namespace ConceptHaus.Fighting.View.Vfx
     /// backdrop (dim, vignette and character speed lines), the KO flash and drain, and white flashes.
     /// Only the look lives here: cameras, freezes and slow motion stay with whoever calls these.
     /// Runs on the game clock: hit-stop and super freeze only stop the sim, so it keeps playing through them.
-    /// Overlays are uGUI images on two overlay canvases: dim, speed lines and ink sit under the fight HUD
-    /// (sort order 5) so health bars stay readable; full-screen flashes sit above every menu.
+    /// The super's dim and speed lines are drawn by the camera, after the fight and before the HUD, and leave out what is
+    /// marked in the stencil buffer: the painted text, so that a super's name stays bright. Ink and flashes are uGUI images
+    /// on overlay canvases: ink sits under the fight HUD (sort order 5), full-screen flashes above every menu.
     /// Saturation and vignette go through a runtime URP Volume.
     /// </summary>
     public sealed class ScreenFx : MonoBehaviour
@@ -26,7 +27,10 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         RawImage _dimImage, _linesImage, _inkImage, _flashImage;
 
-        Material _inkWipe, _speedLines, _solid;
+        /// <summary>The mark that the painted text leaves in the stencil buffer (VfxPaintLetters, VfxPaint).</summary>
+        const int TextMark = 64;
+        Canvas _behind;
+        Material _inkWipe, _speedLines, _solid, _dimMaterial;
         Texture _inkTex, _linesTex;
         Volume _volume;
         ColorAdjustments _color;
@@ -82,11 +86,25 @@ namespace ConceptHaus.Fighting.View.Vfx
             _volume.sharedProfile = profile;
 
             var back = MakeCanvas("ScreenFx Backdrop", BackdropSortOrder);
-            _dimImage = MakeImage(back, "Dim", null, null);
-            _linesImage = MakeImage(back, "SpeedLines", _linesTex, _speedLines);
+            _dimMaterial = new Material(Shader.Find("UI/Default")) { hideFlags = HideFlags.HideAndDontSave };
+            LeaveTextOut(_dimMaterial);
+            if (_speedLines != null) LeaveTextOut(_speedLines);
+            var behind = MakeCanvas("ScreenFx Super", BackdropSortOrder);
+            _behind = behind.GetComponent<Canvas>();
+            _behind.renderMode = RenderMode.ScreenSpaceCamera;
+            _behind.planeDistance = 0.15f;
+            _dimImage = MakeImage(behind, "Dim", null, _dimMaterial);
+            _linesImage = MakeImage(behind, "SpeedLines", _linesTex, _speedLines);
             _inkImage = MakeImage(back, "InkWipe", _inkTex, _inkWipe);
             _flashImage = MakeImage(MakeCanvas("ScreenFx Flash", FlashSortOrder), "Flash", null, null);
             Evaluate();
+        }
+
+        static void LeaveTextOut(Material m)
+        {
+            m.SetFloat("_Stencil", TextMark);
+            m.SetFloat("_StencilComp", (float)CompareFunction.NotEqual);
+            m.SetFloat("_StencilReadMask", TextMark);
         }
 
         Transform MakeCanvas(string name, int order)
@@ -201,6 +219,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         void UpdateImages()
         {
             if (_dimImage == null) return;
+            if (_behind.worldCamera == null) _behind.worldCamera = FindFirstObjectByType<FightCamera>() is FightCamera fight ? fight.GetComponent<Camera>() : Camera.main;
             _dimImage.enabled = _dim > 0.001f;
             if (_dimImage.enabled) _dimImage.color = new Color(0f, 0f, 0f, _dim);
 
@@ -256,6 +275,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (_inkWipe != null) DestroyImmediate(_inkWipe);
             if (_speedLines != null) DestroyImmediate(_speedLines);
             if (_solid != null) DestroyImmediate(_solid);
+            if (_dimMaterial != null) DestroyImmediate(_dimMaterial);
         }
     }
 }

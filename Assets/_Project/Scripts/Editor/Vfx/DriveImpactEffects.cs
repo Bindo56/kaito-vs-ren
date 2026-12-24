@@ -18,6 +18,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public const string RushMeshFolder = Root + "/Meshes/DriveRush";
         public const string SparkMeshFolder = Root + "/Meshes/HitSparks";
         public const string FireMeshFolder = Root + "/Meshes/Fire";
+        public const string TextMeshFolder = Root + "/Meshes/Lettering";
         public const string Mask = "T_PaintMask";
         const string PalettePath = Root + "/PaintPalette.asset";
         static readonly Vector3 Contact = new Vector3(0f, 1.25f, 0f);
@@ -26,7 +27,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         // ------------------------------------------------------------------ materials
 
-        static Material Paint(string name, float dry, float wear, float streaks, float shade, float inkEdge, float outline, float fly = 0f, float bright = 1f, float mute = 0f, bool noAccent = false)
+        internal static Material Paint(string name, float dry, float wear, float streaks, float shade, float inkEdge, float outline, float fly = 0f, float bright = 1f, float mute = 0f, bool noAccent = false)
         {
             return SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Paint"), m =>
             {

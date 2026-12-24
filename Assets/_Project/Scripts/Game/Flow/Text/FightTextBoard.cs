@@ -1,0 +1,562 @@
+using System.Collections.Generic;
+using ConceptHaus.Fighting.Sim;
+using ConceptHaus.Fighting.View;
+using ConceptHaus.Fighting.View.Vfx;
+using UnityEngine;
+
+namespace ConceptHaus.Fighting.Game
+{
+    /// <summary>
+    /// The graffiti text over the fight: damage numbers, move names, counters and small calls, the hit counters, the round
+    /// calls and the Burnout signs. <see cref="FightHud"/> makes it and tells it the round calls. It only reads the match; what it reads
+    /// is explained at <see cref="DamageReader"/>. Every word is made at the start and used again.
+    /// Places are shares of the picture. The fighters' heads are at about 0.54 of its height and the gauges end at
+    /// 0.85, so calls stand between the two; the words are behind the bodies in any case.
+    /// </summary>
+    [DefaultExecutionOrder(200)] // after the fight camera
+    public sealed class FightTextBoard : MonoBehaviour
+    {
+        const float Margin = 0.035f;
+        const float CallY = 0.765f, HitsY = 0.64f, TotalY = 0.57f;
+        const float SpecialHeight = 0.09f, SmallHeight = 0.07f, CounterHeight = 0.1f, PunishHeight = 0.092f;
+        const float SpecialFrames = 48f, SmallFrames = 40f, CounterFrames = 50f, SuperFrames = 56f;
+        /// <summary>The block of a super's name on the empty side behind the fighter.</summary>
+        const float SuperWidth = 0.3f, SuperTall = 0.44f, SuperY = 0.5f;
+        const float HitsSeconds = 1.6f;
+        const float NumberFrames = 34f, SmallNumber = 0.048f, BigNumber = 0.085f, BigDamage = 2200f;
+        const int NumbersEach = 3, RestartFrames = 30, WarmPictures = 3;
+        const float Quick = 4f;
+        /// <summary>Metres from the middle of a body to its number, and how far a body that is pushed back takes it along;
+        /// a body that flies is stretched out and needs more room.</summary>
+        const float FromBody = 0.46f, TakenAlong = 1.8f, Stretched = 0.4f;
+
+        sealed class Side
+        {
+            public readonly DamageReader Damage = new DamageReader();   // taken by this fighter
+            public readonly ActionReader Action = new ActionReader();
+            public readonly PaintWord[] Numbers = new PaintWord[NumbersEach];
+            public readonly Vector3[] NumberAt = new Vector3[NumbersEach];
+            public readonly float[] NumberWay = new float[NumbersEach], NumberMoved = new float[NumbersEach];
+            public int Number;
+            public PaintWord Hits, Total, Burnout;
+            public int HitsShown;
+            public float HitsTime = -10f;
+            public bool NewHit;
+            public FighterState Before;
+            public string[][] Names;     // of each move, in capitals, cut into the lines of a super's name
+            public string[] Name;
+            public LetterColors Colors;
+        }
+
+        MatchRunner _runner;
+        FightTextStyle _style;
+        Camera _cam;
+        readonly Side[] _sides = { new Side(), new Side() };
+        readonly List<PaintWord> _all = new List<PaintWord>();
+        readonly CallOrder _order = new CallOrder();
+        PaintWord[] _calls;             // two, so that one can break up while the next comes in
+        int _call;
+        PaintWord _versus;
+        SimData _data;
+        string _round;
+        int _lastFrame, _warm;
+        RoundPhase _lastPhase;
+
+        public static FightTextBoard Create(MatchRunner runner, FightTextStyle style)
+        {
+            var board = new GameObject("Fight Text").AddComponent<FightTextBoard>();
+            board._runner = runner;
+            board._style = style;
+            board.Make();
+            return board;
+        }
+
+        PaintWord New(string name)
+        {
+            var w = PaintWord.Create(transform, _style, name);
+            _all.Add(w);
+            return w;
+        }
+
+        void Make()
+        {
+            _calls = new[] { New("Call 1"), New("Call 2") };
+            _versus = New("Versus");
+            for (int i = 0; i < 2; i++)
+            {
+                var s = _sides[i];
+                for (int n = 0; n < NumbersEach; n++) s.Numbers[n] = New($"P{i + 1} Damage {n + 1}");
+                s.Hits = New($"P{i + 1} Hits");
+                s.Total = New($"P{i + 1} Total");
+                s.Burnout = New($"P{i + 1} Burnout");
+            }
+        }
+
+        /// <summary>The words on the screen now, for reviews and tests.</summary>
+        public IEnumerable<PaintWord> Words => _all;
+
+        public void CutAll()
+        {
+            foreach (var w in _all) w.Cut();
+            foreach (var s in _sides) { s.Damage.Reset(); s.Action.Reset(); s.Before = default; s.HitsShown = 0; s.HitsTime = -10f; }
+            _order.Free();
+            _round = null;
+        }
+
+        void OnDisable() { if (_calls != null) CutAll(); }
+
+        // ------------------------------------------------------------------ each picture
+
+        void LateUpdate()
+        {
+            if (_runner == null || _runner.Rules == null || _runner.Data == null) return;
+            if (_cam == null) _cam = _runner.Eye;
+            if (_cam == null) return;
+            if (_data != _runner.Data) { NewFighters(); CutAll(); }
+            if (_warm < WarmPictures) { WarmUp(); return; }
+
+            ref readonly var s = ref _runner.State;
+            if (s.Frame + RestartFrames < _lastFrame || (s.Round.Phase == RoundPhase.Ready && _lastPhase != RoundPhase.Ready)) CutAll();
+            _lastFrame = s.Frame;
+            _lastPhase = s.Round.Phase;
+
+            if (!_runner.InIntro)
+            {
+                ReadActions(s);
+                ReadDamage(0, s.P1, s);
+                ReadDamage(1, s.P2, s);
+                _sides[0].Before = s.P1;
+                _sides[1].Before = s.P2;
+            }
+            ShowHits(0);
+            ShowHits(1);
+            ShowBurnout(0, s.P1.Burnout && !_runner.InIntro);
+            ShowBurnout(1, s.P2.Burnout && !_runner.InIntro);
+            if (_order.Now != CallOrder.Rank.None && !_calls[_call].Holding) _order.Free();
+            Draw();
+        }
+
+        void NewFighters()
+        {
+            _data = _runner.Data;
+            for (int i = 0; i < 2; i++)
+            {
+                var side = _sides[i];
+                var moves = _data.Character(i).Moves;
+                side.Colors = _style.For(_data.Character(i).Name);
+                side.Name = new string[moves.Length];
+                side.Names = new string[moves.Length][];
+                for (int m = 0; m < moves.Length; m++)
+                {
+                    side.Name[m] = Shout(_runner.MoveName(i, m));
+                    side.Names[m] = Lines(side.Name[m]);
+                }
+            }
+        }
+
+        /// <summary>A move's name without what stands in brackets (its strength), in capitals.</summary>
+        public static string Shout(string name)
+        {
+            int at = (name ?? "").IndexOf('(');
+            return (at >= 0 ? name.Substring(0, at) : name ?? "").Trim().ToUpperInvariant();
+        }
+
+        /// <summary>One word to a line; the very short ones stay with the next.</summary>
+        public static string[] Lines(string name)
+        {
+            var lines = new List<string>();
+            string kept = "";
+            foreach (string word in name.Split(' '))
+            {
+                kept += kept == "" ? word : " " + word;
+                if (word.Length <= 2) continue;
+                lines.Add(kept);
+                kept = "";
+            }
+            if (kept != "") lines.Add(kept);
+            return lines.ToArray();
+        }
+
+        // ------------------------------------------------------------------ calls
+
+        /// <summary>The word for a new call if nothing stronger stands there; the old one breaks up.</summary>
+        PaintWord Take(CallOrder.Rank rank, int player)
+        {
+            int before = _order.Player;
+            if (!_order.Take(rank, player)) return null;
+            // on the same spot the old word would only be in the way of the new one
+            if (before == player || rank == CallOrder.Rank.Round) _calls[_call].Cut(); else _calls[_call].Stop(Quick);
+            _call = 1 - _call;
+            var w = _calls[_call];
+            w.Cut();
+            w.MaxWidth = 1f;
+            w.Pivot = w.Tilt = w.Life = 0f;
+            w.Impact = rank == CallOrder.Rank.Super ? 0.6f : rank == CallOrder.Rank.Round ? 0.7f : 1f;
+            return w;
+        }
+
+        /// <summary>A call at a fighter's own side of the picture, from the edge inwards.</summary>
+        void AtSide(PaintWord w, int player, float height, float frames)
+        {
+            bool left = OnLeft(player);
+            w.Place = new Vector2(left ? Margin : 1f - Margin, CallY);
+            w.Pivot = left ? -1f : 1f;
+            w.Height = height;
+            w.MaxWidth = 0.46f;
+            w.Tilt = 2.5f;
+            w.Life = frames;
+            w.Show();
+        }
+
+        /// <summary>Whether a fighter is the one further left in the picture.</summary>
+        bool OnLeft(int player)
+        {
+            ref readonly var s = ref _runner.State;
+            int own = player == 0 ? s.P1.X : s.P2.X, other = player == 0 ? s.P2.X : s.P1.X;
+            return own == other ? player == 0 : own < other;
+        }
+
+        void ReadActions(in GameState s)
+        {
+            bool thrown1 = _sides[0].Before.ActionId == ActionId.Thrown, thrown2 = _sides[1].Before.ActionId == ActionId.Thrown;
+            for (int i = 0; i < 2; i++)
+            {
+                var side = _sides[i];
+                ref readonly var f = ref i == 0 ? ref s.P1 : ref s.P2;
+                // two throws at once: neither was caught first, and the call goes to player 1's side
+                bool escaped = i == 0 ? thrown1 || !thrown2 : thrown2;
+                if (f.ActionId == ActionId.Thrown && side.Before.ActionId != ActionId.Thrown && s.Round.Phase == RoundPhase.Fight &&
+                    CounterReader.PunishThrow(f, _data.Character(1 - i), _runner.Rules.Config)) Counter(1 - i, true);
+                var change = side.Action.Read(f, _data.Character(i), s.Frame, escaped);
+                if (change == TextChange.Withdrawn)
+                {
+                    if (_order.Player == i + 1 && _order.Now != CallOrder.Rank.Counter && _order.Now != CallOrder.Rank.Round) { _calls[_call].Stop(Quick); _order.Free(); }
+                }
+                else if (change == TextChange.New && s.Round.Phase == RoundPhase.Fight) Began(i, side);
+            }
+        }
+
+        void Began(int player, Side side)
+        {
+            var a = side.Action;
+            float size = FightTextOptions.MoveNameSize(_style);
+            switch (a.Kind)
+            {
+                case ActionReader.Call.DriveRush: Small(player, "DRIVE RUSH"); break;
+                case ActionReader.Call.DriveImpact: Small(player, "DRIVE IMPACT", a.Reversal); break;
+                case ActionReader.Call.ThrowEscape: Small(player, "THROW ESCAPE"); break;
+                case ActionReader.Call.Special when !FightTextOptions.MoveNames(_style):
+                    if (a.Reversal) Small(player, "REVERSAL");
+                    break;
+                case ActionReader.Call.Special:
+                {
+                    var w = Take(CallOrder.Rank.Special, player + 1);
+                    if (w == null) return;
+                    w.Clear();
+                    if (a.Reversal) w.Line("REVERSAL", 0.55f);
+                    w.Line(side.Name[a.Move]).Build(side.Colors, OnLeft(player) ? -1f : 1f);
+                    AtSide(w, player, SpecialHeight * size, SpecialFrames);
+                    break;
+                }
+                case ActionReader.Call.Super when FightTextOptions.MoveNames(_style):
+                {
+                    var w = Take(CallOrder.Rank.Super, player + 1);
+                    if (w == null) return;
+                    w.Clear();
+                    foreach (string line in side.Names[a.Move]) w.Line(line);
+                    w.Justify().Build(side.Colors);
+                    // behind the fighter's back, where neither body is while the camera looks at them
+                    bool facesRight = (player == 0 ? _runner.State.P1 : _runner.State.P2).Facing > 0;
+                    w.Place = new Vector2(facesRight ? Margin + 0.01f : 1f - Margin - 0.01f, SuperY);
+                    w.Pivot = facesRight ? -1f : 1f;
+                    w.Height = SuperTall * size / w.Size.y;
+                    w.MaxWidth = SuperWidth * Mathf.Min(1.1f, size);
+                    w.Tilt = 5f;
+                    w.Life = SuperFrames;
+                    w.Show();
+                    break;
+                }
+            }
+        }
+
+        void Small(int player, string text, bool reversal = false)
+        {
+            var w = Take(CallOrder.Rank.Small, player + 1);
+            if (w == null) return;
+            w.Clear();
+            if (reversal) w.Line("REVERSAL", 0.6f);
+            w.Line(text).Build(_sides[player].Colors, OnLeft(player) ? -1f : 1f);
+            AtSide(w, player, SmallHeight, SmallFrames);
+        }
+
+        void Counter(int player, bool punish)
+        {
+            var w = Take(CallOrder.Rank.Counter, player + 1);
+            if (w == null) return;
+            // in the yellow of the fighter's paint
+            var c = _sides[player].Colors;
+            c.top = _style.calls.top2;
+            c.bottom = _style.calls.bottom2;
+            w.Clear();
+            if (punish) w.Line("PUNISH", 1f).Line("COUNTER", 0.62f); else w.Line("COUNTER");
+            w.Build(c, OnLeft(player) ? -1f : 1f);
+            AtSide(w, player, punish ? PunishHeight : CounterHeight, CounterFrames);
+        }
+
+        /// <summary>
+        /// The round call that should stand now, or null. <paramref name="second"/> is a smaller second line.
+        /// Called by the HUD for every picture; the word changes only when the call does.
+        /// </summary>
+        public void Round(string call, string second, int posing)
+        {
+            if (_warm < WarmPictures || call == _round) return;
+            _round = call;
+            if (call == null)
+            {
+                if (_order.Now == CallOrder.Rank.Round) { _calls[_call].Stop(12f); _order.Free(); }
+                return;
+            }
+            var w = Take(CallOrder.Rank.Round, 0);
+            foreach (var s in _sides) s.HitsTime = -10f;
+            w.Clear().Line(call);
+            if (second != null) w.Line(second, posing != 0 ? 0.8f : 0.5f);
+            if (posing != 0)
+            {
+                // the camera centres the winner, so the name goes beside them
+                w.Build(_sides[posing - 1].Colors);
+                w.Place = new Vector2(posing == 1 ? 0.76f : 0.24f, 0.56f);
+                w.Height = 0.19f;
+                w.MaxWidth = 0.36f;
+                w.Tilt = 4f;
+            }
+            else
+            {
+                bool ko = call.EndsWith("K.O.");
+                w.Build(_style.calls, 0f, true);
+                w.Place = new Vector2(0.5f, second != null ? 0.695f : 0.7f);
+                w.Height = ko ? (second != null ? 0.165f : 0.19f) : call == "FIGHT!" ? 0.17f : 0.13f;
+                w.MaxWidth = 0.62f;
+                w.Tilt = 2f;
+            }
+            w.Show();
+        }
+
+        /// <summary>VS between the two fighters at the end of the walk-in.</summary>
+        public void Versus(bool on)
+        {
+            if (_warm < WarmPictures) return;
+            if (!on) { _versus.Stop(8f); return; }
+            if (_versus.Holding) return;
+            _versus.Clear().Line("VS").Build(_style.calls);
+            _versus.Place = new Vector2(0.49f, 0.61f);
+            _versus.Height = 0.22f;
+            _versus.Tilt = 4f;
+            _versus.Show();
+        }
+
+        // ------------------------------------------------------------------ numbers
+
+        void ReadDamage(int victim, in FighterState v, in GameState s)
+        {
+            var side = _sides[victim];
+            var change = side.Damage.Read(v, s.Frame);
+            if (change == TextChange.None) return;
+            int attacker = 1 - victim;
+            var word = side.Numbers[side.Number];
+            var other = _sides[attacker];
+            int hits = side.Damage.Hit;
+            if (change == TextChange.Withdrawn)
+            {
+                word.Cut();
+                other.HitsShown = hits;
+                if (hits >= 2) Refresh(other, side, attacker); else other.HitsTime = -10f;
+                return;
+            }
+            bool isNew = change == TextChange.New;
+            if (hits >= 2)
+            {
+                if (isNew) { other.HitsTime = Time.time; other.NewHit = true; }
+                other.HitsShown = hits;
+                Refresh(other, side, attacker);
+            }
+            if (isNew && side.Damage.First)
+            {
+                ref readonly var a = ref attacker == 0 ? ref s.P1 : ref s.P2;
+                var counter = CounterReader.Read(side.Before, _data.Character(victim), a, _data.Character(attacker), side.Damage.Damage, _runner.Rules.Config);
+                if (counter != HitResolver.CounterKind.None) Counter(attacker, counter == HitResolver.CounterKind.PunishCounter);
+            }
+            if (!FightTextOptions.DamageNumbers(_style)) return;
+            if (isNew)
+            {
+                word.Stop(Quick);
+                side.Number = (side.Number + 1) % NumbersEach;
+                word = side.Numbers[side.Number];
+                word.Cut();
+                Vector3 at = HitAt(attacker, v);
+                float away = v.X == (attacker == 0 ? s.P1.X : s.P2.X) ? -v.Facing : Mathf.Sign(v.X - (attacker == 0 ? s.P1.X : s.P2.X));
+                side.NumberWay[side.Number] = away;
+                side.NumberMoved[side.Number] = 0f;
+                // behind the back at the height of the hit, a little above it
+                side.NumberAt[side.Number] = new Vector3(SimSpace.ToMeters(v.X) + away * FromBody, Mathf.Clamp(at.y + 0.22f, 0.75f, 2.4f), 0f);
+            }
+            else if (!word.Visible) return;
+            int damage = side.Damage.Damage;
+            word.Clear().Number(damage).Build(other.Colors, 0f, false, false);
+            word.Height = Mathf.Lerp(SmallNumber, BigNumber, Mathf.Sqrt(Mathf.Clamp01(damage / BigDamage))) * FightTextOptions.DamageNumberSize(_style);
+            word.Pivot = -side.NumberWay[side.Number];
+            word.Tilt = 6f * side.NumberWay[side.Number];
+            word.Life = NumberFrames;
+            word.Impact = 0.7f;
+            if (isNew) word.Show();
+        }
+
+        /// <summary>Where the hit landed: from its event if it is one of this picture's, else the middle of the body.</summary>
+        Vector3 HitAt(int attacker, in FighterState v)
+        {
+            for (int i = _runner.FrameEventCount - 1; i >= 0; i--)
+            {
+                var e = _runner.FrameEvent(i);
+                if (e.Type == SimEventType.Hit && e.Player == attacker) return SimSpace.ToWorld(e.X, e.Y);
+            }
+            return SimSpace.ToWorld(v.X, v.Y) + Vector3.up;
+        }
+
+        void Refresh(Side attacker, Side victim, int player)
+        {
+            float align = player == 0 ? -1f : 1f;
+            attacker.Hits.Clear().Number(attacker.HitsShown, " HITS").Build(attacker.Colors, align, true);
+            attacker.Total.Clear().Number(victim.Damage.Total, " DAMAGE").Build(attacker.Colors, align, false, false);
+        }
+
+        void ShowHits(int player)
+        {
+            var side = _sides[player];
+            bool on = side.HitsShown >= 2 && Time.time - side.HitsTime < HitsSeconds && _order.Now < CallOrder.Rank.Super;
+            if (!on)
+            {
+                side.Hits.Stop(8f);
+                side.Total.Stop(8f);
+                return;
+            }
+            float edge = player == 0 ? Margin : 1f - Margin;
+            Fix(side.Hits, player, edge, HitsY, 0.055f);
+            Fix(side.Total, player, edge, TotalY, 0.034f);
+            // every new hit knocks the counter again
+            if (!side.Hits.Holding || side.NewHit) { side.Hits.Impact = 0.5f; side.Hits.Show(); }
+            side.NewHit = false;
+            if (!side.Total.Holding) { side.Total.Impact = 0f; side.Total.Show(); }
+        }
+
+        static void Fix(PaintWord w, int player, float edge, float y, float height)
+        {
+            w.Place = new Vector2(edge, y);
+            w.Pivot = player == 0 ? -1f : 1f;
+            w.Height = height;
+            w.Tilt = 2f;
+            w.MaxWidth = 0.3f;
+        }
+
+        void ShowBurnout(int player, bool on)
+        {
+            var w = _sides[player].Burnout;
+            if (!on) { w.Stop(8f); return; }
+            if (w.Holding) return;
+            w.Clear().Line("BURNOUT").Build(_style.burnout, 0f, false, false);
+            w.Show();
+        }
+
+        // ------------------------------------------------------------------ drawing
+
+        void Draw()
+        {
+            var eye = _cam.transform;
+            // behind whichever of the two stands further back, seen from the camera
+            float depth = 0f;
+            for (int i = 0; i < 2; i++)
+            {
+                var who = _runner.Fighter(i);
+                if (who != null) depth = Mathf.Max(depth, Vector3.Dot(who.position - eye.position, eye.forward));
+            }
+            depth = Mathf.Max(1f, depth + PaintWord.Behind);
+            float aspect = _cam.aspect, unit = FightHud.Unit(aspect);
+            for (int i = 0; i < 2; i++)
+            {
+                var side = _sides[i];
+                // next to the Drive gauge, whose place comes from the HUD's own scaling
+                side.Burnout.Place = new Vector2(i == 0 ? FightHud.BurnoutX * unit / aspect : 1f - FightHud.BurnoutX * unit / aspect, 1f - FightHud.BurnoutY * unit);
+                side.Burnout.Pivot = i == 0 ? -1f : 1f;
+                side.Burnout.Height = 44f * unit;
+            }
+            foreach (var w in _calls) w.Draw(_cam, depth);
+            _versus.Draw(_cam, depth);
+            for (int i = 0; i < 2; i++)
+            {
+                _sides[i].Hits.Draw(_cam, depth);
+                _sides[i].Total.Draw(_cam, depth);
+                _sides[i].Burnout.Draw(_cam, depth);
+            }
+            for (int i = 0; i < 2; i++)
+                for (int n = 0; n < NumbersEach; n++) DrawNumber(_sides[i], n, depth, aspect);
+        }
+
+        void DrawNumber(Side side, int n, float depth, float aspect)
+        {
+            var w = side.Numbers[n];
+            if (!w.Visible) return;
+            var victim = _runner.Fighter(side == _sides[0] ? 0 : 1);
+            if (victim != null)
+            {
+                float behind = (victim.position.x - side.NumberAt[n].x) * side.NumberWay[n] + FromBody + (victim.position.y > 0.05f ? Stretched : 0f);
+                float move = Mathf.Clamp(behind, 0f, TakenAlong - side.NumberMoved[n]);
+                side.NumberMoved[n] += move;
+                side.NumberAt[n].x += move * side.NumberWay[n];
+            }
+            Vector3 at = _cam.WorldToViewportPoint(side.NumberAt[n]);
+            float wide = w.Size.x * w.Height / aspect, high = w.Height, way = side.NumberWay[n];
+            float x = at.x, y = at.y;
+            float end = x + way * wide;
+            if (end > 1f - Margin || end < Margin)
+            {
+                // no room behind a cornered fighter: over the head instead
+                x = Mathf.Clamp(x, Margin + (way > 0f ? 0f : wide), 1f - Margin - (way > 0f ? wide : 0f));
+                y = Mathf.Max(y, _cam.WorldToViewportPoint(new Vector3(side.NumberAt[n].x, 1.95f, 0f)).y + high * 0.5f);
+            }
+            float left = way > 0f ? x : x - wide;
+            y = Clear(y, left, wide, high);
+            w.Place = new Vector2(x, y);
+            w.Draw(_cam, depth);
+        }
+
+        /// <summary>Moves a number down until it is clear of the calls and the hit counters.</summary>
+        float Clear(float y, float left, float wide, float high)
+        {
+            const float Gap = 0.015f;
+            for (int i = 0; i < _all.Count; i++)
+            {
+                var w = _all[i];
+                if (!w.Holding || !Solid(w)) continue;
+                var r = w.Covers;
+                if (left > r.xMax + Gap || left + wide < r.xMin - Gap || y - high * 0.5f > r.yMax + Gap || y + high * 0.5f < r.yMin - Gap) continue;
+                y = r.yMin - Gap - high * 0.5f;
+            }
+            return y;
+        }
+
+        bool Solid(PaintWord w) => w == _calls[0] || w == _calls[1] || w == _sides[0].Hits || w == _sides[0].Total || w == _sides[1].Hits || w == _sides[1].Total;
+
+        /// <summary>Draws one word behind the backdrop for the first pictures: the graphics card sets a shader up when it is first used.</summary>
+        void WarmUp()
+        {
+            var w = _calls[0];
+            if (_warm == 0)
+            {
+                foreach (var each in _all) each.Clear().Line("0123456789").Build(_style.calls); // meshes at their size from the start
+                w.Place = new Vector2(0.5f, 0.6f);
+                w.Height = 0.05f;
+                w.Show();
+            }
+            w.Draw(_cam, 30f);
+            if (++_warm == WarmPictures) CutAll();
+        }
+    }
+}

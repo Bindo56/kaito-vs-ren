@@ -14,7 +14,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         void OnPreprocessModel()
         {
             if (!assetPath.StartsWith(DriveImpactEffects.MeshFolder) && !assetPath.StartsWith(DriveImpactEffects.RushMeshFolder) &&
-                !assetPath.StartsWith(DriveImpactEffects.SparkMeshFolder) && !assetPath.StartsWith(DriveImpactEffects.FireMeshFolder)) return;
+                !assetPath.StartsWith(DriveImpactEffects.SparkMeshFolder) && !assetPath.StartsWith(DriveImpactEffects.FireMeshFolder) &&
+                !assetPath.StartsWith(DriveImpactEffects.TextMeshFolder)) return;
             var m = (ModelImporter)assetImporter;
             m.bakeAxisConversion = true;
             m.globalScale = 1f;
@@ -24,7 +25,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             m.importNormals = ModelImporterNormals.Import;
             m.importTangents = ModelImporterTangents.None;
             m.meshCompression = ModelImporterMeshCompression.Off;
-            m.isReadable = false;
+            m.isReadable = assetPath.EndsWith("/VFX_TX_Letters.fbx"); // words are put together from its letters
         }
 
         void OnPreprocessTexture()

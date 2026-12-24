@@ -20,6 +20,7 @@ namespace ConceptHaus.Fighting.Editor
     /// Drive Rushes played with real inputs at normal speed. Every frame waits for the graphics card, so a time is the
     /// whole cost of that frame. For batch mode; writes CH_OUT/bench.txt.
     /// CH_BENCH=fire plays Ren's fireballs instead: on a burning opponent, up close and against Kaito's ki blast.
+    /// CH_TEXT=hud leaves the on-screen text out and CH_TEXT=off the whole HUD, to see what they cost.
     /// </summary>
     [InitializeOnLoad]
     public static class FightBench
@@ -93,6 +94,7 @@ namespace ConceptHaus.Fighting.Editor
         static readonly List<string> Slow = new List<string>();
         const float SlowMs = 11f;
         static int _collections;
+        static bool _textOff;
 
         static void Begin()
         {
@@ -105,6 +107,8 @@ namespace ConceptHaus.Fighting.Editor
             _cam.enabled = false;
             _pixel = new Texture2D(1, 1, TextureFormat.RGB24, false);
             Object.FindFirstObjectByType<GameFlow>().gameObject.SetActive(false);
+            Object.FindFirstObjectByType<FightHud>(FindObjectsInactive.Include).enabled = System.Environment.GetEnvironmentVariable("CH_TEXT") != "off";
+            _textOff = System.Environment.GetEnvironmentVariable("CH_TEXT") == "hud";
             _hands = new Hands { Runner = _runner };
             _start = Time.realtimeSinceStartup;
             var loop = PlayerLoop.GetCurrentPlayerLoop();
@@ -116,6 +120,7 @@ namespace ConceptHaus.Fighting.Editor
         {
             if (_runner == null) return;
             float now = Time.realtimeSinceStartup - _start;
+            if (_textOff && Object.FindFirstObjectByType<FightTextBoard>() is FightTextBoard board) { board.enabled = false; _textOff = false; }
             _cam.Render();
             RenderTexture.active = _rt;
             _pixel.ReadPixels(new Rect(0, 0, 1, 1), 0, 0); // waits for the graphics card
