@@ -52,7 +52,7 @@ namespace ConceptHaus.Fighting.View
         /// <summary>The same up at the hip, where the leg is as thick as the body; and what a belly and a chest add for a fist.</summary>
         const float FootAtHip = 0.44f, FistAtBelly = 0.36f, FistAtChest = 0.095f;
         /// <summary>The same for a guarding forearm, which the limb meets rather than sinks into.</summary>
-        const float FootAtGuard = 0.232f, FistAtGuard = 0.125f;
+        const float FootAtGuard = 0.218f, FistAtGuard = 0.107f;
         /// <summary>A fist coming down on a guard is set this far below the guard's top knuckles, so the two meet, in metres.</summary>
         const float FistOnGuard = 0.09f;
         /// <summary>A limb this far above the knuckles or below the elbows still meets the guard, in metres.</summary>
@@ -499,7 +499,7 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>How much earlier a rising fist stops at a crouching body, and at a crouching guard, in metres.</summary>
-        const float RisingSkin = 0.025f, RisingGuardSkin = 0.075f;
+        const float RisingSkin = 0.025f, RisingGuardSkin = 0.055f;
         /// <summary>How much of that a fist above the hands does not need, in metres: it comes down on them instead of up between the arms.</summary>
         const float OverHands = 0.06f;
 
