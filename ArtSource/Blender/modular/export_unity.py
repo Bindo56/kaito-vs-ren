@@ -78,7 +78,8 @@ def copy(im):
     if os.path.exists(src): shutil.copyfile(os.path.join(TEX, INKED[name]) if name in INKED else src, os.path.join(DST, "Textures", name))
     else: log("missing image", im.name, src); return None
     return name
-INKED = {"T_Gloves_Kaito_Color.png": "T_Gloves_Kaito_Waves.png", "T_Gauntlets_Ren_Color.png": "T_Gauntlets_Ren_Flames.png"}  # paint_ink.py
+INKED = {"T_Gloves_Kaito_Color.png": "T_Gloves_Kaito_Waves.png", "T_Gauntlets_Ren_Color.png": "T_Gauntlets_Ren_Flames.png",  # paint_ink.py
+         "T_Skin_Normal.png": "T_Skin_Normal_Depth.png", "T_Skin_Mask.png": "T_Skin_Mask_Depth.png"}  # paint_depth.py
 mats = {}
 for name, (objs, *_rest) in PIECES.items():
     for on in objs:
@@ -94,7 +95,8 @@ for name, (objs, *_rest) in PIECES.items():
                             "alphaClip": alpha is not None or p.inputs["Alpha"].default_value < .99, "tint": tint, "smoothness": 1 - p.inputs["Roughness"].default_value,
                             "transparent": p.inputs["Alpha"].default_value < .99 and alpha is None, "alpha": p.inputs["Alpha"].default_value}
 if not ONLY:
-    for who in ("Kaito", "Ren"): shutil.copyfile(os.path.join(TEX, f"T_Skin_{who}_Color.png"), os.path.join(DST, "Textures", f"T_Skin_{who}_Color.png"))  # tattooed skins
+    for who in ("Kaito", "Ren"): shutil.copyfile(os.path.join(TEX, f"T_Skin_{who}_Depth.png"), os.path.join(DST, "Textures", f"T_Skin_{who}_Color.png"))  # tattooed skins with depth
+    for kind in ("Normal", "Mask"): shutil.copyfile(os.path.join(TEX, f"T_Skin_Kaito_{kind}_Depth.png"), os.path.join(DST, "Textures", f"T_Skin_Kaito_{kind}.png"))  # his face is drawn, Ren's is not
 log("materials", json.dumps(mats, indent=1))
 
 # ---------------------------------------------------------------- one FBX per piece
