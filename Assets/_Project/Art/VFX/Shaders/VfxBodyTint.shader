@@ -93,7 +93,7 @@ Shader "ConceptHaus/VFX/BodyTint"
                 float drawing = floor(_Time.y * 10);
                 float2 nuv = float2(i.posWS.x + i.posWS.z, i.posWS.y) * _NoiseScroll.zw * 0.5 + drawing * 0.1 * _NoiseScroll.xy + float2(drawing * 0.37, 0);
                 half3 marks = SAMPLE_TEXTURE2D(_PaintTex, sampler_PaintTex, nuv).rgb;
-                half3 cloth = SAMPLE_TEXTURE2D(_PaintTex, sampler_PaintTex, i.cloth.xy * 1.7).rgb;
+                half3 cloth = SAMPLE_TEXTURE2D(_PaintTex, sampler_PaintTex, i.cloth.xy * 0.8).rgb;
 
                 // on the skin and the cloth behind the front of the sweep, whose border is torn as well
                 half torn = i.gradient + (marks.r - 0.5h) * 0.16h;

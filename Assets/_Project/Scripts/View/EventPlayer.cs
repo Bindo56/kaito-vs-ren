@@ -471,7 +471,7 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>How broad the trail is: the stronger the button the broader, and the Overdrive one stands out.</summary>
-        public static float StrikeSize(string id) => id == "CA" ? 1.15f : id.StartsWith("SA") ? 1f : id.EndsWith("PP") || id.EndsWith("KK") ? 1.25f : id[3] == 'L' ? 0.85f : id[3] == 'H' ? 1.12f : 1f;
+        public static float StrikeSize(string id) => id == "CA" ? 1.15f : id.StartsWith("SA") ? 1f : id.EndsWith("PP") ? 1.15f : id.EndsWith("KK") ? 1.25f : id[3] == 'L' ? 0.85f : id[3] == 'H' ? 1.12f : 1f;
 
         void TrailStarts(string id, float size, int player, in FighterState f, Transform who)
         {
@@ -834,7 +834,7 @@ namespace ConceptHaus.Fighting.View
                     if (_tints[p] == null) _tints[p] = who.gameObject.AddComponent<FighterTint>();
                 }
                 _tints[p].Init(template);
-                if (fresh) _tints[p].ClearPaint();
+                if (fresh) _tints[p].Clear();
                 _tints[p].Warm(vfx.Library.BodyPaint, vfx.Library.BodyFire, _warmPictures <= WarmPictures, vfx.Library.BodyKi);
                 var f = p == 0 ? _state.State.P1 : _state.State.P2;
                 var look = FighterTint.Look.None;

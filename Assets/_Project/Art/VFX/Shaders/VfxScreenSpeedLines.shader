@@ -51,11 +51,12 @@ Shader "ConceptHaus/Screen/SpeedLines"
             half4 frag(v2f i) : SV_Target
             {
                 float2 p = (i.uv - 0.5) * float2(_Aspect, 1);
-                float r = length(p * float2(0.86, 1.12)), turn = atan2(p.y, p.x) / 6.2831853 + 0.5;
+                float2 q = abs(i.uv - 0.5) * 2, q2 = q * q;
+                float r = sqrt(sqrt(dot(q2, q2))), turn = atan2(p.y, p.x) / 6.2831853 + 0.5;
                 half hairs = tex2Dgrad(_MainTex, float2(r * 0.8, turn * 9), ddx(p) * 0.5, ddy(p) * 0.5).r; // no seam where the turn starts over
                 half rough = tex2D(_MainTex, p * 1.7).g;
                 half4 c = 0;
-                float3 back = Ring(turn, r, 17, 0.86, 0.62, 0.2), mid = Ring(turn, r, 23, 0.92, 0.66, 0.6);
+                float3 back = Ring(turn, r, 19, 1.02, 0.74, 0.2), mid = Ring(turn, r, 27, 1.04, 0.78, 0.6);
                 float torn = (hairs - 0.5) * 0.14 - step(rough, 0.12) * 0.1;
                 if (back.x + torn > 0) c = half4(_Ink.rgb, 1);
                 if (mid.x + torn > 0)

@@ -29,7 +29,8 @@ namespace ConceptHaus.Fighting.Editor
     {
         const string Pending = "ConceptHaus.FightBench";
         const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
-        const float WarmUp = 0.35f, SceneSeconds = 2.2f;
+        const float WarmUp = 0.35f;
+        static float SceneSeconds => Supers ? 3.2f : 2.2f;
         static readonly float Seconds = float.TryParse(System.Environment.GetEnvironmentVariable("CH_SECONDS"), out float s) ? s : 44f;
 
         struct AfterScripts { }
@@ -93,6 +94,8 @@ namespace ConceptHaus.Fighting.Editor
             new[] { "214HK", "hit" },
             new[] { "236KK", "hit" },
         };
+        static readonly string[][] SuperArts = { new[] { "CA", "hit" }, new[] { "SA1", "hit" }, new[] { "SA3", "hit" } };
+        static readonly bool Supers = System.Environment.GetEnvironmentVariable("CH_BENCH") == "supers";
         static readonly bool Trails = System.Environment.GetEnvironmentVariable("CH_BENCH") == "trails";
         static readonly HashSet<string> TrailIds = new HashSet<string> { View.Vfx.VfxIds.KaitoRisingFist, View.Vfx.VfxIds.KaitoCycloneKick, View.Vfx.VfxIds.KaitoSpearKick,
             View.Vfx.VfxIds.RenRisingFlame, View.Vfx.VfxIds.RenCycloneKick, View.Vfx.VfxIds.RenDragonHeel };
@@ -178,7 +181,7 @@ namespace ConceptHaus.Fighting.Editor
             g.P1.X = -apart;
             g.P2.X = apart;
             field.SetValue(_runner, g);
-            var steps = (Fire ? Fireballs[_scene % Fireballs.Length] : Trails ? Strikes[_scene % Strikes.Length] : Combos[_scene % Combos.Length]).Select(w => w == "hit" ? Step.WaitHit() : w == "rush" ? Step.DriveRush() : Step.Press(_moves.Find(w))).ToList();
+            var steps = (Supers ? SuperArts[_scene % SuperArts.Length] : Fire ? Fireballs[_scene % Fireballs.Length] : Trails ? Strikes[_scene % Strikes.Length] : Combos[_scene % Combos.Length]).Select(w => w == "hit" ? Step.WaitHit() : w == "rush" ? Step.DriveRush() : Step.Press(_moves.Find(w))).ToList();
             steps.Insert(0, Step.Hold(5, 25));
             _hands.Script.Begin(steps.ToArray(), steps.Count, 0);
             _theirs.Script.Clear();
@@ -199,6 +202,8 @@ namespace ConceptHaus.Fighting.Editor
                 }
                 return burning && ball ? "burning body and fireball" : burning ? "burning body" : ball ? "fireball" : "the rest";
             }
+            if (Supers)
+                return Object.FindObjectsByType<View.Vfx.VfxEffect>(FindObjectsSortMode.None).Any(fx => fx.Id == View.Vfx.VfxIds.KaitoSuperAura || fx.Id == View.Vfx.VfxIds.RenSuperAura) ? "super on screen" : "the rest";
             if (Trails)
                 return Object.FindObjectsByType<View.Vfx.VfxEffect>(FindObjectsSortMode.None).Any(fx => TrailIds.Contains(fx.Id)) ? "trail on screen" : "the rest";
             bool rush = f.ActionId == ActionId.DriveRush || (f.InMove && (f.Flags & FighterFlags.DriveRushBonus) != 0);

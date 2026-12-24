@@ -39,6 +39,8 @@ MonoBehaviour:
     prefab: {fileID: 6470083758901336913, guid: 8cf2eade69f3d50419e3800a9f65cdd3, type: 3}
   - id: Drive_ImpactBlock
     prefab: {fileID: 7148804917815813207, guid: 7c22e686cf99ae041824a0f946e8af36, type: 3}
+  - id: Drive_ParryHit
+    prefab: {fileID: 6949488177229579144, guid: 15677515ef33bf24c8a278e6721d5359, type: 3}
   - id: Drive_ImpactPunish
     prefab: {fileID: 367301989427147026, guid: 8edc452238a93bb4c875d5769f553d5f, type: 3}
   - id: Drive_Parry
@@ -67,6 +69,12 @@ MonoBehaviour:
     prefab: {fileID: 6756756003577425251, guid: 5186179550efb8142b48be50a4bd128a, type: 3}
   - id: Kaito_SpearKick
     prefab: {fileID: 2988968052205563392, guid: 1e7a6e98ac7979549902f57544d91dbc, type: 3}
+  - id: Ren_BlazingHeel
+    prefab: {fileID: 7186386748807302401, guid: 49565b96f974bbb4cb4b77de50e24cd0, type: 3}
+  - id: Ren_InfernoDragon
+    prefab: {fileID: 4787144375190475593, guid: 52c01832aca57fc4fb133a438be372db, type: 3}
+  - id: Kaito_HeavenlyFist
+    prefab: {fileID: 267548620139963366, guid: 263e496218d583c4493209a9c7af2224, type: 3}
   - id: Kaito_StormFocus
     prefab: {fileID: 3917104214207823118, guid: e6a2c1c05ae5e714a8635799a3da2667, type: 3}
   - id: Kaito_ThunderPalm

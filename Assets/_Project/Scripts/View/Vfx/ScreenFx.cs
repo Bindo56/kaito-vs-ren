@@ -178,7 +178,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (Active(_superStart, _superLength, out float s))
             {
                 float env = Envelope(s * _superLength, _superLength, 0.06f, 0.2f);
-                _dim = Mathf.Max(_dim, 0.6f * env);
+                _dim = Mathf.Max(_dim, 0.36f * env);
                 _vig = Mathf.Max(_vig, 0.45f * env);
                 _sat = Mathf.Max(_sat, 0.35f * env);
                 _lines = env;

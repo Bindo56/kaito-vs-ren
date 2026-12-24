@@ -12,9 +12,9 @@ namespace ConceptHaus.Fighting.Tests
     public class StrikeTrailEffectTests
     {
         const float Fps = 60f, Contact = EventPlayer.TrailContactFrame, Far = 9f;
-        static readonly string[] Rising = { VfxIds.KaitoRisingFist, VfxIds.RenRisingFlame };
-        static readonly string[] Ki = { VfxIds.KaitoRisingFist, VfxIds.KaitoCycloneKick, VfxIds.KaitoSpearKick };
-        static readonly string[] Fire = { VfxIds.RenRisingFlame, VfxIds.RenCycloneKick, VfxIds.RenDragonHeel };
+        static readonly string[] Rising = { VfxIds.KaitoRisingFist, VfxIds.RenRisingFlame, VfxIds.KaitoHeavenlyFist, VfxIds.RenInfernoDragon };
+        static readonly string[] Ki = { VfxIds.KaitoRisingFist, VfxIds.KaitoCycloneKick, VfxIds.KaitoSpearKick, VfxIds.KaitoHeavenlyFist };
+        static readonly string[] Fire = { VfxIds.RenRisingFlame, VfxIds.RenCycloneKick, VfxIds.RenDragonHeel, VfxIds.RenInfernoDragon, VfxIds.RenBlazingHeel };
         static IEnumerable<string> All => Ki.Concat(Fire);
         GameObject _root;
 

@@ -23,10 +23,10 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         public static GameObject KaitoRisingFist() => Build(new Strike { Id = VfxIds.KaitoRisingFist, Way = "KI_Rise", Ki = true, From = Contact - 4f, To = Contact + 15f, Gone = Contact + 30f, Reach = 2.2f, Lead = 0.35f, Broad = 1f, TakeOff = true });
-        public static GameObject KaitoCycloneKick() => Build(new Strike { Id = VfxIds.KaitoCycloneKick, Way = "KI_Swirl", Ki = true, From = Contact - 6f, To = Contact + 8f, Gone = Contact + 20f, Reach = 2f, Upright = true, InFront = 0.9f, Tilt = 0.3f, Broad = 1.45f });
+        public static GameObject KaitoCycloneKick() => Build(new Strike { Id = VfxIds.KaitoCycloneKick, Way = "KI_Swirl", Ki = true, From = Contact - 6f, To = Contact + 5f, Gone = Contact + 14f, Reach = 2f, Upright = true, InFront = 0.9f, Tilt = 0.3f, Broad = 1.45f });
         public static GameObject KaitoSpearKick() => Build(new Strike { Id = VfxIds.KaitoSpearKick, Way = "KI_Swirl", Ki = true, From = Contact - 9f, To = Contact + 6f, Gone = Contact + 18f, Reach = 2f, Upright = true, Lead = 0.3f, Broad = 1.4f });
         public static GameObject RenRisingFlame() => Build(new Strike { Id = VfxIds.RenRisingFlame, Way = "FI_Rise", From = Contact - 4f, To = Contact + 15f, Gone = Contact + 32f, Reach = 2.2f, Lead = 0.35f, Broad = 1f, TakeOff = true });
-        public static GameObject RenCycloneKick() => Build(new Strike { Id = VfxIds.RenCycloneKick, Way = "FI_Swirl", From = Contact - 6f, To = Contact + 8f, Gone = Contact + 20f, Reach = 2f, Upright = true, InFront = 0.9f, Tilt = 0.3f, Broad = 1.45f });
+        public static GameObject RenCycloneKick() => Build(new Strike { Id = VfxIds.RenCycloneKick, Way = "FI_Swirl", From = Contact - 6f, To = Contact + 5f, Gone = Contact + 14f, Reach = 2f, Upright = true, InFront = 0.9f, Tilt = 0.3f, Broad = 1.45f });
         public static GameObject RenThunderStep() => Build(new Strike { Id = VfxIds.RenDragonHeel, Way = "FI_Swirl", From = Contact - 9f, To = Contact + 6f, Gone = Contact + 20f, Reach = 2f, Upright = true, Lead = 0.3f, Broad = 1.4f });
 
         // the supers: a rising fist that strikes four times without leaving the floor, and a run of kicks

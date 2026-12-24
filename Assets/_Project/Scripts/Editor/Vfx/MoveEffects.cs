@@ -37,7 +37,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         /// <summary>Paint in the fighter's own colours, which the game hands over when it is spawned.</summary>
         internal static Material Drive => Mixed("M_MovePaint", new Color(0.02f, 0.03f, 0.14f), new Color(0.03f, 0.3f, 1f), new Color(0.72f, 0.93f, 1f), new Color(1f, 0.84f, 0.05f), Color.white, flow: 1.6f);
-        internal static Material Dust => Mixed("M_Dust", new Color(0.17f, 0.13f, 0.12f), new Color(0.46f, 0.38f, 0.31f), new Color(0.72f, 0.64f, 0.53f), new Color(0.9f, 0.85f, 0.75f), new Color(0.98f, 0.96f, 0.9f), flow: 0.3f, hatch: 0.8f);
+        internal static Material Dust => Mixed("M_Dust", new Color(0.17f, 0.13f, 0.12f), new Color(0.46f, 0.38f, 0.31f), new Color(0.72f, 0.64f, 0.53f), new Color(0.9f, 0.85f, 0.75f), new Color(0.98f, 0.96f, 0.9f), flow: 0.3f, hatch: 0.12f);
         internal static Material Soot => Mixed("M_Soot", new Color(0.07f, 0.07f, 0.09f), new Color(0.3f, 0.31f, 0.36f), new Color(0.52f, 0.54f, 0.6f), new Color(0.74f, 0.76f, 0.8f), new Color(0.9f, 0.91f, 0.94f), outline: 0.005f, flow: 0.5f);
         internal static Material Mist => Mixed("M_Mist", new Color(0.13f, 0.14f, 0.2f), new Color(0.27f, 0.3f, 0.41f), new Color(0.44f, 0.49f, 0.62f), new Color(0.66f, 0.71f, 0.82f), new Color(0.86f, 0.89f, 0.96f), outline: 0.006f, flow: 0.25f, hatch: 0.4f);
 

@@ -431,9 +431,9 @@ def storm(k):
         return np.stack([np.cos(a) * r, np.sin(a) * r * .36, .03 + h * .96 + .16 * np.cos(a) * (.3 + h / 2.3)], -1)
     t = np.linspace(0, 1, 72)
     for a0, h0, h1, width, share in ((0, 0, 2.45, .15, 1.), (2.5, .12, 1.65, .085, .92), (4.2, 0, 1.0, .07, 1.12)):
-        for layer, lead, w, heat, sh, cut in ((back, .28, width * 1.3, (.2, .06), 1.05, 1.), (mid, 0, width, (.8, .34), 1., .97), (near, -.24, .02, (1, .72), .96, .8)):
+        for layer, lead, w, heat, sh, cut in ((back, .28, width * 1.3, (.2, .06), 1.05, 1.), (mid, 0, width, (.8, .48), 1., .97), (near, -.24, .02, (1, .72), .96, .8)):
             P = thread(h0 + (h1 - h0) * cut * t, a0 + lead, share * sh)
-            W = w * np.minimum(1, (t / .3) ** .9 + .03) * np.maximum(.003, 1 - t) ** .75 * (1.25 + .2 * np.sin(t * 11 + a0))
+            W = w * np.minimum(1, (t / .3) ** .9 + .03) * np.maximum(.003, 1 - t) ** 1.2 * (1.25 + .2 * np.sin(t * 11 + a0))
             stroke(layer, P, W, heat, (.2 + a0 * GOLD) % 1)
     for j in range(4):  # waves off the outside, climbing
         p = (phase + j / 4) % 1; seed = (.3 + j * GOLD) % 1

@@ -27,16 +27,28 @@ Material:
         m_Texture: {fileID: 2800000, guid: 46a2c3c3319ab36439466b27e60ad854, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _PaintTex:
+        m_Texture: {fileID: 2800000, guid: 76eb4d9442d790c41b4e2423e9692210, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Fill: 0
     - _NoiseAmount: 0.5
     - _Rim: 1
     - _RimPower: 2.5
+    - _Sweep: 1.2
+    - _SweepEdge: 0.05
     - _Weight: 1
     m_Colors:
+    - _ArmColor: {r: 0, g: 0, b: 0, a: 0}
+    - _ArmFrom: {r: 0, g: 0, b: 0, a: 0}
+    - _ArmTo: {r: 0, g: 0, b: 0, a: 0}
     - _Color: {r: 2, g: 0.8, b: 0.2, a: 1}
     - _FillColor: {r: 0.45, g: 0.47999996, b: 0.54999995, a: 1}
+    - _FillInk: {r: 0.049999982, g: 0.049999982, b: 0.079999976, a: 1}
     - _NoiseScroll: {r: 0, g: -1.5, b: 2, a: 2}
+    - _SweepDir: {r: 0, g: 1, b: 0, a: 0}
+    - _SweepEdgeColor: {r: 3, g: 1.5, b: 0.5, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -133,6 +133,15 @@ namespace ConceptHaus.Fighting.View.Vfx
             Reattach();
         }
 
+        /// <summary>Takes everything off at once: the paint, the fire and the look, which else dries over some frames (the match was reset).</summary>
+        public void Clear()
+        {
+            ClearPaint();
+            _look = _shown = Look.None;
+            _weight = 0f;
+            if (_attached) Attach(false);
+        }
+
         /// <summary>
         /// Sets the fighter alight for some seconds: charred, glowing paint climbs from the feet and falls off in patches
         /// at the end. Lit again while burning, it burns on without starting over. The library's BodyKi does the same with

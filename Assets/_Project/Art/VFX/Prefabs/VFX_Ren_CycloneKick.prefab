@@ -4952,24 +4952,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hold: 2
   from: 14
-  to: 40
+  to: 34
   head:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 28
+      time: 25
       value: 1
-      inSlope: -0.045833334
-      outSlope: -0.045833334
+      inSlope: -0.06111111
+      outSlope: -0.06111111
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 40
+      time: 34
       value: 0.45
-      inSlope: -0.045833334
-      outSlope: -0.045833334
+      inSlope: -0.06111111
+      outSlope: -0.06111111
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -5005,19 +5005,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 28
+      time: 25
       value: 0
-      inSlope: 0.083333336
-      outSlope: 0.083333336
+      inSlope: 0.11111111
+      outSlope: 0.11111111
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 40
+      time: 34
       value: 1
-      inSlope: 0.083333336
-      outSlope: 0.083333336
+      inSlope: 0.11111111
+      outSlope: 0.11111111
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -10149,7 +10149,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hold: 2
   from: 16
-  to: 31
+  to: 28
   head:
     serializedVersion: 2
     m_Curve:
@@ -10202,7 +10202,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 25
+      time: 22
       value: 0
       inSlope: 0.16666667
       outSlope: 0.16666667
@@ -10211,7 +10211,7 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 31
+      time: 28
       value: 1
       inSlope: 0.16666667
       outSlope: 0.16666667
@@ -10360,7 +10360,7 @@ MonoBehaviour:
   tilt: 0.3
   lead: 0
   from: 14
-  to: 28
+  to: 25
   rise: 0.8
   waver: 0.07
   clearFrames: 5
