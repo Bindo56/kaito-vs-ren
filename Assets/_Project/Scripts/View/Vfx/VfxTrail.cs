@@ -93,6 +93,10 @@ namespace ConceptHaus.Fighting.View.Vfx
             Begin(1f, 1f);
             for (int i = 0; i < 30; i++) Remember(at + Vector3.up * (i * 0.08f));
             Follow(at, at + Vector3.up * 0.3f, at + Vector3.up * 0.6f, to - 1f, at.x + 9f, 0f);
+            // a trail that passes in front of the fighter keeps near the lane, where this one and its embers would be seen
+            for (int i = 0; i < Points; i++) _path[i].z = _path[i].w = _limb[i].z = _limb[i].w = at.z;
+            if (head != null) head.position = at + Vector3.up * 0.6f;
+            Hand();
         }
 
         void Remember(Vector3 at)

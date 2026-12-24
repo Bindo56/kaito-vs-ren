@@ -59,6 +59,16 @@ namespace ConceptHaus.Fighting.Tests
             }
         }
 
+        /// <summary>Every effect is drawn once behind the backdrop before it is needed; none of it may show in front.</summary>
+        [Test]
+        public void Trail_WarmedBehindTheBackdrop_StaysThere([ValueSource(nameof(All))] string id)
+        {
+            var trail = Spawn(id);
+            trail.Warm(new Vector3(0f, 2f, 30f));
+            foreach (var point in trail.Path) Assert.AreEqual(30f, point.z, 0.01f);
+            if (trail.head != null) Assert.AreEqual(30f, trail.head.position.z, 0.01f, "what flies off the limb");
+        }
+
         [Test]
         public void Trail_StartsAtTheLimbAndGoesBackAlongItsWay([ValueSource(nameof(Rising))] string id)
         {
