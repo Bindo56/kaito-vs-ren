@@ -34,6 +34,7 @@ namespace ConceptHaus.Fighting.Tests
                     _go[i] = new GameObject(who);
                     View[i] = _go[i].AddComponent<FighterView>();
                     View[i].SetCharacter(Model(who), Set(who), Color.white, Color.white);
+                    View[i].Model.cullingMode = AnimatorCullingMode.AlwaysAnimate; // off screen the pose is not written otherwise
                 }
             }
 
@@ -76,7 +77,7 @@ namespace ConceptHaus.Fighting.Tests
                 {
                     stage.At(t);
                     var at = stage.Bone(1, foot);
-                    if (at.y > low + 0.006f) { planted = null; continue; }
+                    if (at.y > low + 0.015f) { planted = null; continue; }
                     if (planted == null) { planted = at; steps++; }
                     worst = Mathf.Max(worst, Mathf.Abs(at.z - planted.Value.z));
                 }

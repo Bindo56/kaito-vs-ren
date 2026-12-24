@@ -281,6 +281,10 @@ namespace ConceptHaus.Fighting.View
             time = entry.loop ? time % length : System.Math.Min(time, length - 1e-4);
             _joltSide = -1;
             ShowRehit(0);
+            Bind(_to, entry.clip);
+            // The fighters carry more weight in their arms than the rig the clips are made on, and Unity balances the body over it:
+            // without this the hips and both feet drift back whenever the hands come forward.
+            _slots[_to].SetApplyFootIK(key == FighterAnimationSet.Keys.WalkIn || key == FighterAnimationSet.Keys.Intro);
             Show(key, entry, time, weight, 0f, 0);
 
             _lastAction = PoseAction;

@@ -30,9 +30,9 @@ namespace ConceptHaus.Fighting.View
         /// <summary>The fighters' legs against those of the rig the clips are made on.</summary>
         const float LegScale = 1.05f;
         /// <summary>Half the distance between the two, set so that the fists touch.</summary>
-        public const float HalfGap = 0.66f;
+        public const float HalfGap = 0.68f;
         /// <summary>Where the fists meet.</summary>
-        public static readonly Vector3 BumpPoint = new Vector3(0f, 1.28f, StopZ - 0.27f);
+        public static readonly Vector3 BumpPoint = new Vector3(0f, 1.32f, StopZ - 0.24f);
 
         public struct Placement
         {
