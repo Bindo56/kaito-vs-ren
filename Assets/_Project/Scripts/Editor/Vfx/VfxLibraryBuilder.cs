@@ -40,10 +40,10 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static void BuildKi() =>
             Rebuild(VfxIds.RenFlameBlock, KiEffects.Charge, KiEffects.Orb, KiEffects.Launch, KiEffects.Unwind, KiEffects.Hit, KiEffects.Blocked, KiEffects.Clash, FireEffects.Clash);
 
-        /// <summary>Rebuilds only the fire and ki of the rising punches and special kicks and puts them in the existing library.</summary>
+        /// <summary>Rebuilds only the fire and ki of the rising punches and special kicks and the paint of a strike out of a Drive Rush, and puts them in the existing library.</summary>
         [MenuItem("Concept Haus/VFX/Build Strike Trails")]
         public static void BuildStrikeTrails() => Rebuild(VfxIds.KaitoCycloneKick, StrikeTrailEffects.KaitoRisingFist, StrikeTrailEffects.KaitoCycloneKick, StrikeTrailEffects.KaitoSpearKick,
-            StrikeTrailEffects.RenRisingFlame, StrikeTrailEffects.RenCycloneKick, StrikeTrailEffects.RenThunderStep);
+            StrikeTrailEffects.RenRisingFlame, StrikeTrailEffects.RenCycloneKick, StrikeTrailEffects.RenThunderStep, HitSparkEffects.RushFist);
 
         /// <summary>Rebuilds only what the supers show and puts it in the existing library.</summary>
         [MenuItem("Concept Haus/VFX/Build Supers")]

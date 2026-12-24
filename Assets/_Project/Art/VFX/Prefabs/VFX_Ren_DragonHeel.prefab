@@ -5390,7 +5390,12 @@ MonoBehaviour:
   behindFrom: 0.4
   inFront: 0
   keepBehind: 0
+  closer: 0
   tilt: 0
+  level: 1
+  straight: 1
+  oneWay: 0
+  fitted: 0
   lead: 0.3
   from: 11
   to: 26

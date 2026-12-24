@@ -183,12 +183,13 @@ def hit_half():
 
 
 def hit_smear():
-    """Yellow brush marks trailing the fist that comes out of a Drive Rush. Origin at the knuckles."""
+    """Yellow brush marks trailing the fist or foot that comes out of a Drive Rush. Origin at the knuckles, laid straight back
+    from them: the game bends it along the way the limb really takes (VfxTrail), so nothing may stand above or below that line."""
     clear()
     S = Strokes()
-    S.add([(-1.05, .16, -.02, .008), (-.72, .15, .09, .05), (-.34, .14, .13, .075), (-.02, .13, .1, .06), (.1, .12, .0, .012)], 1, 0, .31, twist=.15, count=34)
-    S.add([(-.85, .15, -.2, .006), (-.5, .14, -.13, .026), (-.16, .13, -.1, .03), (.05, .12, -.06, .008)], 1, .3, .67, twist=.15, count=24)
-    S.add([(-.8, .17, .24, .005), (-.45, .16, .27, .017), (-.12, .15, .22, .005)], .5, .5, .12, twist=.2, count=20)
+    S.add([(-1.05, .07, .0, .008), (-.72, .06, .012, .06), (-.34, .05, .0, .1), (-.06, .04, -.005, .085), (.06, .03, .0, .012)], 1, 0, .31, twist=.15, count=34)
+    S.add([(-.9, .06, -.075, .006), (-.5, .05, -.1, .02), (-.16, .04, -.085, .022), (.0, .03, -.05, .006)], 1, .3, .67, twist=.15, count=24)
+    S.add([(-.8, .08, .085, .005), (-.45, .07, .115, .017), (-.12, .06, .09, .005)], .5, .5, .12, twist=.2, count=20)
     S.finish("HS_FistSmear")
 
 
