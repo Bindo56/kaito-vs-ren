@@ -361,7 +361,7 @@ namespace ConceptHaus.Fighting.Game
         public void Versus(bool on)
         {
             if (_warm < WarmPictures) return;
-            if (!on) { _versus.Stop(8f); return; }
+            if (!on) { _versus.Cut(); return; } // the wipe covers the picture when it goes
             if (_versus.Holding) return;
             _versus.Clear().Line("VS").Build(_style.calls);
             _versus.Place = new Vector2(0.49f, 0.61f);

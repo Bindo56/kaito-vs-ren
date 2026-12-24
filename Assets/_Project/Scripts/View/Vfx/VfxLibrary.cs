@@ -154,7 +154,6 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string RenSuperAura = "Ren_SuperAura";
 
         // cinematic
-        public const string VsFireworks = "Cine_VsFireworks";
         public const string IntroHaze = "Cine_IntroHaze";
         public const string WinKaito = "Cine_WinKaito";
         public const string WinRen = "Cine_WinRen";

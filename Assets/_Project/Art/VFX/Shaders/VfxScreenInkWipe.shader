@@ -34,18 +34,18 @@ Shader "ConceptHaus/Screen/InkWipe"
             // one stroke: how far inside its paint the point is (below zero outside), and how far behind the front
             float2 Stroke(float2 uv, float row, float hairs, float rough)
             {
-                float lag = Rand(row + 0.3) * 0.26, middle = (row + 0.5) / 8;
+                float lag = Rand(row + 0.3) * 0.33, middle = (row + 0.5) / 8;
                 float x = uv.x * 0.94 + lag;
                 float y = uv.y - middle - 0.02 * sin(uv.x * 5 + row * 2.1);
                 float behind = _Progress - x + (hairs - 0.5) * 0.05 - y * y * 9; // round at the front
-                float left = _Tail * (0.8 + 0.3 * Rand(row + 7.7)) - behind + (hairs - 0.5) * 0.5;
+                float left = _Tail * (0.8 + 0.3 * Rand(row + 7.7)) - behind + (hairs - 0.5) * 0.3;
                 float side = 0.088 - abs(y) + (rough - 0.5) * 0.022;
                 return float2(min(min(behind, left * 0.5), side), behind);
             }
 
             half4 frag(v2f i) : SV_Target
             {
-                half hairs = tex2D(_MainTex, i.uv * float2(0.9, 3.4)).r;
+                half hairs = tex2D(_MainTex, i.uv * float2(0.9, 2.2)).r;
                 half3 marks = tex2D(_MainTex, i.uv * float2(2.2, 1.6)).rgb;
                 float here = floor(i.uv.y * 8);
                 float2 s = float2(-1, 0);
@@ -57,7 +57,7 @@ Shader "ConceptHaus/Screen/InkWipe"
                 }
                 half a = saturate(s.x / max(fwidth(s.x), 1e-4) + 0.5);
                 half3 c = lerp(_Color.rgb, _Second.rgb, step(0.66, hairs) * step(0.05, s.y));
-                c = lerp(c, _EdgeColor.rgb, step(s.y, 0.05 + (hairs - 0.5) * 0.05));
+                c = lerp(c, _EdgeColor.rgb, step(s.y, 0.07 + (hairs - 0.5) * 0.05));
                 return half4(c, a);
             }
             ENDHLSL

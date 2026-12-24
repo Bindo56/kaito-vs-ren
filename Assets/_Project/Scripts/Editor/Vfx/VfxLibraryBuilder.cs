@@ -54,7 +54,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         /// <summary>Rebuilds only the parry, Burnout, dust, the K.O. and the match scenes and puts them in the existing library.</summary>
         [MenuItem("Concept Haus/VFX/Build Shared Moves and Scenes")]
         public static void BuildMoves() => Rebuild(VfxIds.DriveImpactBlock, MoveEffects.Parry, MoveEffects.Parried, MoveEffects.Burnout, MoveEffects.Land, MoveEffects.Knockdown, MoveEffects.Ko,
-            MoveEffects.Haze, MoveEffects.Versus, MoveEffects.WinKaito, MoveEffects.WinRen);
+            MoveEffects.Haze, MoveEffects.WinKaito, MoveEffects.WinRen);
 
         [MenuItem("Concept Haus/VFX/Build Fight Text")]
         public static void BuildFightText()
@@ -94,7 +94,12 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         static void SetOverlays(VfxLibrary lib)
         {
             lib.SetBodyTint(BodyTintMaterial("M_BodyTint"));
-            lib.SetScreenMaterials(ScreenMaterial("M_ScreenInkWipe", "ConceptHaus/Screen/InkWipe", FireEffects.Paint_),
+            var wipe = ScreenMaterial("M_ScreenInkWipe", "ConceptHaus/Screen/InkWipe", FireEffects.Paint_);
+            wipe.SetColor("_Color", new Color(0.035f, 0.03f, 0.06f));
+            wipe.SetColor("_Second", new Color(0.17f, 0.16f, 0.24f));
+            wipe.SetColor("_EdgeColor", new Color(1f, 0.78f, 0.05f));
+            EditorUtility.SetDirty(wipe);
+            lib.SetScreenMaterials(wipe,
                 ScreenMaterial("M_ScreenSpeedLines", "ConceptHaus/Screen/SpeedLines", FireEffects.Paint_));
         }
 
@@ -118,7 +123,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 HitSparkEffects.ThrowBreak, MoveEffects.Land, MoveEffects.Knockdown, MoveEffects.Ko,
                 DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, MoveEffects.Parry, MoveEffects.Parried, DriveRushEffects.Trail, DriveRushEffects.Kick, HitSparkEffects.RushFist, HitSparkEffects.RushHit, MoveEffects.Burnout,
                 KiEffects.Charge, KiEffects.Orb, KiEffects.Launch, KiEffects.Unwind, KiEffects.Hit, KiEffects.Blocked, KiEffects.Clash, StrikeTrailEffects.KaitoRisingFist, StrikeTrailEffects.KaitoCycloneKick, StrikeTrailEffects.KaitoSpearKick, StrikeTrailEffects.KaitoHeavenlyFist, SuperEffects.KaitoStorm, SuperEffects.KaitoAura,
-                MoveEffects.Versus, MoveEffects.Haze, MoveEffects.WinKaito, MoveEffects.WinRen,
+                MoveEffects.Haze, MoveEffects.WinKaito, MoveEffects.WinRen,
                 FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, FireEffects.Clash, StrikeTrailEffects.RenRisingFlame, StrikeTrailEffects.RenThunderStep, StrikeTrailEffects.RenCycloneKick, StrikeTrailEffects.RenInfernoDragon, StrikeTrailEffects.RenBlazingHeel, FireEffects.Burning, SuperEffects.RenStorm, SuperEffects.RenAura,
             };
 

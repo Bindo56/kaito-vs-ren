@@ -187,21 +187,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             return root;
         }
 
-        /// <summary>One fighter's half of the VS card: their paint hits the wall behind them.</summary>
-        public static GameObject Versus()
-        {
-            var root = New(VfxIds.VsFireworks, 60f);
-            var splash = Held(Splashes(root, Vector3.zero, 1.15f, 34f, 48f, (1, 0f), (3, 3f), (4, 7f), (5, 24f)));
-            splash.transform.localPosition = new Vector3(0f, 0f, 0f);
-            var drops = KiEffects.Drops(root, new Vector3(0.3f, 1.2f, -0.1f), 1.3f, 0.4f, 0.8f, 1f);
-            drops.name = "Flung";
-            drops.AddBurst(18, 2f / 60f);
-            drops.ShapeConeX(60f, 0.3f);
-            drops.Speed(2f, 7f);
-            drops.gameObject.AddComponent<VfxInColors>();
-            return root;
-        }
-
         static VfxPaintPart WinStorm(GameObject root, string shape, Material mat)
         {
             var storm = Loop(root, shape, mat, new Vector3(0f, 0f, 0.8f), 1f, hold: 3, to: 92f);

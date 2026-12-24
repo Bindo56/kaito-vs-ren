@@ -288,7 +288,7 @@ namespace ConceptHaus.Fighting.Game
             }
 
             // VS slams in at the two-shot's end; the match wipes paint over the cut.
-            if (_text != null) _text.Versus(shot == ConceptHaus.Fighting.View.MatchIntro.Shot.Versus);
+            if (_text != null) _text.Versus(shot == ConceptHaus.Fighting.View.MatchIntro.Shot.Versus && t < cut);
         }
 
         static float Smooth01(float x)

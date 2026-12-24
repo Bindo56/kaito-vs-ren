@@ -138,7 +138,7 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         // ------------------------------------------------------------------ triggers
 
-        /// <summary>Round start: the scene drops to black and white, a purple ink brush sweeps across, colour returns behind it.</summary>
+        /// <summary>Round start: the scene drops to black and white, a brush of black ink with a yellow front sweeps across, colour returns behind it.</summary>
         public void RoundStartWipe(float seconds = 0.9f) { _wipeStart = Now; _wipeLength = seconds; }
 
         /// <summary>Super / Critical Art backdrop: dim, vignette, and speed lines in the character's colour.</summary>

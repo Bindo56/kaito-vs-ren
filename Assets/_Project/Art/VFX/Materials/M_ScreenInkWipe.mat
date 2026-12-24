@@ -32,8 +32,8 @@ Material:
     - _Progress: 0.5
     - _Tail: 0.45
     m_Colors:
-    - _Color: {r: 0.45, g: 0.15, b: 0.9, a: 1}
-    - _EdgeColor: {r: 1, g: 0.6, b: 1, a: 1}
-    - _Second: {r: 0.16999996, g: 0.15999997, b: 0.23999995, a: 1}
+    - _Color: {r: 0.035, g: 0.03, b: 0.06, a: 1}
+    - _EdgeColor: {r: 1, g: 0.78, b: 0.05, a: 1}
+    - _Second: {r: 0.17, g: 0.16, b: 0.24, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
