@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading;
@@ -31,6 +32,7 @@ namespace ConceptHaus.Fighting.Editor
     /// Names with "swap" set the fighters up anew first and are filmed like "reset"; names with "round" play a real round that the
     /// next hit ends, on into the round after it. With "round" as well: "win" ends the match, "final" starts the last round,
     /// "time" lets the clock run out, "double" knocks both out, "hurt" is no perfect round, "burnout" empties the defender's Drive;
+    /// "match" films a whole match between two CPU players, from the walk-in to the winner: name|||level level|seconds at most.
     /// "intro" films the end of the walk-in and the start of round 1 instead.
     /// Names with "cut34" stop at that tick, in the middle of whatever goes on, for a "reset" to follow.
     /// CH_HUD=1 films from the fight camera with the HUD and the screen effects; CH_SIZE=1728x1080 is another picture size.
@@ -169,6 +171,13 @@ namespace ConceptHaus.Fighting.Editor
             {
                 if (line.Trim() == "") continue;
                 var part = line.Split('|');
+                if (part[0].StartsWith("match"))
+                {
+                    var levels = part[3].Split(' ');
+                    foreach (var _ in Match(part[0], int.Parse(levels[0]), int.Parse(levels[1]), int.Parse(part[4]))) yield return true;
+                    attacker = null;
+                    continue;
+                }
                 bool round = part[0].Contains("round");
                 if (part[1] != attacker || part[0].Contains("swap") || round)
                 {
@@ -236,6 +245,56 @@ namespace ConceptHaus.Fighting.Editor
                 if (hands.Aborted) Debug.LogWarning($"Strike film: {part[0]} was cut short");
                 _csv.AppendLine($"{part[0]},end,{(hands.Aborted ? "aborted" : "ok")},,{_hits},,");
             }
+        }
+
+        /// <summary>A real match, nothing set up and nothing cut: two CPU players from the walk-in to the winner's pose.</summary>
+        IEnumerable<bool> Match(string name, int level1, int level2, int longest)
+        {
+            Directory.CreateDirectory(Path.Combine(_dir, name));
+            _runner.Configure(new MatchSetup { Mode = GameMode.VsCpu, CpuLevel = level2, P1Character = 0, P2Character = 1 });
+            uint seed = Lively(level1, level2, longest);
+            _runner.SetInputSources(new CpuInputSource(_runner, _runner.Data, 0, level1, seed), new CpuInputSource(_runner, _runner.Data, 1, level2, seed + 1000));
+            typeof(GameFlow).GetMethod("SetHudNames", Private).Invoke(Object.FindFirstObjectByType<GameFlow>(FindObjectsInactive.Include), null);
+            foreach (var smr in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) smr.forceMatrixRecalculationPerRender = true;
+            FieldInfo intro = typeof(MatchRunner).GetField("_introElapsed", Private), win = typeof(MatchRunner).GetField("_winStart", Private);
+            _tick = 0;
+            int posing = 0;
+            for (int i = 0; posing < 210 && i < longest * 60 + 700; i++)
+            {
+                // these two clocks run on real time: pinned to the pictures
+                if (_runner.InIntro) intro.SetValue(_runner, Mathf.Max(0f, i / 60f - Time.unscaledDeltaTime));
+                if (_runner.PosingWinner != 0) win.SetValue(_runner, Time.unscaledTime - posing++ / 60f);
+                OneTick();
+                _shot = name;
+                yield return true;
+            }
+        }
+
+        /// <summary>Plays some matches without pictures and picks the one that shows the most different moves in the time.</summary>
+        uint Lively(int level1, int level2, int longest)
+        {
+            uint best = 1;
+            int most = -1;
+            var events = new SimEvents();
+            for (uint seed = 1; seed <= 40; seed++)
+            {
+                var g = _runner.State;
+                CpuBrain a = new CpuBrain(_runner.Data, 0, DifficultyProfile.ForLevel(level1), seed), b = new CpuBrain(_runner.Data, 1, DifficultyProfile.ForLevel(level2), seed + 1000);
+                var seen = new HashSet<string>();
+                int t = 0;
+                for (; t < longest * 60 && g.Round.Phase != RoundPhase.MatchOver; t++)
+                {
+                    events.Clear();
+                    InputFrame p1 = a.Tick(g), p2 = b.Tick(g);
+                    Simulation.Step(ref g, p1, p2, _runner.Data, events);
+                    if (g.P1.InMove) seen.Add("1" + _runner.Data.P1.Moves[g.P1.MoveIndex].Id);
+                    if (g.P2.InMove) seen.Add("2" + _runner.Data.P2.Moves[g.P2.MoveIndex].Id);
+                }
+                if (g.Round.Phase != RoundPhase.MatchOver) continue;
+                int score = seen.Count + 6 * seen.Count(m => m.Contains("SA") || m.Contains("CA") || m.Contains("DI"));
+                if (score > most) { most = score; best = seed; Debug.Log($"Match film: seed {seed}, {t / 60} s, {string.Join(" ", seen)}"); }
+            }
+            return best;
         }
 
         /// <summary>A projectile is still flying: it is filmed to its end.</summary>
