@@ -260,6 +260,17 @@ def hide_covered(body, group, garment, reach=.045, clear=.028):
     body.vertex_groups[group].add([i for i in covered if tree.find(points[i].co)[2] > clear], 1, 'REPLACE')
 
 
+def hide_sleeves(body, group, rig, upto=.72):
+    """The upper arm inside the jacket's short sleeve, down to a hand's width from the hem. A folded arm bulges through the cloth."""
+    sleeve = body.vertex_groups[group]
+    for side in ("Left", "Right"):
+        arm, own = rig.data.bones[side + "UpperArm"], body.vertex_groups[side + "UpperArm"].index
+        along = arm.tail_local - arm.head_local
+        for v in body.data.vertices:
+            held = sum(g.weight for g in v.groups if g.group == own)
+            if held > .5 and -.2 < (v.co - arm.head_local).dot(along) / along.length_squared < upto: sleeve.add([v.index], 1, 'REPLACE')
+
+
 def anchor_loose(o, bone="Head"):
     """Ties points that hang on no bone (the pupils) to one."""
     loose = [v.index for v in o.data.vertices if sum(g.weight for g in v.groups) < .01]
@@ -321,3 +332,4 @@ def reshape(rig):
     heights, gaps = zip(*TAIL_GAP)
     fit(objects["Coat_Ren"], [objects["Trousers_Ren"]], lambda z: np.interp(z, heights, gaps) if z < heights[-1] else -1)
     for group, name in HIDES.items(): hide_covered(objects["Body"], group, objects[name])
+    hide_sleeves(objects["Body"], "Under_Jacket", rig)
