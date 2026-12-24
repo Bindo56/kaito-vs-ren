@@ -148,6 +148,7 @@ namespace ConceptHaus.Fighting.Editor
             float ms = (stamp - _last) * 1000f / Stopwatch.Frequency;
             _last = stamp;
             bool changing = now >= _next;
+            if (now < 3f && ms > SlowMs) Slow.Add($"  loading, {now:0.00} s: {ms:0.0} ms");
             if (now > WarmUp && !changing && _character >= 0)
             {
                 Frames.Add((ms, Doing()));

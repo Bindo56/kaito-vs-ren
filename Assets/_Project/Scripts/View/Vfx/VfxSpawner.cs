@@ -45,12 +45,10 @@ namespace ConceptHaus.Fighting.View.Vfx
             return fx;
         }
 
-        /// <summary>Makes instances ahead of time, so the first few hits of a match do not have to.</summary>
-        public void Prewarm(string id, int count)
+        /// <summary>Makes one more instance ahead of time, so the first few hits of a match do not have to.</summary>
+        public void PrewarmOne(string id)
         {
-            if (library == null || library.Get(id) == null) return;
-            int have = _free.TryGetValue(id, out var stack) ? stack.Count : 0;
-            for (; have < count; have++) Release(Create(id));
+            if (library != null && library.Get(id) != null) Release(Create(id));
         }
 
         /// <summary>Takes every painted effect off the screen at once.</summary>

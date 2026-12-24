@@ -102,7 +102,7 @@ namespace ConceptHaus.Fighting.View
                 if (vfx != null) CutPaint();
                 _before[0] = _before[1] = default;
             }
-            if (vfx != null && _warmPictures <= WarmPictures) WarmUp();
+            if (vfx != null) WarmUp();
             for (int i = 0; i < _source.FrameEventCount; i++)
             {
                 var e = _source.FrameEvent(i);
@@ -327,42 +327,57 @@ namespace ConceptHaus.Fighting.View
         const float WarmStep = 3f / Simulation.TicksPerSecond;
         /// <summary>Out of sight behind the backdrop, but still in the camera's view.</summary>
         const float WarmDepth = 30f;
+        /// <summary>Milliseconds of one picture that go into making effects ahead of time.</summary>
+        const double WarmBudget = 2.5;
         int _warmPictures;
-        readonly System.Collections.Generic.List<VfxEffect> _warming = new System.Collections.Generic.List<VfxEffect>();
+        System.Collections.Generic.Queue<(string id, bool draw)> _toWarm;
+        readonly System.Collections.Generic.List<(VfxEffect fx, int drawn)> _warming = new System.Collections.Generic.List<(VfxEffect, int)>();
+        readonly System.Diagnostics.Stopwatch _warmClock = new System.Diagnostics.Stopwatch();
 
         /// <summary>
-        /// Makes what a normal exchange needs and draws all of it behind the backdrop for the first pictures. The graphics
-        /// card sets up a shader when it first draws with it, which would otherwise show as a hitch on the first hit.
+        /// Makes what a match needs and draws all of it behind the backdrop once. The graphics card sets up a shader when it
+        /// first draws with it, which would otherwise show as a hitch on the first hit. The work is spread over about the first
+        /// second, a little in every picture and what is needed first at the front; whatever is called for earlier is made on the spot.
         /// </summary>
         void WarmUp()
         {
-            if (_warmPictures++ == 0)
+            if (_warmPictures <= WarmPictures) _warmPictures++;
+            if (_toWarm == null)
             {
-                foreach (string id in SparkIds) vfx.Prewarm(id, 3);
-                float x = fightCamera != null ? fightCamera.transform.position.x : 0f;
-                foreach (string id in FireIds) vfx.Prewarm(id, 2);
-                foreach (string id in KiIds) vfx.Prewarm(id, 2);
-                foreach (string id in TrailIds) vfx.Prewarm(id, 1);
-                foreach (string id in DustIds) vfx.Prewarm(id, 1);
-                foreach (string id in SuperIds) vfx.Prewarm(id, 1);
-                foreach (var ids in new[] { SparkIds, KiIds, FireIds, TrailIds, DustIds, SuperIds })
+                _toWarm = new System.Collections.Generic.Queue<(string, bool)>();
+                foreach (var (ids, count) in new[] { (SparkIds, 3), (DustIds, 1), (KiIds, 2), (FireIds, 2), (TrailIds, 1), (SuperIds, 1) })
                     foreach (string id in ids)
-                    {
-                        var fx = vfx.Spawn(id, new Vector3(x, 2f, WarmDepth));
-                        if (fx == null) continue;
-                        if (fx.TryGetComponent<VfxTrail>(out var trail)) trail.Warm(fx.transform.position);
-                        _warming.Add(fx);
-                    }
+                        for (int i = 1; i <= count; i++) _toWarm.Enqueue((id, i == count));
             }
-            // one that has ended is back in the pool and may be in use
-            _warming.RemoveAll(fx => fx == null || !fx.IsPlaying);
-            foreach (var fx in _warming)
+            for (int i = _warming.Count - 1; i >= 0; i--)
             {
-                if (_warmPictures > WarmPictures) { fx.Cut(); continue; }
-                fx.Advance(WarmStep);
-                fx.WarmDrawing(_warmPictures - 1);
+                var (fx, drawn) = _warming[i];
+                if (drawn >= WarmPictures) { fx.Cut(); continue; }
+                _warming[i] = (fx, drawn + 1);
+                fx.WarmDrawing(drawn);
+                fx.Advance(WarmStep); // may be its end, which takes it off the list
             }
-            if (_warmPictures > WarmPictures) _warming.Clear();
+            _warmClock.Restart();
+            while (_toWarm.Count > 0 && _warmClock.Elapsed.TotalMilliseconds < WarmBudget)
+            {
+                var (id, draw) = _toWarm.Dequeue();
+                vfx.PrewarmOne(id);
+                if (!draw) continue;
+                float x = fightCamera != null ? fightCamera.transform.position.x : 0f;
+                var fx = vfx.Spawn(id, new Vector3(x, 2f, WarmDepth));
+                if (fx == null) continue;
+                if (fx.TryGetComponent<VfxTrail>(out var trail)) trail.Warm(fx.transform.position);
+                fx.Finished += Warmed;
+                _warming.Add((fx, 0));
+                break; // one new look a picture
+            }
+        }
+
+        /// <summary>One that has ended is back in the pool and may be called for.</summary>
+        void Warmed(VfxEffect fx)
+        {
+            fx.Finished -= Warmed;
+            _warming.RemoveAll(w => w.fx == fx);
         }
 
         /// <summary>Picks the spark: caught in a move first, then the hit out of a Drive Rush, then the button's strength.</summary>
@@ -451,7 +466,7 @@ namespace ConceptHaus.Fighting.View
 
         const float BallAngle = 6f;
         /// <summary>Size of the splash where a special lands, against that of a ball: the trail is the main thing to see there.</summary>
-        const float StrikeSplash = 0.72f, SuperSplash = 0.9f;
+        const float StrikeSplash = 0.72f, SuperSplash = 0.78f;
 
         // ------------------------------------------------------------------ rising punches and special kicks
 
@@ -750,7 +765,7 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>How long the whirl of ki or the wall of fire stands: the breath the match takes, and the first frames of the move.</summary>
-        static float StormSeconds(string id) => ((id == "CA" ? 45 : 30) + 9) / 60f;
+        static float StormSeconds(string id) => ((id == "CA" ? 45 : 30) + 5) / 60f;
 
         void SuperStarts(bool kaito, int player, string id, short action)
         {

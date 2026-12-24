@@ -26,6 +26,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("The mesh stays upright, as for a kick that goes round. Off, it turns with the way, as for a rising punch.")] public bool upright;
         [Tooltip("Metres the trail stands behind the striking fighter, from this far along it on.")] public float behind = 0.42f, behindFrom = 0.4f;
         [Tooltip("The trail may pass in front of the fighter for this many metres after the limb.")] public float inFront;
+        [Tooltip("Metres behind the lane that all of it keeps at least, for strikes that go to and fro in front of the chest.")] public float keepBehind;
         [Tooltip("How much higher the far side of a round trail lies than the near one, per metre of depth, so that it opens up as a ring.")] public float tilt;
         [Tooltip("Metres the trail runs on before the place where the limb began to draw.")] public float lead;
         [Tooltip("Frame from which the limb draws, on the effect's clock.")] public float from;
@@ -146,7 +147,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             float back = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(inFront + behindFrom * 0.25f, inFront + behindFrom, along)) * behind;
             float z = along < inFront ? Mathf.Clamp(at.z, -0.35f, behind) : Mathf.Max(at.z * (upright ? 1f : 0.3f), back);
-            z = Mathf.Max(z + 0.04f, EventPlayer.BehindDepth(Mathf.Abs(opponent - at.x))); // never over the opponent
+            z = Mathf.Max(z + 0.04f, keepBehind, EventPlayer.BehindDepth(Mathf.Abs(opponent - at.x))); // never over the opponent
             at.y += tilt * at.z * Mathf.SmoothStep(0f, 1f, along / 0.6f);
             if (_let > 0f)
             {
@@ -178,7 +179,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             {
                 float s = i * step;
                 Vector3 at = s < near ? Vector3.Lerp(tip, middle, s / near) : s < near + far ? Vector3.Lerp(middle, joint, (s - near) / far) : joint + (joint - middle) / Mathf.Max(0.01f, far) * (s - near - far);
-                _limb[i] = new Vector4(at.x, at.y, at.z + 0.02f, at.z);
+                _limb[i] = new Vector4(at.x, at.y, Mathf.Max(at.z + 0.02f, keepBehind), at.z);
             }
         }
 
