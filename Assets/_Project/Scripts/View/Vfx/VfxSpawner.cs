@@ -45,6 +45,12 @@ namespace ConceptHaus.Fighting.View.Vfx
             return fx;
         }
 
+        /// <summary>Makes one more instance ahead of time, so the first few hits of a match do not have to.</summary>
+        public void PrewarmOne(string id)
+        {
+            if (library != null && library.Get(id) != null) Release(Create(id));
+        }
+
         /// <summary>Takes every painted effect off the screen at once.</summary>
         public void CutPaint()
         {

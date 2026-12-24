@@ -2,6 +2,7 @@ using ConceptHaus.Fighting.AI;
 using ConceptHaus.Fighting.Net;
 using ConceptHaus.Fighting.Sim;
 using ConceptHaus.Fighting.View;
+using ConceptHaus.Fighting.View.Vfx;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -294,6 +295,13 @@ namespace ConceptHaus.Fighting.Game
                     () => d.Stance = (DummyStance)(((int)d.Stance + 1) % 3));
                 CycleButton(s, "GUARD", () => "GUARD: " + TrainingPanel.Name(d.Guard).ToUpperInvariant(),
                     () => d.Guard = (DummyGuard)(((int)d.Guard + 1) % 4));
+            }
+            if (hud != null && hud.TextStyle is FightTextStyle style)
+            {
+                CycleButton(s, "DAMAGE NUMBERS", () => "DAMAGE NUMBERS: " + FightTextOptions.Describe(FightTextOptions.DamageNumbers(style), FightTextOptions.DamageNumberSize(style)),
+                    () => FightTextOptions.NextDamageNumbers(style));
+                CycleButton(s, "MOVE NAMES", () => "MOVE NAMES: " + FightTextOptions.Describe(FightTextOptions.MoveNames(style), FightTextOptions.MoveNameSize(style)),
+                    () => FightTextOptions.NextMoveNames(style));
             }
             UiKit.Button(s, _setup.Mode == GameMode.Training ? "RESET POSITIONS" : "RESTART MATCH", Rematch);
             UiKit.Button(s, "CHARACTER SELECT", () => ShowCharacterSelect(0));

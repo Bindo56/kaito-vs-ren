@@ -80,7 +80,8 @@ namespace ConceptHaus.Fighting.Game
         Light _sun;
         ConceptHaus.Fighting.View.Vfx.VfxSpawner _vfx;
         ConceptHaus.Fighting.View.Vfx.VfxEffect _haze;
-        bool _vsFired;
+        bool _vsFired, _cutFired;
+        readonly ConceptHaus.Fighting.View.Vfx.VfxEffect[] _vsPaint = new ConceptHaus.Fighting.View.Vfx.VfxEffect[2];
         float _sunIntensity;
         int _winner;
         float _winStart = -1f;
@@ -274,16 +275,33 @@ namespace ConceptHaus.Fighting.Game
             bool intro = playIntro && _setup.Mode != GameMode.Training && (!loopbackRollback || _online != null);
             _introElapsed = intro ? 0f : -1f;
             if (!intro) { EndIntro(); return; }
-            _vsFired = false;
+            _vsFired = _cutFired = false;
             var vfx = Vfx;
             if (vfx == null) return;
-            // From the menus into the venue: a white-out, then haze hanging over the stage for the walk-in.
-            if (vfx.Library != null) ConceptHaus.Fighting.View.Vfx.ScreenFx.Ensure(vfx.Library).Flash(Color.white, 0.4f);
+            // From the menus into the venue: the picture starts under paint, then mist lies over the stage for the walk-in.
+            if (vfx.Library != null) ConceptHaus.Fighting.View.Vfx.ScreenFx.Ensure(vfx.Library).Reveal(0.45f);
             if (_haze == null) _haze = vfx.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.IntroHaze, new Vector3(0f, 0f, 1f));
         }
 
         ConceptHaus.Fighting.View.Vfx.VfxSpawner Vfx =>
             _vfx != null ? _vfx : (_vfx = FindFirstObjectByType<ConceptHaus.Fighting.View.Vfx.VfxSpawner>());
+
+        /// <summary>The name of a move as written in its data, for the player's fighter (0 or 1) and the move's row.</summary>
+        public string MoveName(int player, int row)
+        {
+            var character = player == 0 ? p1Character : p2Character;
+            return character != null && row >= 0 && row < character.moves.Count ? character.moves[row].displayName : "";
+        }
+
+        /// <summary>The camera that shows the fight.</summary>
+        public Camera Eye => fightCamera != null ? fightCamera.GetComponent<Camera>() : Camera.main;
+
+        /// <summary>A player's fighter in the scene (0 or 1), or null.</summary>
+        public Transform Fighter(int player)
+        {
+            var view = player == 0 ? p1View : p2View;
+            return view != null ? view.transform : null;
+        }
 
         /// <summary>The character name ("Kaito", "Ren") a player is fighting as.</summary>
         string CharacterName(int player) => (player == 1 ? _data?.P1 : _data?.P2)?.Name;
@@ -291,7 +309,7 @@ namespace ConceptHaus.Fighting.Game
         void EndIntro()
         {
             _introElapsed = -1f;
-            if (_haze != null) { _haze.Stop(); _haze = null; }
+            ClearIntroPaint();
             if (fightCamera != null) fightCamera.ClearOverride();
             if (_sun != null) _sun.intensity = _sunIntensity;
         }
@@ -300,11 +318,18 @@ namespace ConceptHaus.Fighting.Game
         void StageIntro()
         {
             float t = _introElapsed;
-            if (!_vsFired && MatchIntro.ShotAt(t) == MatchIntro.Shot.Versus)
+            if (!_vsFired && t >= MatchIntro.CutTime - StormSeconds)
             {
                 _vsFired = true;
-                Vfx?.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.VsFireworks, new Vector3(0f, 1.2f, 1.5f));
+                _vsPaint[0] = Storm(1, new Vector3(-0.75f, 0f, StormDepth), false);
+                _vsPaint[1] = Storm(2, new Vector3(0.75f, 0f, StormDepth), true);
             }
+            if (!_cutFired && t >= MatchIntro.CutTime - CutSeconds * 0.5f)
+            {
+                _cutFired = true;
+                if (Vfx != null && Vfx.Library != null) ConceptHaus.Fighting.View.Vfx.ScreenFx.Ensure(Vfx.Library).PaintCut(CutSeconds);
+            }
+            if (t >= MatchIntro.CutTime) ClearIntroPaint();
             if (fightCamera != null)
             {
                 if (MatchIntro.Camera(t, out var pos, out var rot)) fightCamera.SetOverride(pos, rot);
@@ -315,6 +340,31 @@ namespace ConceptHaus.Fighting.Game
                 // Dim for the walk-in, back to full for the VS cut.
                 float lit = Mathf.InverseLerp(MatchIntro.CutTime - 0.3f, MatchIntro.CutTime, t);
                 _sun.intensity = _sunIntensity * Mathf.Lerp(introLightScale, 1f, lit);
+            }
+        }
+
+        /// <summary>Seconds of the wipe that hides the cut from the walk-in to the fight.</summary>
+        const float CutSeconds = 0.6f;
+
+        /// <summary>The storms start this long before the cut, so they stand at full height when VS lands.</summary>
+        const float StormSeconds = 0.75f;
+
+        /// <summary>Where the storms of the VS picture stand, behind the two fighters.</summary>
+        const float StormDepth = -0.4f;
+
+        /// <summary>A fighter's own storm rises behind them: Kaito's water or Ren's fire. For the VS picture and the win.</summary>
+        ConceptHaus.Fighting.View.Vfx.VfxEffect Storm(int player, Vector3 at, bool faceLeft, Transform follow = null) =>
+            Vfx?.Spawn(CharacterName(player) == "Ren" ? ConceptHaus.Fighting.View.Vfx.VfxIds.WinRen : ConceptHaus.Fighting.View.Vfx.VfxIds.WinKaito,
+                at, faceLeft, follow);
+
+        /// <summary>Takes the mist and the two storms away. The wipe covers the picture at that moment.</summary>
+        void ClearIntroPaint()
+        {
+            if (_haze != null) { _haze.Cut(); _haze = null; }
+            for (int i = 0; i < 2; i++)
+            {
+                if (_vsPaint[i] != null) _vsPaint[i].Cut();
+                _vsPaint[i] = null;
             }
         }
 
@@ -519,9 +569,7 @@ namespace ConceptHaus.Fighting.Game
             _winStart = Time.unscaledTime;
             var view = winner == 1 ? p1View : p2View;
             if (fightCamera != null && view != null) fightCamera.Focus(view.transform, winFocusSeconds, 4.3f, 1.05f); // whole body in frame
-            if (view != null)
-                Vfx?.Spawn(CharacterName(winner) == "Ren" ? ConceptHaus.Fighting.View.Vfx.VfxIds.WinRen : ConceptHaus.Fighting.View.Vfx.VfxIds.WinKaito,
-                    view.transform.position, f.Facing < 0, view.transform);
+            if (view != null) Storm(winner, view.transform.position, f.Facing < 0, view.transform);
         }
 
         void OnDestroy() => SetInputSources(null, null);

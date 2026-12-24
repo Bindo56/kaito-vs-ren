@@ -1,14 +1,16 @@
-// Full-screen ink brush band for the round-start wipe (drawn by ScreenFx). T_InkWipe: R = ink coverage,
-// G = when the sweep reaches the pixel. The band runs from _Progress (leading edge) back by _Tail.
+// Full-screen paint wipe (drawn by ScreenFx): eight broad strokes of ink, one above the other, run across the picture from
+// the left, a yellow lip at the front of each. They run dry at the back, hair by hair, and give the picture free again.
+// _Progress is where the front is, in picture widths; _Tail how long the strokes are.
 Shader "ConceptHaus/Screen/InkWipe"
 {
     Properties
     {
-        _MainTex ("Ink wipe (R coverage, G sweep)", 2D) = "black" {}
-        [HDR] _Color ("Ink colour", Color) = (0.45, 0.15, 0.9, 1)
-        [HDR] _EdgeColor ("Leading edge colour", Color) = (1, 0.6, 1, 1)
-        _Progress ("Progress", Range(-0.3, 1.6)) = 0.5
-        _Tail ("Tail length", Range(0.05, 1)) = 0.45
+        _MainTex ("Paint (R height, G blotches, B hatching)", 2D) = "gray" {}
+        _Color ("Ink", Color) = (0.035, 0.03, 0.06, 1)
+        _Second ("Dry ink", Color) = (0.17, 0.16, 0.24, 1)
+        _EdgeColor ("Front", Color) = (1, 0.78, 0.05, 1)
+        _Progress ("Progress", Range(-0.3, 3)) = 0.5
+        _Tail ("Length of the strokes", Range(0.05, 2)) = 0.6
     }
     SubShader
     {
@@ -23,20 +25,40 @@ Shader "ConceptHaus/Screen/InkWipe"
             #include "UnityCG.cginc"
             sampler2D _MainTex;
             float4 _MainTex_ST;
-            half4 _Color, _EdgeColor;
+            half4 _Color, _Second, _EdgeColor;
             float _Progress, _Tail;
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
             v2f vert(appdata_base v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord.xy; return o; }
+            float Rand(float n) { return frac(sin(n * 91.7) * 43758.5); }
+
+            // one stroke: how far inside its paint the point is (below zero outside), and how far behind the front
+            float2 Stroke(float2 uv, float row, float hairs, float rough)
+            {
+                float lag = Rand(row + 0.3) * 0.33, middle = (row + 0.5) / 8;
+                float x = uv.x * 0.94 + lag;
+                float y = uv.y - middle - 0.02 * sin(uv.x * 5 + row * 2.1);
+                float behind = _Progress - x + (hairs - 0.5) * 0.05 - y * y * 9; // round at the front
+                float left = _Tail * (0.8 + 0.3 * Rand(row + 7.7)) - behind + (hairs - 0.5) * 0.3;
+                float side = 0.088 - abs(y) + (rough - 0.5) * 0.022;
+                return float2(min(min(behind, left * 0.5), side), behind);
+            }
+
             half4 frag(v2f i) : SV_Target
             {
-                half2 t = tex2D(_MainTex, i.uv).rg;
-                float behind = _Progress - t.g;                       // > 0 once the sweep has passed
-                half head = saturate(behind * 30.0);
-                half tail = saturate(1.0 - behind / _Tail);
-                half edge = saturate(1.0 - behind * 18.0) * head;
-                half a = t.r * head * tail;
-                half3 rgb = lerp(_Color.rgb, _EdgeColor.rgb, edge);
-                return half4(rgb, saturate(a * _Color.a));
+                half hairs = tex2D(_MainTex, i.uv * float2(0.9, 2.2)).r;
+                half3 marks = tex2D(_MainTex, i.uv * float2(2.2, 1.6)).rgb;
+                float here = floor(i.uv.y * 8);
+                float2 s = float2(-1, 0);
+                for (int k = -1; k <= 1; k++) // they lie over one another at their sides
+                {
+                    float2 t = Stroke(i.uv, here + k, hairs, marks.r);
+                    if (t.x > 0 && (s.x <= 0 || t.y < s.y)) s = t;
+                    else if (s.x <= 0) s.x = max(s.x, t.x);
+                }
+                half a = saturate(s.x / max(fwidth(s.x), 1e-4) + 0.5);
+                half3 c = lerp(_Color.rgb, _Second.rgb, step(0.66, hairs) * step(0.05, s.y));
+                c = lerp(c, _EdgeColor.rgb, step(s.y, 0.07 + (hairs - 0.5) * 0.05));
+                return half4(c, a);
             }
             ENDHLSL
         }

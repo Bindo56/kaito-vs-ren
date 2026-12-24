@@ -248,13 +248,6 @@ def build_strokes():
     S.add([(-.3, .28, 1.1, .01), (-1.2, .3, .95, .05), (-2.2, .3, 1.35, .06), (-3.4, .35, 1.75, .01)], 0, .4, .31, twist=.5, count=32)
     S.finish("DI_InkRibbon")
 
-    # thin accent flicks that ride along the ribbons
-    rng = np.random.default_rng(12)
-    for k in range(9):
-        x = -.4 - k * .42 + rng.uniform(-.15, .15); z = 1.15 + rng.uniform(-.75, .9); l = rng.uniform(.8, 1.7); up = rng.uniform(-.35, .35)
-        S.add([(x, .22, z, .01), (x - l * .5, .2, z + up * .3, rng.uniform(.03, .07)), (x - l, .28, z + up, .008)], 1, k / 9, rng.random(), twist=.3, count=16)
-    S.finish("DI_Accents")
-
     # beams: thick wedges of paint fired outwards from the contact point (1.25 m up), behind both fighters
     rng = np.random.default_rng(31)
     n = 19
@@ -270,11 +263,6 @@ def build_strokes():
             rows.append((x, .55 + deep * r, max(z, .06 + .02 * k / n), .025 + fat * r))
         S.add(rows, [0, .5, 0, .5, 1][k % 5], rng.uniform(0, 1) * .8, rng.random(), twist=.22, count=26)
     S.finish("DI_Beams")
-
-    # wide stroke that sweeps across the floor in front of both fighters
-    S.add([(-2.7, -.75, .1, .02), (-1.3, -.95, .2, .17), (.5, -1.05, .27, .3), (2.2, -.85, .6, .27), (3.5, -.3, 1.35, .04)], .5, 0, .49, twist=.2, count=48)
-    S.add([(-1.9, -.9, .42, .01), (-.5, -1.1, .5, .05), (1.2, -1.1, .68, .06), (2.6, -.8, 1.1, .01)], 0, .5, .88, twist=.2, count=30)
-    S.finish("DI_Swoosh")
 
     # strokes that wrap the body, and one round the feet; they really go behind and in front of the fighter
     def out(p): return (p[0], p[1], 0.15)
@@ -299,7 +287,7 @@ def build_strokes():
     S.finish("DI_FistSmear")
 
 
-# ---------------------------------------------------------------- star, dashes and drops (instances on points)
+# ---------------------------------------------------------------- star and drops (instances on points)
 
 def spike(length, width, zone, direction, seed, back=0.0):
     """One long thin wedge with a diamond section, pointing along direction from near the centre."""
@@ -367,7 +355,6 @@ def build_burst():
         core.append(spike(ln * .72, rng.uniform(.13, .2), 0, d, rng.random(), .32))
     solid(star, "DI_Star"); solid(core, "DI_StarCore")
     drops("DI_Drops", 110, 3, 7.5, .5, .9, .062)
-    drops("DI_Dashes", 70, 8, 3.4, 9, .2, .03, forward=False)
 
 
 # ---------------------------------------------------------------- splashes (one volume field, five moments)
@@ -420,6 +407,19 @@ def capsule(D, axes, a, b, ra, rb, blend):
     old = D[tuple(sl)]
     h = np.clip(.5 + .5 * (old - d) / blend, 0, 1)
     D[tuple(sl)] = old * (1 - h) + d * h - blend * h * (1 - h)
+
+
+def finish_field(fields, axes, name, target):
+    """fields: (zone, field). One mesh with flat colour zones, mapped straight on from the camera."""
+    obs = []
+    for zone, D in fields:
+        ob = field_mesh(D, np.array([a[0] for a in axes]), VOXEL, target, "p")
+        co = np.array([v.co for v in ob.data.vertices])
+        set_uv(ob.data, "UV0", np.stack([co[:, 0] / 1.8 + .6, co[:, 2] / 1.8 + .5], 1))
+        set_uv(ob.data, "UV1", np.tile((0, zone), (len(co), 1)))
+        set_uv(ob.data, "UV2", np.tile((1.8, .2 + zone * .5), (len(co), 1)))
+        obs.append(ob)
+    export(join(obs, name), name)
 
 
 # moment: reach (m), how much of the sheet is left, how far the root has let go, sag (m)

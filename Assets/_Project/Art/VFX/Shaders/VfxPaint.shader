@@ -31,6 +31,7 @@ Shader "ConceptHaus/VFX/Paint"
         _Fly ("Flying drops", Float) = 0
         _Gravity ("Drop gravity", Float) = 7
         _Drag ("Drop drag", Float) = 4
+        _Unlit ("Kept bright under a darkened picture (64) or not (0)", Float) = 0
         [HideInInspector] _Head ("Head", Float) = 1
         [HideInInspector] _Tail ("Tail", Float) = 0
         [HideInInspector] _Erode ("Erode", Float) = 0
@@ -53,7 +54,7 @@ Shader "ConceptHaus/VFX/Paint"
         float4 _MaskScale;
         float4 _Clear, _Pin;
         half _Bright, _Dry, _EdgeWear, _Streaks, _Shade, _InkEdge, _Dots, _Rough, _Mute;
-        float _Outline, _Fly, _Gravity, _Drag;
+        float _Outline, _Fly, _Gravity, _Drag, _Unlit;
         float _Head, _Tail, _Erode, _Boil, _Age, _Stagger, _InkOnly, _Density, _NoAccent;
     CBUFFER_END
 
@@ -75,18 +76,21 @@ Shader "ConceptHaus/VFX/Paint"
     {
         Varyings o;
         float3 p = v.positionOS.xyz;
+        float fall = 0; // straight down, however the part is turned
         if (_Fly > 0.5)
         {
             // thrown from the origin: air drag first, then gravity; shrinks to nothing near the end
             float age = max(0, _Age - v.uv1.x * 0.05);
             float reach = (1 - exp(-_Drag * age)) / _Drag;
             float size = saturate(age * 40) * saturate((1 - _Erode) * 1.6 - v.uv2.y * 0.6) * step(v.uv2.y, _Density);
-            p = p * size + float3(v.uv0.x, v.uv0.y, v.uv2.x) * reach - float3(0, 0.5 * _Gravity * age * age, 0);
+            p = p * size + float3(v.uv0.x, v.uv0.y, v.uv2.x) * reach;
+            fall = 0.5 * _Gravity * age * age * length(float3(UNITY_MATRIX_M._m01, UNITY_MATRIX_M._m11, UNITY_MATRIX_M._m21));
             o.paint = float4(0.5, 0.5, 0, v.uv1.y);
         }
         else o.paint = float4(v.uv0, v.uv1);
         float3 n = TransformObjectToWorldNormal(v.normalOS);
         float3 w = TransformObjectToWorld(p) + n * grow;
+        w.y -= fall;
         // Paint deeper than the fighter would slide off them as they move away from the middle of the picture. Pinned
         // paint is moved along with that, so it meets the fighter at the same point of the picture from everywhere.
         if (_Pin.w > 0.5) w.xy += (_Pin.xy - _WorldSpaceCameraPos.xy) * (w.z - _Pin.z) / max(0.5, _Pin.z - _WorldSpaceCameraPos.z);
@@ -145,6 +149,8 @@ Shader "ConceptHaus/VFX/Paint"
     SubShader
     {
         Tags { "RenderType" = "TransparentCutout" "Queue" = "AlphaTest+20" "RenderPipeline" = "UniversalPipeline" "IgnoreProjector" = "True" }
+        // the mark by which the super backdrop leaves the lettering out
+        Stencil { Ref [_Unlit] WriteMask 64 Pass Replace }
 
         Pass
         {

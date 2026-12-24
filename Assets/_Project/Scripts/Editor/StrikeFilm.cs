@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading;
@@ -18,12 +19,23 @@ namespace ConceptHaus.Fighting.Editor
     /// <summary>
     /// Films moves and combos in the Main scene, played with real inputs, one picture per tick at 1920x1080,
     /// close in on single moves and from the fight camera for combos. Each line of the script is
-    ///   name|attacker|distance in cm|none, block, low, tech, crouch or crouchblock|step step step
-    /// with the steps press:id, jump:id, hold:direction:frames, hit, recover:n, land and rush. After the distance, r attacks
-    /// from the right and c puts the defender in the corner ("150rc"). Written to the output folder:
+    ///   name|attacker|distance in cm|none, block, parry, low, tech, crouch, crouchblock or move:id:frames|step step step
+    /// where move:id:frames has the defender do a move of their own that many frames after the start (a counter, a punish, a
+    /// projectile clash). The steps are press:id, jump:id, hold:direction:frames, hit, recover:n, land and rush. After the distance, r attacks
+    /// from the right, c puts the defender in the corner and b the attacker ("150rc"). Written to the output folder:
     ///   {name}/c0000.jpg, w0000.jpg   the closer view, or the fight camera's for names with "combo"
+    ///   {name}/c0000.jpg             follows the projectile to its end, for names with "ball"
     ///   {name}/a0000.jpg             the attacker from in front and a little above as well, for names with "angle"
     ///   {name}/h0000.jpg             the attacker's hand close up as well, for names ending in "handL" or "handR"
+    ///   {name}/s0000.jpg             the pictures right after the match was reset as well, for names with "reset"; what the
+    ///                                scene before left behind is not cleared away for these
+    /// Names with "swap" set the fighters up anew first and are filmed like "reset"; names with "round" play a real round that the
+    /// next hit ends, on into the round after it. With "round" as well: "win" ends the match, "final" starts the last round,
+    /// "time" lets the clock run out, "double" knocks both out, "hurt" is no perfect round, "burnout" empties the defender's Drive;
+    /// "match" films a whole match between two CPU players, from the walk-in to the winner: name|||level level|seconds at most.
+    /// "intro" films the end of the walk-in and the start of round 1 instead.
+    /// Names with "cut34" stop at that tick, in the middle of whatever goes on, for a "reset" to follow.
+    /// CH_HUD=1 films from the fight camera with the HUD and the screen effects; CH_SIZE=1728x1080 is another picture size.
     ///   film.csv                             name, tick, in a move, hitstop, hits so far, clips on both fighters
     ///   done.txt                             when finished
     /// </summary>
@@ -44,9 +56,19 @@ namespace ConceptHaus.Fighting.Editor
             };
         }
 
-        /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT.</summary>
-        public static void RenderBatch() =>
+        /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT; CH_BUILD=fire rebuilds the fire first, ki the ki, trails those of the strikes, supers and moves theirs (new both), 1 the hit sparks too.</summary>
+        public static void RenderBatch()
+        {
+            string build = System.Environment.GetEnvironmentVariable("CH_BUILD");
+            if (build == "1") Vfx.VfxLibraryBuilder.BuildHitSparks();
+            if (build == "1" || build == "fire") Vfx.VfxLibraryBuilder.BuildFire();
+            if (build == "ki") Vfx.VfxLibraryBuilder.BuildKi();
+            if (build == "trails" || build == "new") Vfx.VfxLibraryBuilder.BuildStrikeTrails();
+            if (build == "text") Vfx.VfxLibraryBuilder.BuildFightText();
+            if (build == "supers" || build == "new") Vfx.VfxLibraryBuilder.BuildSupers();
+            if (build == "moves" || build == "new") Vfx.VfxLibraryBuilder.BuildMoves();
             Render(System.Environment.GetEnvironmentVariable("CH_SCRIPT"), System.Environment.GetEnvironmentVariable("CH_OUT"));
+        }
 
         public static void Render(string script, string folder)
         {
@@ -69,7 +91,9 @@ namespace ConceptHaus.Fighting.Editor
         struct AfterScripts { }
 
         const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
-        const int Width = 1920, Height = 1080, Settle = 40, LeadIn = 14, LeadOut = 26, Longest = 420, LandingOut = 56;
+        static readonly int Width = Size(0, 1920), Height = Size(1, 1080);
+        static readonly bool Hud = System.Environment.GetEnvironmentVariable("CH_HUD") == "1";
+        const int Settle = 40, LeadIn = 14, LeadOut = 26, Longest = 420, LandingOut = 56;
 
         readonly string _script, _dir;
         readonly Script _p1 = new Script(), _p2 = new Script();
@@ -83,8 +107,16 @@ namespace ConceptHaus.Fighting.Editor
         Texture2D _tex;
         IEnumerator<bool> _steps;
         string _shot;
-        int _tick, _hits;
+        int _tick, _hits, _settling = -1, _drawn;
         float _middle, _tall;
+        /// <summary>The first pictures a fresh editor draws lack textures and colours, so they are drawn and thrown away.</summary>
+        const int Discarded = 10;
+
+        static int Size(int which, int usual)
+        {
+            string size = System.Environment.GetEnvironmentVariable("CH_SIZE");
+            return string.IsNullOrEmpty(size) ? usual : int.Parse(size.Split('x')[which]);
+        }
 
         public StrikeFilmCapture(string script, string dir) { _script = script; _dir = dir; }
 
@@ -102,7 +134,8 @@ namespace ConceptHaus.Fighting.Editor
             _cam.enabled = false;
             _tex = new Texture2D(Width, Height, TextureFormat.RGB24, false);
             Object.FindFirstObjectByType<GameFlow>().gameObject.SetActive(false);
-            foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) c.enabled = false;
+            if (Hud) Object.FindFirstObjectByType<FightHud>(FindObjectsInactive.Include).enabled = true;
+            else foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) c.enabled = false;
             _steps = Steps();
             var loop = PlayerLoop.GetCurrentPlayerLoop();
             StrikeReviewCapture.Hook<UnityEngine.PlayerLoop.Update, BeforeScripts>(ref loop, Step, null);
@@ -122,7 +155,8 @@ namespace ConceptHaus.Fighting.Editor
             File.WriteAllText(Path.Combine(_dir, "done.txt"), end);
             EditorSettings.asyncShaderCompilation = true;
             Time.captureFramerate = 0;
-            EditorApplication.ExitPlaymode();
+            if (Application.isBatchMode) EditorApplication.Exit(end == "done" ? 0 : 1);
+            else EditorApplication.ExitPlaymode();
         }
 
         IEnumerator<bool> Steps()
@@ -131,47 +165,156 @@ namespace ConceptHaus.Fighting.Editor
             _view1 = (FighterView)typeof(MatchRunner).GetField("p1View", Private).GetValue(_runner);
             _view2 = (FighterView)typeof(MatchRunner).GetField("p2View", Private).GetValue(_runner);
             string attacker = null;
-            ActionLibrary moves = null;
-            var hands = new InputScript();
+            ActionLibrary moves = null, theirs = null;
+            InputScript hands = new InputScript(), others = new InputScript();
             foreach (var line in File.ReadAllLines(_script))
             {
                 if (line.Trim() == "") continue;
                 var part = line.Split('|');
-                if (part[1] != attacker)
+                if (part[0].StartsWith("match"))
                 {
-                    attacker = part[1];
-                    int me = attacker == "Ren" ? 1 : 0;
-                    _runner.Configure(new MatchSetup { Mode = GameMode.Training, P1Character = me, P2Character = 1 - me });
+                    var levels = part[3].Split(' ');
+                    foreach (var _ in Match(part[0], int.Parse(levels[0]), int.Parse(levels[1]), int.Parse(part[4]))) yield return true;
+                    attacker = null;
+                    continue;
+                }
+                bool round = part[0].Contains("round");
+                if (part[1] != attacker || part[0].Contains("swap") || round)
+                {
+                    attacker = round ? null : part[1];
+                    int me = part[1] == "Ren" ? 1 : 0;
+                    _runner.Configure(new MatchSetup { Mode = round ? GameMode.Versus : GameMode.Training, P1Character = me, P2Character = 1 - me });
+                    if (Hud) Object.FindFirstObjectByType<FightHud>().SetNames(me == 0 ? "KAITO" : "REN", me == 0 ? "REN" : "KAITO");
                     _runner.SetInputSources(_p1, _p2);
                     moves = new ActionLibrary(_runner.Data.P1, _runner.Rules.Config);
+                    theirs = new ActionLibrary(_runner.Data.P2, _runner.Rules.Config);
                     foreach (var smr in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None))
                         smr.forceMatrixRecalculationPerRender = true;
                 }
-                Place(part[2]);
-                for (int i = 0; i < Settle; i++) { _p1.Now = _p2.Now = default; OneTick(); yield return true; }
-
                 Directory.CreateDirectory(Path.Combine(_dir, part[0]));
+                if (part[0].Contains("intro"))
+                {
+                    var clock = typeof(MatchRunner).GetField("_introElapsed", Private);
+                    _tick = 0;
+                    for (int i = 0; i < (part[0].Contains("whole") ? 560 : 220); i++)
+                    {
+                        if (_runner.InIntro) clock.SetValue(_runner, Mathf.Max(0f, (part[0].Contains("whole") ? 0f : 6.2f) + i / 60f - Time.unscaledDeltaTime));
+                        OneTick();
+                        _shot = part[0];
+                        yield return true;
+                    }
+                    attacker = null;
+                    continue;
+                }
+                bool reset = part[0].Contains("reset") || part[0].Contains("swap");
+                Place(part[2], !reset);
+                if (round) LastBreath(part[0]);
+                for (int i = 0; i < Settle; i++)
+                {
+                    _p1.Now = _p2.Now = default;
+                    OneTick();
+                    _settling = i;
+                    _shot = reset ? part[0] : null;
+                    yield return true;
+                }
+                _settling = -1;
+
                 var steps = Parse(part[4], moves);
+                var answer = part[3].StartsWith("move:") ? part[3].Split(':') : null;
+                others.Clear();
                 bool critical = part[4].Contains("press:CA");
                 _tick = _hits = 0;
                 int quiet = 0;
-                for (int i = 0; i < Longest && quiet < (part[0].Contains("land") ? LandingOut : LeadOut); i++)
+                var cut = System.Text.RegularExpressions.Regex.Match(part[0], @"cut(\d+)");
+                int longest = cut.Success ? int.Parse(cut.Groups[1].Value) : Longest;
+                for (int i = 0; i < longest && quiet < (part[0].Contains("win") ? 190 : round ? 125 : part[0].Contains("land") ? LandingOut : LeadOut); i++)
                 {
                     if (critical && !_runner.State.P1.InMove && _hits == 0) Weaken();
                     if (i == LeadIn) hands.Begin(steps, steps.Length, 0);
                     uint rng = 1;
                     var g = _runner.State;
                     _p1.Now = i < LeadIn ? default : hands.Next(g.P1, g.P2, _runner.Data.P1, _runner.Rules.Config, ref rng, 0);
-                    _p2.Now = Defend(part[3], g);
+                    if (answer != null && i == LeadIn + int.Parse(answer[2])) others.Begin(ConceptHaus.Fighting.AI.Step.Press(Known(theirs, answer[1])));
+                    _p2.Now = answer != null ? others.Next(g.P2, g.P1, _runner.Data.P2, _runner.Rules.Config, ref rng, 0) : Defend(part[3], g, i - LeadIn);
                     OneTick();
                     _shot = part[0];
                     yield return true;
-                    bool busy = _runner.State.P1.InMove || _runner.State.P1.Airborne || hands.Active || _runner.State.P1.ActionId == ActionId.ThrowHold;
+                    bool busy = round && _runner.State.Round.Round < 2 && _runner.State.Round.Phase != RoundPhase.MatchOver || InTheAir() || _runner.State.P1.InMove || _runner.State.P1.Airborne || hands.Active || _runner.State.P1.ActionId == ActionId.ThrowHold;
                     quiet = i > LeadIn + 4 && !busy ? quiet + 1 : 0;
                 }
                 if (hands.Aborted) Debug.LogWarning($"Strike film: {part[0]} was cut short");
                 _csv.AppendLine($"{part[0]},end,{(hands.Aborted ? "aborted" : "ok")},,{_hits},,");
             }
+        }
+
+        /// <summary>A real match, nothing set up and nothing cut: two CPU players from the walk-in to the winner's pose.</summary>
+        IEnumerable<bool> Match(string name, int level1, int level2, int longest)
+        {
+            Directory.CreateDirectory(Path.Combine(_dir, name));
+            _runner.Configure(new MatchSetup { Mode = GameMode.VsCpu, CpuLevel = level2, P1Character = 0, P2Character = 1 });
+            uint seed = Lively(level1, level2, longest);
+            _runner.SetInputSources(new CpuInputSource(_runner, _runner.Data, 0, level1, seed), new CpuInputSource(_runner, _runner.Data, 1, level2, seed + 1000));
+            typeof(GameFlow).GetMethod("SetHudNames", Private).Invoke(Object.FindFirstObjectByType<GameFlow>(FindObjectsInactive.Include), null);
+            foreach (var smr in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) smr.forceMatrixRecalculationPerRender = true;
+            FieldInfo intro = typeof(MatchRunner).GetField("_introElapsed", Private), win = typeof(MatchRunner).GetField("_winStart", Private);
+            _tick = 0;
+            int posing = 0;
+            for (int i = 0; posing < 210 && i < longest * 60 + 700; i++)
+            {
+                // these two clocks run on real time: pinned to the pictures
+                if (_runner.InIntro) intro.SetValue(_runner, Mathf.Max(0f, i / 60f - Time.unscaledDeltaTime));
+                if (_runner.PosingWinner != 0) win.SetValue(_runner, Time.unscaledTime - posing++ / 60f);
+                OneTick();
+                _shot = name;
+                yield return true;
+            }
+        }
+
+        /// <summary>Plays some matches without pictures and picks the one that shows the most different moves in the time.</summary>
+        uint Lively(int level1, int level2, int longest)
+        {
+            uint best = 1;
+            int most = -1;
+            var events = new SimEvents();
+            for (uint seed = 1; seed <= 40; seed++)
+            {
+                var g = _runner.State;
+                CpuBrain a = new CpuBrain(_runner.Data, 0, DifficultyProfile.ForLevel(level1), seed), b = new CpuBrain(_runner.Data, 1, DifficultyProfile.ForLevel(level2), seed + 1000);
+                var seen = new HashSet<string>();
+                int t = 0;
+                for (; t < longest * 60 && g.Round.Phase != RoundPhase.MatchOver; t++)
+                {
+                    events.Clear();
+                    InputFrame p1 = a.Tick(g), p2 = b.Tick(g);
+                    Simulation.Step(ref g, p1, p2, _runner.Data, events);
+                    if (g.P1.InMove) seen.Add("1" + _runner.Data.P1.Moves[g.P1.MoveIndex].Id);
+                    if (g.P2.InMove) seen.Add("2" + _runner.Data.P2.Moves[g.P2.MoveIndex].Id);
+                }
+                if (g.Round.Phase != RoundPhase.MatchOver) continue;
+                int score = seen.Count + 6 * seen.Count(m => m.Contains("SA") || m.Contains("CA") || m.Contains("DI"));
+                if (score > most) { most = score; best = seed; Debug.Log($"Match film: seed {seed}, {t / 60} s, {string.Join(" ", seen)}"); }
+            }
+            return best;
+        }
+
+        /// <summary>A projectile is still flying: it is filmed to its end.</summary>
+        bool InTheAir()
+        {
+            var set = _runner.State.Projectiles;
+            for (int i = 0; i < ProjectileSet.Capacity; i++)
+                if (ProjectileSet.At(ref set, i).Active) return true;
+            return false;
+        }
+
+        const float BallTall = 2.3f;
+
+        /// <summary>Where the projectile in the air is on the lane.</summary>
+        float? Ball()
+        {
+            var set = _runner.State.Projectiles;
+            for (int i = 0; i < ProjectileSet.Capacity; i++)
+                if (ProjectileSet.At(ref set, i) is { Active: true } p) return SimSpace.ToWorld(p.X, p.Y).x;
+            return null;
         }
 
         static ConceptHaus.Fighting.AI.Step[] Parse(string text, ActionLibrary moves)
@@ -182,8 +325,8 @@ namespace ConceptHaus.Fighting.Editor
                 var p = word.Split(':');
                 switch (p[0])
                 {
-                    case "press": list.Add(ConceptHaus.Fighting.AI.Step.Press(moves.Find(p[1]))); break;
-                    case "jump": list.Add(ConceptHaus.Fighting.AI.Step.JumpIn(moves.Find(p[1]))); break;
+                    case "press": list.Add(ConceptHaus.Fighting.AI.Step.Press(Known(moves, p[1]))); break;
+                    case "jump": list.Add(ConceptHaus.Fighting.AI.Step.JumpIn(Known(moves, p[1]))); break;
                     case "hold": list.Add(ConceptHaus.Fighting.AI.Step.Hold(int.Parse(p[1]), int.Parse(p[2]))); break;
                     case "hit": list.Add(ConceptHaus.Fighting.AI.Step.WaitHit()); break;
                     case "recover": list.Add(ConceptHaus.Fighting.AI.Step.WaitRecovery(int.Parse(p[1]))); break;
@@ -195,11 +338,16 @@ namespace ConceptHaus.Fighting.Editor
             return list.ToArray();
         }
 
+        static MoveInfo Known(ActionLibrary moves, string id) =>
+            moves.Find(id) ?? throw new System.ArgumentException($"{moves.Table.Name} has no move {id} (of {moves.Table.Moves.Length})");
+
         /// <summary>Holds back just before the contact, so the defender does not walk away first.</summary>
-        InputFrame Defend(string how, in GameState g)
+        InputFrame Defend(string how, in GameState g, int frame)
         {
+            if (how.StartsWith("over:")) return Mathf.Abs(frame - int.Parse(how.Substring(5))) < 4 ? InputFrame.FromNumpad(9, g.P2.Facing, InputBits.None) : default;
             if (how == "tech")
                 return g.P2.ActionId == ActionId.Thrown && g.P2.ActionFrame == 3 ? new InputFrame(InputBits.LP | InputBits.LK) : default;
+            if (how == "parry") return new InputFrame(InputBits.MP | InputBits.MK);
             if (how == "none") return default;
             if (how == "crouch") return InputFrame.FromNumpad(2, g.P2.Facing, InputBits.None);
             bool close = g.P2.ActionId.IsBlockstun() || g.P1.InMove && g.P1.ActionFrame >= _runner.Data.P1.MoveFor(g.P1.Action).Startup - 2;
@@ -217,16 +365,35 @@ namespace ConceptHaus.Fighting.Editor
             _state.SetValue(_runner, g);
         }
 
-        void Place(string where)
+        /// <summary>A real round, already under way, that the next hit ends.</summary>
+        void LastBreath(string name)
         {
-            int cm = int.Parse(where.TrimEnd('r', 'c')), side = where.Contains("r") ? -1 : 1;
-            int victim = where.Contains("c") ? _runner.Rules.Config.StageHalfWidth - _runner.Rules.Config.StandPushHalfWidth : Units.Cm(cm) / 2;
+            typeof(MatchRunner).GetMethod("EndIntro", Private).Invoke(_runner, null);
+            var g = (GameState)_state.GetValue(_runner);
+            g.Round.Phase = RoundPhase.Fight;
+            g.P2.Health = 1;
+            if (name.Contains("hurt")) g.P1.Health /= 2;
+            if (name.Contains("win")) g.Round.P1Wins = 1;
+            if (name.Contains("final")) g.Round.P2Wins = 1;
+            if (name.Contains("time")) g.Round.Timer = Settle + LeadIn;
+            if (name.Contains("double")) g.P1.Health = g.P2.Health = 0;
+            if (name.Contains("burnout")) { g.P2.Flags |= FighterFlags.Burnout; g.P2.Drive = 0; g.P2.Health = _runner.Rules.Config.MaxHealth; }
+            _state.SetValue(_runner, g);
+        }
+
+        void Place(string where, bool clean)
+        {
+            int cm = int.Parse(where.TrimEnd('r', 'c', 'b')), side = where.Contains("r") ? -1 : 1;
+            int wall = _runner.Rules.Config.StageHalfWidth - _runner.Rules.Config.StandPushHalfWidth;
+            int victim = where.Contains("c") ? wall : where.Contains("b") ? Units.Cm(cm) - wall : Units.Cm(cm) / 2;
             _runner.ResetMatch();
             var g = (GameState)_state.GetValue(_runner);
             g.P2.X = side * victim; g.P1.X = side * (victim - Units.Cm(cm));
             g.P1.Facing = (sbyte)side; g.P2.Facing = (sbyte)-side;
             g.P1.Super = _runner.Rules.Config.SuperBar * _runner.Rules.Config.SuperBars;
             _state.SetValue(_runner, g);
+            if (!clean) return;
+            foreach (var fx in Object.FindObjectsByType<ConceptHaus.Fighting.View.Vfx.VfxEffect>(FindObjectsSortMode.None)) fx.Cut();
             // every scene restarts the frame count, so the effects would take its hits for replayed ones
             var player = Object.FindFirstObjectByType<EventPlayer>();
             if (typeof(EventPlayer).GetField("_played", Private)?.GetValue(player) is long[] played)
@@ -235,13 +402,16 @@ namespace ConceptHaus.Fighting.Editor
 
         void Photograph()
         {
-            if (_steps == null || _shot == null) return;
+            if (_steps == null) return;
+            if (_drawn++ < Discarded) _cam.Render();
+            if (_shot == null) return;
             string name = _shot;
             _shot = null;
+            if (_settling >= 0) { Shoot($"{name}/s{_settling:0000}.jpg"); return; }
             ref readonly var g = ref _runner.State;
             _hits = Mathf.Max(_hits, g.P2.ComboHits);
             _csv.AppendLine($"{name},{_tick},{(g.P1.InMove ? 1 : 0)},{Mathf.Max(g.P1.Hitstop, g.P2.Hitstop)},{g.P2.ComboHits},{_view1.CurrentClipKey},{_view2.CurrentClipKey}");
-            if (name.Contains("combo")) Shoot($"{name}/w{_tick:0000}.jpg");
+            if (Hud || name.Contains("combo")) Shoot($"{name}/w{_tick:0000}.jpg");
             else
             {
                 Vector3 at = _cam.transform.position;
@@ -251,6 +421,7 @@ namespace ConceptHaus.Fighting.Editor
                 float lift = Mathf.Max(_view1.transform.position.y, _view2.transform.position.y) * 0.5f;
                 float tan = Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
                 float tall = Mathf.Max(2.35f + lift, (apart + 1.6f) * Height / Width);
+                if (name.Contains("ball")) { tall = BallTall; middle = Ball() ?? _middle; }
                 _middle = _tick == 0 ? middle : Mathf.Lerp(_middle, middle, 0.25f);
                 _tall = _tick == 0 ? tall : Mathf.Lerp(_tall, tall, 0.25f);
                 _cam.transform.SetPositionAndRotation(new Vector3(_middle, _tall * 0.5f - 0.12f, -_tall * 0.5f / tan), Quaternion.identity);
@@ -297,6 +468,14 @@ namespace ConceptHaus.Fighting.Editor
 
         void Shoot(string file)
         {
+            if (Hud)
+                foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                    if (c.renderMode == RenderMode.ScreenSpaceOverlay)
+                    {
+                        c.renderMode = RenderMode.ScreenSpaceCamera;
+                        c.worldCamera = _cam;
+                        c.planeDistance = 0.12f;
+                    }
             _cam.Render();
             RenderTexture.active = _rt;
             _tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
@@ -307,7 +486,7 @@ namespace ConceptHaus.Fighting.Editor
             _writers.Wait();
             Task.Run(() =>
             {
-                try { File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(raw, format, Width, Height, 0, 92)); }
+                try { File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(raw, format, (uint)Width, (uint)Height, 0, 92)); }
                 finally { _writers.Release(); }
             });
         }

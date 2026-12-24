@@ -24,6 +24,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         ParticleSystem[] _systems;
         VfxAnimated[] _parts;
         VfxPaintPart[] _paint;
+        Light[] _lights;
         float _time, _running;
         bool _driven;
         float _stopTime = float.PositiveInfinity;
@@ -55,6 +56,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             _systems ??= GetComponentsInChildren<ParticleSystem>(true);
             _parts ??= GetComponentsInChildren<VfxAnimated>(true);
             _paint ??= GetComponentsInChildren<VfxPaintPart>(true);
+            _lights ??= GetComponentsInChildren<Light>(true);
         }
 
         public void SetFacing(bool faceLeft)
@@ -72,7 +74,18 @@ namespace ConceptHaus.Fighting.View.Vfx
                 p.SetColors(colors);
                 if (_playing) p.Evaluate(_time, _stopTime); // the first picture is already on screen
             }
-            foreach (var l in GetComponentsInChildren<Light>(true)) l.color = colors.main;
+            foreach (var drops in GetComponentsInChildren<VfxInColors>(true)) drops.SetColors(colors);
+            foreach (var l in _lights)
+                if (!l.TryGetComponent<VfxLightFlash>(out var flash) || !flash.ownColor) l.color = colors.main;
+        }
+
+        /// <summary>
+        /// Turns the paint that follows the strike: 0 is level, positive goes up. Call it before <see cref="Fit"/>.
+        /// </summary>
+        public void Aim(float degrees)
+        {
+            Cache();
+            foreach (var p in _paint) p.Aim(degrees);
         }
 
         /// <summary>
@@ -133,6 +146,16 @@ namespace ConceptHaus.Fighting.View.Vfx
                 ps.Play(false);
             }
             foreach (var p in _parts) p.Evaluate(_time, _stopTime);
+        }
+
+        /// <summary>
+        /// Shows one drawing of every paint part for this picture, whatever the time is, so that the graphics card has all of
+        /// them before the effect is first needed.
+        /// </summary>
+        public void WarmDrawing(int index)
+        {
+            if (!_playing) return;
+            foreach (var p in _paint) p.WarmDrawing(index);
         }
 
         /// <summary>Stops emitting. Live particles finish; the effect then reports Finished.</summary>

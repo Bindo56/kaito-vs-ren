@@ -199,6 +199,8 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   stagger: 0.5
+  breakUp: 9
+  aimed: 0
   boil: 4
   ink: 0
   density: 1
@@ -206,6 +208,8 @@ MonoBehaviour:
   clearSize: {x: 0, y: 0}
   drawings: []
   drawingFrames: []
+  loopDrawings: 0
+  firstDrawing: 0
   fit: 0
   pivot: {x: 0.15, y: 1}
   pinned: 1
@@ -416,6 +420,8 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   stagger: 0.4
+  breakUp: 9
+  aimed: 0
   boil: 4
   ink: 0
   density: 1
@@ -423,6 +429,8 @@ MonoBehaviour:
   clearSize: {x: 0, y: 0}
   drawings: []
   drawingFrames: []
+  loopDrawings: 0
+  firstDrawing: 0
   fit: 0
   pivot: {x: 0, y: 0}
   pinned: 0
@@ -694,6 +702,8 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   stagger: 0.5
+  breakUp: 9
+  aimed: 0
   boil: 4
   ink: 0
   density: 1
@@ -701,6 +711,8 @@ MonoBehaviour:
   clearSize: {x: 0, y: 0}
   drawings: []
   drawingFrames: []
+  loopDrawings: 0
+  firstDrawing: 0
   fit: 0
   pivot: {x: 0.1, y: 1}
   pinned: 1
