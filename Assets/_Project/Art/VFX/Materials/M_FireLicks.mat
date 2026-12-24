@@ -36,10 +36,11 @@ Material:
     - _Age: 0
     - _Boil: 0
     - _Bright: 1
-    - _Brush: 0.34
+    - _Brush: 0.26
     - _Dry: 0.3
     - _Erode: 0
     - _Flow: 1.2
+    - _Hairs: 0.34
     - _Hatch: 0.8
     - _Head: 1
     - _Heat: 0.12

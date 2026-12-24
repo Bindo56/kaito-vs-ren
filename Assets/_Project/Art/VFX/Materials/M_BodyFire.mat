@@ -31,6 +31,7 @@ Material:
     m_Floats:
     - _Front: 1.2
     - _Left: 1
+    - _Patches: 12
     - _Step: 0
     - _Tiling: 1.6
     m_Colors:

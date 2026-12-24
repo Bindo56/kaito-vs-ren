@@ -112,6 +112,41 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
+        public void Firelight_StandsBehindTheFighters_SoWhiteClothStaysWhite([ValueSource(nameof(All))] string id, [Values(false, true)] bool left)
+        {
+            foreach (var light in Spawn(id, left).GetComponentsInChildren<Light>(true)) Assert.Greater(light.transform.position.z, 0.4f, light.name);
+        }
+
+        [Test]
+        public void FireUpClose_GoesBehindTheOpponent_AndStaysInTheLaneFurtherAway()
+        {
+            Assert.AreEqual(0f, EventPlayer.BehindDepth(1.5f), 1e-4f);
+            Assert.Greater(EventPlayer.BehindDepth(0.5f), 0.4f);
+            for (float left = 0.1f; left < 2f; left += 0.1f) Assert.GreaterOrEqual(EventPlayer.BehindDepth(left), EventPlayer.BehindDepth(left + 0.1f));
+        }
+
+        [Test]
+        public void BodyFlames_StandBehindTheArmsAndHands()
+        {
+            foreach (var f in Spawn(VfxIds.RenBurn).GetComponent<VfxBoneFire>().flames) Assert.Greater(f.depth, 0.1f, f.holder.name);
+        }
+
+        [Test]
+        public void WarmingUp_LeavesTheFighterAsItWas()
+        {
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.transform.SetParent(_root.transform);
+            var renderer = body.GetComponent<Renderer>();
+            var own = renderer.sharedMaterials;
+            var tint = body.AddComponent<FighterTint>();
+            tint.Init(Library.BodyTint);
+            tint.Warm(Library.BodyPaint, Library.BodyFire, true);
+            Assert.AreEqual(own.Length + 3, renderer.sharedMaterials.Length);
+            tint.Warm(Library.BodyPaint, Library.BodyFire, false);
+            CollectionAssert.AreEqual(own, renderer.sharedMaterials);
+        }
+
+        [Test]
         public void MarksOnTheFloor_StayDownWhereverTheBallFlies()
         {
             var fx = Spawn(VfxIds.RenFlameOrb);

@@ -53,7 +53,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         bool _attached, _paintAttached;
         Material _paint, _fire;
         float _fireTime = float.PositiveInfinity, _fireFor;
-        bool _fireAttached;
+        bool _fireAttached, _warming;
         const float FireClimb = 0.28f, FireBreakUp = 0.3f;
         static readonly int FrontId = Shader.PropertyToID("_Front"), LeftId = Shader.PropertyToID("_Left"), StepId = Shader.PropertyToID("_Step");
         float _paintTime = float.PositiveInfinity;
@@ -72,7 +72,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (template == null || (_overlay != null && !ModelReplaced())) return;
             if (_overlay == null) _overlay = new Material(template) { name = "BodyTint (instance)" };
-            _attached = _paintAttached = _fireAttached = false;
+            _attached = _paintAttached = _fireAttached = _warming = false;
             Reattach(); // take the overlays off whatever is left of the last model
             _model = CurrentModel;
             _renderers.Clear();
@@ -146,6 +146,27 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (!burning) _fireTime = 0f;
             _fireFor = (burning ? _fireTime : 0f) + seconds;
             UpdateFire(0f);
+        }
+
+        /// <summary>
+        /// Draws the overlays on the body without showing any of them, so the graphics card has set them up before the
+        /// first hit. Off again it leaves the fighter as it was.
+        /// </summary>
+        public void Warm(Material paint, Material fire, bool on)
+        {
+            if (_overlay == null || on == _warming) return;
+            if (on)
+            {
+                if (_paint == null && paint != null) _paint = new Material(paint) { name = "BodyPaint (instance)" };
+                if (_fire == null && fire != null) _fire = new Material(fire) { name = "BodyFire (instance)" };
+                if (_paint == null || _fire == null) return;
+                _paint.SetFloat(AmountId, 0f);
+                _paint.SetVector(ContactId, new Vector4(0f, -1000f, 0f, 0f));
+                _fire.SetFloat(LeftId, 0f);
+                _overlay.SetFloat(WeightId, 0f);
+            }
+            _warming = on;
+            Reattach();
         }
 
         void UpdateFire(float step)
@@ -273,7 +294,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (_originals.Count == 0)
             {
-                if (!_attached && !_paintAttached && !_fireAttached) return;
+                if (!_attached && !_paintAttached && !_fireAttached && !_warming) return;
                 foreach (var r in _renderers) _originals.Add(r != null ? r.sharedMaterials : null);
             }
             for (int i = 0; i < _renderers.Count; i++)
@@ -281,12 +302,12 @@ namespace ConceptHaus.Fighting.View.Vfx
                 var own = _originals[i];
                 if (_renderers[i] == null || own == null) continue;
                 var all = new List<Material>(own);
-                if (_paintAttached) all.Add(_paint);
-                if (_fireAttached) all.Add(_fire);
-                if (_attached) all.Add(_overlay);
+                if (_paintAttached || _warming) all.Add(_paint);
+                if (_fireAttached || _warming) all.Add(_fire);
+                if (_attached || _warming) all.Add(_overlay);
                 _renderers[i].sharedMaterials = all.ToArray();
             }
-            if (!_attached && !_paintAttached && !_fireAttached) _originals.Clear();
+            if (!_attached && !_paintAttached && !_fireAttached && !_warming) _originals.Clear();
         }
 
         void Apply(Look look)
@@ -297,7 +318,9 @@ namespace ConceptHaus.Fighting.View.Vfx
                     Set(new Color(0.5f, 0.62f, 1f) * 0.8f, 3f, 0.7f, new Color(0.42f, 0.45f, 0.52f), 0.55f, 0.2f, new Vector4(0f, -0.3f, 2f, 2f));
                     break;
                 case Look.Burn:
-                    Set(new Color(1f, 0.4f, 0.06f) * 1.15f, 2.6f, 1f, new Color(0.35f, 0.08f, 0.02f), 0.12f, 0.8f, new Vector4(0f, -2.5f, 3f, 3f));
+                    // a thin burning outline, and no wash: the cloth keeps its own colour
+                    Set(new Color(1f, 0.5f, 0.08f) * 1.5f, 4.5f, 1f, Color.black, 0f, 0.7f, new Vector4(0f, -2.5f, 3f, 3f));
+                    _overlay.SetColor(SweepEdgeColorId, Color.black); // the climbing flames are its front
                     break;
                 case Look.Drive:
                     Set(_drive.main * 1.3f, 2.6f, 0.9f, _drive.ink, 0.08f, 0.35f, new Vector4(-0.6f, -0.8f, 2f, 2f));
@@ -325,7 +348,7 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         void OnDestroy()
         {
-            _paintAttached = _fireAttached = false;
+            _paintAttached = _fireAttached = _warming = false;
             Attach(false);
             if (_fire != null) { if (Application.isPlaying) Destroy(_fire); else DestroyImmediate(_fire); }
             if (_paint != null) { if (Application.isPlaying) Destroy(_paint); else DestroyImmediate(_paint); }

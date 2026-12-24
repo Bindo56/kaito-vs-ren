@@ -16,9 +16,10 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         const string Paint_ = "T_FirePaint", Slope = "T_FireNormal";
         const float Always = 1e6f;
         const int LoopDrawings = 8;
+        const float BehindFighters = 0.75f;
 
         static readonly Color Yellow = new Color(1f, 0.9f, 0.25f), Orange = new Color(1f, 0.5f, 0.02f), Red = new Color(0.95f, 0.13f, 0.02f),
-            Smoke = new Color(0.13f, 0.03f, 0.05f), Light = new Color(1f, 0.62f, 0.3f);
+            Smoke = new Color(0.13f, 0.03f, 0.05f), Light = new Color(1f, 0.74f, 0.52f);
 
         // ------------------------------------------------------------------ materials
 
@@ -32,6 +33,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 m.SetFloat("_Outline", outline);
                 m.SetFloat("_Dry", dry);
                 m.SetFloat("_Flow", flow);
+                m.SetFloat("_Brush", 0.26f);
+                m.SetFloat("_Hairs", 0.34f);
                 m.renderQueue = -1;
             });
         }
@@ -57,6 +60,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static Material BodyFire => SaveMaterial("M_BodyFire", Shader.Find("ConceptHaus/VFX/BodyFire"), m =>
         {
             m.SetTexture("_PaintTex", VfxTextureGen.Load(Paint_));
+            m.SetFloat("_Patches", 12f);
             m.renderQueue = -1;
         });
 
@@ -142,10 +146,14 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             return ps;
         }
 
-        /// <summary>Warm light on both fighters and the floor; weak enough to leave them their own colours.</summary>
+        /// <summary>
+        /// Warm light on the floor and the backdrop and round the edges of the fighters. It stands behind them, so the side
+        /// they show keeps its own colours and white cloth stays white.
+        /// </summary>
         static void Firelight(GameObject root, Vector3 at, float range, float peak, float decay, float sustain = 0f, float delay = 0f)
         {
-            LightFlash(root, at, Light, range, peak * 0.42f, decay, delay, sustain, sustain > 0f ? 0.25f : 0f);
+            at.z = BehindFighters;
+            LightFlash(root, at, Light, range, peak * 0.26f, decay, delay, sustain, sustain > 0f ? 0.25f : 0f);
             foreach (var flash in root.GetComponentsInChildren<VfxLightFlash>()) flash.ownColor = true;
         }
 
@@ -195,7 +203,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             scorch.OverLife(Fade((1f, 0f), (1f, 0.35f), (0f, 1f)));
             scorch.SizeOverLife((0f, 0.5f), (0.12f, 1f), (1f, 1f));
 
-            Firelight(root, new Vector3(0f, 0.1f, -0.7f), 3.6f, 2.6f, 0.1f, sustain: 0.8f);
+            Firelight(root, new Vector3(0f, 0.1f, -0.7f), 3.4f, 1.7f, 0.1f, sustain: 0.8f);
             return root;
         }
 
@@ -222,8 +230,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             flakes.AddBurst(9, Go / 60f);
             flakes.ShapeSphere(0.12f);
             flakes.Speed(1f, 3.2f);
-            Firelight(root, new Vector3(0.1f, 0.1f, -0.7f), 3.2f, 1.6f, 0.4f, sustain: 0.7f);
-            Firelight(root, new Vector3(0.2f, 0.1f, -0.8f), 4f, 4f, 0.12f, delay: Go / 60f);
+            Firelight(root, new Vector3(0.1f, 0.1f, -0.7f), 3.2f, 1f, 0.4f, sustain: 0.7f);
+            Firelight(root, new Vector3(0.2f, 0.1f, -0.8f), 4f, 2.6f, 0.12f, delay: Go / 60f);
             return root;
         }
 
@@ -253,7 +261,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             const float Hold = 4f;
             var root = New(VfxIds.RenFlameHit, 66f);
             HitSparkEffects.Accent(root, 0.3f, 6f, 0.42f);
-            var splash = Moments(root, "FI_Splash", Fire("M_FireHit", heat: 0.16f), new Vector3(0.08f, 0f, 0.8f), new Vector3(1f, 0.92f, 0.7f), 17f, 32f, Hold - 1f, Hold + 1f, Hold + 4f, Hold + 8f, Hold + 14f, Hold + 21f);
+            var splash = Moments(root, "FI_Splash", Fire("M_FireHit", heat: 0.16f), new Vector3(0.08f, 0f, 0.8f), new Vector3(1f, 0.92f, 0.7f), 13f, 28f, Hold - 1f, Hold + 1f, Hold + 4f, Hold + 8f, Hold + 14f, Hold + 21f);
             splash.hold = 1;
             splash.aimed = true;
             Pin(Fit(splash, VfxPaintPart.FitTo.Swing, 0.78f, Vector2.zero, 110f, 0.85f), Vector2.zero);
@@ -309,22 +317,22 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             // away from), slim, frame it is lit
             var spots = new (HumanBodyBones a, HumanBodyBones b, float along, float size, float depth, float side, bool slim, float lit)[]
             {
-                (HumanBodyBones.LeftFoot, HumanBodyBones.LeftLowerLeg, 0.25f, 1.35f, 0.05f, 0.1f, true, 0f),
-                (HumanBodyBones.RightFoot, HumanBodyBones.RightLowerLeg, 0.3f, 1.35f, -0.05f, -0.1f, true, 1f),
-                (HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftUpperLeg, 0.1f, 1.5f, 0.08f, 0.15f, false, 3f),
-                (HumanBodyBones.RightLowerLeg, HumanBodyBones.RightUpperLeg, 0.15f, 1.5f, 0.06f, 0.15f, false, 4f),
-                (HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, 0.35f, 1.4f, 0.1f, 0.25f, false, 5f),
-                (HumanBodyBones.Hips, HumanBodyBones.LeftUpperLeg, 1f, 2.4f, -0.1f, 0f, true, 7f),
+                (HumanBodyBones.LeftFoot, HumanBodyBones.LeftLowerLeg, 0.25f, 1.35f, 0.12f, 0.1f, true, 0f),
+                (HumanBodyBones.RightFoot, HumanBodyBones.RightLowerLeg, 0.3f, 1.35f, 0.12f, -0.1f, true, 1f),
+                (HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftUpperLeg, 0.1f, 1.5f, 0.14f, 0.15f, false, 3f),
+                (HumanBodyBones.RightLowerLeg, HumanBodyBones.RightUpperLeg, 0.15f, 1.5f, 0.14f, 0.15f, false, 4f),
+                (HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, 0.35f, 1.4f, 0.12f, 0.25f, false, 5f),
+                (HumanBodyBones.Hips, HumanBodyBones.LeftUpperLeg, 1f, 2.3f, 0.12f, 0.2f, true, 7f),
                 (HumanBodyBones.Hips, HumanBodyBones.Chest, 0.1f, 4.2f, 0.2f, 0.7f, false, 6f),
                 (HumanBodyBones.Hips, HumanBodyBones.Chest, 0.8f, 4.4f, 0.22f, 0.75f, false, 8f),
                 (HumanBodyBones.Chest, HumanBodyBones.Neck, 0.3f, 4.2f, 0.24f, 0.55f, false, 10f),
-                (HumanBodyBones.Chest, HumanBodyBones.Neck, 0.2f, 3.4f, 0.26f, -0.4f, false, 10f),
-                (HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm, 0f, 1.7f, 0.12f, 0.15f, false, 11f),
-                (HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm, 1f, 1.7f, 0.1f, 0.15f, true, 12f),
-                (HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, 0.7f, 1.7f, 0.05f, 0.1f, true, 10f),
-                (HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, 0.7f, 1.7f, 0.05f, 0.1f, true, 11f),
-                (HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, 0.5f, 1.6f, 0.05f, 0f, true, 9f),
-                (HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, 0.5f, 1.6f, -0.02f, 0f, true, 10f),
+                (HumanBodyBones.Chest, HumanBodyBones.Neck, 0.2f, 2.8f, 0.3f, -0.25f, false, 10f),
+                (HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm, 0f, 1.7f, 0.2f, 0.2f, false, 11f),
+                (HumanBodyBones.LeftUpperArm, HumanBodyBones.RightUpperArm, 1f, 1.7f, 0.2f, 0.2f, true, 12f),
+                (HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, 0.7f, 1.7f, 0.18f, 0.15f, true, 10f),
+                (HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, 0.7f, 1.7f, 0.18f, 0.15f, true, 11f),
+                (HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, 0.4f, 1.4f, 0.16f, 0.1f, true, 9f),
+                (HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, 0.4f, 1.4f, 0.16f, 0.1f, true, 10f),
             };
             fire.flames = new VfxBoneFire.Flame[spots.Length];
             for (int i = 0; i < spots.Length; i++)

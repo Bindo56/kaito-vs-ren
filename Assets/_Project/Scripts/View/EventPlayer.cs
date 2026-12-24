@@ -434,15 +434,37 @@ namespace ConceptHaus.Fighting.View
             short action = f.Action;
             var fx = Paint(VfxIds.RenFlameMuzzle, Hands(who, Body(who) + Forward(player) * 0.5f), player, player);
             if (fx == null) return;
+            fx.transform.position += Vector3.forward * BehindDepth(fx.transform.position.x, player);
             _auras.Add(new Aura { Fx = fx, Player = player, Keep = s => s.Action == action, OnMoveClock = true, InHands = move.Projectile.SpawnFrame, Until = float.MaxValue });
         }
 
         void FollowHands(in Aura a, Transform who, in FighterState f)
         {
             int frame = Mathf.Max(0, f.ActionFrame - a.InHands + ThrowReleaseFrame);
-            if (frame <= ThrowReleaseFrame) a.Fx.transform.position = Hands(who, a.Fx.transform.position);
+            if (frame <= ThrowReleaseFrame)
+            {
+                Vector3 at = Hands(who, a.Fx.transform.position);
+                at.z = BehindDepth(at.x, a.Player);
+                a.Fx.transform.position = at;
+            }
             a.Fx.SetTime(frame / (float)Simulation.TicksPerSecond);
         }
+
+        /// <summary>Where the opponent's body begins to be covered, where it would be covered whole, and how far back is clear of it.</summary>
+        const float CoverFrom = 1.05f, CoverAll = 0.55f, ClearDepth = 0.5f;
+
+        /// <summary>
+        /// Metres that fire at this place on the lane is drawn behind the fighters. Away from the opponent it is 0; up close
+        /// the fire goes behind and round them, so that both bodies and all hands stay readable.
+        /// </summary>
+        float BehindDepth(float x, int thrower)
+        {
+            Transform other = thrower == 0 ? p2 : p1;
+            return other == null ? 0f : BehindDepth(Mathf.Abs(other.position.x - x));
+        }
+
+        /// <summary>The same, by the metres left to the opponent.</summary>
+        public static float BehindDepth(float left) => ClearDepth * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(CoverFrom, CoverAll, left));
 
         /// <summary>The middle between a fighter's hands as drawn, in the fighters' plane.</summary>
         static Vector3 Hands(Transform who, Vector3 fallback)
@@ -672,6 +694,7 @@ namespace ConceptHaus.Fighting.View
                 }
                 _tints[p].Init(template);
                 if (fresh) _tints[p].ClearPaint();
+                _tints[p].Warm(vfx.Library.BodyPaint, vfx.Library.BodyFire, _warmPictures <= WarmPictures);
                 var f = p == 0 ? _state.State.P1 : _state.State.P2;
                 var look = FighterTint.Look.None;
                 if (Time.time < _superUntil[p] && f.Action == _superAction[p])
@@ -725,7 +748,9 @@ namespace ConceptHaus.Fighting.View
                     }
                     _orbHits[i] = p.HitsLeft;
                     float left = 1f - Mathf.Clamp01((_state.State.Frame - _orbFrames[i]) / LeaveHandsFrames);
-                    if (_orbs[i] != null) _orbs[i].transform.position = pos + _orbFrom[i] * (left * left);
+                    if (_orbs[i] == null) continue;
+                    if (_orbIds[i] == VfxIds.RenFlameDissipate) pos.z += BehindDepth(pos.x, p.Owner);
+                    _orbs[i].transform.position = pos + _orbFrom[i] * (left * left);
                 }
                 else if (_orbs[i] != null)
                 {

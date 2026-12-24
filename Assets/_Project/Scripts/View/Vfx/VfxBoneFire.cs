@@ -25,6 +25,9 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// <summary>Metres per second at which a flame lies half way over, and the furthest it leans.</summary>
         const float Bend = 3.5f, MostLean = 70f;
 
+        /// <summary>Metres behind the middle of the body that every flame keeps at least.</summary>
+        const float BehindBody = 0.14f;
+
         Animator _model;
         bool _placed;
         float _back;
@@ -53,7 +56,8 @@ namespace ConceptHaus.Fighting.View.Vfx
                 else if (seconds > 0f) f.Drag = Vector3.Lerp(f.Drag, (at - f.Last) / seconds, 1f - Mathf.Exp(-seconds * 14f));
                 f.Last = at;
                 float lean = Mathf.Clamp(Mathf.Atan2(f.Drag.x, Bend + Mathf.Max(0f, -f.Drag.y)) * Mathf.Rad2Deg, -MostLean, MostLean);
-                f.holder.SetPositionAndRotation(at + Vector3.forward * f.depth, Quaternion.Euler(0f, 0f, lean));
+                at.z = Mathf.Max(at.z + f.depth, transform.position.z + BehindBody); // a near arm must not carry its flame in front of the chest
+                f.holder.SetPositionAndRotation(at, Quaternion.Euler(0f, 0f, lean));
                 f.holder.localScale = Vector3.one * (limb * f.size);
             }
             _placed = true;

@@ -6,7 +6,8 @@ parts: fire_ball1..8, fire_trail1..8, fire_lick1..8, fire_wisp1..8 (loops: drawi
 fire_splash1..6, fire_guard1..5, fire_fade1..5 (successive moments), fire_floor, fire_textures. A name without a number
 builds all its drawings.
 
-Flames are bundles of tongues: a tapering path that swings, splits and hooks over at its tip. In a loop every tongue lives
+Flames are bundles of tongues: broad at the belly, drawn out to a sharp tip along an S-curve, with smaller licks leaving
+their sides. In a loop every tongue lives
 once per round, out of step with the others, so the flames run along the shape without a visible restart.
 
 UV sets, read by the VfxFire shader:
@@ -24,6 +25,7 @@ from drive_impact import clear, capsule, field_mesh, set_uv, join, export, run, 
 
 GOLD = .61803
 FLAT = .62  # flames are thinner in depth than they are high
+SWAY = .5  # how far a tongue swings, radians
 
 
 def unit(v):
@@ -48,24 +50,29 @@ class Layer:
         root, ahead = np.asarray(root, float), unit(ahead)
         side = np.asarray(side, float); side = unit(side - ahead * side.dot(ahead))
         deep = np.cross(ahead, side)
-        n = 22
+        n = 24
+        phase, sway = (seed * 13.7 % 1) * 2.4 - 1.9, SWAY * (.7 + .6 * (seed * 5.1 % 1))
         p, pts = root.copy(), []
         for i in range(n + 1):
             t = i / n
-            turn = bend * t + hook * ease(late, 1.05, t) + wave * math.sin(t * 7 + seed * 20) * (.3 + t)
+            # an S: it leans one way, swings back, and only the very tip follows the hot air over
+            turn = bend * t + sway * math.sin(t * 5.2 + phase) * (.35 + .65 * t) + .38 * hook * ease(late, 1.05, t) + wave * math.sin(t * 9 + seed * 20) * (.2 + .6 * t)
             d = ahead * math.cos(turn) + side * math.sin(turn)
             if i: p = p + d * length / n + deep * drift / n
             left = (t - cut) / (1 - cut)  # along what is still there
-            body = 0 if left < 0 else 1 if cut <= 0 else min(1, .12 + left * 3)  # once it has let go, both ends are points
-            w = width * body * (1 - max(0, left)) ** 1.15 * (1 + .1 * math.sin(t * 9 + seed * 31))
+            body = 0 if left < 0 else 1 if cut <= 0 else min(1, .08 + left * 1.9)  # once it has let go, both ends are points
+            l = max(0, left)
+            belly = .74 + .5 * math.sin(math.pi * min(1, l * 1.55)) if cut <= 0 else 1
+            w = width * body * belly * (1 - l) ** 1.2 * (1 + .07 * math.sin(t * 9 + seed * 31))
             pts.append((p.copy(), w, np.cross(deep, d), t))
         self.paths.append((pts, length, heat, seed, start, np.asarray(root).dot(side)))
-        if split and length > .24:  # a smaller lick leaves it on the other side and curls away
-            for at, s, share in ((.2, -1, .56), (.42, 1, .42)):
+        if split and length > .2:  # smaller licks leave its sides and run along with it
+            for at, s, share in ((.14, -1, .6), (.34, 1, .46), (.54, -1, .3)):
+                share *= .75 + .5 * ((seed * 9.7 + at * 3) % 1)
                 if cut > at: continue
                 q, w, out, t = pts[int(at * n)]
                 d = unit(pts[int(at * n) + 1][0] - q)
-                self.tongue(q, d + out * s * .3, out * s, length * share, w * .8, .25, abs(hook) * .5 + .5, (heat[0] + (heat[1] - heat[0]) * at, heat[1]), 0, wave, (seed * 7.3 + at) % 1, start + at * length, drift, False, .4)
+                self.tongue(q, d + out * s * .4, out * s, length * share, w * .66, -.5, abs(hook) * .3, (heat[0] + (heat[1] - heat[0]) * at, heat[1]), 0, wave, (seed * 7.3 + at) % 1, start + at * length, drift, False, .4)
         return pts
 
     def hole(self, at, along, length, width):
@@ -153,7 +160,7 @@ def ball(k):
             x = from_ - (from_ + .3) * p ** .9
             r = size * math.sqrt(max(.1, 1 - (x / (size * 1.5)) ** 2)) * (1 - .3 * p)
             alive = math.sin(math.pi * min(1, p * 1.02 + .06)) ** .5
-            long = length * (.4 + .95 * p) * alive * (.7 + .6 * seed)
+            long = length * (.4 + .95 * p) * alive * (.45 + 1. * (seed * 3.7 % 1))
             root = np.array((x, 0, 0)) + radial * r * .8
             ahead = np.array((-1, 0, 0)) + radial * (.62 - .75 * p) + np.array((0, 0, lift))
             up = np.array((0, radial[1] * .4, 1.))
@@ -162,11 +169,11 @@ def ball(k):
             layer.tongue(root, ahead, up * s, long, width * alive * (.75 + .5 * seed), -.45 * s if radial[2] > 0 else .1, hook * (.6 + .8 * seed), heat, max(0, p - .7) * 2.2, .16, seed, .3 - x, 0)
 
     # smoke and ink: the largest shapes, furthest back
-    run_back(smoke, 11, .3, R * 1.15, .98, .075, 1.3, (.10, .0), .08, .11, .2)
+    run_back(smoke, 6, .3, R * 1.02, .86, .085, 1.3, (.2, .04), .08, .11, .2)
     smoke.tongue((.1, 0, 0), (-1, 0, 0), (0, 0, 1), .34, .2, 0, 0, (.1, .05), split=False)
-    run_back(outer, 17, 1.1, R * 1.08, .92, .062, 1.3, (.6, .2), .13, .37, .14)
+    run_back(outer, 12, 1.1, R * 1.05, .98, .085, 1.3, (.74, .22), .13, .37, .14)
     outer.tongue((.12, 0, 0), (-1, 0, 0), (0, 0, 1), .36, .19, 0, 0, (.42, .3), split=False)
-    run_back(middle, 15, 2.3, R * .95, .66, .05, 1.2, (.8, .42), .15, .59, .1)
+    run_back(middle, 11, 2.3, R * .92, .72, .066, 1.2, (.9, .44), .15, .59, .1)
     middle.tongue((.14, 0, 0), (-1, 0, 0), (0, 0, 1), .36, .165, 0, 0, (.62, .5), split=False)
     for j in range(4):  # burnt through behind the ball
         p = (phase + j / 4) % 1; a = j * 2.4 + .5
@@ -175,18 +182,15 @@ def ball(k):
             for layer, w in ((outer, .032), (middle, .024)): layer.hole((-.08 - .3 * p, 0, z * (1 + .5 * p)), (-1, 0, .25 * math.sin(a)), .13 + .1 * p, w * math.sin(math.pi * min(1, p + .15)) ** .5)
     # the hot heart: a ball wound out of glowing strands
     core.tongue((.16, 0, 0), (-1, 0, 0), (0, 0, 1), .40, .135, 0, 0, (.86, .72), split=False)
-    run_back(core, 14, .8, R * .74, .5, .034, 1.1, (1, .6), .17, .23, .05)
-    # in front of it: thin licks that wind over the ball, and the cupped lip ahead of it
+    run_back(core, 10, .8, R * .7, .56, .044, 1.1, (1, .7), .17, .23, .05)
+    # in front of it: thin licks that wind over the ball
     for j in range(7):
         seed = (.17 + j * GOLD) % 1
         p = (phase + j / 7) % 1
         alive = math.sin(math.pi * p) ** .6
         z = (seed - .5) * .32
         s = 1 if z > 0 else -1
-        front.tongue((.17 - .3 * p, 0, z), (-1, 0, -.4 * s), (0, 0, s), .5 * alive, .013 * alive + .003, .7, 1.1, (.95, .5) if j % 3 else (.42, .2), max(.02, (p - .7) * 2), .2, seed, .2, -.03, False)
-    for s, h in ((1, .92), (-1, .86)):
-        wob = .02 * math.sin(2 * math.pi * phase + s)
-        front.tongue((.265 + wob, .06, -.03 * s), (.05, 0, s), (-1, 0, 0), .42 + wob * 2, .024, 1.75, .3, (h, .4), 0, .05, .3 + .2 * s, 0, 0, False, .6)
+        front.tongue((.17 - .3 * p, 0, z), (-1, 0, -.4 * s), (0, 0, s), .5 * alive, .013 * alive + .003, .7, 1.1, (1, .66) if j % 3 else (.5, .4), max(.02, (p - .7) * 2), .2, seed, .2, -.03, False)
     finish(f"FI_Ball{k}", [(smoke, 2600), (outer, 5200), (middle, 4600), (core, 2600), (front, 3000)], (.25, 0, 0), .95)
 
 
@@ -195,7 +199,7 @@ def trail(k):
     clear()
     phase = (k - 1) / 8
     back, mid, near = Layer(.16, 0, .015), Layer(.04, .4, .012), Layer(-.12, 1, .006)
-    for layer, count, length, width, hook, heat, spread, seed0 in ((back, 10, .66, .044, 1.7, (.14, 0), .15, .1), (mid, 13, .6, .036, 1.4, (.74, .28), .12, .4), (near, 8, .36, .015, 1.3, (.72, .3), .13, .7)):
+    for layer, count, length, width, hook, heat, spread, seed0 in ((back, 6, .56, .05, 1.7, (.26, .06), .15, .1), (mid, 11, .62, .052, 1.4, (.78, .36), .12, .4), (near, 8, .36, .015, 1.3, (.72, .3), .13, .7)):
         for j in range(count):
             seed = (seed0 + j * GOLD) % 1
             p = (phase + j / count) % 1
@@ -214,14 +218,14 @@ def lick(k, name="FI_Lick", lean=0., wide=1., count=8, seed_=0.):
     clear()
     phase = (k - 1) / 8
     back, outer, inner, near = Layer(.07, 0, .02), Layer(.03, .3, .018), Layer(-.03, .7, .014), Layer(-.075, 1, .006)
-    for layer, n, length, width, hook, heat, spread, seed0 in ((back, count, .74, .042, 1.5, (.14, 0), .13, .2), (outer, count + 2, .66, .042, 1.4, (.72, .24), .11, .5), (inner, count, .42, .03, 1.2, (1, .5), .07, .8), (near, count - 2, .4, .013, 1.4, (.55, .22), .12, .35)):
+    for layer, n, length, width, hook, heat, spread, seed0 in ((back, count - 3, .62, .056, 1.5, (.22, .04), .13, .2), (outer, count - 1, .72, .066, 1.4, (.82, .22), .1, .5), (inner, count - 2, .46, .046, 1.2, (1, .62), .06, .8), (near, count - 3, .4, .014, 1.4, (.8, .4), .12, .35)):
         for j in range(n):
             seed = (seed0 + seed_ + j * GOLD) % 1
             p = (phase + j / n) % 1
             x = (((j * GOLD * 1.3 + seed0) % 1) - .5) * 2 * spread * wide
             s = 1 if (j + int(seed0 * 10)) % 2 else -1
             alive = math.sin(math.pi * min(1, p + .06)) ** .55
-            layer.tongue((x, (seed - .5) * .06, -.02 + .2 * p * p), (lean + .5 * x, 0, 1), (s, 0, 0), length * (.35 + .75 * p) * alive * (.7 + .6 * seed), width * alive * (.75 + .5 * seed), -.5, hook * (.7 + .5 * seed), heat, max(0, p - .62) * 1.7, .2, seed, p * .3, 0)
+            layer.tongue((x, (seed - .5) * .06, -.02 + .2 * p * p), (lean + .5 * x, 0, 1), (s, 0, 0), length * (.35 + .75 * p) * alive * (.5 + .95 * (seed * 3.7 % 1)), width * alive * (.75 + .5 * seed), -.5, hook * (.7 + .5 * seed), heat, max(0, p - .62) * 1.7, .2, seed, p * .3, 0)
     finish(f"{name}{k}", [(back, 1300), (outer, 2400), (inner, 1400), (near, 900)], (0, 0, 0), .8, .0075)
 
 
@@ -232,8 +236,10 @@ def wisp(k):
 
 # ---------------------------------------------------------------- moments: each number is the next picture
 
-def fan(layer, count, a0, a1, length, width, hook, heat, moment, seed0, root=(0, 0, 0), start=0., rise=.0, uneven=.35, deep=.5, squash=1.):
-    """Tongues thrown out between two angles (degrees). moment: 0 just thrown .. 1 torn off and burnt out."""
+def fan(layer, count, a0, a1, length, width, hook, heat, moment, seed0, root=(0, 0, 0), start=0., rise=.0, uneven=.6, deep=.5, squash=1., spread=0., lift=0.):
+    """Tongues thrown out between two angles (degrees). moment: 0 just thrown .. 1 torn off and burnt out.
+    spread: share of the length over which their feet are strewn, so that they stand side by side as a wall of fire.
+    lift: how much of the way they take is straight up."""
     for j in range(count):
         seed = (seed0 + j * GOLD) % 1
         a = math.radians(a0 + (a1 - a0) * (j + .5 + uneven * 2 * (seed - .5)) / count)
@@ -242,11 +248,26 @@ def fan(layer, count, a0, a1, length, width, hook, heat, moment, seed0, root=(0,
         if math.cos(a) < 0: s = -s
         if j % 6 == 5: s = -s
         side = np.array((-math.sin(a) * s, 0, math.cos(a) * s))
-        far = length * (.55 + .62 * ((seed * 5.3) % 1))
+        far = length * (.42 + .85 * ((seed * 5.3) % 1))
         let = ease(.35, 1, moment)
-        r = np.asarray(root, float) + d * (start + far * .5 * let) + np.array((0, 0, rise * moment * moment))
-        layer.tongue(r, d + np.array((0, 0, rise * .5 * moment)), side, far * (.75 + .4 * moment), width * (.8 + .5 * seed) * (1 - .86 * moment ** .9), -.25, hook * (.35 + .75 * moment) * (.5 + .7 * seed),
-                     (max(0, heat[0] - .3 * moment), max(0, heat[1] - .12 * moment)), min(.6, let * .7), .16 + .3 * moment, seed, start, 0, width > .03)
+        foot = spread * length * ((seed * 11.3) % 1)
+        far *= 1 - .45 * foot / length
+        r = np.asarray(root, float) + d * (start + foot + far * .5 * let) + np.array((0, 0, rise * moment * moment))
+        layer.tongue(r, d + np.array((0, 0, rise * .5 * moment + lift * (.5 + (seed * 2.9) % 1))), side, far * (.75 + .4 * moment), width * (.7 + .75 * ((seed * 8.3) % 1)) * (1 - .85 * moment), -.25, hook * (.35 + .75 * moment) * (.5 + .7 * seed),
+                     (max(0, heat[0] - .34 * moment), max(0, heat[1] - .16 * moment)), min(.42, let * .46), .16 + .5 * moment, seed, start, 0, width > .03)
+
+
+def drips(layer, count, x0, x1, z, moment, seed0):
+    """Wet paint that runs off the underside: a thin thread with a drop at its end, which falls as the fire goes."""
+    if moment < .1: return
+    for j in range(count):
+        seed = (seed0 + j * GOLD) % 1
+        x = x0 + (x1 - x0) * (j + seed) / count
+        long = (.08 + .2 * seed) * (.35 + .9 * min(1, moment * 1.6))
+        top = np.array((x, (seed - .5) * .1, z * (.55 + .6 * ((seed * 3.3) % 1)) - .5 * max(0, moment - .45) ** 2))
+        r = (.011 + .012 * ((seed * 7.1) % 1)) * (1 - .55 * moment)
+        layer.tongue(top - np.array((0, 0, long)), (0, 0, 1), (1, 0, 0), long, r, .1, 0, (.72, .62), 0, .04, seed, 0, 0, False)
+        layer.tongue(top - np.array((0, 0, long + r * .8)), (0, 0, 1), (1, 0, 0), r * 3.2, r * 1.5, 0, 0, (.8, .7), 0, 0, seed, 0, 0, False)
 
 
 def burst(k):
@@ -254,14 +275,16 @@ def burst(k):
     clear()
     m = (0, .22, .48, .74, 1)[k - 1]; g = (.6, .95, 1.1, 1.16, 1.2)[k - 1]
     back, outer, mid, core, near = Layer(.24, 0, .025), Layer(.12, .25, .035), Layer(.02, .5, .03), Layer(-.05, .75, .025), Layer(-.2, 1, .01)
-    fan(back, 11, 40, 320, .95 * g, .105, 1.7, (.13, 0), m, .2, rise=.18)
-    fan(outer, 13, 25, 335, .86 * g, .1, 1.6, (.66, .24), m, .5, rise=.14)
-    fan(outer, 4, 165, 200, 1.25 * g, .07, 1., (.7, .2), m, .9, rise=.05)
-    fan(mid, 11, 15, 345, .62 * g, .085, 1.4, (.9, .45), m, .8, rise=.1)
-    if k < 4: fan(core, 9, 0, 360, .36 * g, .06, 1., (1, .62), m, .1)
+    wet = Layer(.08, .4, .004)
+    fan(back, 6, 40, 320, .74 * g, .12, 1.7, (.2, .04), m, .2, rise=.22, spread=.2, lift=.4)
+    fan(outer, 10, 25, 335, .95 * g, .115, 1.6, (.8, .24), m, .5, rise=.26, spread=.25, lift=.35)
+    fan(outer, 3, 160, 205, 1.1 * g, .085, 1., (.74, .34), m, .9, rise=.1)
+    drips(wet, 5, -.34, .3, -.2 * g, m, .27)
+    fan(mid, 9, 15, 345, .68 * g, .09, 1.4, (.95, .46), m, .8, rise=.2, spread=.3, lift=.3)
+    if k < 4: fan(core, 7, 0, 360, .4 * g, .075, 1., (1, .74), m, .1)
     if k < 3: core.tongue((-.1, 0, 0), (1, 0, 0), (0, 0, 1), .26, .13 * (1.1 - m), 0, 0, (1, .85), split=False)
-    fan(near, 8, 95, 265, .5 * g, .016, 1.9, (.6, .2), m, .35, start=.12, rise=.1)
-    finish(f"FI_Burst{k}", [(back, 2600), (outer, 4600), (mid, 3400), (core, 1800), (near, 1200)], (0, 0, 0), 1.2)
+    fan(near, 7, 95, 265, .42 * g, .024, 1.9, (.9, .5), m, .35, start=.12, rise=.1)
+    finish(f"FI_Burst{k}", [(back, 2600), (outer, 4600), (mid, 3400), (core, 1800), (near, 1200), (wet, 500)], (0, 0, 0), 1.2)
 
 
 def splash(k):
@@ -269,17 +292,19 @@ def splash(k):
     clear()
     m = (0, .16, .36, .58, .8, 1)[k - 1]; g = (.55, .9, 1.08, 1.18, 1.24, 1.28)[k - 1]
     back, outer, mid, core, near = Layer(.3, 0, .025), Layer(.16, .25, .05), Layer(.02, .5, .045), Layer(-.08, .75, .03), Layer(-.24, 1, .01)
-    fan(back, 9, -58, 88, 1.06 * g, .19, 1.9, (.13, 0), m, .3, rise=.3)
-    fan(outer, 12, -50, 74, 1.06 * g, .17, 1.8, (.68, .22), m, .6, rise=.24)
-    fan(mid, 12, -42, 60, .88 * g, .145, 1.6, (.92, .42), m, .15, rise=.18)
-    if k < 5: fan(core, 9, -32, 44, .66 * g, .095, 1.2, (1, .62), m, .45, rise=.1)
-    fan(near, 9, -52, 74, .9 * g, .022, 1.3, (.85, .4), m, .75, start=.16, rise=.2)
-    fan(back, 5, 120, 240, .36 * g, .045, 2.2, (.62, .25), m, .1, rise=.2)
+    wet = Layer(.1, .4, .004)
+    fan(back, 7, -50, 100, .96 * g, .15, 1.9, (.2, .04), m, .3, rise=.42, spread=.45, lift=.6)
+    fan(outer, 13, -42, 88, 1.16 * g, .16, 1.8, (.82, .24), m, .6, rise=.42, spread=.5, lift=.7)
+    drips(wet, 7, .12, .95, -.22 * g, m, .4)
+    fan(mid, 12, -36, 72, .92 * g, .125, 1.6, (.97, .46), m, .15, rise=.34, spread=.5, lift=.6)
+    if k < 5: fan(core, 9, -28, 54, .7 * g, .082, 1.2, (1, .74), m, .45, rise=.2, spread=.5, lift=.4)
+    fan(near, 8, -46, 80, .62 * g, .036, 1.3, (1, .6), m, .75, start=.16, rise=.3, spread=.4, lift=.5)
+    fan(back, 4, 110, 230, .36 * g, .07, 2.2, (.7, .36), m, .1, rise=.3)
     if 1 < k < 6:  # burnt through
         for j in range(5):
             a = math.radians(-34 + 18 * j); r = (.3 + .11 * (j % 3)) * g + .25 * m
             for layer, w in ((outer, .036), (mid, .026)): layer.hole((math.cos(a) * r, 0, math.sin(a) * r + .2 * m * m), (math.cos(a), 0, math.sin(a) + .2), .2, w * (.8 + m))
-    finish(f"FI_Splash{k}", [(back, 3200), (outer, 5600), (mid, 4000), (core, 1800), (near, 1600)], (0, 0, 0), 1.7)
+    finish(f"FI_Splash{k}", [(back, 3200), (outer, 5600), (mid, 4000), (core, 1800), (near, 1600), (wet, 700)], (0, 0, 0), 1.7)
 
 
 def guard(k):
@@ -288,7 +313,7 @@ def guard(k):
     clear()
     m = (0, .24, .5, .76, 1)[k - 1]; g = (.6, .95, 1.1, 1.17, 1.2)[k - 1]
     back, outer, mid, core, near = Layer(.2, 0, .04), Layer(.1, .25, .03), Layer(.0, .5, .025), Layer(-.08, .75, .02), Layer(-.18, 1, .01)
-    for layer, n, length, width, hook, heat, seed0 in ((back, 5, .66, .062, 2.5, (.13, 0), .2), (outer, 6, .62, .056, 2.3, (.66, .22), .5), (mid, 5, .46, .048, 2.0, (.9, .42), .8), (core, 4, .28, .042, 1.6, (1, .6), .1), (near, 4, .42, .014, 2.2, (.6, .2), .4)):
+    for layer, n, length, width, hook, heat, seed0 in ((back, 3, .56, .075, 2.5, (.2, .04), .2), (outer, 5, .68, .078, 2.3, (.8, .24), .5), (mid, 4, .5, .062, 2.0, (.94, .55), .8), (core, 3, .32, .05, 1.6, (1, .74), .1), (near, 4, .42, .015, 2.2, (.9, .5), .4)):
         if layer is core and k > 3: continue
         for up in (1, -1):
             for j in range(n):
@@ -309,7 +334,7 @@ def fade(k):
     m = (.05, .28, .52, .78, 1)[k - 1]
     let = ease(.15, 1, m)
     back, outer, mid, near = Layer(.14, 0, .02), Layer(.06, .3, .018), Layer(-.03, .7, .015), Layer(-.13, 1, .006)
-    for layer, n, length, width, hook, heat, seed0 in ((back, 11, .62, .07, 1.9, (.13, 0), .2), (outer, 13, .54, .062, 1.7, (.66, .2), .5), (mid, 10, .38, .052, 1.4, (.95, .36), .8), (near, 7, .4, .015, 1.6, (.6, .2), .35)):
+    for layer, n, length, width, hook, heat, seed0 in ((back, 7, .56, .085, 1.9, (.27, .06), .2), (outer, 11, .6, .085, 1.7, (.82, .22), .5), (mid, 9, .42, .066, 1.4, (1, .5), .8), (near, 7, .4, .016, 1.6, (.9, .46), .35)):
         if layer is mid and k == 5: continue
         for j in range(n):
             seed = (seed0 + j * GOLD) % 1
