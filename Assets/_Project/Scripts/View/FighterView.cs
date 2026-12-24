@@ -172,6 +172,10 @@ namespace ConceptHaus.Fighting.View
             p2.ApplyKnock(s.P2, s.P1);
             p1.ApplyStepBack(s.P1, data.P1, s.P2);
             p2.ApplyStepBack(s.P2, data.P2, s.P1);
+            p1.MeasureRoom(s.P1, data.P1, p2, s.P2, s);
+            p2.MeasureRoom(s.P2, data.P2, p1, s.P1, s);
+            p1.DrawInLimbs(s.P1);
+            p2.DrawInLimbs(s.P2);
             p1.ClearArms(s.P1);
             p2.ClearArms(s.P2);
             p1.ApplyContact(s.P1, data.P1, s.P2, p2);
@@ -198,6 +202,29 @@ namespace ConceptHaus.Fighting.View
             var id = f.ActionId;
             return !(id == ActionId.Knockdown || id == ActionId.KO || id == ActionId.Thrown || id == ActionId.ThrowHold ||
                      id == ActionId.AirHit || id == ActionId.Crumple || id == ActionId.WallSplat);
+        }
+
+        readonly CloseQuarters _room = new CloseQuarters();
+
+        /// <summary>The limb the move on screen strikes with.</summary>
+        internal FighterAnimationSet.ContactLimb ContactLimb => _animator != null ? _animator.CurrentContactLimb : FighterAnimationSet.ContactLimb.None;
+
+        /// <summary>How far the left and right hand and the left and right foot are drawn in because the other fighter is close, in metres.</summary>
+        internal float DrawnIn(int limb) => _room.Shown(limb);
+
+        void MeasureRoom(in FighterState f, CharacterTable table, FighterView other, in FighterState o, in GameState s)
+        {
+            if (_animator != null && other._animator != null) _room.Measure(this, f, table, other, o, s);
+        }
+
+        /// <summary>Draws free arms and legs in that would cross the other fighter's. See <see cref="CloseQuarters"/>.</summary>
+        void DrawInLimbs(in FighterState f)
+        {
+            if (_animator == null) return;
+            var scale = transform.localScale;
+            transform.localScale = PoseScale(_baseScale, false); // solved unmirrored, like the contact
+            _room.Apply(model, f.Facing);
+            transform.localScale = scale;
         }
 
         /// <summary>Keeps the hands and forearms out of the fighter's own body. See <see cref="BodyClearance"/>.</summary>

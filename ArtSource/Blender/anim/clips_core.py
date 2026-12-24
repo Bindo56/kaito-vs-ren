@@ -14,7 +14,7 @@ WF_REAR_UP = merged(STANCE, balance=0.5, hips=(0.0, 0.02, -0.10),
 
 # Back: rear foot reaches back first, lead foot follows; guard a little higher, weight back.
 WB_BASE = merged(STANCE, spine=(3, 0, -4), head=(-2, 0, 14),
-                 arm_L=dict(reach=(0.13, -0.42, 1.275)), arm_R=dict(reach=(-0.08, -0.26, 1.355)))
+                 arm_L=dict(reach=(0.13, -0.42, 1.275)), arm_R=dict(reach=(-0.10, -0.32, 1.32)))
 WB_REAR_UP = merged(WB_BASE, balance=0.5, hips=(0.0, 0.05, -0.10),
                     leg_L=dict(ankle=(0.05, -0.31, 0.0)), leg_R=dict(ankle=(-0.08, 0.40, 0.07)))
 WB_WIDE = merged(WB_BASE, hips=(0.0, 0.06, -0.13),
@@ -27,7 +27,7 @@ CROUCH = merged(STANCE, hips=(0.0, 0.08, -0.32), hips_rot=(0, 0, -30), spine=(16
                 neck=(-10, 0, 12), head=(-10, 0, 14),
                 leg_L=dict(ankle=(0.10, -0.30, 0.0), pole=(0.6, -1, 0.0)),
                 leg_R=dict(ankle=(-0.12, 0.25, 0.0), pole=(-0.6, -1, 0.0)),
-                arm_L=dict(reach=(0.13, -0.48, 1.03)), arm_R=dict(reach=(-0.09, -0.34, 1.12)))
+                arm_L=dict(reach=(0.13, -0.48, 1.03)), arm_R=dict(reach=(-0.11, -0.40, 1.075)))
 CROUCH_DOWN = merged(CROUCH, hips=(0.0, 0.08, -0.335), spine=(18, 0, -4))
 
 # Standing guard: forearms up in front of the face, chin tucked, weight a little back.
