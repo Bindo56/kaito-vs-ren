@@ -52,32 +52,7 @@ Shader "ConceptHaus/VFX/Fire"
         float _Flow, _Outline, _Head, _Tail, _Erode, _Boil, _Age, _InkOnly, _AlongPath;
     CBUFFER_END
 
-    #ifdef _ALONG_PATH
-    #define PATH_POINTS 32
-    float4 _Path[PATH_POINTS]; // from the limb back, evenly spaced, world; w: the depth the limb was really at
-    float4 _PathHow;           // metres between them, breadth, facing, upright
-
-    // The mesh lies along x, its head at 0 and the rest behind it (x < 0). Its depth stays the depth of the world, so what is
-    // modelled at the back is at the back wherever the way goes.
-    void Bend(inout float3 p, inout float3 n)
-    {
-        float s = -p.x / _PathHow.x;
-        float k = clamp(s, 0, PATH_POINTS - 1.001);
-        int i = (int)k;
-        float f = k - i;
-        float3 a = _Path[i].xyz, b = _Path[i + 1].xyz, before = _Path[max(0, i - 1)].xyz, after = _Path[min(PATH_POINTS - 1, i + 2)].xyz;
-        float3 back = lerp(b - before, after - a, f);
-        back /= max(length(back), 1e-4);
-        float3 fore = -back, deep = float3(0, 0, 1);
-        float3 up = _PathHow.w > 0.5 ? float3(0, 1, 0) : float3(-fore.y, fore.x, 0) * _PathHow.z;
-        up /= max(length(up), 1e-4);
-        float real = lerp(_Path[i].w, _Path[i + 1].w, f);
-        float3 on = lerp(a, b, f);
-        on.xy += (on.xy - _WorldSpaceCameraPos.xy) * (on.z - real) / max(0.5, real - _WorldSpaceCameraPos.z); // pushed back, yet seen at the same place
-        p = on + back * (s - k) * _PathHow.x + (up * p.y + deep * p.z) * _PathHow.y;
-        n = normalize(fore * n.x + up * n.y + deep * n.z);
-    }
-    #endif
+    #include "VfxPath.hlsl"
 
     struct Attributes
     {

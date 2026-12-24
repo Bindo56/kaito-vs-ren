@@ -268,6 +268,29 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Where the striking limb meets the victim, on the first frame of a corrected contact; otherwise null.</summary>
         public Vector3? ContactPoint { get; private set; }
 
+        static readonly HumanBodyBones[] Ends = { HumanBodyBones.Head, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot,
+            HumanBodyBones.LeftToes, HumanBodyBones.RightToes, HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm, HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.Hips };
+
+        /// <summary>What the body takes up in the picture as drawn, a little generous for the flesh round the bones; without a model a standing body.</summary>
+        public Rect Outline()
+        {
+            const float Flesh = 0.12f, Skull = 0.2f;
+            Vector3 feet = transform.position;
+            if (model == null || !model.isHuman) return new Rect(feet.x - 0.4f, feet.y, 0.8f, 1.8f);
+            var hips = model.GetBoneTransform(HumanBodyBones.Hips).position;
+            var r = new Rect(hips, Vector2.zero);
+            foreach (var bone in Ends)
+            {
+                var t = model.GetBoneTransform(bone);
+                if (t == null) continue;
+                Vector3 at = t.position;
+                float round = bone == HumanBodyBones.Head ? Skull : Flesh;
+                if (bone == HumanBodyBones.Head) at += (at - hips).normalized * 0.08f; // the bone sits at the neck's end
+                r = Rect.MinMaxRect(Mathf.Min(r.xMin, at.x - round), Mathf.Min(r.yMin, at.y - round), Mathf.Max(r.xMax, at.x + round), Mathf.Max(r.yMax, at.y + round));
+            }
+            return r;
+        }
+
         /// <summary>The shoulder or hip and the knuckles or foot of the limb that strikes in the move on screen, if it names one.</summary>
         public bool StrikingLimb(out Vector3 joint, out Vector3 tip) => StrikingLimb(out joint, out _, out tip);
 

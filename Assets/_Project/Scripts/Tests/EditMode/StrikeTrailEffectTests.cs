@@ -32,15 +32,16 @@ namespace ConceptHaus.Fighting.Tests
             return trail;
         }
 
-        /// <summary>A fist that goes up and forward, one picture per frame up to the one given.</summary>
+        /// <summary>A fist that goes up and forward, or the foot of a raised leg that goes forward, one picture per frame up to the one given.</summary>
         static Vector3 Strike(VfxTrail trail, float until, float opponent = Far)
         {
             Vector3 tip = default;
             for (float f = trail.from; f <= until; f++)
             {
                 float t = (f - trail.from) / Fps;
-                tip = new Vector3(1.2f * t, 0.8f + 5f * t, 0f);
-                trail.Follow(tip + Vector3.down * 0.5f, tip + Vector3.down * 0.25f, tip, f, opponent, 1f / Fps);
+                tip = trail.level ? new Vector3(6f * t, 1f, 0f) : new Vector3(1.2f * t, 0.8f + 5f * t, 0f);
+                Vector3 back = trail.level ? Vector3.left : Vector3.down;
+                trail.Follow(tip + back * 0.5f, tip + back * 0.25f, tip, f, opponent, 1f / Fps);
             }
             return tip;
         }
@@ -57,6 +58,16 @@ namespace ConceptHaus.Fighting.Tests
                 Assert.AreEqual(part.drawings.Length, part.drawings.Distinct().Count(), part.name);
                 foreach (var d in part.drawings) StringAssert.Contains(folder, AssetDatabase.GetAssetPath(d));
             }
+        }
+
+        /// <summary>Every effect is drawn once behind the backdrop before it is needed; none of it may show in front.</summary>
+        [Test]
+        public void Trail_WarmedBehindTheBackdrop_StaysThere([ValueSource(nameof(All))] string id)
+        {
+            var trail = Spawn(id);
+            trail.Warm(new Vector3(0f, 2f, 30f));
+            foreach (var point in trail.Path) Assert.AreEqual(30f, point.z, 0.01f);
+            if (trail.head != null) Assert.AreEqual(30f, trail.head.position.z, 0.01f, "what flies off the limb");
         }
 
         [Test]

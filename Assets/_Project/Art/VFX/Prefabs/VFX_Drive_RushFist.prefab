@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 8552510034514166931}
   - component: {fileID: 3440129789230413371}
+  - component: {fileID: 4161550680877283727}
   m_Layer: 0
   m_Name: VFX_Drive_RushFist
   m_TagString: Untagged
@@ -50,6 +51,44 @@ MonoBehaviour:
   linger: 0.15
   previewOffset: {x: 0, y: 0, z: 0}
   mirror: 1
+--- !u!114 &4161550680877283727
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5398299606359011298}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d47b84fc82eab349b8a3da7c9970576, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  onPath:
+  - {fileID: 7335667218169442968}
+  onLimb: []
+  head: {fileID: 0}
+  shed: []
+  step: 0.075
+  reach: 1.05
+  broad: 1.15
+  upright: 0
+  behind: 0.42
+  behindFrom: 0.4
+  inFront: 1.2
+  keepBehind: -0.35
+  closer: 0.4
+  tilt: 0
+  level: 0
+  straight: 0
+  oneWay: 1
+  fitted: 1
+  lead: 0.1
+  from: 3
+  to: 12
+  rise: 0
+  waver: 0
+  clearFrames: 0
+  clearRoom: 0.42
 --- !u!1 &7414946162386330796
 GameObject:
   m_ObjectHideFlags: 0
@@ -78,8 +117,8 @@ Transform:
   m_GameObject: {fileID: 7414946162386330796}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.04, y: 0, z: 0.06}
-  m_LocalScale: {x: 0.85, y: 0.85, z: 0.85}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8552510034514166931}
@@ -115,7 +154,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: cb64e68fed6f55149b5805ad44d0ab9a, type: 2}
+  - {fileID: 2100000, guid: e15ebae7a33c67740a87380acd6d18fd, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -151,24 +190,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hold: 2
   from: 1
-  to: 19
+  to: 20
   head:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
       time: 1
       value: 0.12
-      inSlope: 0.14666666
-      outSlope: 0.14666666
+      inSlope: 0.22
+      outSlope: 0.22
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 7
+      time: 5
       value: 1
-      inSlope: 0.14666666
-      outSlope: 0.14666666
+      inSlope: 0.22
+      outSlope: 0.22
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -180,7 +219,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 9
+      time: 10
       value: 0
       inSlope: 0.125
       outSlope: 0.125
@@ -189,7 +228,7 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 17
+      time: 18
       value: 1
       inSlope: 0.125
       outSlope: 0.125
@@ -204,7 +243,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 6
+      time: 7
       value: 0
       inSlope: 0.036363635
       outSlope: 0.036363635
@@ -213,7 +252,7 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 17
+      time: 18
       value: 0.4
       inSlope: 0.036363635
       outSlope: 0.036363635
@@ -262,7 +301,7 @@ MonoBehaviour:
   firstDrawing: 0
   fit: 0
   pivot: {x: 0, y: 0}
-  pinned: 1
+  pinned: 0
   maxSwing: 0
   minSize: 1
   wanted: 0.8
@@ -270,4 +309,4 @@ MonoBehaviour:
   extent:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
-  baseScale: {x: 0.85, y: 0.85, z: 0.85}
+  baseScale: {x: 1, y: 1, z: 1}

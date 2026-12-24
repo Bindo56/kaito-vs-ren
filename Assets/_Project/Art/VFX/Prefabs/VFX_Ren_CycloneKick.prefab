@@ -4952,24 +4952,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hold: 2
   from: 14
-  to: 27
+  to: 34
   head:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 21
+      time: 27
       value: 1
-      inSlope: -0.13333334
-      outSlope: -0.13333334
+      inSlope: -0.07857143
+      outSlope: -0.07857143
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 27
-      value: 0.2
-      inSlope: -0.13333334
-      outSlope: -0.13333334
+      time: 34
+      value: 0.45
+      inSlope: -0.07857143
+      outSlope: -0.07857143
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -5005,19 +5005,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 23
+      time: 27
       value: 0
-      inSlope: 0.25
-      outSlope: 0.25
+      inSlope: 0.14285715
+      outSlope: 0.14285715
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 27
+      time: 34
       value: 1
-      inSlope: 0.25
-      outSlope: 0.25
+      inSlope: 0.14285715
+      outSlope: 0.14285715
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -10358,7 +10358,12 @@ MonoBehaviour:
   behindFrom: 0.4
   inFront: 0.9
   keepBehind: 0
-  tilt: 0.3
+  closer: 0
+  tilt: 0.2
+  level: 1
+  straight: 0
+  oneWay: 0
+  fitted: 0
   lead: 0
   from: 14
   to: 27

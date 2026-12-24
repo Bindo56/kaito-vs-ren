@@ -57,16 +57,16 @@ namespace ConceptHaus.Fighting.Editor
             };
         }
 
-        /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT; CH_BUILD=fire rebuilds the fire first, ki the ki, trails those of the strikes, supers and moves theirs (new both), 1 the hit sparks too.</summary>
+        /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT; CH_BUILD=fire rebuilds the fire first, ki the ki, trails those of the strikes, supers and moves theirs (strikes trails and supers, new all three), 1 the hit sparks too.</summary>
         public static void RenderBatch()
         {
             string build = System.Environment.GetEnvironmentVariable("CH_BUILD");
             if (build == "1") Vfx.VfxLibraryBuilder.BuildHitSparks();
             if (build == "1" || build == "fire") Vfx.VfxLibraryBuilder.BuildFire();
             if (build == "ki") Vfx.VfxLibraryBuilder.BuildKi();
-            if (build == "trails" || build == "new") Vfx.VfxLibraryBuilder.BuildStrikeTrails();
+            if (build == "trails" || build == "strikes" || build == "new") Vfx.VfxLibraryBuilder.BuildStrikeTrails();
             if (build == "text") Vfx.VfxLibraryBuilder.BuildFightText();
-            if (build == "supers" || build == "new") Vfx.VfxLibraryBuilder.BuildSupers();
+            if (build == "supers" || build == "strikes" || build == "new") Vfx.VfxLibraryBuilder.BuildSupers();
             if (build == "moves" || build == "new") Vfx.VfxLibraryBuilder.BuildMoves();
             Render(System.Environment.GetEnvironmentVariable("CH_SCRIPT"), System.Environment.GetEnvironmentVariable("CH_OUT"));
         }

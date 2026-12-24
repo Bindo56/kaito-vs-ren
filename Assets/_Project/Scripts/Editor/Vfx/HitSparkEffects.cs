@@ -152,17 +152,31 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         /// <summary>
-        /// Yellow brush marks behind the fist of the attack that comes out of a rush. It rides on the fist and on the move's
-        /// own clock, where the contact is <see cref="EventPlayer.SmearContactFrame"/>, so it holds through the hit freeze.
+        /// Yellow brush marks behind the fist of the attack that comes out of a rush. They lie along the way the fist or foot
+        /// really takes (<see cref="VfxTrail"/>) and run on the move's own clock, where the contact is <see cref="EventPlayer.SmearContactFrame"/>, so it holds through the hit freeze.
         /// </summary>
         public static GameObject RushFist()
         {
             const float Contact = EventPlayer.SmearContactFrame;
             var root = New(VfxIds.DriveRushFist, Contact + 14f, loop: true, linger: 0.15f);
-            var p = Stroke(root, "HS_FistSmear", 1f, Contact - 1f, Contact + 1f, Contact + 9f, 0.4f);
+            var p = Stroke(root, "HS_FistSmear", 1f, Contact - 3f, Contact + 2f, Contact + 10f, 0.4f);
             p.stagger = 0.3f;
-            Place(p, null, new Vector3(-0.04f, 0f, 0.06f), Vector3.one * 0.85f);
-            Short(p);
+            p.breakUp = BreakUp;
+            p.GetComponent<MeshRenderer>().sharedMaterial = StrikeTrailEffects.Bent(Brush, "Way");
+            var trail = root.AddComponent<VfxTrail>();
+            trail.onPath = new[] { p };
+            trail.reach = 1.05f;
+            trail.lead = 0.1f;
+            trail.fitted = trail.oneWay = true;
+            trail.from = Contact - 5f;
+            trail.to = Contact + 4f;
+            // right behind the arm or leg, in front of the body, and broader than the limb so that it shows on both sides
+            trail.inFront = 1.2f;
+            trail.keepBehind = -0.35f;
+            trail.broad = 1.15f;
+            trail.closer = 0.4f;
+            trail.rise = trail.waver = 0f;
+            trail.clearFrames = 0f;
             return root;
         }
 
