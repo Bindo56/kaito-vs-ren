@@ -12,8 +12,8 @@ from clips_feel import _sample, _ease, _ease_out, HEAD_H, BODY_H, BODY_H_PEAK, L
 # The freeze holds a block half faded in from the stance, whose elbows are tucked back and whose rear fist is up beside the
 # chin. On the impact the arms reach past the block pose by as much, so that what is seen is forearms out at the blow:
 # (offset of the fist, offset of the elbow direction) for the lead and the rear arm.
-REACH_OUT = {"stand": (((0.01, 0.0, -0.02), (0.05, -0.35, 0.0)), ((-0.04, -0.03, -0.055), (-0.2, -0.3, 0.0))),
-             "crouch": (((0.0, 0.01, -0.01), (0.05, -0.35, 0.0)), ((-0.03, 0.03, 0.01), (-0.2, -0.3, 0.0)))}
+REACH_OUT = {"stand": (((0.01, 0.0, -0.02), (0.05, -0.35, 0.0)), ((-0.02, 0.03, -0.02), (-0.2, -0.3, 0.0))),
+             "crouch": (((0.0, 0.01, -0.01), (0.05, -0.35, 0.0)), ((-0.01, 0.09, 0.055), (-0.2, -0.3, 0.0)))}
 
 
 def reach_out(pose, stance):
