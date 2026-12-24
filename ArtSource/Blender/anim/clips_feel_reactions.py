@@ -1,7 +1,7 @@
 """Guards that take the blow on the forearms, and launches, knockdowns and K.O. falls that open on the impact they come
 from: thrown back by a blow to the head, folded over one to the body, or with the legs swept from under them.
 Frame 0 of the falls is the impact itself, which the sim holds through the freeze."""
-from pose_lib import merged
+from pose_lib import blend, merged
 from clips_basic import STANCE
 from clips_core import CROUCH, BLOCK, BLOCK_CROUCH
 from clips_air import FALLING, LYING, LYING_SETTLE, SITTING_UP
@@ -20,6 +20,20 @@ def fall(*keys):
     tl = [(f, p, _ease_out if i == 1 else _ease) for i, (f, p) in enumerate(keys)]
     last = keys[-1][0]
     return dict(frames=last, loop=False, keys=[(f, {**_sample(tl, f), "balance": 0.0}) for f in range(last + 1)])
+
+
+def heavy(clip, start, slap):
+    """The arms of a falling body lag behind it: from frame start they swing down after the back and slap the floor at slap,
+    instead of stopping dead together with the hips. They lie where LYING has them."""
+    held = dict(clip["keys"])[start]
+    out = []
+    for f, pose in clip["keys"]:
+        if start < f <= slap:
+            t = (f - start) / (slap - start)
+            t = t * t * (2.4 - 1.4 * t)  # slow to follow, and still moving when the floor stops them
+            pose = {**pose, **{k: blend(held, LYING, t)[k] for k in ("arm_L", "arm_R", "fist_L", "fist_R")}}
+        out.append((f, pose))
+    return {**clip, "keys": out}
 
 
 # ---------------------------------------------------------------- standing guard, high: both forearms up in front of the face
@@ -99,12 +113,12 @@ CLIPS = {
     "AirHit": fall((0, CHIN), (7, CHIN_RISE), (18, AIR_HIT_A), (30, AIR_HIT_B), (42, AIR_HIT_A), (60, AIR_HIT_B)),
     "AirHitBody": fall((0, FOLD), (6, FOLD_FLY), (14, FOLD_FLY), (28, AIR_HIT_A), (42, AIR_HIT_B), (60, AIR_HIT_A)),
     "AirHitLeg": fall((0, SWEPT), (7, SWEPT_UP), (20, AIR_HIT_A), (40, AIR_HIT_B), (60, AIR_HIT_A)),
-    "Knockdown": fall((0, HEAD_H), (6, FALLING), (10, SLAM), (13, BOUNCE), (17, LYING), *GET_UP),
-    "KnockdownBody": fall((0, BODY_H), (4, FOLD_FLY), (8, FALLING), (12, SLAM), (15, BOUNCE), (19, LYING), *GET_UP),
+    "Knockdown": heavy(fall((0, HEAD_H), (6, FALLING), (10, SLAM), (13, BOUNCE), (17, LYING), *GET_UP), 6, 14),
+    "KnockdownBody": heavy(fall((0, BODY_H), (4, FOLD_FLY), (8, FALLING), (12, SLAM), (15, BOUNCE), (19, LYING), *GET_UP), 8, 16),
     "KnockdownLeg": fall((0, SWEPT), (5, SWEPT_UP), (9, SLAM), (12, BOUNCE), (16, LYING), *GET_UP),
-    "KnockdownLand": fall((0, AIR_HIT_A), (4, SLAM), (8, BOUNCE), (12, LYING), *GET_UP),
-    "KO": fall((0, HEAD_H), (8, FALLING), (14, SLAM), (18, BOUNCE), (23, LYING), (60, LYING_SETTLE)),
-    "KOBody": fall((0, BODY_H), (6, FOLD_FLY), (11, FALLING), (15, SLAM), (19, BOUNCE), (24, LYING), (60, LYING_SETTLE)),
+    "KnockdownLand": heavy(fall((0, AIR_HIT_A), (4, SLAM), (8, BOUNCE), (12, LYING), *GET_UP), 0, 9),
+    "KO": heavy(fall((0, HEAD_H), (8, FALLING), (14, SLAM), (18, BOUNCE), (23, LYING), (60, LYING_SETTLE)), 8, 18),
+    "KOBody": heavy(fall((0, BODY_H), (6, FOLD_FLY), (11, FALLING), (15, SLAM), (19, BOUNCE), (24, LYING), (60, LYING_SETTLE)), 11, 20),
     "KOLeg": fall((0, SWEPT), (7, SWEPT_UP), (13, SLAM), (17, BOUNCE), (22, LYING), (60, LYING_SETTLE)),
     "KOLand": fall((0, SLAM), (4, BOUNCE), (9, LYING), (60, LYING_SETTLE)),
     "Crumple": fall((0, BODY_H), (5, BODY_H_PEAK), (12, CRUMPLE_CLUTCH), (22, CRUMPLE_BUCKLE), (32, CRUMPLE_KNEEL), (60, CRUMPLE_SLUMP)),

@@ -24,6 +24,8 @@ namespace ConceptHaus.Fighting.Editor
     /// Throws are measured frame by frame by <see cref="RunThrows"/>.
     /// With step, every so many centimetres from point-blank to furthest instead of the three ranges.
     ///   sweep.csv     one line per scenario: depth and gap on contact, through the freeze and after; the attacker's sharpest wrist
+    ///                 (own: how deep the attacker's hands and arms get into its own head, trunk or thighs, at which frame of the
+    ///                 move, negative for the left arm)
     ///   sheet_*.jpg   the middle of the freeze: columns point-blank/normal/far for hit, then block; one row per fighter
     ///   strip_*.jpg   every second tick of one scenario, for judging the motion
     /// </summary>
@@ -72,7 +74,7 @@ namespace ConceptHaus.Fighting.Editor
 
             var clock = System.Diagnostics.Stopwatch.StartNew();
             using var stage = new Stage(pictures || strip != null);
-            var csv = new StringBuilder("scenario,cm,result,zone,action,frame,contactDepth,freezeMax,freezeMin,afterMax,joint,limbHeight,stepBack,wide,wrist\n");
+            var csv = new StringBuilder("scenario,cm,result,zone,action,frame,contactDepth,freezeMax,freezeMin,afterMax,joint,limbHeight,stepBack,wide,wrist,own,ownAt\n");
             int done = 0;
             foreach (var moveId in stage.MoveIds().Where(id => only.IsMatch(id)))
             {
@@ -330,12 +332,19 @@ namespace ConceptHaus.Fighting.Editor
                 int freeze = 0, after = 0, hits = 0, tick = 0;
                 float first = float.NaN, most = float.MinValue, least = float.MaxValue, late = float.MinValue, step = 0f, height = 0f, joint = 180f, wide = 0f, wrist = 0f;
                 string action = "", zone = "";
-                int at = 0;
+                int at = 0, ownAt = 0;
+                float own = 0f;
                 for (; tick < 150; tick++)
                 {
                     Tick(s, Guards(s));
                     if (_s.SuperFreeze > 0) continue;
                     Draw(s);
+                    if (_s.P1.InMove)
+                    {
+                        var arms = BodyClearance.ArmsInside(_views[s.Attacker].Model);
+                        float deep = Mathf.Max(arms.x, arms.y);
+                        if (deep > own) { own = deep; ownAt = _s.P1.ActionFrame * (arms.x > arms.y ? -1 : 1); }
+                    }
                     if (film != null && tick % 2 == 0 && frames.Count < 40) frames.Add(Shoot(s));
                     bool frozen = _s.P1.Hitstop > 0 && _s.P1.HitsLanded != 0;
                     if (!touched && Touched(s))
@@ -376,7 +385,7 @@ namespace ConceptHaus.Fighting.Editor
                 }
                 if (picture && shot == null) shot = Shoot(s);
                 csv.AppendLine(string.Join(",", s.Name, s.DistanceCm, touched ? s.Guard == Guarding.Block ? "block" : "hit" + _s.P2.ComboHits + "/" + hits : "WHIFF",
-                    zone, action, at, Cm(first), Cm(most), Cm(least), Cm(late), joint.ToString("0"), Cm(height), Cm(step), Cm(wide), wrist.ToString("0")));
+                    zone, action, at, Cm(first), Cm(most), Cm(least), Cm(late), joint.ToString("0"), Cm(height), Cm(step), Cm(wide), wrist.ToString("0"), Cm(own), ownAt));
                 if (film != null) Film(frames, film);
                 return shot;
             }

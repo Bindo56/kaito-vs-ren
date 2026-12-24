@@ -62,37 +62,76 @@ namespace ConceptHaus.Fighting.View
             }
 
             float hold = HoldShare(v);
+            if (!back) KeepFeetOut(victim, thrower, f.Facing, facing, hold, frame);
             if (hold > 0f) Grip(thrower, victim, facing, hold);
             KeepOut(thrower, victim, carried);
             float cling = Smooth((frame + 1) / 7f) * (1f - Smooth((frame - (release - ClingFade)) / (float)ClingFade));
             if (cling > 0f) Cling(victim, thrower, cling);
             KeepOut(victim, thrower, carried);
-            if (!back) KeepFeetOut(victim, thrower, f.Facing, 1f - Smooth((frame - ReleaseFrame) / (float)(SettleFrame - ReleaseFrame)));
         }
 
-        /// <summary>Half the thickness of an ankle, and the furthest a leg is moved, in metres.</summary>
-        const float AnkleRound = 0.09f, MaxLegMove = 0.35f;
+        /// <summary>Half the thickness of an ankle, of the ball of the foot and of the toes, and the furthest a leg is moved, in metres.</summary>
+        const float AnkleRound = 0.09f, BallRound = 0.07f, ToeRound = 0.04f, MaxLegMove = 0.35f;
+        /// <summary>Furthest a held body tilts in one step, in radians.</summary>
+        const float MaxTilt = 0.2f;
+        /// <summary>Frames after the release over which the tilt goes over into plain distance.</summary>
+        const int TiltFrames = 8;
 
-        /// <summary>Swings the feet of a victim falling forwards in front of the thrower's hips and thighs instead of through them.</summary>
-        static void KeepFeetOut(FighterView victim, FighterView thrower, int facing, float weight)
+        /// <summary>
+        /// Swings the feet of a victim falling forwards in front of the thrower's hips and thighs instead of through them; what a
+        /// straight leg cannot give, the body does: it tilts about the hands while they <paramref name="hold"/> it and moves away
+        /// once it is free. For as long as the victim is in the air: the feet are clear again before it lands.
+        /// </summary>
+        static void KeepFeetOut(FighterView victim, FighterView thrower, int facing, Vector3 front, float hold, int frame)
         {
-            if (weight <= 0f) return;
+            SwingFeetOut(victim, thrower, facing);
+            var body = BodyClearance.Shape.Of(thrower.Model);
+            float Left() => Mathf.Max(FootInside(victim.Model, body, true, facing), FootInside(victim.Model, body, false, facing));
+            // the tilt outlasts the grip, or the feet would whip back on the frame it opens
+            float tilt = Mathf.Max(hold, 1f - Smooth((float)(frame - ReleaseFrame) / TiltFrames));
+            for (int i = 0; i < 3 && tilt > 0f; i++)
+            {
+                float left = Left();
+                if (left < 0.002f) break;
+                GripPoints(thrower.Model, victim.Model, front, out var a, out var b);
+                Vector3 pivot = (a + b) * 0.5f;
+                Vector3 feet = (victim.Model.GetBoneTransform(HumanBodyBones.LeftFoot).position + victim.Model.GetBoneTransform(HumanBodyBones.RightFoot).position) * 0.5f;
+                // the turn that carries the feet along the facing: up or down does not matter, the sign follows where they are
+                float arm = pivot.y - feet.y;
+                if (Mathf.Abs(arm) < 0.3f) break;
+                float angle = Mathf.Clamp(left / arm, -MaxTilt, MaxTilt) * facing * Mathf.Rad2Deg * tilt;
+                victim.transform.RotateAround(pivot, Vector3.forward, angle);
+            }
+            if (hold < 1f) victim.transform.position += new Vector3(Left() * (1f - hold) * facing, 0f, 0f);
+        }
+
+        /// <summary>How far along the thrower's facing a foot has to go to be out of the thrower's body, in metres.</summary>
+        static float FootInside(Animator victim, in BodyClearance.Shape body, bool left, int facing)
+        {
+            Vector3 ankle = victim.GetBoneTransform(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot).position;
+            var toes = victim.GetBoneTransform(left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes);
+            Vector3 ball = toes.position, tip = BodyClearance.ToeTip(toes, left);
+            float move = 0f;
+            for (int n = 0; n < 16 && move < MaxLegMove; n++)
+            {
+                Vector3 on = new Vector3(move * facing, 0f, 0f);
+                float deep = Mathf.Max(body.Out(ankle + on, AnkleRound).magnitude, body.Out(ball + on, BallRound).magnitude, body.Out(tip + on, ToeRound).magnitude);
+                if (deep < 0.002f) break;
+                move += deep;
+            }
+            return Mathf.Min(move, MaxLegMove);
+        }
+
+        static void SwingFeetOut(FighterView victim, FighterView thrower, int facing)
+        {
             var body = BodyClearance.Shape.Of(thrower.Model);
             for (int i = 0; i < 2; i++)
             {
                 bool left = i == 0;
                 Vector3 ankle = victim.Model.GetBoneTransform(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot).position;
-                Vector3 toes = victim.Model.GetBoneTransform(left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes).position;
-                float move = 0f;
-                for (int n = 0; n < 12 && move < MaxLegMove; n++)
-                {
-                    Vector3 on = new Vector3(move * facing, 0f, 0f);
-                    float deep = Mathf.Max(body.Out(ankle + on, AnkleRound).magnitude, body.Out(toes + on, AnkleRound).magnitude);
-                    if (deep < 0.002f) break;
-                    move += deep;
-                }
+                float move = FootInside(victim.Model, body, left, facing);
                 if (move <= 0f) continue;
-                var at = Unmirror(victim, out var scale).MultiplyPoint3x4(ankle + new Vector3(Mathf.Min(move, MaxLegMove) * weight * facing, 0f, 0f));
+                var at = Unmirror(victim, out var scale).MultiplyPoint3x4(ankle + new Vector3(move * facing, 0f, 0f));
                 var foot = victim.Model.GetBoneTransform(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
                 var turn = foot.rotation;
                 ContactCorrection.TwoBone(victim.Model.GetBoneTransform(left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg),

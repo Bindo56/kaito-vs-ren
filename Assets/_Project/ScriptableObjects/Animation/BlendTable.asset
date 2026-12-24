@@ -96,3 +96,9 @@ MonoBehaviour:
   - from: WalkBack
     to: Idle
     frames: 5
+  - from: ThrowVictim
+    to: KnockdownLand
+    frames: 5
+  - from: BackThrowVictim
+    to: KnockdownLand
+    frames: 5

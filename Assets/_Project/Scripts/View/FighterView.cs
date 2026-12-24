@@ -260,7 +260,8 @@ namespace ConceptHaus.Fighting.View
                 left = ContactCorrection.KneelStep(_kneelFrom, ContactCorrection.KneelRoomShort(f), landed, _animator.LandingFrames);
             }
             else _kneelLast = -1;
-            _step = striking ? Mathf.Max(left, ContactCorrection.StepBack(f, character, victim, limb, _animator.CurrentContactRoom)) : left;
+            float step = striking ? ContactCorrection.StepBack(f, character, victim, limb, _animator.CurrentContactRoom) : left;
+            _step = step < 0f && left < 0.01f ? step : Mathf.Max(left, step); // below zero it drives in
             transform.position += new Vector3(-f.Facing * _step, 0f, 0f);
         }
 
@@ -289,11 +290,14 @@ namespace ConceptHaus.Fighting.View
             Vector3 shake = HitstopShake(victim, victimView.hitstopShake);
             // The victim's body line in this fighter's own space, then solved with the mirroring off.
             bool guard = victim.ActionId.IsBlockstun();
-            if (guard && weight > 0f && victim.HitZone != HitZone.Leg) ContactCorrection.LiftGuard(victimView.model, model, limb, weight);
+            if (guard && weight > 0f && (victim.HitZone != HitZone.Leg || !ContactCorrection.IsKick(limb))) ContactCorrection.LiftGuard(victimView.model, model, limb, weight);
             ContactCorrection.BodyLine(victimView.model, transform, shake, _bodyLine);
             transform.localScale = PoseScale(_baseScale, false);
             Vector3 tip = ContactCorrection.Solve(model, transform, limb, weight > 0f ? victim.HitZone : HitZone.Body, _bodyLine,
                 weight, creep, ContactCorrection.FollowThrough(f, character, victim, ContactCorrection.IsKick(limb)) + _step, guard, f.Airborne);
+            // the hips may have moved under the free arm, and a close opponent folds the striking one
+            bool both = limb == FighterAnimationSet.ContactLimb.BothHands;
+            BodyClearance.KeepArmsOutside(model, BodyClearance.Shape.Of(model), 1f, both || limb == FighterAnimationSet.ContactLimb.LeftHand, both || limb == FighterAnimationSet.ContactLimb.RightHand);
             transform.localScale = scale;
             if (victim.Hitstop > 0 && weight > 0f && weight < 1f) ContactPoint = transform.TransformPoint(tip);
         }

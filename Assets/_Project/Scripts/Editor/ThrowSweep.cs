@@ -31,14 +31,14 @@ namespace ConceptHaus.Fighting.Editor
         }
 
         /// <summary>Runs the throws from <paramref name="sides"/> sides, at point-blank and at the furthest range; with pictures also three views per third frame.</summary>
-        public static string RunThrows(string dir, int sides = 1, bool pictures = false, string fighters = "Kaito,Ren")
+        public static string RunThrows(string dir, int sides = 1, bool pictures = false, string fighters = "Kaito,Ren", string moves = "Throw,BackThrow,Tech")
         {
             Directory.CreateDirectory(dir);
             var clock = System.Diagnostics.Stopwatch.StartNew();
             using var stage = new Stage(pictures);
             var csv = new StringBuilder("scenario,frame,victimFrame,gripL,gripR,armHead,armBody,hisHead,hisBody,heads,sole,victimSole,held,feet,jump,jumpAt\n");
             foreach (var fighter in fighters.Split(','))
-            foreach (var move in new[] { "Throw", "BackThrow", "Tech" })
+            foreach (var move in moves.Split(','))
             foreach (bool far in new[] { false, true })
             for (int side = 0; side < sides; side++)
                 stage.PlayThrow(fighter, move, far, side == 1, csv, pictures && side == 0 ? dir : null);

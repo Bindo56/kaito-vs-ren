@@ -107,6 +107,9 @@ namespace ConceptHaus.Fighting.View
             }
         }
 
+        /// <summary>The end of the toes, in the world.</summary>
+        public static Vector3 ToeTip(Transform toes, bool left) => toes.TransformPoint(Mirror(ToeSole[0], left));
+
         static Vector3 Mirror(Vector3 p, bool left) => left ? new Vector3(-p.x, p.y, p.z) : p;
 
         static Vector3 Lowest(Transform bone, Vector3[] points, bool left)
@@ -184,12 +187,16 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Moves hands and forearms that are inside the fighter's own head, trunk or thighs out to the skin.</summary>
         public static void KeepArmsOutside(Animator model) => KeepArmsOutside(model, Shape.Of(model), 1f);
 
-        /// <summary>Moves hands and forearms that are inside <paramref name="body"/> out to its skin, by <paramref name="weight"/>. The model must not be mirrored.</summary>
-        public static void KeepArmsOutside(Animator model, in Shape body, float weight)
+        /// <summary>
+        /// Moves hands and forearms that are inside <paramref name="body"/> out to its skin, by <paramref name="weight"/>. A
+        /// striking arm (<paramref name="keepLeft"/>, <paramref name="keepRight"/>) stays where it is. The model must not be mirrored.
+        /// </summary>
+        public static void KeepArmsOutside(Animator model, in Shape body, float weight, bool keepLeft = false, bool keepRight = false)
         {
             for (int side = 0; side < 2; side++)
             {
                 bool left = side == 0;
+                if (left ? keepLeft : keepRight) continue;
                 var upper = model.GetBoneTransform(left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm);
                 var lower = model.GetBoneTransform(left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm);
                 var hand = model.GetBoneTransform(left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
@@ -212,6 +219,19 @@ namespace ConceptHaus.Fighting.View
                 if (moved.sqrMagnitude < 1e-7f) continue;
                 ContactCorrection.TwoBone(upper, lower, hand, wrist + moved);
             }
+        }
+
+        /// <summary>How deep the hands and forearms are inside the fighter's own head, trunk and thighs, in metres; left and right.</summary>
+        public static Vector2 ArmsInside(Animator model)
+        {
+            var body = Shape.Of(model);
+            float Side(HumanBodyBones elbow, HumanBodyBones hand, HumanBodyBones knuckles)
+            {
+                Vector3 e = Bone(model, elbow), w = Bone(model, hand);
+                return Mathf.Max(body.Out(Bone(model, knuckles), FistRound).magnitude, body.Out(w, WristRound).magnitude, body.Out(Vector3.Lerp(e, w, 0.6f), ForearmRound).magnitude);
+            }
+            return new Vector2(Side(HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, HumanBodyBones.LeftMiddleProximal),
+                Side(HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal));
         }
 
         static Vector3 Bone(Animator model, HumanBodyBones bone) => model.GetBoneTransform(bone).position;
