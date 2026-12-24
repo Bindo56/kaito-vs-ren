@@ -180,6 +180,16 @@ namespace ConceptHaus.Fighting.View
             ThrowPose.Apply(p2, s.P2, p1, s.P1);
             p1.StandOnFloor(s.P1);
             p2.StandOnFloor(s.P2);
+            p1.RememberPicture(s.P1);
+            p2.RememberPicture(s.P2);
+        }
+
+        /// <summary>The last picture before a throw escape, which it starts from.</summary>
+        internal ThrowPose.Shown BeforeTech { get; private set; }
+
+        void RememberPicture(in FighterState f)
+        {
+            if (f.ActionId != ActionId.ThrowTech && model != null) BeforeTech = ThrowPose.Remember(this);
         }
 
         /// <summary>Up on its feet or in the air on its own: not lying, falling or in somebody's hands.</summary>

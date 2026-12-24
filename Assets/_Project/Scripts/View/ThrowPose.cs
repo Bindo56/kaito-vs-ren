@@ -21,8 +21,8 @@ namespace ConceptHaus.Fighting.View
         public const int BackReleaseFrame = 20;
         /// <summary>A back throw carries the victim past the thrower between these frames.</summary>
         const int TurnFrom = 8, TurnTo = 26;
-        /// <summary>Frames of a tech in which the hands meet.</summary>
-        const int TechFrames = 3;
+        /// <summary>A tech: frames over which the pose of the grab goes over into it, and the frames between which the palms part again.</summary>
+        const int TechEase = 6, PartFrom = 7, PartTo = 13;
         /// <summary>Furthest a palm of a tech moves from where the clip has it, in metres.</summary>
         const float MaxReach = 0.35f;
         /// <summary>Middle of a gripping palm above the cloth, in metres; and of the victim's hand off the middle of the forearm it clings to.</summary>
@@ -301,19 +301,37 @@ namespace ConceptHaus.Fighting.View
             view.transform.localScale = scale;
         }
 
-        /// <summary>A tech: both fighters' palms meet half way for the first frames, and never cross.</summary>
+        /// <summary>Where a picture showed a fighter: the feet, and both palms.</summary>
+        public struct Shown
+        {
+            public bool Valid;
+            public Vector3 Body, Left, Right;
+        }
+
+        /// <summary>Remembers the picture just drawn, for a tech to start from.</summary>
+        public static Shown Remember(FighterView view) =>
+            new Shown { Valid = true, Body = view.transform.position, Left = PalmOf(view.Model, true), Right = PalmOf(view.Model, false) };
+
+        /// <summary>
+        /// A tech: both fighters come out of the grip as the last picture showed it, over a few frames instead of the one
+        /// the sim pushes them apart in; the palms meet half way and part again.
+        /// </summary>
         static void Slap(FighterView view, in FighterState f, in FighterState other)
         {
             float half = SimSpace.ToMeters(other.X - f.X) * f.Facing * 0.5f;
             if (half <= 0f) return;
-            float meet = f.ActionFrame <= TechFrames ? 1f : 0f;
+            Vector3 at = SimSpace.ToWorld(f.X, f.Y);
+            float into = view.BeforeTech.Valid ? Smooth(f.ActionFrame / (float)TechEase) : 1f;
+            view.transform.position = Vector3.Lerp(view.BeforeTech.Body, view.transform.position, into);
+            float meet = 1f - Smooth((f.ActionFrame - PartFrom) / (float)(PartTo - PartFrom));
             for (int i = 0; i < 2; i++)
             {
                 var knuckles = view.Model.GetBoneTransform(i == 0 ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
-                float ahead = (knuckles.position.x - view.transform.position.x) * f.Facing;
+                float ahead = (knuckles.position.x - at.x) * f.Facing;
                 float move = half - ahead;
-                if (move > 0f) move = move <= MaxReach ? move * meet : 0f;
-                Take(view, i == 0, PalmOf(view.Model, i == 0) + new Vector3(move * f.Facing, 0f, 0f), 1f, MaxReach);
+                if (move > 0f) move = Mathf.Min(move, MaxReach) * meet * (1f - Smooth((move - MaxReach) / MaxReach));
+                Vector3 palm = PalmOf(view.Model, i == 0) + new Vector3(Mathf.Max(move, -MaxReach) * f.Facing, 0f, 0f);
+                Take(view, i == 0, Vector3.Lerp(i == 0 ? view.BeforeTech.Left : view.BeforeTech.Right, palm, into), 1f, 1f);
             }
         }
 

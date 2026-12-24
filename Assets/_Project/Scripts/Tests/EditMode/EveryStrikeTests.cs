@@ -201,6 +201,7 @@ namespace ConceptHaus.Fighting.Tests
                 Limit("heads together", At("heads"), 3f);
                 Limit("victim's feet in the thrower", At("feet"), 1f);
                 Limit("sudden change of speed of " + c[System.Array.IndexOf(names, "jumpAt")], At("jump"), 50f);
+                if (c[0].Contains("Tech")) Limit("in one frame of an escape, " + c[System.Array.IndexOf(names, "moveAt")], At("move"), 30f);
                 Limit("thrower's feet under the floor", -At("sole"), 1.5f);
             }
             Assert.Greater(held, 100);

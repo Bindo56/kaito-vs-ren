@@ -106,5 +106,8 @@ MonoBehaviour:
     to: KnockdownLand
     frames: 5
   - from: 
+    to: ThrowTech
+    frames: 5
+  - from: 
     to: KnockdownLand
     frames: 3

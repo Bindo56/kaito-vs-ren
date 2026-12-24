@@ -143,6 +143,8 @@ namespace ConceptHaus.Fighting.View
                 // Out of the hands and onto the floor: the arms and legs are still flying.
                 new KeyRule(FighterAnimationSet.Keys.ThrowVictim, FighterAnimationSet.Keys.KnockdownLand, 5),
                 new KeyRule(FighterAnimationSet.Keys.BackThrowVictim, FighterAnimationSet.Keys.KnockdownLand, 5),
+                // An escape is no hit: the hands leave the grip and push off.
+                new KeyRule("", FighterAnimationSet.Keys.ThrowTech, 5),
                 // Out of a juggle onto the floor: no new hit, so it flows.
                 new KeyRule("", FighterAnimationSet.Keys.KnockdownLand, 3),
             };

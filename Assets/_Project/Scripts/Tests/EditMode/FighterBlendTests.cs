@@ -69,6 +69,7 @@ namespace ConceptHaus.Fighting.Tests
                     foreach (string key in new[] { FighterAnimationSet.Keys.Knockdown, FighterAnimationSet.Keys.KnockdownBody, FighterAnimationSet.Keys.KnockdownLeg })
                         Assert.AreEqual(0, table.FramesFor(from, "Idle", BlendCategory.Down, key), $"{from} > {key}");
                 Assert.AreEqual(3, table.FramesFor(BlendCategory.Reaction, "AirHit", BlendCategory.Down, FighterAnimationSet.Keys.KnockdownLand), "juggle > floor");
+                Assert.AreEqual(5, table.FramesFor(BlendCategory.Attack, "ThrowHold", BlendCategory.Reaction, FighterAnimationSet.Keys.ThrowTech), "grip > escape");
                 Assert.AreEqual(5, table.FramesFor(BlendCategory.Reaction, "ThrowVictim", BlendCategory.Down, FighterAnimationSet.Keys.KnockdownLand), "throw > floor");
             }
         }

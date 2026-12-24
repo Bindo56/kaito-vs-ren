@@ -21,6 +21,7 @@ namespace ConceptHaus.Fighting.Editor
     ///   held             1 while the hands are meant to hold
     ///   feet             how deep the victim's feet are inside the thrower's hips and thighs
     ///   jump, jumpAt     the sharpest change of speed from frame to frame, and the joint that has it
+    ///   move, moveAt     the furthest a hand or a foot goes from one picture to the next, and which
     /// </summary>
     public static partial class StrikeSweep
     {
@@ -31,12 +32,12 @@ namespace ConceptHaus.Fighting.Editor
         }
 
         /// <summary>Runs the throws from <paramref name="sides"/> sides, at point-blank and at the furthest range; with pictures also three views per third frame.</summary>
-        public static string RunThrows(string dir, int sides = 1, bool pictures = false, string fighters = "Kaito,Ren", string moves = "Throw,BackThrow,Tech")
+        public static string RunThrows(string dir, int sides = 1, bool pictures = false, string fighters = "Kaito,Ren", string moves = AllThrows)
         {
             Directory.CreateDirectory(dir);
             var clock = System.Diagnostics.Stopwatch.StartNew();
             using var stage = new Stage(pictures);
-            var csv = new StringBuilder("scenario,frame,victimFrame,gripL,gripR,armHead,armBody,hisHead,hisBody,heads,sole,victimSole,held,feet,jump,jumpAt\n");
+            var csv = new StringBuilder("scenario,frame,victimFrame,gripL,gripR,armHead,armBody,hisHead,hisBody,heads,sole,victimSole,held,feet,jump,jumpAt,move,moveAt\n");
             foreach (var fighter in fighters.Split(','))
             foreach (var move in moves.Split(','))
             foreach (bool far in new[] { false, true })
@@ -46,13 +47,21 @@ namespace ConceptHaus.Fighting.Editor
             return $"throws in {clock.Elapsed.TotalSeconds:0} s, {dir}";
         }
 
+        /// <summary>For batch mode: every throw into CH_OUT, with pictures when CH_PICTURES is 1, or only the CH_MOVES.</summary>
+        public static void RunThrowsBatch() => Debug.Log(RunThrows(System.Environment.GetEnvironmentVariable("CH_OUT"), 2,
+            System.Environment.GetEnvironmentVariable("CH_PICTURES") == "1", moves: System.Environment.GetEnvironmentVariable("CH_MOVES") ?? AllThrows));
+
+        const string AllThrows = "Throw,BackThrow,Tech,LateTech";
+
         sealed partial class Stage
         {
             const int ViewW = 400, ViewH = 440;
+            /// <summary>Frame of the hold in which a late escape is pressed.</summary>
+            const int LateFrame = 7;
 
             public void PlayThrow(string attacker, string what, bool far, bool fromRight, StringBuilder csv, string pictures)
             {
-                bool tech = what == "Tech";
+                bool tech = what.EndsWith("Tech"), late = what == "LateTech";
                 var s = new Scenario { Attacker = attacker, Move = tech ? "Throw" : what, FromRight = fromRight };
                 s.DistanceCm = far ? Furthest(attacker, s.Move, Guarding.None) : Nearest(s.Move);
                 s.Range = far ? "far" : "blank";
@@ -69,7 +78,7 @@ namespace ConceptHaus.Fighting.Editor
                 int since = -1;
                 for (int tick = 0; tick < 90; tick++)
                 {
-                    bool presses = tech && _s.P2.ActionId == ActionId.Thrown;
+                    bool presses = tech && _s.P2.ActionId == ActionId.Thrown && (!late || _s.P2.ActionFrame >= LateFrame);
                     _events.Clear();
                     Simulation.Step(ref _s, default, presses ? new InputFrame(InputBits.LP | InputBits.LK) : default, _data, _events);
                     Draw(s);
@@ -97,12 +106,20 @@ namespace ConceptHaus.Fighting.Editor
                         float change = (now[i] - 2f * last[i] + older[i]).magnitude;
                         if (change > jump) { jump = change; jumpAt = joints[i].name; }
                     }
+                    float move = 0f;
+                    string moveAt = "";
+                    for (int i = 0; last != null && i < now.Length; i++)
+                    {
+                        if (!joints[i].name.EndsWith("Hand") && !joints[i].name.EndsWith("Foot")) continue;
+                        float went = (now[i] - last[i]).magnitude;
+                        if (went > move) { move = went; moveAt = joints[i].name; }
+                    }
                     older = last;
                     last = now;
                     var feet = Points(v.Model, "feet", b => b.EndsWith("Foot") || b.EndsWith("Toes"));
                     csv.AppendLine(string.Join(",", name, since, _s.P2.ActionFrame, Cm(Grip("Left")), Cm(Grip("Right")), Cm(Deep(arms, held.OutOfHead)), Cm(Deep(arms, held.OutOfTrunk)),
                         Cm(Deep(his, own.OutOfHead)), Cm(Deep(his, own.OutOfTrunk)), Cm(heads), Cm(Sole(a.Model)), Cm(Sole(v.Model)),
-                        hold.ToString("0.00", CultureInfo.InvariantCulture), Cm(Mathf.Max(Deep(feet, own.OutOfTrunk), Deep(feet, own.OutOfThighs))), Cm(jump), jumpAt));
+                        hold.ToString("0.00", CultureInfo.InvariantCulture), Cm(Mathf.Max(Deep(feet, own.OutOfTrunk), Deep(feet, own.OutOfThighs))), Cm(jump), jumpAt, Cm(move), moveAt));
                     if (pictures != null && since % 3 == 0 && since <= 33)
                         shots.Add(new[] { View(0f, 0f), View(38f, 12f), View(-38f, 12f) });
                 }
