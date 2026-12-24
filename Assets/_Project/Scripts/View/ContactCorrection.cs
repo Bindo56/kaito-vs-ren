@@ -63,7 +63,7 @@ namespace ConceptHaus.Fighting.View
         /// A head bowed towards the attacker leads with its crown: how far that is beyond the face, how far short of it a
         /// fist stops, and the lean (sine of the angle from upright) over which this comes in.
         /// </summary>
-        const float CrownAbove = 0.13f, FistAtCrown = 0.06f, BowFrom = 0.4f, BowFull = 0.55f;
+        const float CrownAbove = 0.13f, FistAtCrown = 0.11f, BowFrom = 0.4f, BowFull = 0.55f;
         /// <summary>Hair stands this far above the crown, and the chin this far below the face; under it the limit lets go over the last length.</summary>
         const float HairAbove = 0.1f, ChinBelow = 0.12f, UnderChin = 0.05f;
         /// <summary>
