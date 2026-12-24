@@ -108,9 +108,12 @@ namespace ConceptHaus.Fighting.View
         static Vector3 Joint(Chain ch, int i) =>
             i < ch.bones.Length ? ch.bones[i].position : ch.bones[ch.bones.Length - 1].TransformPoint(ch.tipLocal);
 
-        void LateUpdate()
+        void LateUpdate() => Advance(Time.deltaTime);
+
+        /// <summary>Moves the ropes on by a frame of this length and turns the bones to match (public for tests and editor reviews).</summary>
+        public void Advance(float seconds)
         {
-            float dt = Mathf.Min(Time.deltaTime, 0.1f);
+            float dt = Mathf.Min(seconds, 0.1f);
             if (dt <= 0f) return;
             _accum += dt;
             int steps = 0;
