@@ -18,7 +18,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         static Material Letters => SaveMaterial("M_PaintLetters", Shader.Find("ConceptHaus/VFX/PaintLetters"), m =>
         {
-            m.SetTexture("_MaskTex", VfxTextureGen.Load(Mask));
+            m.SetTexture("_MaskTex", VfxTextures.Load(Mask));
             m.renderQueue = -1;
         });
 

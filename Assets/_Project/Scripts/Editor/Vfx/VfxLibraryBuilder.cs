@@ -8,10 +8,9 @@ using static ConceptHaus.Fighting.Editor.Vfx.VfxKit;
 namespace ConceptHaus.Fighting.Editor.Vfx
 {
     /// <summary>
-    /// Builds the whole fight-VFX set from code: textures, materials, meshes, one prefab per effect and the
+    /// Builds the whole fight-VFX set from code: materials, one prefab per effect and the
     /// VfxLibrary asset. Effects are authored at a fighter's feet facing +X (1 unit = 1 m, fighter ~1.75 m).
-    /// Colour identity: Kaito blue-white ki, Ren orange-red fire, Drive system green
-    /// (the Drive Impact wears the fighters' own colours, see <see cref="DriveImpactEffects"/>).
+    /// Everything is 3D paint: meshes and textures come from ArtSource/Blender/vfx, in the fighters' own colours.
     /// Menu: Concept Haus > VFX > Build VFX Library. Re-run after editing; prefabs are overwritten.
     /// </summary>
     public static class VfxLibraryBuilder
@@ -115,7 +114,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             VfxKit.Reset();
             EnsureFolders();
-            VfxTextureGen.GenerateAll();
 
             var builders = new List<Func<GameObject>>
             {

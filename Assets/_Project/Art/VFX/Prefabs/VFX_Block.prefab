@@ -212,6 +212,8 @@ MonoBehaviour:
   drawingFrames:
   - 0
   - 4
+  loopDrawings: 0
+  firstDrawing: 0
   fit: 0
   pivot: {x: 0, y: 0}
   pinned: 1

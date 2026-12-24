@@ -215,18 +215,13 @@ namespace ConceptHaus.Fighting.Editor
                 else new GameObject("Practice Room").AddComponent<PracticeRoom>().Bind(runner, hud, debugView, controls);
             }
             var effects = new GameObject("Effects").AddComponent<EventPlayer>();
-            effects.Bind(runner, fightCam, GetOrCreateSparkMaterial(), p1.transform, p2.transform);
-            var projectiles = new GameObject("Projectiles").AddComponent<ProjectileView>();
-            projectiles.SetProvider(runner);
-
-            // The effect library, when built, replaces the placeholder sparks and projectile spheres.
+            effects.Bind(runner, fightCam, p1.transform, p2.transform);
             var library = AssetDatabase.LoadAssetAtPath<ConceptHaus.Fighting.View.Vfx.VfxLibrary>(VfxLibraryPath);
             if (library != null)
             {
                 var spawner = new GameObject("VFX").AddComponent<ConceptHaus.Fighting.View.Vfx.VfxSpawner>();
                 spawner.Library = library;
                 effects.SetVfx(spawner);
-                projectiles.enabled = false;
             }
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -309,29 +304,6 @@ namespace ConceptHaus.Fighting.Editor
             AssetDatabase.CreateAsset(rules, GameRulesPath);
             AssetDatabase.SaveAssets();
             return rules;
-        }
-
-        /// <summary>Additive, unlit particle material for hit sparks.</summary>
-        static Material GetOrCreateSparkMaterial()
-        {
-            string path = $"{MaterialsDir}/M_HitSpark.mat";
-            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
-            {
-                var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-                mat = new Material(shader);
-                AssetDatabase.CreateAsset(mat, path);
-            }
-            mat.SetFloat("_Surface", 1f);
-            mat.SetFloat("_Blend", 2f);
-            mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            mat.SetFloat("_DstBlend", (float)BlendMode.One);
-            mat.SetFloat("_ZWrite", 0f);
-            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            mat.renderQueue = (int)RenderQueue.Transparent;
-            mat.SetColor("_BaseColor", Color.white);
-            EditorUtility.SetDirty(mat);
-            return mat;
         }
 
         static Material GetOrCreateMaterial(string name, Color color)

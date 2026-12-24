@@ -33,7 +33,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             return SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Paint"), m =>
             {
-                m.SetTexture("_MaskTex", VfxTextureGen.Load(Mask));
+                m.SetTexture("_MaskTex", VfxTextures.Load(Mask));
                 m.SetFloat("_Dry", dry);
                 m.SetFloat("_EdgeWear", wear);
                 m.SetFloat("_Streaks", streaks);
@@ -62,7 +62,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         public static Material BodyPaint => SaveMaterial("M_BodyPaint", Shader.Find("ConceptHaus/VFX/BodyPaint"), m =>
         {
-            m.SetTexture("_MaskTex", VfxTextureGen.Load(Mask));
+            m.SetTexture("_MaskTex", VfxTextures.Load(Mask));
             m.renderQueue = -1;
         });
 

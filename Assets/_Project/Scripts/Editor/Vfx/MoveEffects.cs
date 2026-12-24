@@ -43,7 +43,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         static Material Bits(string name, Color ink, float rim, float marks) => SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Ember"), m =>
         {
-            m.SetTexture("_PaintTex", VfxTextureGen.Load(Paint_));
+            m.SetTexture("_PaintTex", VfxTextures.Load(Paint_));
             m.SetColor("_Ink", ink);
             m.SetFloat("_Rim", rim);
             m.SetFloat("_Marks", marks);

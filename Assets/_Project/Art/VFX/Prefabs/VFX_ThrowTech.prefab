@@ -214,6 +214,8 @@ MonoBehaviour:
   - 1
   - 4
   - 11
+  loopDrawings: 0
+  firstDrawing: 0
   fit: 0
   pivot: {x: 0, y: 0}
   pinned: 1
@@ -493,6 +495,8 @@ MonoBehaviour:
   clearSize: {x: 0, y: 0}
   drawings: []
   drawingFrames: []
+  loopDrawings: 0
+  firstDrawing: 0
   fit: 0
   pivot: {x: 0, y: 0}
   pinned: 1

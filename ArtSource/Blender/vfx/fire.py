@@ -495,9 +495,9 @@ def storm(k):
 
 
 def fire_floor():
-    """Flat things: a scorch mark, a pool of firelight, and the flakes that fly as embers."""
+    """Flat things: scorch marks, and the flakes that fly as embers."""
     clear()
-    for name, seed0, heat, size, n in (("FI_Scorch1", .1, (.16, .02), .2, 11), ("FI_Scorch2", .6, (.18, .02), .2, 13), ("FI_Pool1", .3, (.62, .2), .34, 15), ("FI_Pool2", .8, (.62, .2), .34, 14)):
+    for name, seed0, heat, size, n in (("FI_Scorch1", .1, (.16, .02), .2, 11), ("FI_Scorch2", .6, (.18, .02), .2, 13)):
         l = Layer(0, 0, .03)
         fan(l, n, 0, 360, size * 1.6, size * .28, 1.4, heat, .1, seed0, start=size * .1, uneven=.45, deep=0)
         l.tongue((-size * .6, 0, 0), (1, 0, .1), (0, 0, 1), size * 1.3, size * .42, .1, 0, heat, split=False)

@@ -22,8 +22,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         static Material Ki(string name, float outline = 0.007f, float dry = 0.2f, float flow = 1.6f, float brush = 0.2f) =>
             SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Fire"), m =>
             {
-                m.SetTexture("_PaintTex", VfxTextureGen.Load(Paint_));
-                m.SetTexture("_SlopeTex", VfxTextureGen.Load("T_FireNormal"));
+                m.SetTexture("_PaintTex", VfxTextures.Load(Paint_));
+                m.SetTexture("_SlopeTex", VfxTextures.Load("T_FireNormal"));
                 m.SetColor("_ColorA", Blue);
                 m.SetColor("_ColorB", Pale);
                 m.SetColor("_ColorC", Yellow);
@@ -45,7 +45,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         static Material Wet(string name, float rim, float marks, float lift) => SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Ember"), m =>
         {
-            m.SetTexture("_PaintTex", VfxTextureGen.Load(Paint_));
+            m.SetTexture("_PaintTex", VfxTextures.Load(Paint_));
             m.SetColor("_Ink", Navy);
             m.SetFloat("_Rim", rim);
             m.SetFloat("_Marks", marks);
@@ -58,7 +58,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         public static Material BodyKi => SaveMaterial("M_BodyKi", Shader.Find("ConceptHaus/VFX/BodyKi"), m =>
         {
-            m.SetTexture("_PaintTex", VfxTextureGen.Load(Paint_));
+            m.SetTexture("_PaintTex", VfxTextures.Load(Paint_));
             m.renderQueue = -1;
         });
 

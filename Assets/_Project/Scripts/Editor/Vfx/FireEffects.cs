@@ -27,8 +27,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             return SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Fire"), m =>
             {
-                m.SetTexture("_PaintTex", VfxTextureGen.Load(Paint_));
-                m.SetTexture("_SlopeTex", VfxTextureGen.Load(Slope));
+                m.SetTexture("_PaintTex", VfxTextures.Load(Paint_));
+                m.SetTexture("_SlopeTex", VfxTextures.Load(Slope));
                 m.SetFloat("_Heat", heat);
                 m.SetFloat("_Outline", outline);
                 m.SetFloat("_Dry", dry);
@@ -46,7 +46,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         static Material Ember(string name, float rim, float marks, float lift) => SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Ember"), m =>
         {
-            m.SetTexture("_PaintTex", VfxTextureGen.Load(Paint_));
+            m.SetTexture("_PaintTex", VfxTextures.Load(Paint_));
             m.SetFloat("_Rim", rim);
             m.SetFloat("_Marks", marks);
             m.SetFloat("_Lift", lift);
@@ -59,7 +59,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         public static Material BodyFire => SaveMaterial("M_BodyFire", Shader.Find("ConceptHaus/VFX/BodyFire"), m =>
         {
-            m.SetTexture("_PaintTex", VfxTextureGen.Load(Paint_));
+            m.SetTexture("_PaintTex", VfxTextures.Load(Paint_));
             m.SetFloat("_Patches", 12f);
             m.renderQueue = -1;
         });

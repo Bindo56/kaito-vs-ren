@@ -7,7 +7,7 @@ using UnityEngine;
 namespace ConceptHaus.Fighting.Editor.Vfx
 {
     /// <summary>
-    /// Small authoring kit used by <see cref="VfxLibraryBuilder"/>: materials, meshes and particle-system
+    /// Small authoring kit used by <see cref="VfxLibraryBuilder"/>: materials and particle-system
     /// helpers with fight-VFX defaults (local space, no auto play, hierarchy scaling, no shadows).
     /// </summary>
     public static class VfxKit
@@ -23,13 +23,11 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         public static void EnsureFolders()
         {
-            foreach (var f in new[] { MaterialFolder, MeshFolder, PrefabFolder, VfxTextureGen.Folder }) Directory.CreateDirectory(f);
+            foreach (var f in new[] { MaterialFolder, MeshFolder, PrefabFolder, VfxTextures.Folder }) Directory.CreateDirectory(f);
             AssetDatabase.Refresh();
         }
 
         // ------------------------------------------------------------------ colours
-
-        public static Color Hdr(Color c, float intensity) => new Color(c.r * intensity, c.g * intensity, c.b * intensity, c.a);
 
         public static Gradient Grad(params (Color c, float t)[] keys) => Grad(keys, new[] { (1f, 0f), (1f, 1f) });
 
@@ -74,71 +72,12 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             return mat;
         }
 
-        /// <summary>Additive particle material.</summary>
-        public static Material Add(string name, string texture, Color tint, float erode = 0f, float noise = 0f, Vector4? noiseScroll = null)
-        {
-            return SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Particle"), m =>
-            {
-                m.SetTexture("_MainTex", VfxTextureGen.Load(texture));
-                m.SetColor("_Color", tint);
-                m.SetTexture("_NoiseTex", VfxTextureGen.Load("T_Noise"));
-                m.SetVector("_NoiseScroll", noiseScroll ?? new Vector4(0f, -0.6f, 1f, 1f));
-                m.SetFloat("_NoiseStrength", noise);
-                m.SetFloat("_Erode", erode);
-                m.SetFloat("_Softness", 0.25f);
-                m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
-                m.renderQueue = 3100;
-            });
-        }
-
-        /// <summary>Alpha-blended particle material (smoke, dust, paint).</summary>
-        public static Material Blend(string name, string texture, Color tint, float erode = 0f, float noise = 0f)
-        {
-            return SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Particle"), m =>
-            {
-                m.SetTexture("_MainTex", VfxTextureGen.Load(texture));
-                m.SetColor("_Color", tint);
-                m.SetTexture("_NoiseTex", VfxTextureGen.Load("T_Noise"));
-                m.SetVector("_NoiseScroll", new Vector4(0.05f, 0.1f, 1f, 1f));
-                m.SetFloat("_NoiseStrength", noise);
-                m.SetFloat("_Erode", erode);
-                m.SetFloat("_Softness", 0.2f);
-                m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                m.renderQueue = 3000;
-            });
-        }
-
-        public static Material Slash(string name, Color body, Color edge, Vector4? noiseScroll = null)
-        {
-            return SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Slash"), m =>
-            {
-                m.SetTexture("_MainTex", VfxTextureGen.Load("T_SlashProfile"));
-                m.SetTexture("_NoiseTex", VfxTextureGen.Load("T_Noise"));
-                m.SetColor("_Color", body);
-                m.SetColor("_EdgeColor", edge);
-                m.SetVector("_NoiseScroll", noiseScroll ?? new Vector4(-2f, 0f, 3f, 1f));
-                m.renderQueue = 3100;
-            });
-        }
-
-        public static Material Shell(string name, Color color)
-        {
-            return SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Shell"), m =>
-            {
-                m.SetColor("_Color", color);
-                m.SetTexture("_HexTex", VfxTextureGen.Load("T_Hex"));
-                m.renderQueue = 3100;
-            });
-        }
-
         /// <summary>Fighter body overlay used by FighterTint; its look is set per fighter at runtime.</summary>
         public static Material BodyTintMaterial(string name)
         {
             return SaveMaterial(name, Shader.Find("ConceptHaus/VFX/BodyTint"), m =>
             {
-                m.SetTexture("_PaintTex", VfxTextureGen.Load(FireEffects.Paint_));
+                m.SetTexture("_PaintTex", VfxTextures.Load(FireEffects.Paint_));
                 m.renderQueue = 2990;
             });
         }
@@ -146,60 +85,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         /// <summary>Full-screen overlay material for ScreenFx.</summary>
         public static Material ScreenMaterial(string name, string shader, string texture)
         {
-            return SaveMaterial(name, Shader.Find(shader), m => m.mainTexture = VfxTextureGen.Load(texture));
-        }
-
-        // ------------------------------------------------------------------ meshes
-
-        /// <summary>Flat arc ribbon. uv.x runs from a0 to a1 (degrees, 0 = +X, CCW), uv.y inner to outer.</summary>
-        public static Mesh Arc(string name, float a0, float a1, float rIn, float rOut, bool horizontal, int segments = 48)
-        {
-            string path = $"{MeshFolder}/{name}.asset";
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            bool create = mesh == null;
-            if (create) mesh = new Mesh { name = name };
-            mesh.Clear();
-
-            var v = new List<Vector3>();
-            var uv = new List<Vector2>();
-            var tri = new List<int>();
-            for (int i = 0; i <= segments; i++)
-            {
-                float f = i / (float)segments;
-                float a = Mathf.Deg2Rad * Mathf.Lerp(a0, a1, f);
-                float c = Mathf.Cos(a), s = Mathf.Sin(a);
-                // taper the ends so the swing starts and finishes thin
-                float taper = Mathf.Sin(Mathf.Clamp01(f) * Mathf.PI) * 0.6f + 0.4f;
-                float rI = Mathf.Lerp(rOut, rIn, taper);
-                Vector3 inner = horizontal ? new Vector3(c * rI, 0f, s * rI) : new Vector3(c * rI, s * rI, 0f);
-                Vector3 outer = horizontal ? new Vector3(c * rOut, 0f, s * rOut) : new Vector3(c * rOut, s * rOut, 0f);
-                v.Add(inner); uv.Add(new Vector2(f, 0f));
-                v.Add(outer); uv.Add(new Vector2(f, 1f));
-                if (i < segments)
-                {
-                    int b = i * 2;
-                    tri.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
-                }
-            }
-            mesh.SetVertices(v);
-            mesh.SetUVs(0, uv);
-            mesh.SetTriangles(tri, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            if (create) AssetDatabase.CreateAsset(mesh, path);
-            EditorUtility.SetDirty(mesh);
-            return mesh;
-        }
-
-        static Mesh _sphere;
-
-        public static Mesh Sphere()
-        {
-            if (_sphere != null) return _sphere;
-            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            _sphere = go.GetComponent<MeshFilter>().sharedMesh;
-            Object.DestroyImmediate(go);
-            return _sphere;
+            return SaveMaterial(name, Shader.Find(shader), m => m.mainTexture = VfxTextures.Load(texture));
         }
 
         // ------------------------------------------------------------------ effect roots
@@ -238,50 +124,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             flash.flicker = flicker;
         }
 
-        public static VfxArcSweep ArcMesh(GameObject root, string name, Mesh mesh, Material mat, Vector3 pos, Vector3 euler,
-            float delay, float sweep, float tail, float fade, float spin = 0f, bool repeat = false, float scale = 1f)
-        {
-            var go = Child(root, name, pos);
-            go.transform.localEulerAngles = euler;
-            go.transform.localScale = Vector3.one * scale;
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = mat;
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            mr.receiveShadows = false;
-            var sweepPart = go.AddComponent<VfxArcSweep>();
-            sweepPart.delay = delay;
-            sweepPart.sweepSeconds = sweep;
-            sweepPart.tailLength = tail;
-            sweepPart.fadeSeconds = fade;
-            sweepPart.spin = spin;
-            sweepPart.repeat = repeat;
-            sweepPart.CaptureBaseRotation();
-            return sweepPart;
-        }
-
-        public static VfxLightning Lightning(GameObject root, string name, Vector3 pos, Material mat, Gradient color,
-            VfxLightning.Shape shape, int bolts, float radius, float minH, float maxH, float width, float length = 2f,
-            float lifetime = 0f, float delay = 0f, float showChance = 0.8f, float jitter = 0.12f)
-        {
-            var go = Child(root, name, pos);
-            var l = go.AddComponent<VfxLightning>();
-            l.material = mat;
-            l.color = color;
-            l.shape = shape;
-            l.bolts = bolts;
-            l.radius = radius;
-            l.minHeight = minH;
-            l.maxHeight = maxH;
-            l.width = width;
-            l.length = length;
-            l.lifetime = lifetime;
-            l.delay = delay;
-            l.showChance = showChance;
-            l.jitter = jitter;
-            return l;
-        }
-
         // ------------------------------------------------------------------ particle systems
 
         public static ParticleSystem Sys(GameObject root, string name, Material mat, Vector3 pos = default)
@@ -306,8 +148,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             shape.enabled = false;
             var r = go.GetComponent<ParticleSystemRenderer>();
             r.sharedMaterial = mat;
-            r.renderMode = ParticleSystemRenderMode.Billboard;
-            r.maxParticleSize = 4f;
+            r.renderMode = ParticleSystemRenderMode.Mesh;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
             return ps;
@@ -331,15 +172,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             m.startSize = new ParticleSystem.MinMaxCurve(min, max);
         }
 
-        public static void Size3D(this ParticleSystem ps, Vector3 size)
-        {
-            var m = ps.main;
-            m.startSize3D = true;
-            m.startSizeX = size.x;
-            m.startSizeY = size.y;
-            m.startSizeZ = size.z;
-        }
-
         public static void Tint(this ParticleSystem ps, Color c)
         {
             var m = ps.main;
@@ -350,18 +182,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             var m = ps.main;
             m.startColor = new ParticleSystem.MinMaxGradient(g) { mode = ParticleSystemGradientMode.RandomColor };
-        }
-
-        public static void ColorBetween(this ParticleSystem ps, Color a, Color b)
-        {
-            var m = ps.main;
-            m.startColor = new ParticleSystem.MinMaxGradient(a, b);
-        }
-
-        public static void Rotation(this ParticleSystem ps, float minDeg = 0f, float maxDeg = 360f)
-        {
-            var m = ps.main;
-            m.startRotation = new ParticleSystem.MinMaxCurve(minDeg * Mathf.Deg2Rad, maxDeg * Mathf.Deg2Rad);
         }
 
         public static void Spin(this ParticleSystem ps, float minDeg, float maxDeg)
@@ -411,12 +231,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             e.GetBursts(bursts);
             bursts[n] = new ParticleSystem.Burst(time, (short)count);
             e.SetBursts(bursts);
-        }
-
-        public static void Delay(this ParticleSystem ps, float seconds)
-        {
-            var m = ps.main;
-            m.startDelay = seconds;
         }
 
         public static void OverLife(this ParticleSystem ps, Gradient g)
@@ -472,17 +286,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             s.position = center;
         }
 
-        /// <summary>Flat circle on the ground (XZ), emitting outward along the ground.</summary>
-        public static void ShapeGroundCircle(this ParticleSystem ps, float radius, float thickness = 0f)
-        {
-            var s = ps.shape;
-            s.enabled = true;
-            s.shapeType = ParticleSystemShapeType.Circle;
-            s.radius = radius;
-            s.radiusThickness = thickness;
-            s.rotation = new Vector3(90f, 0f, 0f);
-        }
-
         public static void Velocity(this ParticleSystem ps, Vector3 linear, float orbitalY = 0f, float radial = 0f)
         {
             var v = ps.velocityOverLifetime;
@@ -514,48 +317,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             n.frequency = frequency;
             n.scrollSpeed = 0.6f;
             n.quality = ParticleSystemNoiseQuality.Medium;
-        }
-
-        public static void Stretch(this ParticleSystem ps, float lengthScale, float velocityScale)
-        {
-            var r = ps.GetComponent<ParticleSystemRenderer>();
-            r.renderMode = ParticleSystemRenderMode.Stretch;
-            r.lengthScale = lengthScale;
-            r.velocityScale = velocityScale;
-        }
-
-        public static void Horizontal(this ParticleSystem ps)
-        {
-            ps.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.HorizontalBillboard;
-        }
-
-        public static void Order(this ParticleSystem ps, int fudge)
-        {
-            ps.GetComponent<ParticleSystemRenderer>().sortingFudge = fudge;
-        }
-
-        /// <summary>Random static frame from a cells x cells sheet.</summary>
-        public static void SheetRandom(this ParticleSystem ps, int cells)
-        {
-            var t = ps.textureSheetAnimation;
-            t.enabled = true;
-            t.numTilesX = cells;
-            t.numTilesY = cells;
-            t.animation = ParticleSystemAnimationType.WholeSheet;
-            t.frameOverTime = new ParticleSystem.MinMaxCurve(0f, 0.999f);
-        }
-
-        /// <summary>Play the whole sheet once over each particle's life.</summary>
-        public static void SheetAnimate(this ParticleSystem ps, int cells, bool randomStart = false)
-        {
-            var t = ps.textureSheetAnimation;
-            t.enabled = true;
-            t.numTilesX = cells;
-            t.numTilesY = cells;
-            t.animation = ParticleSystemAnimationType.WholeSheet;
-            t.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
-            t.cycleCount = 1;
-            if (randomStart) t.startFrame = new ParticleSystem.MinMaxCurve(0f, cells * cells - 1);
         }
     }
 }
