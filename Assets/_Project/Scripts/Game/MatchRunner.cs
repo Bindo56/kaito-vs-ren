@@ -562,15 +562,32 @@ namespace ConceptHaus.Fighting.Game
                 _winner = 0;
                 return;
             }
-            if (_winStart >= 0f) return;
+            if (_winStart >= 0f) { FrameWinner(); return; }
             var f = winner == 1 ? s.P1 : s.P2;
             if (!f.ActionId.IsNeutral() || f.Airborne) return;
             _winner = winner;
             _winStart = Time.unscaledTime;
             var view = winner == 1 ? p1View : p2View;
-            if (fightCamera != null && view != null) fightCamera.Focus(view.transform, winFocusSeconds, 4.3f, 1.05f); // whole body in frame
+            FrameWinner();
             if (view != null) Storm(winner, view.transform.position, f.Facing < 0, view.transform);
         }
+
+        /// <summary>Where the middle of the winner's name goes in the win picture, as a share of its width.</summary>
+        public float WinNameAt { get; private set; } = 0.76f;
+
+        /// <summary>Pushes in on the winner with the whole loser in the picture. Followed while the loser may still be falling.</summary>
+        void FrameWinner()
+        {
+            FighterView winner = _winner == 1 ? p1View : p2View, loser = _winner == 1 ? p2View : p1View;
+            if (fightCamera == null || winner == null || loser == null || PoseSeconds() > winFocusSeconds) return;
+            var body = loser.Outline();
+            var shot = WinShot.Frame(winner.transform.position.x, body.xMin, body.xMax, body.yMax < LyingHeight, fightCamera.WidthPerMetre);
+            if (PoseSeconds() <= 0f) WinNameAt = shot.NameAt(winner.transform.position.x, fightCamera.WidthPerMetre); // the name stays where it was put
+            fightCamera.Focus(shot, 0.5f); // until the next picture asks again
+        }
+
+        /// <summary>Metres up to which a body leaves room for the winner's name above it.</summary>
+        const float LyingHeight = 0.95f;
 
         void OnDestroy() => SetInputSources(null, null);
 
