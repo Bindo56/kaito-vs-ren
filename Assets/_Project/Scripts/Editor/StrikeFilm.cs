@@ -33,6 +33,7 @@ namespace ConceptHaus.Fighting.Editor
     /// next hit ends, on into the round after it. With "round" as well: "win" ends the match, "final" starts the last round,
     /// "time" lets the clock run out, "double" knocks both out, "hurt" is no perfect round, "burnout" empties the defender's Drive;
     /// "match" films a whole match between two CPU players, from the walk-in to the winner: name|||level level|seconds at most.
+    /// With a file after the name, "match" plays the exchanges written there instead: name|file|||seconds at most, see <see cref="MatchDirector"/>.
     /// "intro" films the end of the walk-in and the start of round 1 instead.
     /// Names with "cut34" stop at that tick, in the middle of whatever goes on, for a "reset" to follow.
     /// CH_HUD=1 films from the fight camera with the HUD and the screen effects; CH_SIZE=1728x1080 is another picture size.
@@ -173,8 +174,7 @@ namespace ConceptHaus.Fighting.Editor
                 var part = line.Split('|');
                 if (part[0].StartsWith("match"))
                 {
-                    var levels = part[3].Split(' ');
-                    foreach (var _ in Match(part[0], int.Parse(levels[0]), int.Parse(levels[1]), int.Parse(part[4]))) yield return true;
+                    foreach (var _ in Match(part[0], part[1], part[3], int.Parse(part[4]))) yield return true;
                     attacker = null;
                     continue;
                 }
@@ -247,13 +247,26 @@ namespace ConceptHaus.Fighting.Editor
             }
         }
 
-        /// <summary>A real match, nothing set up and nothing cut: two CPU players from the walk-in to the winner's pose.</summary>
-        IEnumerable<bool> Match(string name, int level1, int level2, int longest)
+        /// <summary>
+        /// A whole match, nothing cut, from the walk-in to the winner's pose: between two CPU players with nothing set up, or
+        /// with the pad inputs of a written plan, for which both start each round with full Super gauges.
+        /// </summary>
+        IEnumerable<bool> Match(string name, string plan, string levels, int longest)
         {
+            int[] level = plan == "" ? levels.Split(' ').Select(int.Parse).ToArray() : new[] { 5, 5 };
             Directory.CreateDirectory(Path.Combine(_dir, name));
-            _runner.Configure(new MatchSetup { Mode = GameMode.VsCpu, CpuLevel = level2, P1Character = 0, P2Character = 1 });
-            uint seed = Lively(level1, level2, longest);
-            _runner.SetInputSources(new CpuInputSource(_runner, _runner.Data, 0, level1, seed), new CpuInputSource(_runner, _runner.Data, 1, level2, seed + 1000));
+            _runner.Configure(new MatchSetup { Mode = GameMode.VsCpu, CpuLevel = level[1], P1Character = 0, P2Character = 1 });
+            MatchDirector director = null;
+            if (plan != "")
+            {
+                director = new MatchDirector(_runner.Data, File.ReadAllLines(plan), line => _csv.AppendLine($"# {_tick},{line}"));
+                _runner.SetInputSources(_p1, _p2);
+            }
+            else
+            {
+                uint seed = Lively(level[0], level[1], longest);
+                _runner.SetInputSources(new CpuInputSource(_runner, _runner.Data, 0, level[0], seed), new CpuInputSource(_runner, _runner.Data, 1, level[1], seed + 1000));
+            }
             typeof(GameFlow).GetMethod("SetHudNames", Private).Invoke(Object.FindFirstObjectByType<GameFlow>(FindObjectsInactive.Include), null);
             foreach (var smr in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) smr.forceMatrixRecalculationPerRender = true;
             FieldInfo intro = typeof(MatchRunner).GetField("_introElapsed", Private), win = typeof(MatchRunner).GetField("_winStart", Private);
@@ -264,6 +277,12 @@ namespace ConceptHaus.Fighting.Editor
                 // these two clocks run on real time: pinned to the pictures
                 if (_runner.InIntro) intro.SetValue(_runner, Mathf.Max(0f, i / 60f - Time.unscaledDeltaTime));
                 if (_runner.PosingWinner != 0) win.SetValue(_runner, Time.unscaledTime - posing++ / 60f);
+                if (director != null)
+                {
+                    var g = _runner.State;
+                    if (MatchDirector.FillSuper(ref g, _runner.Rules.Config)) _state.SetValue(_runner, g);
+                    director.Tick(g, out _p1.Now, out _p2.Now);
+                }
                 OneTick();
                 _shot = name;
                 yield return true;
