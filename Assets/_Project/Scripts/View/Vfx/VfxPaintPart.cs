@@ -12,7 +12,6 @@ namespace ConceptHaus.Fighting.View.Vfx
     public sealed class VfxPaintPart : VfxAnimated
     {
         const float Fps = 60f;
-        const float StopFrames = 9f;
 
         [Tooltip("Frames each drawing is held.")] public int hold = 2;
         [Tooltip("Hidden before this frame.")] public float from;
@@ -22,6 +21,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Paint eaten away: 0 none, 1 all of it.")] public AnimationCurve erode = AnimationCurve.Constant(0f, 1f, 0f);
         [Tooltip("Size over time, times the authored scale.")] public AnimationCurve size = AnimationCurve.Constant(0f, 1f, 1f);
         [Tooltip("How far the pieces of the mesh are spread over the paint-on time (0 together).")] public float stagger = 0.5f;
+        [Tooltip("Frames it takes to break up when the effect is stopped early.")] public float breakUp = 9f;
+        [Tooltip("Turns with the strike (VfxEffect.Aim) around the pivot.")] public bool aimed;
         [Tooltip("Frames between changes of the ragged edge (0 = never).")] public int boil = 4;
         [Tooltip("1 paints the part in the ink colour.")] public float ink;
         [Tooltip("Share of the flying drops that are shown.")] [Range(0f, 1f)] public float density = 1f;
@@ -29,6 +30,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Half width and half height of the oval kept free of paint, so a fighter's outline stays readable. 0 = off.")] public Vector2 clearSize;
         [Tooltip("Meshes shown one after the other, from the frames below. Empty keeps the filter's mesh.")] public Mesh[] drawings;
         public float[] drawingFrames;
+        [Tooltip("Goes round and round through the drawings, each held for hold frames, on the running clock (flames burn on through hitstop).")] public bool loopDrawings;
+        [Tooltip("The drawing a loop starts with, so that several of them side by side are out of step.")] public int firstDrawing;
 
         /// <summary>What a part does when the picture ends too close to it. Worked out once, when the effect starts.</summary>
         public enum FitTo
@@ -59,6 +62,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         [SerializeField, HideInInspector] Vector3 baseScale = Vector3.one;
         Vector3 _homeAt, _homeScale;
         Quaternion _homeTurn;
+        float _aim;
         bool _homeKnown;
 
         MeshFilter _filter;
@@ -69,7 +73,7 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         static readonly int Head = Shader.PropertyToID("_Head"), Tail = Shader.PropertyToID("_Tail"), Erode = Shader.PropertyToID("_Erode"),
             Boil = Shader.PropertyToID("_Boil"), Age = Shader.PropertyToID("_Age"), Stagger = Shader.PropertyToID("_Stagger"), InkOnly = Shader.PropertyToID("_InkOnly"),
-            Density = Shader.PropertyToID("_Density"), Clear = Shader.PropertyToID("_Clear"), PinId = Shader.PropertyToID("_Pin"),
+            Density = Shader.PropertyToID("_Density"), Clear = Shader.PropertyToID("_Clear"), PinId = Shader.PropertyToID("_Pin"), PathId = Shader.PropertyToID("_Path"), PathHow = Shader.PropertyToID("_PathHow"),
             ColorA = Shader.PropertyToID("_ColorA"), ColorB = Shader.PropertyToID("_ColorB"), ColorC = Shader.PropertyToID("_ColorC"), Ink = Shader.PropertyToID("_Ink");
 
         /// <summary>Records the authored scale, which <see cref="size"/> multiplies.</summary>
@@ -83,7 +87,10 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// <summary>Where the shader draws a point of this part, seen from <paramref name="eye"/>.</summary>
         public Vector3 AsDrawn(Vector3 world, Vector3 eye) => pinned ? world + (Vector3)FightCamera.Lean(PivotPoint, eye, world.z) : world;
 
-        /// <summary>Puts the part back as authored.</summary>
+        /// <summary>Degrees the strike goes up (or down) by; takes effect at the next <see cref="ResetFit"/>.</summary>
+        public void Aim(float degrees) => _aim = aimed ? degrees : 0f;
+
+        /// <summary>Puts the part back as authored, turned with the strike.</summary>
         public void ResetFit()
         {
             if (!_homeKnown)
@@ -93,10 +100,8 @@ namespace ConceptHaus.Fighting.View.Vfx
                 _homeTurn = transform.localRotation;
                 _homeScale = baseScale;
             }
-            transform.localPosition = _homeAt;
-            transform.localRotation = _homeTurn;
             baseScale = _homeScale;
-            transform.localScale = baseScale;
+            Pose(0f, 1f);
         }
 
         /// <summary>
@@ -128,6 +133,8 @@ namespace ConceptHaus.Fighting.View.Vfx
                 }
                 case FitTo.Floor:
                 {
+                    // on the floor, whatever height the effect was started at
+                    transform.position = new Vector3(transform.position.x, _homeAt.y, transform.position.z);
                     Vector2 walls = view.Walls;
                     Rect shown = view.ViewAt(transform.position.z);
                     float min = Mathf.Max(walls.x, shown.xMin), max = Mathf.Min(walls.y, shown.xMax);
@@ -179,7 +186,7 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         void Pose(float degrees, float shrink)
         {
-            var turn = Quaternion.Euler(0f, 0f, degrees);
+            var turn = Quaternion.Euler(0f, 0f, degrees + _aim);
             var hinge = new Vector3(pivot.x, pivot.y, _homeAt.z);
             transform.localPosition = hinge + turn * (_homeAt - hinge) * shrink;
             transform.localRotation = turn * _homeTurn;
@@ -214,6 +221,30 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         public void SetColors(in PaintColors colors) => _colors = colors;
 
+        Vector4[] _along;
+        Vector4 _alongHow;
+        float _drawnOn = 1f, _gap;
+
+        /// <summary>
+        /// Bends the mesh along a way through the world (<see cref="VfxTrail"/>). how: metres between its points, breadth,
+        /// facing, upright. drawnOn: share of the mesh there is a way for; gap: share left out at its head.
+        /// </summary>
+        public void Along(Vector4[] way, Vector4 how, float drawnOn, float gap)
+        {
+            _along = way;
+            _alongHow = how;
+            _drawnOn = drawnOn;
+            _gap = gap;
+        }
+
+        /// <summary>Puts one of the drawings on screen for this picture (<see cref="VfxEffect.WarmDrawing"/>).</summary>
+        public void WarmDrawing(int index)
+        {
+            if (_renderer == null) return;
+            if (drawings != null && drawings.Length > 0) _filter.sharedMesh = drawings[index % drawings.Length];
+            _renderer.enabled = true;
+        }
+
         public override void Evaluate(float time, float stopTime)
         {
             if (_renderer == null)
@@ -235,13 +266,19 @@ namespace ConceptHaus.Fighting.View.Vfx
             float raw = time * Fps + 0.01f;
             float frame = Mathf.Floor(raw / Mathf.Max(1, hold)) * Mathf.Max(1, hold);
             // told to stop early: whatever is on screen breaks up at once
-            float stopped = time > stopTime ? Mathf.Floor((time - stopTime) * Fps / 2f) * 2f / StopFrames : 0f;
+            float stopped = time > stopTime ? Mathf.Floor((time - stopTime) * Fps / 2f) * 2f / breakUp : 0f;
             float gone = Mathf.Clamp01(Mathf.Max(erode.Evaluate(frame), stopped));
             bool visible = raw >= from && raw < to && gone < 0.995f;
             _renderer.enabled = visible;
             if (!visible) return;
 
-            if (drawings != null && drawings.Length > 0)
+            if (loopDrawings && drawings.Length > 0)
+            {
+                float burning = (_effect != null ? _effect.Running : time) * Fps + 0.01f;
+                var next = drawings[(Mathf.FloorToInt(burning / Mathf.Max(1, hold)) + firstDrawing) % drawings.Length];
+                if (_filter.sharedMesh != next) _filter.sharedMesh = next;
+            }
+            else if (drawings != null && drawings.Length > 0)
             {
                 int k = 0;
                 while (k + 1 < drawings.Length && raw >= drawingFrames[k + 1]) k++;
@@ -252,8 +289,17 @@ namespace ConceptHaus.Fighting.View.Vfx
             // the edge keeps boiling on the running clock while the move is frozen by hitstop
             float running = (_effect != null ? _effect.Running : time) * Fps;
             _block.SetFloat(Boil, boil > 0 ? Mathf.Floor(running / boil) % 7f : 0f);
-            _block.SetFloat(Head, head.Evaluate(frame));
-            _block.SetFloat(Tail, tail.Evaluate(frame));
+            _block.SetFloat(Head, Mathf.Min(head.Evaluate(frame), _drawnOn));
+            _block.SetFloat(Tail, Mathf.Max(tail.Evaluate(frame), _gap));
+            if (_along != null)
+            {
+                _block.SetVectorArray(PathId, _along);
+                _block.SetVector(PathHow, _alongHow);
+                var room = new Bounds(_along[0], Vector3.one);
+                for (int i = 1; i < _along.Length; i++) room.Encapsulate(_along[i]);
+                room.Expand(2f);
+                _renderer.bounds = room;
+            }
             _block.SetFloat(Erode, gone);
             _block.SetFloat(Age, Mathf.Max(0f, frame - from + 1f) / Fps);
             _block.SetFloat(Stagger, stagger);

@@ -13,6 +13,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Looping lights hold at this fraction of peak (with flicker) until stopped.")]
         public float sustain;
         public float flicker;
+        [Tooltip("Keeps the colour set here instead of taking the fighter's main paint colour.")] public bool ownColor;
 
         Light _light;
 

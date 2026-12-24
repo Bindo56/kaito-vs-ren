@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ConceptHaus.Fighting.View
 {
     /// <summary>
-    /// Shows the sim's projectiles with a fixed pool of placeholder spheres (one per projectile slot),
+    /// For the bare test stage, which has no effects: shows the sim's projectiles with a fixed pool of placeholder spheres (one per projectile slot),
     /// tinted by owner. Reads state only; nothing is created or destroyed while the match runs.
     /// </summary>
     public sealed class ProjectileView : MonoBehaviour

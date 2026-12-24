@@ -24,14 +24,20 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 1fae3f650dc202046ae5cbbd2e68771b, type: 3}
+        m_Texture: {fileID: 2800000, guid: 76eb4d9442d790c41b4e2423e9692210, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Amount: 1
     - _Aspect: 1.777
     - _Frame: 0
+    - _Stencil: 0
+    - _StencilComp: 8
+    - _StencilReadMask: 255
     m_Colors:
     - _Color: {r: 1, g: 0.85, b: 0.2, a: 1}
+    - _Ink: {r: 0.049999982, g: 0.01, b: 0.03, a: 1}
+    - _Second: {r: 1, g: 0.7, b: 0.049999982, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

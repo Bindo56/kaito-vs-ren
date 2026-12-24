@@ -16,6 +16,11 @@ namespace ConceptHaus.Fighting.Editor.Vfx
     {
         public const string MeshFolder = Root + "/Meshes/DriveImpact";
         public const string RushMeshFolder = Root + "/Meshes/DriveRush";
+        public const string SparkMeshFolder = Root + "/Meshes/HitSparks";
+        public const string FireMeshFolder = Root + "/Meshes/Fire";
+        public const string KiMeshFolder = Root + "/Meshes/Ki";
+        public const string MoveMeshFolder = Root + "/Meshes/Moves";
+        public const string TextMeshFolder = Root + "/Meshes/Lettering";
         public const string Mask = "T_PaintMask";
         const string PalettePath = Root + "/PaintPalette.asset";
         static readonly Vector3 Contact = new Vector3(0f, 1.25f, 0f);
@@ -24,11 +29,11 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         // ------------------------------------------------------------------ materials
 
-        static Material Paint(string name, float dry, float wear, float streaks, float shade, float inkEdge, float outline, float fly = 0f, float bright = 1f, float mute = 0f, bool noAccent = false)
+        internal static Material Paint(string name, float dry, float wear, float streaks, float shade, float inkEdge, float outline, float fly = 0f, float bright = 1f, float mute = 0f, bool noAccent = false)
         {
             return SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Paint"), m =>
             {
-                m.SetTexture("_MaskTex", VfxTextureGen.Load(Mask));
+                m.SetTexture("_MaskTex", VfxTextures.Load(Mask));
                 m.SetFloat("_Dry", dry);
                 m.SetFloat("_EdgeWear", wear);
                 m.SetFloat("_Streaks", streaks);
@@ -57,7 +62,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         public static Material BodyPaint => SaveMaterial("M_BodyPaint", Shader.Find("ConceptHaus/VFX/BodyPaint"), m =>
         {
-            m.SetTexture("_MaskTex", VfxTextureGen.Load(Mask));
+            m.SetTexture("_MaskTex", VfxTextures.Load(Mask));
             m.renderQueue = -1;
         });
 
@@ -73,9 +78,9 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         // ------------------------------------------------------------------ parts
 
-        static Mesh Shape(string name)
+        internal static Mesh Shape(string name)
         {
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(name.StartsWith("DR_") ? $"{RushMeshFolder}/VFX_{name}.fbx" : $"{MeshFolder}/VFX_DI_{name}.fbx");
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(name.StartsWith("DR_") ? $"{RushMeshFolder}/VFX_{name}.fbx" : name.StartsWith("HS_") ? $"{SparkMeshFolder}/VFX_{name}.fbx" : name.StartsWith("MV_") ? $"{MoveMeshFolder}/VFX_{name}.fbx" : name.StartsWith("KI_") ? $"{KiMeshFolder}/VFX_{name}.fbx" : name.StartsWith("FI_") ? $"{FireMeshFolder}/VFX_{name}.fbx" : $"{MeshFolder}/VFX_DI_{name}.fbx");
             if (mesh == null) throw new System.IO.FileNotFoundException($"Paint mesh {name} is missing: run ArtSource/Blender/vfx/run.ps1");
             return mesh;
         }
@@ -108,7 +113,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         /// <summary>A splash drawn as successive moments; it is eaten away at the end.</summary>
-        static VfxPaintPart Splashes(GameObject root, Vector3 at, float scale, float off0, float off1, params (int drawing, float frame)[] steps)
+        internal static VfxPaintPart Splashes(GameObject root, Vector3 at, float scale, float off0, float off1, params (int drawing, float frame)[] steps)
         {
             var p = Part(root, "Splash" + steps[0].drawing, Splash, at, steps[0].frame, off1, scale);
             p.drawings = new Mesh[steps.Length];
@@ -166,7 +171,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         /// <summary>How a part suits itself to the picture when a stage wall is close (VfxPaintPart.Fit).</summary>
-        static VfxPaintPart Fit(VfxPaintPart p, VfxPaintPart.FitTo how, float minSize = 1f, Vector2 pivot = default, float swing = 0f, float wanted = 0.8f)
+        internal static VfxPaintPart Fit(VfxPaintPart p, VfxPaintPart.FitTo how, float minSize = 1f, Vector2 pivot = default, float swing = 0f, float wanted = 0.8f)
         {
             p.fit = how;
             p.minSize = minSize;

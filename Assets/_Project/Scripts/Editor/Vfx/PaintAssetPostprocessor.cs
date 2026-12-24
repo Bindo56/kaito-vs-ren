@@ -4,8 +4,8 @@ using UnityEngine;
 namespace ConceptHaus.Fighting.Editor.Vfx
 {
     /// <summary>
-    /// Import settings of the paint meshes and mask made by ArtSource/Blender/vfx: plain meshes in game axes with all
-    /// their UV sets, and a linear, tiling mask.
+    /// Import settings of the paint meshes, masks and slopes made by ArtSource/Blender/vfx: plain meshes in game axes with all
+    /// their UV sets, and linear, tiling textures.
     /// </summary>
     sealed class PaintAssetPostprocessor : AssetPostprocessor
     {
@@ -13,7 +13,9 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         void OnPreprocessModel()
         {
-            if (!assetPath.StartsWith(DriveImpactEffects.MeshFolder) && !assetPath.StartsWith(DriveImpactEffects.RushMeshFolder)) return;
+            if (!assetPath.StartsWith(DriveImpactEffects.MeshFolder) && !assetPath.StartsWith(DriveImpactEffects.RushMeshFolder) &&
+                !assetPath.StartsWith(DriveImpactEffects.SparkMeshFolder) && !assetPath.StartsWith(DriveImpactEffects.FireMeshFolder) &&
+                !assetPath.StartsWith(DriveImpactEffects.KiMeshFolder) && !assetPath.StartsWith(DriveImpactEffects.MoveMeshFolder) && !assetPath.StartsWith(DriveImpactEffects.TextMeshFolder)) return;
             var m = (ModelImporter)assetImporter;
             m.bakeAxisConversion = true;
             m.globalScale = 1f;
@@ -23,13 +25,15 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             m.importNormals = ModelImporterNormals.Import;
             m.importTangents = ModelImporterTangents.None;
             m.meshCompression = ModelImporterMeshCompression.Off;
-            m.isReadable = false;
+            m.isReadable = assetPath.EndsWith("/VFX_TX_Letters.fbx"); // words are put together from its letters
         }
 
         void OnPreprocessTexture()
         {
-            if (!assetPath.EndsWith($"/{DriveImpactEffects.Mask}.png")) return;
+            bool slope = assetPath.EndsWith("/T_FireNormal.png");
+            if (!slope && !assetPath.EndsWith("/T_FirePaint.png") && !assetPath.EndsWith($"/{DriveImpactEffects.Mask}.png")) return;
             var t = (TextureImporter)assetImporter;
+            if (slope) t.textureType = TextureImporterType.NormalMap;
             t.sRGBTexture = false;
             t.wrapMode = TextureWrapMode.Repeat;
             t.mipmapEnabled = true;

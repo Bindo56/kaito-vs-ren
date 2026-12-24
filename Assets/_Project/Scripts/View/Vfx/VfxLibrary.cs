@@ -27,7 +27,20 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Paint colours of the graffiti effects, per fighter.")]
         [SerializeField] PaintPalette palette;
 
+        [Tooltip("Overlay material for a fighter on fire.")]
+        [SerializeField] Material bodyFire;
+        [SerializeField] Material bodyKi;
+
+        [Tooltip("Letters, colours and sizes of the on-screen text.")]
+        [SerializeField] FightTextStyle textStyle;
+
+        public FightTextStyle TextStyle => textStyle;
+        public void SetTextStyle(FightTextStyle style) => textStyle = style;
+
         public Material BodyTint => bodyTint;
+        public Material BodyFire => bodyFire;
+        /// <summary>Paint that crackles on a fighter hit by ki (ConceptHaus/VFX/BodyKi).</summary>
+        public Material BodyKi => bodyKi;
         public Material BodyPaint => bodyPaint;
         public PaintPalette Palette => palette;
 
@@ -36,6 +49,9 @@ namespace ConceptHaus.Fighting.View.Vfx
             bodyPaint = body;
             palette = colors;
         }
+
+        public void SetBodyFire(Material material) => bodyFire = material;
+        public void SetBodyKi(Material material) => bodyKi = material;
 
         public void SetBodyTint(Material material) => bodyTint = material;
 
@@ -89,7 +105,6 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string DustLand = "Dust_Land";
         public const string DustKnockdown = "Dust_Knockdown";
         public const string KoBurst = "KO_Burst";
-        public const string ProjectileClash = "Projectile_Clash";
 
         // Drive system
         public const string DriveImpactAura = "Drive_ImpactAura";
@@ -97,8 +112,11 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string DriveImpactPunish = "Drive_ImpactPunish";
         public const string DriveImpactBlock = "Drive_ImpactBlock";
         public const string DriveParry = "Drive_Parry";
+        public const string DriveParryHit = "Drive_ParryHit";
         public const string DriveRush = "Drive_Rush";
         public const string DriveRushKick = "Drive_RushKick";
+        public const string DriveRushFist = "Drive_RushFist";
+        public const string DriveRushHit = "Drive_RushHit";
         public const string Burnout = "Burnout";
 
         // Kaito: blue-white ki
@@ -106,25 +124,36 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string KaitoKiOrb = "Kaito_KiOrb";
         public const string KaitoKiMuzzle = "Kaito_KiMuzzle";
         public const string KaitoKiDissipate = "Kaito_KiDissipate";
+        public const string KaitoKiHit = "Kaito_KiHit";
+        public const string KaitoKiBlock = "Kaito_KiBlock";
+        public const string KaitoKiClash = "Kaito_KiClash";
         public const string KaitoRisingFist = "Kaito_RisingFist";
         public const string KaitoCycloneKick = "Kaito_CycloneKick";
+        public const string KaitoSpearKick = "Kaito_SpearKick";
         public const string KaitoStormFocus = "Kaito_StormFocus";
-        public const string KaitoThunderPalm = "Kaito_ThunderPalm";
+        /// <summary>Heavenly Rising Fist, SA3 and Critical Art.</summary>
+        public const string KaitoHeavenlyFist = "Kaito_HeavenlyFist";
         public const string KaitoSuperAura = "Kaito_SuperAura";
 
         // Ren: fire
         public const string RenFlameOrb = "Ren_FlameOrb";
         public const string RenFlameMuzzle = "Ren_FlameMuzzle";
         public const string RenFlameDissipate = "Ren_FlameDissipate";
+        public const string RenFlameHit = "Ren_FlameHit";
+        public const string RenFlameBlock = "Ren_FlameBlock";
+        public const string RenFlameClash = "Ren_FlameClash";
         public const string RenRisingFlame = "Ren_RisingFlame";
+        /// <summary>Thunder Step, the lunging kick on 236K.</summary>
         public const string RenDragonHeel = "Ren_DragonHeel";
         public const string RenCycloneKick = "Ren_CycloneKick";
+        /// <summary>Inferno Dragon, SA3 and Critical Art.</summary>
+        public const string RenInfernoDragon = "Ren_InfernoDragon";
+        public const string RenBlazingHeel = "Ren_BlazingHeel";
         public const string RenBurn = "Ren_Burn";
         public const string RenGroundFire = "Ren_GroundFire";
         public const string RenSuperAura = "Ren_SuperAura";
 
         // cinematic
-        public const string VsFireworks = "Cine_VsFireworks";
         public const string IntroHaze = "Cine_IntroHaze";
         public const string WinKaito = "Cine_WinKaito";
         public const string WinRen = "Cine_WinRen";

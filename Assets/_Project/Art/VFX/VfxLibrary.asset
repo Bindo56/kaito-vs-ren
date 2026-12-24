@@ -33,22 +33,26 @@ MonoBehaviour:
     prefab: {fileID: 765660619931193239, guid: 525fb27bf8b5863468179b20decb0742, type: 3}
   - id: KO_Burst
     prefab: {fileID: 6917969693751942467, guid: 86c386d694c1c914391509780b2ab055, type: 3}
-  - id: Projectile_Clash
-    prefab: {fileID: 2791560212768874971, guid: 23922dd6e3e15224383f7ce012fcfcb6, type: 3}
   - id: Drive_ImpactAura
     prefab: {fileID: 8418084822434847354, guid: 99b5f863bb0bd2a468c5f27c4498cad7, type: 3}
   - id: Drive_ImpactSplash
     prefab: {fileID: 6470083758901336913, guid: 8cf2eade69f3d50419e3800a9f65cdd3, type: 3}
-  - id: Drive_ImpactBlock
-    prefab: {fileID: 7148804917815813207, guid: 7c22e686cf99ae041824a0f946e8af36, type: 3}
   - id: Drive_ImpactPunish
     prefab: {fileID: 367301989427147026, guid: 8edc452238a93bb4c875d5769f553d5f, type: 3}
+  - id: Drive_ImpactBlock
+    prefab: {fileID: 7148804917815813207, guid: 7c22e686cf99ae041824a0f946e8af36, type: 3}
   - id: Drive_Parry
     prefab: {fileID: 3381199236699125218, guid: 59e4cbb8110dcd54b8c2c4ae25e6e4a2, type: 3}
+  - id: Drive_ParryHit
+    prefab: {fileID: 6949488177229579144, guid: 15677515ef33bf24c8a278e6721d5359, type: 3}
   - id: Drive_Rush
     prefab: {fileID: 3229990023062840654, guid: 387d2f74009450441a6e76eac060ff84, type: 3}
   - id: Drive_RushKick
     prefab: {fileID: 1196175804842735394, guid: d53d29546276f0d44b98d5e2794287ce, type: 3}
+  - id: Drive_RushFist
+    prefab: {fileID: 3440129789230413371, guid: 6cac81f6a9585594eb2fd3697962a91f, type: 3}
+  - id: Drive_RushHit
+    prefab: {fileID: 8955728406615992736, guid: 38d9542eced130a458ad29e30a209cfd, type: 3}
   - id: Burnout
     prefab: {fileID: 2993891865565255476, guid: 8f34cef76238b1544b08f201c04c0bef, type: 3}
   - id: Kaito_KiCharge
@@ -59,18 +63,24 @@ MonoBehaviour:
     prefab: {fileID: 4017819032417203020, guid: 32e740ef1ad3fcb43967cb5672090daa, type: 3}
   - id: Kaito_KiDissipate
     prefab: {fileID: 1247735697919538863, guid: 90c37521a930f8c46b8de3ef151c9a15, type: 3}
+  - id: Kaito_KiHit
+    prefab: {fileID: 6991519844506240549, guid: 00820cdbd14e3a34ab3559690b7466bf, type: 3}
+  - id: Kaito_KiBlock
+    prefab: {fileID: 2653005301999097594, guid: b6d4937c29135b141b653f338cc8db8f, type: 3}
+  - id: Kaito_KiClash
+    prefab: {fileID: 350614271137941089, guid: c748a3eb75bcd8846831586e1e889d38, type: 3}
   - id: Kaito_RisingFist
     prefab: {fileID: 6601441461237223407, guid: 5ff9bf569baea0844aac9461401db991, type: 3}
   - id: Kaito_CycloneKick
     prefab: {fileID: 6756756003577425251, guid: 5186179550efb8142b48be50a4bd128a, type: 3}
+  - id: Kaito_SpearKick
+    prefab: {fileID: 2988968052205563392, guid: 1e7a6e98ac7979549902f57544d91dbc, type: 3}
+  - id: Kaito_HeavenlyFist
+    prefab: {fileID: 267548620139963366, guid: 263e496218d583c4493209a9c7af2224, type: 3}
   - id: Kaito_StormFocus
     prefab: {fileID: 3917104214207823118, guid: e6a2c1c05ae5e714a8635799a3da2667, type: 3}
-  - id: Kaito_ThunderPalm
-    prefab: {fileID: 3124488106970734152, guid: 8c3697c489141ac4dbc2b68a84543547, type: 3}
   - id: Kaito_SuperAura
     prefab: {fileID: 4170206028389050384, guid: c6871dd3f48443648a11ab6bb6fbf537, type: 3}
-  - id: Cine_VsFireworks
-    prefab: {fileID: 3057184217266409442, guid: 529faecbeab36bd4aa459f2e6cec4c82, type: 3}
   - id: Cine_IntroHaze
     prefab: {fileID: 6955117431373130411, guid: c5f9701576c7dd04088dde0975015365, type: 3}
   - id: Cine_WinKaito
@@ -83,12 +93,22 @@ MonoBehaviour:
     prefab: {fileID: 1394341696115418631, guid: dbc700cb347c00d4a8350f0a7aa7cd43, type: 3}
   - id: Ren_FlameDissipate
     prefab: {fileID: 530364908822362724, guid: 751b885b847d82c43aadafa76dc93b3f, type: 3}
+  - id: Ren_FlameHit
+    prefab: {fileID: 277346410871568646, guid: c96ca148d082b3e4893fd2096a2cb753, type: 3}
+  - id: Ren_FlameBlock
+    prefab: {fileID: 152713444744005996, guid: c657687fd7804654c9197dcf9030607d, type: 3}
+  - id: Ren_FlameClash
+    prefab: {fileID: 7264138028790065414, guid: 11a0dd50757c97746a7edf85775ff154, type: 3}
   - id: Ren_RisingFlame
     prefab: {fileID: 8643286847938565370, guid: 9b011e9176ea6ac45915d141937ddf6c, type: 3}
   - id: Ren_DragonHeel
     prefab: {fileID: 4888754079801180553, guid: 8d0d7925913e8ea40bee69a9ce9a0888, type: 3}
   - id: Ren_CycloneKick
     prefab: {fileID: 62098303129279130, guid: 19318a6fe17227749a591bb1f4261b05, type: 3}
+  - id: Ren_InfernoDragon
+    prefab: {fileID: 4787144375190475593, guid: 52c01832aca57fc4fb133a438be372db, type: 3}
+  - id: Ren_BlazingHeel
+    prefab: {fileID: 7186386748807302401, guid: 49565b96f974bbb4cb4b77de50e24cd0, type: 3}
   - id: Ren_Burn
     prefab: {fileID: 5392178525000824889, guid: d6d087e578ccf014cb22d090ac070691, type: 3}
   - id: Ren_GroundFire
@@ -98,5 +118,8 @@ MonoBehaviour:
   bodyTint: {fileID: 2100000, guid: 64e601f0d98a6744485c32e885f98867, type: 2}
   bodyPaint: {fileID: 2100000, guid: 58071dd3929389d48bac4722eee43ad2, type: 2}
   palette: {fileID: 11400000, guid: 7d0a760374b8d07458ac476ccbd811a4, type: 2}
+  bodyFire: {fileID: 2100000, guid: 06e33accbe257c345bce6a240b535815, type: 2}
+  bodyKi: {fileID: 2100000, guid: 56f014bbd5d791c4f8729814d25a39c9, type: 2}
+  textStyle: {fileID: 11400000, guid: a2294135a95984d43bc6fec62ec94f68, type: 2}
   screenInkWipe: {fileID: 2100000, guid: 2598ed24cbcb64342b5fadc7dce4a0d8, type: 2}
   screenSpeedLines: {fileID: 2100000, guid: 6d0b3d93469ff4248a55618a0211444c, type: 2}

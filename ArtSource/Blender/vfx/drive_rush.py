@@ -10,7 +10,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import drive_impact as di
-from drive_impact import Strokes, clear, set_uv, capsule, field_mesh, export, join, run, PARTS
+from drive_impact import Strokes, clear, capsule, finish_field, run, PARTS
 
 
 def rush_strokes():
@@ -37,19 +37,6 @@ def rush_strokes():
         S.add([(-.12, deep * .2, .05, .02), (-.12 - far * .4, deep * .6, .06 + up * far * .3, .075), (-.12 - far, deep, .05 + up * far, .012)],
               (0, .5, 0, .5, 1)[k], k / 6, rng.random(), twist=.25, count=22)
     S.finish("DR_Kick")
-
-
-def finish_field(fields, axes, name, target):
-    """fields: (zone, field). One mesh with flat colour zones, mapped straight on from the camera."""
-    obs = []
-    for zone, D in fields:
-        ob = field_mesh(D, np.array([a[0] for a in axes]), di.VOXEL, target, "p")
-        co = np.array([v.co for v in ob.data.vertices])
-        set_uv(ob.data, "UV0", np.stack([co[:, 0] / 1.8 + .6, co[:, 2] / 1.8 + .5], 1))
-        set_uv(ob.data, "UV1", np.tile((0, zone), (len(co), 1)))
-        set_uv(ob.data, "UV2", np.tile((1.8, .2 + zone * .5), (len(co), 1)))
-        obs.append(ob)
-    export(join(obs, name), name)
 
 
 def rush_cloud():

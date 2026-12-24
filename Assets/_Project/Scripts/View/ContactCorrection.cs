@@ -447,6 +447,19 @@ namespace ConceptHaus.Fighting.View
             return root.InverseTransformPoint(Tip(model, end, kick, left));
         }
 
+        /// <summary>Where a striking limb starts and where it ends, as posed.</summary>
+        public static void Ends(Animator model, FighterAnimationSet.ContactLimb limb, out Vector3 joint, out Vector3 tip) => Ends(model, limb, out joint, out _, out tip);
+
+        /// <summary>The same with the elbow or knee between them.</summary>
+        public static void Ends(Animator model, FighterAnimationSet.ContactLimb limb, out Vector3 joint, out Vector3 middle, out Vector3 tip)
+        {
+            bool kick = IsKick(limb), left = IsLeft(limb);
+            Limb(model, kick, left, out var upper, out var lower, out var end);
+            joint = upper.position;
+            middle = lower.position;
+            tip = Tip(model, end, kick, left);
+        }
+
         /// <summary>How much earlier a rising fist stops at a crouching body, and at a crouching guard, in metres.</summary>
         const float RisingSkin = 0.025f, RisingGuardSkin = 0.075f;
 

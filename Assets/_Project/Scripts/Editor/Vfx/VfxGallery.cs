@@ -80,7 +80,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 var screen = ScreenFx.Ensure(lib);
                 var shots = new (string name, System.Action start, float length, GameObject body)[]
                 {
-                    ("Screen_RoundStartWipe", () => screen.RoundStartWipe(0.9f), 0.9f, kaito),
+                    ("Screen_PaintWipe", () => screen.PaintCut(0.9f), 0.9f, kaito),
                     ("Screen_SuperKaito", () => screen.SuperBackdrop(ScreenFx.Backdrop.Kaito, 0.6f), 0.6f, kaito),
                     ("Screen_SuperRen", () => screen.SuperBackdrop(ScreenFx.Backdrop.Ren, 0.6f), 0.6f, ren),
                     ("Screen_KoFlash", () => screen.KoFlash(1.6f), 1.6f, kaito),
