@@ -126,6 +126,18 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
+        public void BigBalls_LeaveTheHandsSmall_AndBehindTheArms()
+        {
+            float full = EventPlayer.FireballSize("236PP");
+            Assert.Less(EventPlayer.BallSize(full, 0), full * 0.6f);
+            Assert.AreEqual(full, EventPlayer.BallSize(full, 20), 1e-4f);
+            Assert.AreEqual(0.4f, EventPlayer.BallSize(0.4f, 0), 1e-4f);
+            for (int i = 0; i < 20; i++) Assert.LessOrEqual(EventPlayer.BallSize(full, i), EventPlayer.BallSize(full, i + 1));
+            Assert.Greater(EventPlayer.LeavingDepth(1f), 0.3f);
+            Assert.AreEqual(0f, EventPlayer.LeavingDepth(2.5f), 1e-4f);
+        }
+
+        [Test]
         public void BodyFlames_StandBehindTheArmsAndHands()
         {
             foreach (var f in Spawn(VfxIds.RenBurn).GetComponent<VfxBoneFire>().flames) Assert.Greater(f.depth, 0.1f, f.holder.name);

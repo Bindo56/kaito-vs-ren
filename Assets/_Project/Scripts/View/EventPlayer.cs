@@ -426,6 +426,20 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Frames the ball takes from the hands as drawn to its path in the simulation.</summary>
         const float LeaveHandsFrames = 9f;
 
+        /// <summary>Every ball leaves the hands at this size, however big it gets on its way.</summary>
+        const float ReleaseSize = 0.62f;
+        /// <summary>How far behind the thrower's arms the ball is drawn at first, and the metres from the thrower at which it comes forward.</summary>
+        const float ReleaseDepth = 0.36f, ComesForwardFrom = 1.5f, ComesForwardBy = 2.2f;
+        /// <summary>Frames in which a ball that has left the hands grows to its size.</summary>
+        const float GrowFrames = 13f;
+
+        /// <summary>Metres that a ball this far from its thrower is drawn behind the lane, so that its flames pass behind the arms and the face.</summary>
+        public static float LeavingDepth(float fromThrower) => ReleaseDepth * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(ComesForwardFrom, ComesForwardBy, fromThrower));
+
+        /// <summary>Size of a ball some frames after it was thrown.</summary>
+        public static float BallSize(float full, int frames) =>
+            Mathf.Lerp(Mathf.Min(full, ReleaseSize), full, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, GrowFrames, frames)));
+
         /// <summary>Fire gathers between the hands through the startup and bursts as the ball leaves them.</summary>
         void FireballStarts(int player, in FighterState f, Transform who)
         {
@@ -502,7 +516,8 @@ namespace ConceptHaus.Fighting.View
 
         readonly int[] _orbOwner = new int[ProjectileSet.Capacity], _orbHits = new int[ProjectileSet.Capacity], _orbFrames = new int[ProjectileSet.Capacity];
         readonly bool[] _orbLanded = new bool[ProjectileSet.Capacity];
-        readonly Vector3[] _orbFrom = new Vector3[ProjectileSet.Capacity];
+        readonly Vector3[] _orbFrom = new Vector3[ProjectileSet.Capacity], _orbUnit = new Vector3[ProjectileSet.Capacity];
+        readonly float[] _orbSize = new float[ProjectileSet.Capacity];
         readonly Aura[] _burning = new Aura[2];
 
         /// <summary>The stronger the punch, the bigger the ball; the Overdrive one stands out.</summary>
@@ -742,14 +757,22 @@ namespace ConceptHaus.Fighting.View
                         if (!kaito && _orbs[i] != null)
                         {
                             _orbs[i].SetColors(Colors(p.Owner));
-                            _orbs[i].transform.localScale *= FireballSize(MoveId(p.Owner, p.Move));
+                            _orbUnit[i] = _orbs[i].transform.localScale;
+                            _orbSize[i] = FireballSize(MoveId(p.Owner, p.Move));
                             _orbFrom[i] = new Vector3(0f, Hands(p.Owner == 0 ? p1 : p2, pos).y - pos.y, 0f);
                         }
                     }
                     _orbHits[i] = p.HitsLeft;
-                    float left = 1f - Mathf.Clamp01((_state.State.Frame - _orbFrames[i]) / LeaveHandsFrames);
+                    int flown = _state.State.Frame - _orbFrames[i];
+                    float left = 1f - Mathf.Clamp01(flown / LeaveHandsFrames);
                     if (_orbs[i] == null) continue;
-                    if (_orbIds[i] == VfxIds.RenFlameDissipate) pos.z += BehindDepth(pos.x, p.Owner);
+                    if (_orbIds[i] == VfxIds.RenFlameDissipate)
+                    {
+                        Transform thrower = p.Owner == 0 ? p1 : p2;
+                        float leaving = thrower != null ? LeavingDepth(Mathf.Abs(pos.x - thrower.position.x)) : 0f;
+                        pos.z += Mathf.Max(BehindDepth(pos.x, p.Owner), leaving);
+                        _orbs[i].transform.localScale = _orbUnit[i] * BallSize(_orbSize[i], flown);
+                    }
                     _orbs[i].transform.position = pos + _orbFrom[i] * (left * left);
                 }
                 else if (_orbs[i] != null)
