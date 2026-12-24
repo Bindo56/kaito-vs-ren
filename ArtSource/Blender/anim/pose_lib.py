@@ -186,13 +186,14 @@ class Poser:
 
     def _rolls(self, keys):
         """The upper arm and forearm rolls of a whole clip, chosen together: each frame near the roll its pose asks for,
-        without the arm ever flipping from one frame to the next. Strike frames ("firm") keep theirs."""
+        without the arm ever flipping from one frame to the next. Strike frames ("firm") keep theirs.
+        Seen from the body: an arm that kept still while the body spins under it would wind itself up."""
         out = [(f, dict(p)) for f, p in keys]
         frames = [f for f, _ in keys]
         for side in ("Left", "Right"):
             arm = f"arm_{side[0]}"
             for control, wanted_at in (("spin", self._wanted_hinge), ("roll", self._wanted_roll)):
-                path = self._path(frames, [wanted_at(side, p) for _, p in out], [p.get("firm", 1.0) for _, p in keys])
+                path = self._path(frames, [wanted_at(side, {**p, "turn": 0.0}) for _, p in out], [p.get("firm", 1.0) for _, p in keys])
                 for (_, p), value in zip(out, path):
                     if arm in p:
                         p[arm] = {**p[arm], control: value}

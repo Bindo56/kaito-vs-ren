@@ -26,6 +26,8 @@ namespace ConceptHaus.Fighting.View
         public const float Creep = 0.03f;
         /// <summary>Hitstop frames the correction fades in over.</summary>
         public const int RampFrames = 2;
+        /// <summary>How much of it the very first frame already has: the body has snapped away by then, and the limb must be on it.</summary>
+        const float FirstShare = 0.85f, FirstShareOnGuard = 0.5f;
         /// <summary>Frames after hitstop the correction fades out over.</summary>
         public const int ReleaseFrames = 6;
         /// <summary>
@@ -105,7 +107,7 @@ namespace ConceptHaus.Fighting.View
             if (victim.Hitstop > 0)
             {
                 int elapsed = Mathf.Max(0, full - victim.Hitstop);
-                weight = Mathf.Clamp01((elapsed + 1) / (float)RampFrames);
+                weight = Mathf.Lerp(blocked ? FirstShareOnGuard : FirstShare, 1f, elapsed / (float)(RampFrames - 1));
                 float t = Mathf.Clamp01(elapsed / (float)full);
                 creep = blocked ? 0f : Creep * t * (2f - t); // a guard holds the limb where it met it
                 return true;
@@ -135,18 +137,21 @@ namespace ConceptHaus.Fighting.View
                 room -= LaunchDrive * (victim.Hitstop > 0 ? landed : 1f);
             }
             float from = StruckFrom(attacker, move, victim);
-            bool rising = !IsKick(limb) && room >= RisingRoom;
+            bool rising = !IsKick(limb) && room >= RisingRoom && move.ArmorHits == 0; // a Drive Impact goes straight ahead
+            float extra = 0f;
             if (rising && attacker.HitsLanded != 0 && victim.ActionId.IsBlockstun())
             {
                 // raised forearms stand ahead of the body: without the extra room the arm folds double behind them
                 Weights(attacker, table, victim, out float met, out _);
-                room += GuardExtraRoom * (victim.Hitstop > 0 ? met : 1f);
+                bool low = victim.ActionId == ActionId.CrouchBlockstun;
+                extra = (low && move.Hits.Length > 1 ? LowGuardExtraRoom : GuardExtraRoom) * (victim.Hitstop > 0 ? met : 1f)
+                      * (move.Hits.Length > 1 ? 1f - Mathf.Clamp01((from - room) / 0.1f) : 1f); // an arm at full stretch is not folded
             }
             // the victim gives part of the room, once hit (see Knock); the rest is the attacker's
-            float back = Mathf.Max(0f, room - from - KnockFor(move, from));
+            float back = Mathf.Max(0f, room + extra - from - KnockFor(move, from));
             // a rising fist that catches somebody at its very end drives in after them
-            if (rising && attacker.HitsLanded != 0 && from > room + DriveFrom && Weights(attacker, table, victim, out float caught, out _))
-                back = -Mathf.Min(MaxDrive, from - room - DriveFrom) * caught;
+            if (rising && move.Hits.Length > 1 && attacker.HitsLanded != 0 && from > room + DriveFrom && Weights(attacker, table, victim, out float caught, out _))
+                back -= Mathf.Min(MaxDrive, from - room - DriveFrom + (victim.ActionId == ActionId.CrouchBlockstun ? LowGuardDrive : 0f)) * caught;
 
             int intoRecovery = attacker.ActionFrame - (move.Startup + move.Active - 1);
             float ease = intoRecovery > 0
@@ -158,9 +163,9 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>Room from which a punch counts as a rising one; what a guard adds to it, in metres.</summary>
-        const float RisingRoom = 1.25f, GuardExtraRoom = 0.16f;
+        const float RisingRoom = 1.25f, GuardExtraRoom = 0.14f, LowGuardExtraRoom = 0.24f;
         /// <summary>How far past its room a rising punch has to land before it is drawn closer, and by how much at most, in metres.</summary>
-        const float DriveFrom = 0.04f, MaxDrive = 0.2f;
+        const float DriveFrom = 0.02f, MaxDrive = 0.3f, LowGuardDrive = 0.08f;
 
         /// <summary>How much closer a punch that launches is drawn once it has landed, in metres.</summary>
         const float LaunchDrive = 0.24f;
@@ -483,7 +488,7 @@ namespace ConceptHaus.Fighting.View
         const float RisingSkin = 0.025f, RisingGuardSkin = 0.075f;
 
         /// <summary>Furthest a guard is lifted to meet a limb coming in over it, in metres.</summary>
-        const float MaxGuardLift = 0.2f;
+        const float MaxGuardLift = 0.4f;
 
         /// <summary>Lifts a guarding fighter's forearms to a limb coming in above them.</summary>
         public static void LiftGuard(Animator victim, Animator attacker, FighterAnimationSet.ContactLimb limb, float weight)

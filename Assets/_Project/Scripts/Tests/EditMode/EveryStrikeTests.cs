@@ -18,12 +18,18 @@ namespace ConceptHaus.Fighting.Tests
     {
         /// <summary>Largest gap in cm left between limb and target during the freeze.</summary>
         const float MaxGap = 3f;
+        /// <summary>The same for a super at the end of its reach on a low guard.</summary>
+        const float MaxLowGuardGap = 8f;
         /// <summary>How deep in cm a limb may sink into a body.</summary>
-        const float MaxDepth = 18.5f;
+        const float MaxDepth = 18f;
         /// <summary>The same for a special on a crouching body, whose head and hair come down over the big fist.</summary>
-        const float MaxCrouchDepth = 18.5f;
+        const float MaxCrouchDepth = 18f;
         /// <summary>The rising supers fold the head down onto the fist, which measures deeper than it looks.</summary>
-        const float MaxDepthRisingSuper = 25f;
+        const float MaxDepthRisingSuper = 18f;
+        /// <summary>How deep in cm a limb may be in the six frames after the freeze, while the body folds and the limb draws back.</summary>
+        const float MaxAfter = 18f;
+        /// <summary>Tightest an elbow may fold behind a guard, in degrees, and furthest from a head or body on the very first frame, in cm.</summary>
+        const float MinElbow = 38f, MaxFirstGap = 12f;
         /// <summary>Sharpest an attacker's wrist may bend when the arm is stopped by a body, in degrees.</summary>
         const float MaxWrist = 20f;
 
@@ -51,6 +57,10 @@ namespace ConceptHaus.Fighting.Tests
                 bool palms = move.StartsWith("236") && move.EndsWith("P") || move == "SA1"; // open hands
                 float wrist = float.Parse(c[14], CultureInfo.InvariantCulture);
                 if (!palms && wrist > MaxWrist) bad.Add($"{name}: wrist bent {wrist} degrees");
+                float after = float.Parse(c[9], CultureInfo.InvariantCulture), elbow = float.Parse(c[10], CultureInfo.InvariantCulture);
+                if (after > MaxAfter) bad.Add($"{name}: {after} cm deep after the freeze");
+                if (!move.EndsWith("K") && elbow < MinElbow) bad.Add($"{name}: elbow folded to {elbow} degrees");
+                if (name.Contains("_hit") && c[6] != "" && float.Parse(c[6], CultureInfo.InvariantCulture) < -MaxFirstGap) bad.Add($"{name}: {c[6]} cm, away from the body on the first frame");
                 bool rising = move == "SA3" || move == "CA";
                 if (name.Contains("_hit") && deepest > (rising ? MaxDepthRisingSuper : MaxDepth)) bad.Add($"{name}: {deepest} cm deep");
             }
@@ -116,6 +126,18 @@ namespace ConceptHaus.Fighting.Tests
             CollectionAssert.IsEmpty(bad);
         }
 
+        /// <summary>The rising supers at the very end of their reach go in after an opponent who blocks low.</summary>
+        [TestCase("Kaito")]
+        [TestCase("Ren")]
+        public void Supers_ReachALowGuard_AtFullRange(string fighter)
+        {
+            string dir = $"Temp/LowSupers_{fighter}";
+            StrikeSweep.Run($"out={dir} fighters={fighter} only=^SA3$|^CA$ crouch=1");
+            var rows = File.ReadAllLines(Path.Combine(dir, "sweep.csv")).Skip(1).Select(l => l.Split(',')).Where(c => c[0].Contains("_block")).ToList();
+            Assert.Greater(rows.Count, 0);
+            CollectionAssert.IsEmpty(rows.Where(c => c[2] == "WHIFF" || float.Parse(c[7], CultureInfo.InvariantCulture) < -MaxLowGuardGap).Select(c => $"{c[0]}: {c[7]} cm"));
+        }
+
         /// <summary>A blocked rising or jumping strike stops at the raised forearms of a standing guard as well.</summary>
         [TestCase("Kaito")]
         [TestCase("Ren")]
@@ -177,6 +199,8 @@ namespace ConceptHaus.Fighting.Tests
                 Limit("victim's arm in the head", At("hisHead"), 3f);
                 Limit("victim's arm in the body", At("hisBody"), 5f);
                 Limit("heads together", At("heads"), 3f);
+                Limit("victim's feet in the thrower", At("feet"), 1f);
+                Limit("sudden change of speed of " + c[System.Array.IndexOf(names, "jumpAt")], At("jump"), 50f);
                 Limit("thrower's feet under the floor", -At("sole"), 1.5f);
             }
             Assert.Greater(held, 100);

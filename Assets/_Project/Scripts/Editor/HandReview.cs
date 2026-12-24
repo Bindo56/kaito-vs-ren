@@ -149,6 +149,14 @@ namespace ConceptHaus.Fighting.Editor
             return shape;
         }
 
+        /// <summary>The way the hips face, in degrees about the vertical, to tell a spin of the body from a roll of the arm.</summary>
+        static float Heading(Animator model, Transform space)
+        {
+            Vector3 across = space.InverseTransformPoint(model.GetBoneTransform(HumanBodyBones.RightUpperLeg).position)
+                           - space.InverseTransformPoint(model.GetBoneTransform(HumanBodyBones.LeftUpperLeg).position);
+            return Mathf.Atan2(-across.z, across.x) * Mathf.Rad2Deg;
+        }
+
         public static Hand Measure(Animator model, Transform space, bool left)
         {
             Vector3 At(HumanBodyBones l, HumanBodyBones r) => space.InverseTransformPoint(model.GetBoneTransform(left ? l : r).position);
@@ -190,7 +198,7 @@ namespace ConceptHaus.Fighting.Editor
             var rt = new RenderTexture(Tile, Tile, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             cam.targetTexture = rt;
 
-            var csv = new StringBuilder("fighter,key,frame,phase,hand,bend,knF,knU,knR,thF,thU,thR,paF,paU,paR,foF,foU,foR,wF,wU,wR\n");
+            var csv = new StringBuilder("fighter,key,frame,phase,hand,bend,knF,knU,knR,thF,thU,thR,paF,paU,paR,foF,foU,foR,wF,wU,wR,heading\n");
             var fists = new StringBuilder("fighter,key,frame,phase,hand,index,middle,ring,little,thumb,thumbOver,hole\n");
             int count = 0;
             try
@@ -216,7 +224,7 @@ namespace ConceptHaus.Fighting.Editor
                                 var h = Measure(view.Model, view.transform, side == 0);
                                 Vector3 w = view.transform.InverseTransformPoint(view.Model.GetBoneTransform(side == 0 ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand).position);
                                 csv.AppendLine(string.Join(",", name, e.key, frame, phase, side == 0 ? "L" : "R", h.Bend.ToString("0", CultureInfo.InvariantCulture),
-                                    Text(h.Knuckles), Text(h.Thumb), Text(h.Palm), Text(h.Forearm), Text(w)));
+                                    Text(h.Knuckles), Text(h.Thumb), Text(h.Palm), Text(h.Forearm), Text(w), Heading(view.Model, view.transform).ToString("0", CultureInfo.InvariantCulture)));
                                 if (shapes)
                                 {
                                     var f = MeasureShape(view.Model, outfit, side == 0);
