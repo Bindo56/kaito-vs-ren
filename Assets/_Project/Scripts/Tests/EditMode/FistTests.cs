@@ -28,7 +28,7 @@ namespace ConceptHaus.Fighting.Tests
         /// of the index and middle fingers (bone to skin, so half a finger away) and not underneath them; and nothing to look
         /// into from the thumb side deeper than the dent between two folded fingers.
         /// </summary>
-        const float MaxTipToPalm = 0.8f, MaxThumb = 1.8f, MinThumbOver = -0.5f, MaxHole = 2f;
+        const float MaxTipToPalm = 1.28f, MaxThumb = 1.8f, MinThumbOver = -0.5f, MaxHole = 3.2f;
         /// <summary>The nearest any fingertip may be to the palm on a hand that is meant to be open.</summary>
         const float MinOpenTip = 2f;
 

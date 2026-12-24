@@ -50,6 +50,7 @@ RESPREAD = 25                                                 # smoothing passes
 TRAPEZIUS = .043                                              # height of the muscle between neck and shoulder
 FITS = (("Wraps_Kaito", ("Body",), .003), ("Trousers_Kaito", ("Body", "Wraps_Kaito"), .007), ("Jacket_Kaito", ("Body",), .009),
         ("Trousers_Ren", ("Body",), .007), ("Wraps_Ren", ("Body", "Trousers_Ren"), .004), ("Coat_Ren", ("Body",), .009))  # garment, what it covers, gap
+TAIL_HOLD, TAIL_SWING = .92, .35                             # how far the coat's tails follow the thighs, and how much of that the hem gives up
 HIDES = {"Under_Jacket": "Jacket_Kaito", "Under_Coat_Ren": "Coat_Ren"}
 
 
@@ -240,8 +241,46 @@ def hide_covered(body, group, garment, reach=.045, clear=.028):
     body.vertex_groups[group].add([i for i in covered if tree.find(points[i].co)[2] > clear], 1, 'REPLACE')
 
 
+def anchor_loose(o, bone="Head"):
+    """Ties points that hang on no bone (the pupils) to one."""
+    loose = [v.index for v in o.data.vertices if sum(g.weight for g in v.groups) < .01]
+    if loose: o.vertex_groups[bone].add(loose, 1, 'REPLACE')
+
+
+def hang_tails(coat, trousers, bones):
+    """The coat's tails follow the thighs under them, so a raised leg carries the cloth and does not come through it. The hem
+    keeps part of its own weight, which Unity's rope physics swings."""
+    under = KDTree(len(trousers.data.vertices))
+    for v in trousers.data.vertices: under.insert(v.co, v.index)
+    under.balance()
+    named = {g.index: g.name for g in trousers.vertex_groups}
+    for v in coat.data.vertices:
+        share = TAIL_HOLD * np.clip((.93 - v.co.z) / .06, 0, 1) * (1 - TAIL_SWING * np.clip((.72 - v.co.z) / .25, 0, 1))
+        if share <= 0: continue
+        weights = {}
+        for g in v.groups:
+            name = coat.vertex_groups[g.group].name
+            if name in bones: weights[name] = g.weight * (1 - share)
+        sides = {side: sum(w for n, w in weights.items() if n.startswith(("Phys_CoatF" + side[0], "Phys_CoatB" + side[0], side))) for side in ("Left", "Right")}
+        own = max(sides, key=sides.get) + "UpperLeg"          # a tail belongs to one leg, also where its corner hangs by the other
+        found = under.find_n(v.co, 8)
+        for _, i, d in found:
+            leg = {}
+            for g in trousers.data.vertices[i].groups:         # the shin bends away under the hem: only the thigh lifts it
+                name = own if named[g.group].endswith(("Leg", "Foot")) else named[g.group]
+                if name in bones: leg[name] = leg.get(name, 0) + g.weight
+            for name, w in leg.items(): weights[name] = weights.get(name, 0) + share * w / sum(leg.values()) / len(found)
+        top = sorted(weights, key=weights.get)[-4:]; total = sum(weights[n] for n in top)
+        for g in list(v.groups):
+            group = coat.vertex_groups[g.group]
+            if group.name in bones: group.remove([v.index])
+        for name in top: coat.vertex_groups[name].add([v.index], weights[name] / total, 'REPLACE')
+
+
 def reshape(rig):
     objects = bpy.data.objects
+    for name in ("Iris_Kaito", "Iris_Ren"): anchor_loose(objects[name])
+    hang_tails(objects["Coat_Ren"], objects["Trousers_Ren"], rig.data.bones)
     reseat_shoulders(rig)
     warp = Warp(rig)
     worn = {o.data: o for o in objects if o.type == 'MESH' and o.vertex_groups}  # both fighters' irises share one mesh: reshape it once

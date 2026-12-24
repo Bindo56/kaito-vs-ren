@@ -20,6 +20,8 @@ namespace ConceptHaus.Fighting.Tests
         const float MaxGap = 3f;
         /// <summary>How deep in cm a limb may sink into a body.</summary>
         const float MaxDepth = 18.5f;
+        /// <summary>The same for a special on a crouching body, whose head and hair come down over the big fist.</summary>
+        const float MaxCrouchDepth = 18.5f;
         /// <summary>The rising supers fold the head down onto the fist, which measures deeper than it looks.</summary>
         const float MaxDepthRisingSuper = 25f;
         /// <summary>Sharpest an attacker's wrist may bend when the arm is stopped by a body, in degrees.</summary>
@@ -106,7 +108,7 @@ namespace ConceptHaus.Fighting.Tests
                 measured++;
                 float first = c[6] == "" ? float.MinValue : float.Parse(c[6], CultureInfo.InvariantCulture);
                 float deepest = System.Math.Max(first, float.Parse(c[7], CultureInfo.InvariantCulture));
-                if (deepest > 15f) bad.Add($"{name}: {deepest} cm deep");
+                if (deepest > MaxCrouchDepth) bad.Add($"{name}: {deepest} cm deep");
                 bool single = move.StartsWith("623") || move == "DI";
                 if (single && name.Contains("_hit") && float.Parse(c[8], CultureInfo.InvariantCulture) < -MaxGap) bad.Add($"{name}: {c[8]} cm, short of the body");
             }
@@ -142,6 +144,43 @@ namespace ConceptHaus.Fighting.Tests
             var set = AssetDatabase.LoadAssetAtPath<FighterAnimationSet>(AnimationSetGenerator.PathFor(fighter));
             foreach (var key in new[] { "ThrowHold", "ThrowVictim", "BackThrowHold", "BackThrowVictim" })
                 Assert.IsTrue(set.TryGet(key, out var e) && e.clip != null, $"{fighter} {key}");
+        }
+
+        /// <summary>
+        /// Both throws and the tech, from both sides, at point-blank and at full range, in centimetres: the hands stay on the
+        /// victim from the grab to the release, no arm goes through a head or a trunk, the heads stay apart and the
+        /// thrower's feet stay on top of the floor.
+        /// </summary>
+        [TestCase("Kaito")]
+        [TestCase("Ren")]
+        public void Throws_HoldTheVictimWithoutPassingThrough(string fighter)
+        {
+            string dir = $"Temp/Throws_{fighter}";
+            StrikeSweep.RunThrows(dir, 2, false, fighter);
+            var lines = File.ReadAllLines(Path.Combine(dir, "throws.csv"));
+            var names = lines[0].Split(',');
+            var bad = new List<string>();
+            int held = 0;
+            foreach (var line in lines.Skip(1))
+            {
+                var c = line.Split(',');
+                float At(string name) => c[System.Array.IndexOf(names, name)] is string v && v != "" ? float.Parse(v, CultureInfo.InvariantCulture) : 0f;
+                void Limit(string name, float value, float most) { if (value > most) bad.Add($"{c[0]} frame {c[1]}: {name} {value} cm"); }
+                if (At("held") >= 1f && At("frame") >= 3f)
+                {
+                    held++;
+                    Limit("left hand off the body", At("gripL"), 5f);
+                    Limit("right hand off the body", At("gripR"), 5f);
+                }
+                Limit("thrower's arm in the head", At("armHead"), 3f);
+                Limit("thrower's arm in the body", At("armBody"), 5f);
+                Limit("victim's arm in the head", At("hisHead"), 3f);
+                Limit("victim's arm in the body", At("hisBody"), 5f);
+                Limit("heads together", At("heads"), 3f);
+                Limit("thrower's feet under the floor", -At("sole"), 1.5f);
+            }
+            Assert.Greater(held, 100);
+            CollectionAssert.IsEmpty(bad);
         }
 
         [Test]

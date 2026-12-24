@@ -172,10 +172,44 @@ namespace ConceptHaus.Fighting.View
             p2.ApplyKnock(s.P2, s.P1);
             p1.ApplyStepBack(s.P1, data.P1, s.P2);
             p2.ApplyStepBack(s.P2, data.P2, s.P1);
+            p1.ClearArms(s.P1);
+            p2.ClearArms(s.P2);
             p1.ApplyContact(s.P1, data.P1, s.P2, p2);
             p2.ApplyContact(s.P2, data.P2, s.P1, p1);
             ThrowPose.Apply(p1, s.P1, p2, s.P2);
             ThrowPose.Apply(p2, s.P2, p1, s.P1);
+            p1.StandOnFloor(s.P1);
+            p2.StandOnFloor(s.P2);
+        }
+
+        /// <summary>Up on its feet or in the air on its own: not lying, falling or in somebody's hands.</summary>
+        static bool HoldsItself(in FighterState f)
+        {
+            var id = f.ActionId;
+            return !(id == ActionId.Knockdown || id == ActionId.KO || id == ActionId.Thrown || id == ActionId.ThrowHold ||
+                     id == ActionId.AirHit || id == ActionId.Crumple || id == ActionId.WallSplat);
+        }
+
+        /// <summary>Keeps the hands and forearms out of the fighter's own body. See <see cref="BodyClearance"/>.</summary>
+        void ClearArms(in FighterState f)
+        {
+            if (_animator == null || !HoldsItself(f) || _animator.LandingOffset.HasValue) return;
+            var scale = transform.localScale;
+            transform.localScale = PoseScale(_baseScale, false); // solved unmirrored, like the contact
+            BodyClearance.KeepArmsOutside(model);
+            transform.localScale = scale;
+        }
+
+        /// <summary>Keeps the feet of a grounded fighter on top of the floor, in a throw as well.</summary>
+        void StandOnFloor(in FighterState f)
+        {
+            if (_animator == null || !HoldsItself(f) && f.ActionId != ActionId.ThrowHold && f.ActionId != ActionId.Thrown || f.Airborne || f.Y != 0) return;
+            var scale = transform.localScale;
+            transform.localScale = PoseScale(_baseScale, false);
+            if (_animator.LandingOffset is int landed) BodyClearance.SettleKneel(model, ContactCorrection.KneelStep(0f, 1f, landed, _animator.LandingFrames));
+            else if (f.InMove) BodyClearance.SetOnFloor(model, transform.position.y);
+            BodyClearance.KeepFeetOnFloor(model, transform.position.y);
+            transform.localScale = scale;
         }
 
         /// <summary>Before rendering: tells both fighters which throw they are in, so they pick matching clips.</summary>

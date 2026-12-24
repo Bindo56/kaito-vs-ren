@@ -21,12 +21,13 @@ namespace ConceptHaus.Fighting.Editor
     /// point-blank, normal and furthest range, on both sides, on hit and on block. The sim is stepped directly and drawn
     /// with the real models through the same calls as a match; the drawn meshes are then measured.
     /// Options (string, space separated): out=dir only=regex sides=1|2 air=frames crouch=1 rush=1 fighters=Kaito,Ren pictures=1 strip=regex step=cm
+    /// Throws are measured frame by frame by <see cref="RunThrows"/>.
     /// With step, every so many centimetres from point-blank to furthest instead of the three ranges.
     ///   sweep.csv     one line per scenario: depth and gap on contact, through the freeze and after; the attacker's sharpest wrist
     ///   sheet_*.jpg   the middle of the freeze: columns point-blank/normal/far for hit, then block; one row per fighter
     ///   strip_*.jpg   every second tick of one scenario, for judging the motion
     /// </summary>
-    public static class StrikeSweep
+    public static partial class StrikeSweep
     {
         enum Guarding { None, Block }
 
@@ -124,7 +125,7 @@ namespace ConceptHaus.Fighting.Editor
         }
 
         /// <summary>The two fighters, drawn from a sim that is stepped by hand.</summary>
-        sealed class Stage : System.IDisposable
+        sealed partial class Stage : System.IDisposable
         {
             readonly SimData _asKaito, _asRen;
             readonly Dictionary<string, FighterView> _views = new Dictionary<string, FighterView>();
@@ -483,11 +484,12 @@ namespace ConceptHaus.Fighting.Editor
             static bool IsLeg(string b) => b.EndsWith("UpperLeg") || b.EndsWith("LowerLeg") || b.EndsWith("Foot");
             static bool IsArm(string b) => b.EndsWith("LowerArm") || b.EndsWith("UpperArm") || IsHand(b);
 
-            IEnumerable<Vector3> Skinned(Animator model, string part, System.Func<string, bool> pick)
+            /// <summary>Points of the drawn meshes on the picked bones; for the face, without hair and eyes.</summary>
+            IEnumerable<Vector3> Skinned(Animator model, string part, System.Func<string, bool> pick, bool face = false)
             {
                 foreach (var smr in model.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
-                    if (smr.sharedMesh == null || !smr.enabled) continue;
+                    if (smr.sharedMesh == null || !smr.enabled || face && (smr.name.ToLowerInvariant().Contains("hair") || smr.name.ToLowerInvariant().Contains("eye"))) continue;
                     if (!_picked.TryGetValue((smr, part), out var chosen))
                     {
                         var bones = smr.bones;

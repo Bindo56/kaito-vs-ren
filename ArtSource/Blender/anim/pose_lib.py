@@ -46,6 +46,10 @@ FIST_BEND, OPEN_BEND = 8.0, 45.0
 # Forearm roll over a clip (Poser._rolls): degrees either way the forearm turns freely, how strongly a frame holds on to the roll it
 # asks for, the same for a pose that names no knuckle line, and how strongly neighbouring frames hold together.
 ROLL_LIMIT, ROLL_SCALE, LOOSE_PULL, ROLL_STIFF = 110, 6500.0, 0.3, 4.0
+# Upper arm roll over a clip: it turns so that the elbow bends about its own hinge, fully from this many degrees of bend; how strongly.
+HINGE_FROM, HINGE_FULL, HINGE_PULL = 8.0, 33.0, 0.5
+# The collarbone goes with a raised arm: past the first degrees away from rest it takes this share of the turn, up to a limit.
+COLLAR_FREE, COLLAR_SHARE, COLLAR_LIMIT = 25.0, 0.35, 28.0
 POSE_KEY = {"Spine": "spine", "Chest": "chest", "UpperChest": "upperchest", "Neck": "neck", "Head": "head"}
 
 
@@ -161,47 +165,91 @@ class Poser:
             sin_part += score * math.sin(math.radians(tw)) * 2 / 3
         return fore, line, math.degrees(math.atan2(sin_part, cos_part)), math.hypot(cos_part, sin_part)
 
+    def _wanted_hinge(self, side, pose):
+        """The same for the upper arm: (its direction, the hinge of the elbow at no roll, roll that puts the hinge square to
+        the bend, how much it matters). A straight arm has no bend to be square to."""
+        arm = f"arm_{side[0]}"
+        m = self._solve({**pose, arm: {**pose.get(arm, {}), "spin": 0.0, "roll": 0.0}})
+        shoulder, elbow, wrist = (m[side + b].translation for b in ("UpperArm", "LowerArm", "Hand"))
+        upper, fore = (elbow - shoulder).normalized(), (wrist - elbow).normalized()
+        hinge = m[f"{side}UpperArm"].to_3x3() @ self._hinge(side)
+        square, bend = upper.cross(fore), math.degrees(upper.angle(fore))
+        if square.length < 1e-3:
+            return upper, hinge, 0.0, 0.0
+        matter = min(max((bend - HINGE_FROM) / (HINGE_FULL - HINGE_FROM), 0.0), 1.0)
+        return upper, hinge, _about(upper, hinge, square), HINGE_PULL * matter
+
+    def _hinge(self, side):
+        """Axis the elbow bends about, in the upper arm's own space: the rest arm is a little bent."""
+        shoulder, elbow, wrist = (self.rest[side + b].translation for b in ("UpperArm", "LowerArm", "Hand"))
+        return self.rest[f"{side}UpperArm"].to_3x3().inverted() @ (elbow - shoulder).cross(wrist - elbow).normalized()
+
     def _rolls(self, keys):
-        """The forearm rolls of a whole clip, chosen together: each frame near the roll its pose asks for, without the
-        forearm ever flipping from one frame to the next. Strike frames ("firm") keep theirs."""
+        """The upper arm and forearm rolls of a whole clip, chosen together: each frame near the roll its pose asks for,
+        without the arm ever flipping from one frame to the next. Strike frames ("firm") keep theirs."""
         out = [(f, dict(p)) for f, p in keys]
-        grid = list(range(-180, 180, 5))
+        frames = [f for f, _ in keys]
         for side in ("Left", "Right"):
             arm = f"arm_{side[0]}"
-            wanted = [self._wanted_roll(side, p) for _, p in keys]
-            pull = [w[3] * p.get("firm", 1.0) for w, (_, p) in zip(wanted, keys)]
-            carry, stiff = [0.0], [0.0]  # what no roll at all already turns the thumb side by since the frame before
-            for (fa, _), (fb, _), a, b in zip(keys, keys[1:], wanted, wanted[1:]):
-                carry.append(_about(b[0], a[0].rotation_difference(b[0]) @ a[1], b[1]))
-                stiff.append(ROLL_STIFF / max(fb - fa, 1))
-
-            def off(i, roll):
-                past = max(abs(_wrap(roll)) - ROLL_LIMIT, 0.0)
-                return pull[i] * ROLL_SCALE * (1.0 - math.cos(math.radians(roll - wanted[i][2]))) + past * past
-
-            cost, back = [off(0, g) for g in grid], []
-            for i in range(1, len(keys)):  # cheapest way through the frames
-                turn = [stiff[i] * _wrap(5 * n + carry[i]) ** 2 for n in range(72)]
-                came = [min(range(72), key=lambda j: cost[j] + turn[(g - j) % 72]) for g in range(72)]
-                cost = [cost[j] + turn[(g - j) % 72] + off(i, grid[g]) for g, j in enumerate(came)]
-                back.append(came)
-            path = [min(range(72), key=cost.__getitem__)]
-            for came in reversed(back):
-                path.append(came[path[-1]])
-            roll = [float(grid[j]) for j in reversed(path)]
-            for _ in range(60):  # off the 5 degree grid
-                for i in range(len(roll)):
-                    hold = pull[i] * ROLL_SCALE * math.radians(1.0)
-                    num, den = hold * math.sin(math.radians(roll[i] - wanted[i][2])), hold * math.radians(1.0) + 1e-6
-                    if i > 0:
-                        num += 2 * stiff[i] * _wrap(roll[i] - roll[i - 1] + carry[i]); den += 2 * stiff[i]
-                    if i + 1 < len(roll):
-                        num -= 2 * stiff[i + 1] * _wrap(roll[i + 1] - roll[i] + carry[i + 1]); den += 2 * stiff[i + 1]
-                    roll[i] -= num / den
-            for (_, p), value in zip(out, roll):
-                if arm in p:
-                    p[arm] = {**p[arm], "roll": value}
+            for control, wanted_at in (("spin", self._wanted_hinge), ("roll", self._wanted_roll)):
+                path = self._path(frames, [wanted_at(side, p) for _, p in out], [p.get("firm", 1.0) for _, p in keys])
+                for (_, p), value in zip(out, path):
+                    if arm in p:
+                        p[arm] = {**p[arm], control: value}
         return out
+
+    @staticmethod
+    def _path(frames, wanted, firm):
+        """Rolls in degrees, one per frame, from (direction, line at no roll, wanted roll, pull) per frame."""
+        grid = list(range(-180, 180, 5))
+        pull = [w[3] * k for w, k in zip(wanted, firm)]
+        carry, stiff = [0.0], [0.0]  # what no roll at all already turns the line by since the frame before
+        for fa, fb, a, b in zip(frames, frames[1:], wanted, wanted[1:]):
+            carry.append(_about(b[0], a[0].rotation_difference(b[0]) @ a[1], b[1]))
+            stiff.append(ROLL_STIFF / max(fb - fa, 1))
+
+        def off(i, roll):
+            past = max(abs(_wrap(roll)) - ROLL_LIMIT, 0.0)
+            return pull[i] * ROLL_SCALE * (1.0 - math.cos(math.radians(roll - wanted[i][2]))) + past * past
+
+        cost, back = [off(0, g) for g in grid], []
+        for i in range(1, len(frames)):  # cheapest way through the frames
+            turn = [stiff[i] * _wrap(5 * n + carry[i]) ** 2 for n in range(72)]
+            came = [min(range(72), key=lambda j: cost[j] + turn[(g - j) % 72]) for g in range(72)]
+            cost = [cost[j] + turn[(g - j) % 72] + off(i, grid[g]) for g, j in enumerate(came)]
+            back.append(came)
+        path = [min(range(72), key=cost.__getitem__)]
+        for came in reversed(back):
+            path.append(came[path[-1]])
+        roll = [float(grid[j]) for j in reversed(path)]
+        for _ in range(60):  # off the 5 degree grid
+            for i in range(len(roll)):
+                hold = pull[i] * ROLL_SCALE * math.radians(1.0)
+                num, den = hold * math.sin(math.radians(roll[i] - wanted[i][2])), hold * math.radians(1.0) + 1e-6
+                if i > 0:
+                    num += 2 * stiff[i] * _wrap(roll[i] - roll[i - 1] + carry[i]); den += 2 * stiff[i]
+                if i + 1 < len(roll):
+                    num -= 2 * stiff[i + 1] * _wrap(roll[i + 1] - roll[i] + carry[i + 1]); den += 2 * stiff[i + 1]
+                roll[i] -= num / den
+        return roll
+
+    def _raise_collar(self, s, posed, spec):
+        """The collarbone rises and swings with the arm, so that a high punch lifts the whole shoulder."""
+        arm = self._inherit(f"{s}UpperArm", posed)
+        if "reach" in spec:
+            to = Vector(spec["reach"]) - arm.translation
+        elif spec.get("upper") is not None:
+            to = Vector(spec["upper"])
+        else:
+            return
+        rest, to = arm.to_3x3().col[1].normalized(), to.normalized()
+        axis = rest.cross(to)
+        if axis.length < 1e-3:
+            return
+        past = max(math.degrees(rest.angle(to)) - COLLAR_FREE, 0.0) * COLLAR_SHARE
+        turn = COLLAR_LIMIT * math.tanh(past / COLLAR_LIMIT)
+        m = posed[f"{s}Shoulder"]
+        posed[f"{s}Shoulder"] = self._with_rot(m, Quaternion(axis.normalized(), math.radians(turn)).to_matrix() @ m.to_3x3())
 
     def solve(self, pose):
         """Returns {bone: armature-space pose matrix} for every bone in the rig.
@@ -300,6 +348,7 @@ class Poser:
             m = self._inherit(f"{s}Shoulder", posed)
             m = self._with_rot(m, _rot(spec.get("shrug", (0, 0, 0))) @ m.to_3x3())
             posed[f"{s}Shoulder"] = m
+            self._raise_collar(s, posed, spec)
             claw = _claw_weight(pose, s[0])
             limit = FIST_BEND + OPEN_BEND * (1.0 - min(max(pose.get(f"fist_{s[0]}", 1.0), 0.0), 1.0))
             if "reach" in spec:  # two-bone IK: put the wrist on a point, elbow toward the pole
@@ -330,7 +379,7 @@ class Poser:
             posed[f"{s}UpperArm"] = self._inherit(f"{s}UpperArm", posed)
             if spec.get("upper") is not None:
                 m = posed[f"{s}UpperArm"]
-                posed[f"{s}UpperArm"] = self._with_rot(m, _aim(m.to_3x3(), spec["upper"]))
+                posed[f"{s}UpperArm"] = self._with_rot(m, _aim(m.to_3x3(), spec["upper"], spec.get("spin", 0.0)))
             lower, hd = spec.get("lower"), spec.get("hand", spec.get("lower"))
             lo, hand = self._inherit(f"{s}LowerArm", posed), None
             for lim, share in ((limit, 1.0), (None, claw)):  # a claw eases from the fist's wrist to a free one
