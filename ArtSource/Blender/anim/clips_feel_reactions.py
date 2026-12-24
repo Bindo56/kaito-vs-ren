@@ -9,8 +9,22 @@ from clips_moves import AIR_HIT_A, AIR_HIT_B, CRUMPLE_CLUTCH, CRUMPLE_BUCKLE, CR
 from clips_feel import _sample, _ease, _ease_out, HEAD_H, BODY_H, BODY_H_PEAK, LEG_H, LEG_H_PEAK, IMPACT
 
 
+# The freeze holds a block half faded in from the stance, whose elbows are tucked back and whose rear fist is up beside the
+# chin. On the impact the arms reach past the block pose by as much, so that what is seen is forearms out at the blow:
+# (offset of the fist, offset of the elbow direction) for the lead and the rear arm.
+REACH_OUT = {"stand": (((0.01, 0.0, -0.02), (0.05, -0.35, 0.0)), ((-0.04, -0.03, -0.055), (-0.2, -0.3, 0.0))),
+             "crouch": (((0.0, 0.01, -0.01), (0.05, -0.35, 0.0)), ((-0.03, 0.03, 0.01), (-0.2, -0.3, 0.0)))}
+
+
+def reach_out(pose, stance):
+    add = lambda a, b: tuple(x + y for x, y in zip(a, b))
+    return merged(pose, **{arm: dict(reach=add(pose[arm]["reach"], fist), elbow=add(pose[arm]["elbow"], elbow))
+                           for arm, (fist, elbow) in zip(("arm_L", "arm_R"), REACH_OUT[stance])})
+
+
 def guard(base, impact, peak, frames=24):
     """Opens on the impact (frame 2, held through the freeze), gives a little more, then pushes back to the guard."""
+    impact = reach_out(impact, "stand" if base is BLOCK else "crouch")
     tl = [(0, base, _ease), (IMPACT, impact, _ease_out), (IMPACT + 3, peak, _ease_out), (frames, base, _ease)]
     return dict(frames=frames, loop=False, keys=[(f, {**_sample(tl, f), "balance": 0.0}) for f in range(frames + 1)])
 
@@ -66,7 +80,7 @@ LOW_L = merged(BLOCK_CROUCH, hips=(0.0, 0.10, -0.37), spine=(24, 0, -8), chest=(
                arm_L=dict(reach=(0.07, -0.47, 0.42), elbow=(0.7, -0.3, 0.2), hand=(-0.1, -0.2, -1.0)),
                arm_R=dict(reach=(-0.09, -0.40, 1.06), elbow=(-0.3, -0.6, -1)))
 LOW_L_PEAK = merged(LOW_L, hips=(0.0, 0.13, -0.38))
-LOW_H = merged(LOW_L, hips=(0.0, 0.14, -0.39), spine=(26, 0, -10), arm_L=dict(reach=(0.07, -0.45, 0.40)), leg_R=dict(ankle=(-0.12, 0.31, 0.0)))
+LOW_H = merged(LOW_L, hips=(0.0, 0.14, -0.39), spine=(26, 0, -10), arm_L=dict(reach=(0.07, -0.45, 0.40)), arm_R=dict(reach=(-0.09, -0.46, 1.07)), leg_R=dict(ankle=(-0.12, 0.31, 0.0)))
 LOW_H_PEAK = merged(LOW_H, hips=(0.0, 0.19, -0.40), leg_R=dict(ankle=(-0.12, 0.36, 0.0)))
 
 # ---------------------------------------------------------------- launched
