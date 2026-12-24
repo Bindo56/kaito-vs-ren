@@ -138,7 +138,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             return SaveMaterial(name, Shader.Find("ConceptHaus/VFX/BodyTint"), m =>
             {
-                m.SetTexture("_NoiseTex", VfxTextureGen.Load("T_Noise"));
+                m.SetTexture("_PaintTex", VfxTextureGen.Load(FireEffects.Paint_));
                 m.renderQueue = 2990;
             });
         }

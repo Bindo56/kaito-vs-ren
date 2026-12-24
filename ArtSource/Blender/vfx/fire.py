@@ -4,7 +4,7 @@
 
 parts: fire_ball1..8, fire_trail1..8, fire_lick1..8, fire_wisp1..8 (loops: drawing 8 leads back into drawing 1), fire_burst1..5,
 fire_splash1..6, fire_guard1..5, fire_fade1..5 (successive moments), fire_rise1..8, fire_swirl1..8, fire_limb1..8 (loops that
-the game bends along the way of a fist or foot), fire_foot1..5 (moments), fire_floor, fire_textures. A name without a number
+the game bends along the way of a fist or foot), fire_foot1..5 (moments), fire_storm1..8 (loop), fire_floor, fire_textures. A name without a number
 builds all its drawings.
 
 Flames are bundles of tongues: broad at the belly, drawn out to a sharp tip along an S-curve, with smaller licks leaving
@@ -465,6 +465,35 @@ def foot(k):
     finish(f"FI_Foot{k}", [(back, 1500), (outer, 2800), (mid, 1800), (near, 700)], (0, 0, 0), 1.)
 
 
+def storm(k):
+    """The fire that a super calls up: it stands behind the fighter, 2.4 m high, higher at both sides than in the middle, where
+    the head is. Hot at the floor, smoke and dark red at the top. Origin on the floor."""
+    clear()
+    phase = (k - 1) / 8
+    back, outer, mid, core, near = Layer(.24, 0, .03), Layer(.1, .3, .035), Layer(0, .55, .028), Layer(-.05, .8, .02), Layer(-.12, 1, .007)
+    for layer, n, length, width, hook, heat, reach, seed0 in ((back, 8, 1.15, .17, 1.4, (.22, .04), 1.35, .2), (outer, 16, 1.15, .15, 1.35, (.84, .2), 1.15, .5), (mid, 11, .82, .11, 1.2, (.98, .42), .8, .85), (near, 8, .62, .022, 1.4, (.9, .4), 1.2, .35)):
+        for j in range(n):
+            seed = (seed0 + j * GOLD) % 1
+            p = (phase + j / n) % 1
+            side = 1 if j % 2 else -1
+            out = .05 + .56 * ((seed * 4.3) % 1)  # metres to the side
+            x = side * out * (1 - .3 * p)
+            alive = math.sin(math.pi * min(1, p * .95 + .08)) ** .55
+            up = reach * p ** 1.15 * (.55 + .7 * out)
+            layer.tongue((x, (seed - .5) * .16, .02 + up), (side * (.34 - .5 * p), 0, 1), (side, 0, 0), length * alive * (.7 + .75 * (seed * 3.7 % 1)), width * alive * (.8 + .6 * seed), -.35, hook * (.5 + .6 * seed), (heat[0] * (1 - .35 * p), heat[1] * (1 - .4 * p)), .06 + max(0, p - .5) * 1.1, .2, seed, up, 0)
+    for layer, n, length, width, heat, seed0 in ((outer, 8, .62, .1, (.9, .3), .1), (mid, 6, .44, .075, (1, .62), .6), (core, 5, .3, .05, (1, .8), .3)):  # its foot spreads over the floor
+        for j in range(n):
+            seed = (seed0 + j * GOLD) % 1
+            p = (phase + j / n) % 1
+            side = 1 if j % 2 else -1
+            alive = math.sin(math.pi * min(1, p + .06)) ** .6
+            layer.tongue((side * (.12 + .5 * p), (seed - .5) * .2, .03), (side * (.9 - .5 * p), 0, .55 + .5 * seed), (0, 0, 1), length * alive * (.7 + .6 * seed), width * alive, -.2, 1.3, heat, max(0, p - .7) * 1.6, .16, seed, p * .4, 0)
+    for j in range(4):  # burnt through
+        p = (phase + j / 4) % 1; side = 1 if j % 2 else -1
+        for layer, w in ((outer, .05), (mid, .04)): layer.hole((side * (.3 + .12 * (j // 2)), 0, .5 + 1.1 * p), (.1 * side, 0, 1), .3, w * math.sin(math.pi * min(1, p + .1)) ** .5)
+    finish(f"FI_Storm{k}", [(back, 2800), (outer, 6000), (mid, 4000), (core, 900), (near, 1300)], (0, 0, 0), 2.6, .0115)
+
+
 def fire_floor():
     """Flat things: a scorch mark, a pool of firelight, and the flakes that fly as embers."""
     clear()
@@ -560,7 +589,7 @@ def fire_textures(size=1024):
     save("T_FireNormal", nx / ln * .5 + .5, ny / ln * .5 + .5, 1 / ln * .5 + .5)
 
 
-DRAWINGS = {"ball": 8, "trail": 8, "lick": 8, "wisp": 8, "burst": 5, "splash": 6, "guard": 5, "fade": 5, "rise": 8, "swirl": 8, "limb": 8, "foot": 5}
+DRAWINGS = {"ball": 8, "trail": 8, "lick": 8, "wisp": 8, "burst": 5, "splash": 6, "guard": 5, "fade": 5, "rise": 8, "swirl": 8, "limb": 8, "foot": 5, "storm": 8}
 
 
 def build(part):

@@ -18,7 +18,7 @@ namespace ConceptHaus.Fighting.Editor
     /// <summary>
     /// Films moves and combos in the Main scene, played with real inputs, one picture per tick at 1920x1080,
     /// close in on single moves and from the fight camera for combos. Each line of the script is
-    ///   name|attacker|distance in cm|none, block, low, tech, crouch, crouchblock or move:id:frames|step step step
+    ///   name|attacker|distance in cm|none, block, parry, low, tech, crouch, crouchblock or move:id:frames|step step step
     /// where move:id:frames has the defender do a move of their own that many frames after the start (a counter, a punish, a
     /// projectile clash). The steps are press:id, jump:id, hold:direction:frames, hit, recover:n, land and rush. After the distance, r attacks
     /// from the right, c puts the defender in the corner and b the attacker ("150rc"). Written to the output folder:
@@ -286,6 +286,7 @@ namespace ConceptHaus.Fighting.Editor
             if (how.StartsWith("over:")) return Mathf.Abs(frame - int.Parse(how.Substring(5))) < 4 ? InputFrame.FromNumpad(9, g.P2.Facing, InputBits.None) : default;
             if (how == "tech")
                 return g.P2.ActionId == ActionId.Thrown && g.P2.ActionFrame == 3 ? new InputFrame(InputBits.LP | InputBits.LK) : default;
+            if (how == "parry") return new InputFrame(InputBits.MP | InputBits.MK);
             if (how == "none") return default;
             if (how == "crouch") return InputFrame.FromNumpad(2, g.P2.Facing, InputBits.None);
             bool close = g.P2.ActionId.IsBlockstun() || g.P1.InMove && g.P1.ActionFrame >= _runner.Data.P1.MoveFor(g.P1.Action).Startup - 2;

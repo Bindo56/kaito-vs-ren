@@ -80,7 +80,7 @@ namespace ConceptHaus.Fighting.Game
         Light _sun;
         ConceptHaus.Fighting.View.Vfx.VfxSpawner _vfx;
         ConceptHaus.Fighting.View.Vfx.VfxEffect _haze;
-        bool _vsFired;
+        bool _vsFired, _cutFired;
         float _sunIntensity;
         int _winner;
         float _winStart = -1f;
@@ -274,11 +274,11 @@ namespace ConceptHaus.Fighting.Game
             bool intro = playIntro && _setup.Mode != GameMode.Training && (!loopbackRollback || _online != null);
             _introElapsed = intro ? 0f : -1f;
             if (!intro) { EndIntro(); return; }
-            _vsFired = false;
+            _vsFired = _cutFired = false;
             var vfx = Vfx;
             if (vfx == null) return;
-            // From the menus into the venue: a white-out, then haze hanging over the stage for the walk-in.
-            if (vfx.Library != null) ConceptHaus.Fighting.View.Vfx.ScreenFx.Ensure(vfx.Library).Flash(Color.white, 0.4f);
+            // From the menus into the venue: the picture starts under paint, then mist lies over the stage for the walk-in.
+            if (vfx.Library != null) ConceptHaus.Fighting.View.Vfx.ScreenFx.Ensure(vfx.Library).Reveal(0.45f);
             if (_haze == null) _haze = vfx.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.IntroHaze, new Vector3(0f, 0f, 1f));
         }
 
@@ -320,7 +320,13 @@ namespace ConceptHaus.Fighting.Game
             if (!_vsFired && MatchIntro.ShotAt(t) == MatchIntro.Shot.Versus)
             {
                 _vsFired = true;
-                Vfx?.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.VsFireworks, new Vector3(0f, 1.2f, 1.5f));
+                VersusPaint(1, -0.35f);
+                VersusPaint(2, 0.35f);
+            }
+            if (!_cutFired && t >= MatchIntro.CutTime - CutSeconds * 0.5f)
+            {
+                _cutFired = true;
+                if (Vfx != null && Vfx.Library != null) ConceptHaus.Fighting.View.Vfx.ScreenFx.Ensure(Vfx.Library).PaintCut(CutSeconds);
             }
             if (fightCamera != null)
             {
@@ -333,6 +339,17 @@ namespace ConceptHaus.Fighting.Game
                 float lit = Mathf.InverseLerp(MatchIntro.CutTime - 0.3f, MatchIntro.CutTime, t);
                 _sun.intensity = _sunIntensity * Mathf.Lerp(introLightScale, 1f, lit);
             }
+        }
+
+        /// <summary>Seconds of the wipe that hides the cut from the walk-in to the fight.</summary>
+        const float CutSeconds = 0.6f;
+
+        /// <summary>A fighter's paint hits the wall behind them, thrown to their own side.</summary>
+        void VersusPaint(int player, float x)
+        {
+            var fx = Vfx?.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.VsFireworks, new Vector3(x, 0f, 0.5f), x < 0f);
+            var palette = fx != null ? Vfx.Library.Palette : null;
+            if (palette != null) fx.SetColors(palette.For(CharacterName(player)));
         }
 
         static bool SkipPressed()

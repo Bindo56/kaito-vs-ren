@@ -29,6 +29,11 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject RenCycloneKick() => Build(new Strike { Id = VfxIds.RenCycloneKick, Way = "FI_Swirl", From = Contact - 6f, To = Contact + 8f, Gone = Contact + 20f, Reach = 2f, Upright = true, InFront = 0.9f, Tilt = 0.3f, Broad = 1.45f });
         public static GameObject RenThunderStep() => Build(new Strike { Id = VfxIds.RenDragonHeel, Way = "FI_Swirl", From = Contact - 9f, To = Contact + 6f, Gone = Contact + 20f, Reach = 2f, Upright = true, Lead = 0.3f, Broad = 1.4f });
 
+        // the supers: a rising fist that strikes four times without leaving the floor, and a run of kicks
+        public static GameObject KaitoHeavenlyFist() => Build(new Strike { Id = VfxIds.KaitoHeavenlyFist, Way = "KI_Rise", Ki = true, From = Contact - 5f, To = Contact + 20f, Gone = Contact + 38f, Reach = 2.2f, Lead = 0.45f, Broad = 1.3f, TakeOff = true });
+        public static GameObject RenInfernoDragon() => Build(new Strike { Id = VfxIds.RenInfernoDragon, Way = "FI_Rise", From = Contact - 6f, To = Contact + 20f, Gone = Contact + 40f, Reach = 2.2f, Lead = 0.45f, Broad = 1.3f, TakeOff = true });
+        public static GameObject RenBlazingHeel() => Build(new Strike { Id = VfxIds.RenBlazingHeel, Way = "FI_Swirl", From = Contact - 6f, To = Contact + 16f, Gone = Contact + 32f, Reach = 2f, Upright = true, InFront = 0.3f, Tilt = 0.3f, Lead = 0.3f, Broad = 1.6f });
+
         static GameObject Build(in Strike s)
         {
             var root = DriveImpactEffects.New(s.Id, 60f, loop: true, linger: 0.7f);

@@ -4,7 +4,7 @@
 
 parts: ki_ball1..8, ki_trail1..8, ki_gather1..8 (loops: drawing 8 leads back into drawing 1), ki_burst1..5, ki_splash1..6,
 ki_guard1..5, ki_fade1..5 (successive moments), ki_rise1..8, ki_swirl1..8, ki_limb1..8 (loops, bent along the way of a fist or
-foot by the game), ki_foot1..5 (moments), ki_floor. A name without a number builds all its drawings.
+foot by the game), ki_foot1..5 (moments), ki_storm1..8, ki_wisp1..8 (loops), ki_floor. A name without a number builds all its drawings.
 
 Where fire licks upwards and tears, ki turns: bands wound round a bright ball, ribbons that run off it like the thread of a
 screw, and waves that roll over into a curl, with fingers on the crest and drops thrown off it. In a loop everything goes
@@ -416,6 +416,56 @@ def foot(k):
     finish(f"KI_Foot{k}", [(back, 1500), (mid, 3600), (near, 900)], (0, 0, 0), 1.)
 
 
+def storm(k):
+    """The ki that a super calls up: a whirl round the place where the fighter stands, 2.4 m high. One broad ribbon climbs all
+    the way, two smaller ones run after it, and big waves roll off their outsides. It turns once in a loop. Origin on the
+    floor, all of it meant to stand behind the fighter."""
+    clear()
+    phase = (k - 1) / 8
+    back, mid, near, crest = Layer(.12, 0, .02), Layer(0, .5, .014), Layer(-.05, 1, .005), Layer(.04, .45, .014)
+    def wide(h): return .46 + .42 * np.maximum(0, 1 - h / .8) ** 1.5 + .26 * np.maximum(0, h - .9) ** 1.1
+    def thread(h, a0, share=1.):
+        h = np.asarray(h, float)
+        a = a0 + phase * TURN + h * TURN / 1.75
+        r = wide(h) * share
+        return np.stack([np.cos(a) * r, np.sin(a) * r * .36, .03 + h * .96 + .16 * np.cos(a) * (.3 + h / 2.3)], -1)
+    t = np.linspace(0, 1, 72)
+    for a0, h0, h1, width, share in ((0, 0, 2.45, .15, 1.), (2.5, .12, 1.65, .085, .92), (4.2, 0, 1.0, .07, 1.12)):
+        for layer, lead, w, heat, sh, cut in ((back, .28, width * 1.3, (.2, .06), 1.05, 1.), (mid, 0, width, (.8, .34), 1., .97), (near, -.24, .02, (1, .72), .96, .8)):
+            P = thread(h0 + (h1 - h0) * cut * t, a0 + lead, share * sh)
+            W = w * np.minimum(1, (t / .3) ** .9 + .03) * np.maximum(.003, 1 - t) ** .75 * (1.25 + .2 * np.sin(t * 11 + a0))
+            stroke(layer, P, W, heat, (.2 + a0 * GOLD) % 1)
+    for j in range(4):  # waves off the outside, climbing
+        p = (phase + j / 4) % 1; seed = (.3 + j * GOLD) % 1
+        side = 1 if j % 2 else -1
+        h = .02 + 1.45 * p
+        alive = math.sin(math.pi * min(1, p * .95 + .08)) ** .6
+        long = (1.05 + .4 * seed) * alive + .02
+        root = (side * float(wide(np.array(h))) * .7, .03, h)
+        wave(crest, root, (side * .62, 0, .8), (side, 0, 0), long, (.075 + .02 * seed) * alive + .002, 4.1 + .5 * seed, (.5, .74), seed, max(0, p - .7) * 1.5, 2 if p < .7 else 0, .2, (3, .1 + .12 * p, .026 * alive + .002))
+        wave(back, root, (side * .62, 0, .8), (side, 0, 0), long * 1.08, (.105 + .02 * seed) * alive + .002, 3.8 + .5 * seed, (.16, .08), seed, max(0, p - .7) * 1.5, 0, .2)
+        wave(near, np.array(root) + (0, 0, .03), (side * .62, 0, .8), (side, 0, 0), long * .85, .014 * alive + .001, 4.2 + .5 * seed, (1, .8), seed, max(0, p - .7) * 1.5, 0, .2)
+    for j in range(5):
+        p = (phase + j / 5) % 1
+        at = thread([.2 + 2 * p], j * 2.2, 1.35)[0]
+        drop(mid, at, .03 * math.sin(math.pi * min(1, p * .9 + .1)) + .001, (.4 * np.sign(at[0]), 0, 1), 2.8, .7, j * .17)
+    finish(f"KI_Storm{k}", [(back, 3400), (mid, 4600), (near, 1700), (crest, 3400)], (0, 0, 0), 2.6, .0105)
+
+
+def wisp(k):
+    """Ki that rises off a limb: small waves that roll over one after the other, blown to one side. Origin at its foot."""
+    clear()
+    phase = (k - 1) / 8
+    back, mid, near = Layer(.04, 0, .012), Layer(0, .5, .009), Layer(-.05, 1, .004)
+    for layer, n, length, width, heat, seed0 in ((back, 3, .62, .05, (.18, .08), .2), (mid, 4, .56, .04, (.6, .42), .5), (near, 3, .42, .01, (1, .74), .8)):
+        for j in range(n):
+            p = (phase + j / n) % 1; seed = (seed0 + j * GOLD) % 1
+            alive = math.sin(math.pi * min(1, p * .95 + .06)) ** .6
+            s = -1 if j % 3 else 1
+            wave(layer, (.09 * (seed - .5) - .05 * p, 0, -.03 + .2 * p), (-.42, 0, 1), (s, 0, 0), length * alive * (.7 + .5 * seed) + .02, width * alive * (.8 + .4 * seed) + .001, 4. + .5 * seed, heat, seed, max(0, p - .68) * 1.5, 0, .2, (1, .06 + .08 * p, .013 * alive + .001) if layer is mid else None)
+    finish(f"KI_Wisp{k}", [(back, 900), (mid, 1900), (near, 600)], (0, 0, 0), .8)
+
+
 def ki_floor():
     """Flat and small things: wet brush marks for the floor, and the drops and sickles that fly."""
     clear()
@@ -445,7 +495,7 @@ def ki_floor():
     small("KI_Curl1", lambda l: stroke(l, np.stack([.27 * np.cos(4.1 * t) * (1 - .45 * t), 0 * t, .27 * np.sin(4.1 * t) * (1 - .45 * t)], -1), .062 * np.sin(math.pi * (t * .9 + .08)) ** .8 + .002, (.8, .6)), 170)
 
 
-DRAWINGS = {"ball": 8, "trail": 8, "gather": 8, "burst": 5, "splash": 6, "guard": 5, "fade": 5, "rise": 8, "swirl": 8, "limb": 8, "foot": 5}
+DRAWINGS = {"ball": 8, "trail": 8, "gather": 8, "burst": 5, "splash": 6, "guard": 5, "fade": 5, "rise": 8, "swirl": 8, "limb": 8, "foot": 5, "storm": 8, "wisp": 8}
 
 
 def build(part):

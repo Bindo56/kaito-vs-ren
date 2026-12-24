@@ -63,6 +63,16 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static void BuildStrikeTrails() => Rebuild(VfxIds.KaitoCycloneKick, StrikeTrailEffects.KaitoRisingFist, StrikeTrailEffects.KaitoCycloneKick, StrikeTrailEffects.KaitoSpearKick,
             StrikeTrailEffects.RenRisingFlame, StrikeTrailEffects.RenCycloneKick, StrikeTrailEffects.RenThunderStep);
 
+        /// <summary>Rebuilds only what the supers show and puts it in the existing library.</summary>
+        [MenuItem("Concept Haus/VFX/Build Supers")]
+        public static void BuildSupers() => Rebuild(VfxIds.KaitoSpearKick, StrikeTrailEffects.KaitoHeavenlyFist, StrikeTrailEffects.RenInfernoDragon, StrikeTrailEffects.RenBlazingHeel,
+            SuperEffects.KaitoStorm, SuperEffects.KaitoAura, SuperEffects.RenStorm, SuperEffects.RenAura);
+
+        /// <summary>Rebuilds only the parry, Burnout, dust, the K.O. and the match scenes and puts them in the existing library.</summary>
+        [MenuItem("Concept Haus/VFX/Build Shared Moves and Scenes")]
+        public static void BuildMoves() => Rebuild(VfxIds.DriveImpactBlock, MoveEffects.Parry, MoveEffects.Parried, MoveEffects.Burnout, MoveEffects.Land, MoveEffects.Knockdown, MoveEffects.Ko,
+            MoveEffects.Haze, MoveEffects.Versus, MoveEffects.WinKaito, MoveEffects.WinRen);
+
         [MenuItem("Concept Haus/VFX/Build Fight Text")]
         public static void BuildFightText()
         {
@@ -92,8 +102,17 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             lib.SetPaint(DriveImpactEffects.BodyPaint, DriveImpactEffects.Palette());
             lib.SetBodyFire(FireEffects.BodyFire);
             lib.SetBodyKi(KiEffects.BodyKi);
+            SetOverlays(lib);
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>The paint on the body and round the picture.</summary>
+        static void SetOverlays(VfxLibrary lib)
+        {
+            lib.SetBodyTint(BodyTintMaterial("M_BodyTint"));
+            lib.SetScreenMaterials(ScreenMaterial("M_ScreenInkWipe", "ConceptHaus/Screen/InkWipe", FireEffects.Paint_),
+                ScreenMaterial("M_ScreenSpeedLines", "ConceptHaus/Screen/SpeedLines", FireEffects.Paint_));
         }
 
         static VfxLibrary.Entry SavePrefab(GameObject go)
@@ -113,11 +132,11 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             var builders = new List<Func<GameObject>>
             {
                 HitSparkEffects.Light, HitSparkEffects.Medium, HitSparkEffects.Heavy, HitSparkEffects.Counter, HitSparkEffects.Punish, HitSparkEffects.Block,
-                HitSparkEffects.ThrowBreak, DustLand, DustKnockdown, KoBurst,
-                DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, DriveParry, DriveRushEffects.Trail, DriveRushEffects.Kick, HitSparkEffects.RushFist, HitSparkEffects.RushHit, Burnout,
-                KiEffects.Charge, KiEffects.Orb, KiEffects.Launch, KiEffects.Unwind, KiEffects.Hit, KiEffects.Blocked, KiEffects.Clash, StrikeTrailEffects.KaitoRisingFist, StrikeTrailEffects.KaitoCycloneKick, StrikeTrailEffects.KaitoSpearKick, KaitoStormFocus, KaitoThunderPalm, KaitoSuperAura,
-                CineVsFireworks, CineIntroHaze, CineWinKaito, CineWinRen,
-                FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, FireEffects.Clash, StrikeTrailEffects.RenRisingFlame, StrikeTrailEffects.RenThunderStep, StrikeTrailEffects.RenCycloneKick, FireEffects.Burning, RenGroundFire, RenSuperAura,
+                HitSparkEffects.ThrowBreak, MoveEffects.Land, MoveEffects.Knockdown, MoveEffects.Ko,
+                DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, MoveEffects.Parry, MoveEffects.Parried, DriveRushEffects.Trail, DriveRushEffects.Kick, HitSparkEffects.RushFist, HitSparkEffects.RushHit, MoveEffects.Burnout,
+                KiEffects.Charge, KiEffects.Orb, KiEffects.Launch, KiEffects.Unwind, KiEffects.Hit, KiEffects.Blocked, KiEffects.Clash, StrikeTrailEffects.KaitoRisingFist, StrikeTrailEffects.KaitoCycloneKick, StrikeTrailEffects.KaitoSpearKick, StrikeTrailEffects.KaitoHeavenlyFist, SuperEffects.KaitoStorm, SuperEffects.KaitoAura,
+                MoveEffects.Versus, MoveEffects.Haze, MoveEffects.WinKaito, MoveEffects.WinRen,
+                FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, FireEffects.Clash, StrikeTrailEffects.RenRisingFlame, StrikeTrailEffects.RenThunderStep, StrikeTrailEffects.RenCycloneKick, StrikeTrailEffects.RenInfernoDragon, StrikeTrailEffects.RenBlazingHeel, FireEffects.Burning, SuperEffects.RenStorm, SuperEffects.RenAura,
             };
 
             var entries = new List<VfxLibrary.Entry>();
@@ -130,13 +149,11 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 AssetDatabase.CreateAsset(lib, LibraryPath);
             }
             lib.SetEntries(entries);
-            lib.SetBodyTint(BodyTintMaterial("M_BodyTint"));
             lib.SetTextStyle(FightTextBuilder.Build());
             lib.SetPaint(DriveImpactEffects.BodyPaint, DriveImpactEffects.Palette());
             lib.SetBodyFire(FireEffects.BodyFire);
             lib.SetBodyKi(KiEffects.BodyKi);
-            lib.SetScreenMaterials(ScreenMaterial("M_ScreenInkWipe", "ConceptHaus/Screen/InkWipe", "T_InkWipe"),
-                ScreenMaterial("M_ScreenSpeedLines", "ConceptHaus/Screen/SpeedLines", "T_SpeedLines"));
+            SetOverlays(lib);
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
             Debug.Log($"VFX library built: {entries.Count} effects.");

@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace ConceptHaus.Fighting.View.Vfx
 {
     /// <summary>
-    /// Full-screen cinematic effects that game code triggers: the round-start greyscale ink wipe, the super
-    /// backdrop (dim, vignette and character speed lines), the KO flash and drain, and white flashes.
+    /// Full-screen cinematic effects that game code triggers: the ink wipe that starts a round and hides a cut, the super
+    /// backdrop (dim, vignette and brush marks in the fighter's paint), and the KO's impact frame and drain.
     /// Only the look lives here: cameras, freezes and slow motion stay with whoever calls these.
     /// Runs on the game clock: hit-stop and super freeze only stop the sim, so it keeps playing through them.
     /// The super's dim and speed lines are drawn by the camera, after the fight and before the HUD, and leave out what is
@@ -36,18 +36,21 @@ namespace ConceptHaus.Fighting.View.Vfx
         ColorAdjustments _color;
         Vignette _vignette;
 
-        // timelines (seconds; start < 0 = idle)
-        float _wipeStart = -1f, _wipeLength;
-        float _superStart = -1f, _superLength;
+        // timelines (seconds; negative infinity = idle)
+        float _wipeStart = float.NegativeInfinity, _wipeLength;
+        float _superStart = float.NegativeInfinity, _superLength;
         Backdrop _superWho;
-        float _koStart = -1f, _koLength;
-        float _flashStart = -1f, _flashLength;
+        float _koStart = float.NegativeInfinity, _koLength;
+        const float ImpactSeconds = 0.05f;
+        float _cutStart = float.NegativeInfinity, _cutLength;
         Color _flashColor;
+        /// <summary>Length of the wipe's strokes in picture widths: a band for a round, all of the picture for a cut.</summary>
+        const float RoundTail = 0.55f, CutTail = 2f, Covered = 1.33f, Clear = 3.75f;
         float? _clock;
 
         // evaluated each frame
-        float _sat, _vig, _dim, _ink, _lines, _flash;
-        Color _vigColor = Color.black, _linesColor;
+        float _sat, _vig, _dim, _ink, _inkTail, _lines, _flash;
+        Color _vigColor = Color.black, _linesColor, _linesSecond, _linesInk;
 
         /// <summary>The scene's ScreenFx, created on first use from the library's screen materials.</summary>
         public static ScreenFx Ensure(VfxLibrary library)
@@ -144,10 +147,13 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// <summary>KO: white flash, then a colour drain with a heavy vignette that eases back.</summary>
         public void KoFlash(float seconds = 1.6f) { _koStart = Now; _koLength = seconds; }
 
-        /// <summary>A plain full-screen flash that fades out (white-out into the intro, hit flashes).</summary>
-        public void Flash(Color color, float seconds = 0.25f) { _flashStart = Now; _flashLength = seconds; _flashColor = color; }
+        /// <summary>Paints the whole picture over and wipes it free again; what is behind can change half way.</summary>
+        public void PaintCut(float seconds) { _cutStart = Now; _cutLength = seconds; }
 
-        public void StopAll() { _wipeStart = _superStart = _koStart = _flashStart = -1f; }
+        /// <summary>The second half of <see cref="PaintCut"/>: the picture starts under paint.</summary>
+        public void Reveal(float seconds) { _cutStart = Now - seconds; _cutLength = seconds * 2f; }
+
+        public void StopAll() { _wipeStart = _superStart = _koStart = _cutStart = float.NegativeInfinity; }
 
         /// <summary>Editor previews: evaluate at a fixed clock instead of game time.</summary>
         public void SetClock(float? seconds) { _clock = seconds; Evaluate(); }
@@ -160,13 +166,13 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         void Evaluate()
         {
-            _sat = 0f; _vig = 0f; _dim = 0f; _ink = -1f; _lines = 0f; _flash = 0f;
+            _sat = 0f; _vig = 0f; _dim = 0f; _ink = -1f; _inkTail = RoundTail; _lines = 0f; _flash = 0f;
             _vigColor = Color.black;
 
             if (Active(_wipeStart, _wipeLength, out float w))
             {
                 // grey hold, then the brush sweeps and colour comes back behind it
-                _ink = Mathf.Lerp(-0.1f, 1.5f, Mathf.InverseLerp(0.12f, 0.95f, w));
+                _ink = Mathf.Lerp(-0.1f, 2.05f, Mathf.InverseLerp(0.08f, 1f, w));
                 _sat = Mathf.Max(_sat, 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.3f, 0.9f, w)));
             }
             if (Active(_superStart, _superLength, out float s))
@@ -176,20 +182,26 @@ namespace ConceptHaus.Fighting.View.Vfx
                 _vig = Mathf.Max(_vig, 0.45f * env);
                 _sat = Mathf.Max(_sat, 0.35f * env);
                 _lines = env;
-                _linesColor = _superWho == Backdrop.Ren ? new Color(1f, 0.82f, 0.15f, 0.9f) : new Color(0.45f, 0.7f, 1f, 0.8f);
+                bool ren = _superWho == Backdrop.Ren;
+                _linesColor = ren ? new Color(1f, 0.16f, 0.01f) : new Color(0.03f, 0.3f, 1f);
+                _linesSecond = ren ? new Color(1f, 0.6f, 0.02f) : new Color(0.6f, 0.87f, 1f);
+                _linesInk = ren ? new Color(0.09f, 0.01f, 0.03f) : new Color(0.02f, 0.03f, 0.14f);
                 _vigColor = _superWho == Backdrop.Ren ? new Color(0.25f, 0.05f, 0f) : new Color(0.05f, 0.02f, 0.2f);
             }
             if (Active(_koStart, _koLength, out float k))
             {
                 float t = k * _koLength;
-                _flash = Mathf.Max(_flash, Mathf.Clamp01(1f - t / 0.18f) * 0.85f);
+                _flash = t < ImpactSeconds ? 0.9f : 0f; // one hard frame, as in a drawn fight
                 if (_flash > 0f) _flashColor = Color.white;
                 float drain = Envelope(t, _koLength, 0.1f, 0.6f);
                 _sat = Mathf.Max(_sat, 0.75f * drain);
                 _vig = Mathf.Max(_vig, 0.3f * drain);
             }
-            if (Active(_flashStart, _flashLength, out float f))
-                _flash = Mathf.Max(_flash, 1f - f);
+            if (Active(_cutStart, _cutLength, out float f))
+            {
+                _ink = f < 0.5f ? Mathf.Lerp(-0.1f, Covered, f * 2f) : Mathf.Lerp(Covered, Clear, f * 2f - 1f);
+                _inkTail = CutTail;
+            }
 
             if (_volume != null)
             {
@@ -205,7 +217,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         bool Active(float start, float length, out float t)
         {
             t = 0f;
-            if (start < 0f || length <= 0f) return false;
+            if (float.IsNegativeInfinity(start) || length <= 0f) return false;
             t = (Now - start) / length;
             return t >= 0f && t <= 1f;
         }
@@ -226,18 +238,30 @@ namespace ConceptHaus.Fighting.View.Vfx
             _linesImage.enabled = _lines > 0.001f && _speedLines != null && _linesTex != null;
             if (_linesImage.enabled)
             {
-                var c = _linesColor;
-                c.a *= _lines;
-                _speedLines.SetColor("_Color", c);
-                _speedLines.SetFloat("_Aspect", Screen.width / Mathf.Max(1f, Screen.height));
-                _speedLines.SetFloat("_Frame", Mathf.Floor(Now * 12f));
+                SetLines(Screen.width / Mathf.Max(1f, Screen.height));
             }
 
             _inkImage.enabled = _ink > -1f && _inkWipe != null && _inkTex != null;
-            if (_inkImage.enabled) _inkWipe.SetFloat("_Progress", _ink);
+            if (_inkImage.enabled) SetWipe();
 
             _flashImage.enabled = _flash > 0.001f;
             if (_flashImage.enabled) _flashImage.color = new Color(_flashColor.r, _flashColor.g, _flashColor.b, _flash * _flashColor.a);
+        }
+
+        void SetLines(float aspect)
+        {
+            _speedLines.SetColor("_Color", _linesColor);
+            _speedLines.SetColor("_Second", _linesSecond);
+            _speedLines.SetColor("_Ink", _linesInk);
+            _speedLines.SetFloat("_Aspect", aspect);
+            _speedLines.SetFloat("_Amount", _lines);
+            _speedLines.SetFloat("_Frame", Mathf.Floor(Now * 10f) % 64f);
+        }
+
+        void SetWipe()
+        {
+            _inkWipe.SetFloat("_Progress", _ink);
+            _inkWipe.SetFloat("_Tail", _inkTail);
         }
 
         /// <summary>Draws the overlay layers into the current render target (editor previews; at runtime the canvases draw them).</summary>
@@ -246,16 +270,12 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (_dim > 0.001f) Solid(screen, new Color(0f, 0f, 0f, _dim));
             if (_lines > 0.001f && _speedLines != null && _linesTex != null)
             {
-                var c = _linesColor;
-                c.a *= _lines;
-                _speedLines.SetColor("_Color", c);
-                _speedLines.SetFloat("_Aspect", screen.width / Mathf.Max(1f, screen.height));
-                _speedLines.SetFloat("_Frame", Mathf.Floor(Now * 12f));
+                SetLines(screen.width / Mathf.Max(1f, screen.height));
                 Graphics.DrawTexture(screen, _linesTex, _speedLines);
             }
             if (_ink > -1f && _inkWipe != null && _inkTex != null)
             {
-                _inkWipe.SetFloat("_Progress", _ink);
+                SetWipe();
                 Graphics.DrawTexture(screen, _inkTex, _inkWipe);
             }
             if (_flash > 0.001f) Solid(screen, new Color(_flashColor.r, _flashColor.g, _flashColor.b, _flash * _flashColor.a));

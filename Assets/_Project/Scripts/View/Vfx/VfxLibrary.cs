@@ -112,6 +112,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string DriveImpactPunish = "Drive_ImpactPunish";
         public const string DriveImpactBlock = "Drive_ImpactBlock";
         public const string DriveParry = "Drive_Parry";
+        public const string DriveParryHit = "Drive_ParryHit";
         public const string DriveRush = "Drive_Rush";
         public const string DriveRushKick = "Drive_RushKick";
         public const string DriveRushFist = "Drive_RushFist";
@@ -130,7 +131,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string KaitoCycloneKick = "Kaito_CycloneKick";
         public const string KaitoSpearKick = "Kaito_SpearKick";
         public const string KaitoStormFocus = "Kaito_StormFocus";
-        public const string KaitoThunderPalm = "Kaito_ThunderPalm";
+        /// <summary>Heavenly Rising Fist, SA3 and Critical Art.</summary>
+        public const string KaitoHeavenlyFist = "Kaito_HeavenlyFist";
         public const string KaitoSuperAura = "Kaito_SuperAura";
 
         // Ren: fire
@@ -144,6 +146,9 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// <summary>Thunder Step, the lunging kick on 236K.</summary>
         public const string RenDragonHeel = "Ren_DragonHeel";
         public const string RenCycloneKick = "Ren_CycloneKick";
+        /// <summary>Inferno Dragon, SA3 and Critical Art.</summary>
+        public const string RenInfernoDragon = "Ren_InfernoDragon";
+        public const string RenBlazingHeel = "Ren_BlazingHeel";
         public const string RenBurn = "Ren_Burn";
         public const string RenGroundFire = "Ren_GroundFire";
         public const string RenSuperAura = "Ren_SuperAura";

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ConceptHaus.Fighting.View.Vfx
 {
     /// <summary>
-    /// Body tint overlay on a fighter: Burnout grey-out, burn fire rim, and each character's super glow.
+    /// Paint overlay on a fighter: a brushed rim and torn patches for Burnout, burning, crackling and each character's super.
     /// Adds one extra material (ConceptHaus/VFX/BodyTint) on the fighter's body renderers while a look is
     /// active and removes it when the look has faded out, so the fighter's own materials are never changed.
     /// Driven every frame by <see cref="EventPlayer"/> through <see cref="Show"/>.
@@ -22,6 +22,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         static readonly int RimPowerId = Shader.PropertyToID("_RimPower");
         static readonly int RimId = Shader.PropertyToID("_Rim");
         static readonly int FillColorId = Shader.PropertyToID("_FillColor");
+        static readonly int FillInkId = Shader.PropertyToID("_FillInk");
         static readonly int FillId = Shader.PropertyToID("_Fill");
         static readonly int NoiseScrollId = Shader.PropertyToID("_NoiseScroll");
         static readonly int NoiseAmountId = Shader.PropertyToID("_NoiseAmount");
@@ -288,8 +289,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (_weight > 0.001f)
             {
                 if (!_attached) Attach(true);
-                float pulse = _shown == Look.Burnout ? 0.85f + 0.15f * Mathf.Sin(Time.time * 6f) : 1f;
-                _overlay.SetFloat(WeightId, _weight * pulse);
+                _overlay.SetFloat(WeightId, _weight);
             }
             else if (_attached)
             {
@@ -328,42 +328,43 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         void Apply(Look look)
         {
+            var none = Color.black;
             switch (look)
             {
-                case Look.Burnout:
-                    Set(new Color(0.5f, 0.62f, 1f) * 0.8f, 3f, 0.7f, new Color(0.42f, 0.45f, 0.52f), 0.55f, 0.2f, new Vector4(0f, -0.3f, 2f, 2f));
+                case Look.Burnout: // worn out: dry grey paint on much of the cloth
+                    Set(new Color(0.56f, 0.6f, 0.68f), 3.2f, new Color(0.4f, 0.42f, 0.47f), new Color(0.1f, 0.1f, 0.13f), 0.34f, 1f, new Vector4(0f, -0.3f, 2f, 2f), true);
                     break;
                 case Look.Burn:
-                    // a thin burning outline, and no wash: the cloth keeps its own colour
-                    Set(new Color(1f, 0.5f, 0.08f) * 1.5f, 4.5f, 1f, Color.black, 0f, 0.7f, new Vector4(0f, -2.5f, 3f, 3f));
-                    _overlay.SetColor(SweepEdgeColorId, Color.black); // the climbing flames are its front
+                    // a thin burning outline; the coat is VfxBodyFire, and its climbing flames are the front
+                    Set(new Color(1f, 0.56f, 0.02f), 5f, none, none, 0f, 0.7f, new Vector4(0f, -2.5f, 3f, 3f), false);
                     break;
                 case Look.Ki:
-                    Set(new Color(0.25f, 0.6f, 1f) * 1.4f, 4.5f, 1f, Color.black, 0f, 0.6f, new Vector4(0.8f, -1f, 3f, 3f));
-                    _overlay.SetColor(SweepEdgeColorId, Color.black);
+                    Set(new Color(0.35f, 0.68f, 1f), 5f, none, none, 0f, 0.6f, new Vector4(0.8f, -1f, 3f, 3f), false);
                     break;
                 case Look.Drive:
-                    Set(_drive.main * 1.3f, 2.6f, 0.9f, _drive.ink, 0.08f, 0.35f, new Vector4(-0.6f, -0.8f, 2f, 2f));
+                    Set(_drive.main, 3.6f, none, none, 0f, 0.5f, new Vector4(-0.6f, -0.8f, 2f, 2f), true);
                     break;
                 case Look.SuperKaito:
-                    Set(new Color(0.3f, 0.6f, 1f) * 2.6f, 1.6f, 1.4f, new Color(0.15f, 0.3f, 0.7f), 0.18f, 0.55f, new Vector4(0.3f, -1.2f, 2.5f, 2.5f));
+                    Set(new Color(0.42f, 0.78f, 1f), 3f, new Color(0.03f, 0.3f, 1f), new Color(0.72f, 0.93f, 1f), 0.13f, 0.9f, new Vector4(0.3f, -1.2f, 2.5f, 2.5f), true);
                     break;
                 case Look.SuperRen:
-                    Set(new Color(1f, 0.5f, 0.12f) * 2.6f, 1.6f, 1.4f, new Color(0.6f, 0.2f, 0.05f), 0.18f, 0.75f, new Vector4(0f, -2f, 2.5f, 2.5f));
+                    Set(new Color(1f, 0.62f, 0.04f), 3f, new Color(0.95f, 0.16f, 0.01f), new Color(1f, 0.8f, 0.1f), 0.13f, 0.9f, new Vector4(0f, -2f, 2.5f, 2.5f), true);
                     break;
             }
         }
 
-        void Set(Color rim, float power, float strength, Color fill, float fillAmount, float noise, Vector4 scroll)
+        /// <summary>The paint of a look: its rim, the patches on the cloth, and whether its front is drawn as it climbs.</summary>
+        void Set(Color rim, float thin, Color patch, Color patchEdge, float share, float torn, Vector4 run, bool frontLine)
         {
             _overlay.SetColor(ColorId, rim);
-            _overlay.SetColor(SweepEdgeColorId, rim * 1.6f);
-            _overlay.SetFloat(RimPowerId, power);
-            _overlay.SetFloat(RimId, strength);
-            _overlay.SetColor(FillColorId, fill);
-            _overlay.SetFloat(FillId, fillAmount);
-            _overlay.SetFloat(NoiseAmountId, noise);
-            _overlay.SetVector(NoiseScrollId, scroll);
+            _overlay.SetColor(SweepEdgeColorId, frontLine ? rim : Color.black);
+            _overlay.SetFloat(RimPowerId, thin);
+            _overlay.SetFloat(RimId, 1f);
+            _overlay.SetColor(FillColorId, patch);
+            _overlay.SetColor(FillInkId, patchEdge);
+            _overlay.SetFloat(FillId, share);
+            _overlay.SetFloat(NoiseAmountId, torn);
+            _overlay.SetVector(NoiseScrollId, run);
         }
 
         void OnDestroy()

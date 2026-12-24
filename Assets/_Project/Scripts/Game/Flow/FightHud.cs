@@ -39,7 +39,6 @@ namespace ConceptHaus.Fighting.Game
         Side _p1, _p2;
         Text _timer, _introHeader, _introName, _introTag, _introProfile;
         RectTransform _introCard, _intro, _barTop, _barBottom;
-        Image _flash;
         string _p1Profile = "", _p2Profile = "";
         string _p1Name = "KAITO", _p2Name = "REN", _p1Tag = "", _p2Tag = "";
         FightTextBoard _text;
@@ -220,7 +219,7 @@ namespace ConceptHaus.Fighting.Game
             UpdateCall(s, c);
         }
 
-        /// <summary>Walk-in overlay: letterbox bars, a profile card per close-up, and the VS flash at the cut.</summary>
+        /// <summary>Walk-in overlay: letterbox bars, a profile card per close-up, and the VS card.</summary>
         void BuildIntro(Transform canvas)
         {
             _intro = new GameObject("Intro", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -236,10 +235,6 @@ namespace ConceptHaus.Fighting.Game
             _introTag = CardText(_introCard, 30, UiKit.Ink, 0.4f, 0.52f);
             _introProfile = CardText(_introCard, 30, new Color(0.85f, 0.87f, 0.92f), 0.02f, 0.4f);
             _introProfile.verticalOverflow = VerticalWrapMode.Overflow;
-
-            var flash = Box(_intro, "Flash", new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, Color.clear);
-            Stretch(flash);
-            _flash = flash.GetComponent<Image>();
         }
 
         Text CardText(RectTransform card, int size, Color color, float yMin, float yMax)
@@ -292,10 +287,8 @@ namespace ConceptHaus.Fighting.Game
                 _introProfile.text = first ? _p1Profile : _p2Profile;
             }
 
-            // VS slams in at the two-shot's end; a white-orange flash peaks on the cut.
+            // VS slams in at the two-shot's end; the match wipes paint over the cut.
             if (_text != null) _text.Versus(shot == ConceptHaus.Fighting.View.MatchIntro.Shot.Versus);
-            float flash = 1f - Mathf.Abs(t - cut) / 0.25f;
-            _flash.color = new Color(1f, 0.85f, 0.55f, Mathf.Clamp01(flash));
         }
 
         static float Smooth01(float x)
