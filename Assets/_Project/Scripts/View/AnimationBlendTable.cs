@@ -132,15 +132,14 @@ namespace ConceptHaus.Fighting.View
                 new CategoryRule(BlendCategory.Dash, BlendCategory.Neutral, 3),
                 new CategoryRule(BlendCategory.Down, BlendCategory.Neutral, 4),
                 new CategoryRule(BlendCategory.Down, BlendCategory.Attack, 2),
-                // One staged pose after another shows each as it is made; the walk-in and the entrance have a rule of their own.
+                // One staged pose after another shows each as it is made. The entrance goes on in the very pose the walk-in
+                // ends in, with the hands on their way: a blend would hold them still for a moment.
                 new CategoryRule(BlendCategory.Pose, BlendCategory.Pose, 0),
                 // Out of the walk-in, entrance or victory pose into the fight.
                 new CategoryRule(BlendCategory.Pose, BlendCategory.Any, 4),
             };
             keys = new List<KeyRule>
             {
-                // The walk-in ends standing, where the entrance begins.
-                new KeyRule(FighterAnimationSet.Keys.WalkIn, FighterAnimationSet.Keys.Intro, 6),
                 // The stride can be anywhere when the walk stops.
                 new KeyRule(FighterAnimationSet.Keys.WalkForward, FighterAnimationSet.Keys.Idle, 5),
                 new KeyRule(FighterAnimationSet.Keys.WalkBack, FighterAnimationSet.Keys.Idle, 5),

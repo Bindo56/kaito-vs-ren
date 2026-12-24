@@ -95,9 +95,32 @@ namespace ConceptHaus.Fighting.Tests
             var a = stage.Bone(0, HumanBodyBones.RightMiddleProximal);
             var b = stage.Bone(1, HumanBodyBones.RightMiddleProximal);
             Assert.Less(a.x, b.x);
-            Assert.That(b.x - a.x, Is.InRange(0.02f, 0.09f), "knuckle to knuckle");
+            Assert.That(FistFront(stage.View[1], -1f) - FistFront(stage.View[0], 1f), Is.InRange(-0.01f, 0.005f), "skin to skin, not one fist in the other");
             Assert.Less(Mathf.Abs(a.y - b.y) + Mathf.Abs(a.z - b.z), 0.03f);
             Assert.Less(Vector3.Distance((a + b) * 0.5f, MatchIntro.BumpPoint), 0.08f, "the splash is where the fists are");
+        }
+
+        /// <summary>How far the skin of the right fist reaches along x, to the right (1) or to the left (-1).</summary>
+        static float FistFront(FighterView view, float side)
+        {
+            var hand = view.Model.GetBoneTransform(HumanBodyBones.RightHand);
+            float front = float.MinValue;
+            var mesh = new Mesh();
+            foreach (var skin in view.Model.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (skin.name != "Body") continue;
+                skin.BakeMesh(mesh, true);
+                var points = mesh.vertices;
+                var weights = skin.sharedMesh.boneWeights;
+                var bones = skin.bones;
+                for (int i = 0; i < points.Length; i++)
+                {
+                    var bone = bones[weights[i].boneIndex0];
+                    if (bone != null && bone.IsChildOf(hand)) front = Mathf.Max(front, side * skin.transform.TransformPoint(points[i]).x);
+                }
+            }
+            Object.DestroyImmediate(mesh);
+            return side * front;
         }
 
         [Test]
@@ -107,6 +130,7 @@ namespace ConceptHaus.Fighting.Tests
             var bones = new[] { HumanBodyBones.Hips, HumanBodyBones.Head, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot,
                 HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm };
             var last = new Vector3[bones.Length];
+            var turned = new Quaternion[bones.Length];
             for (int i = 0; i * Step < MatchIntro.CutTime - Step; i++)
             {
                 stage.At(i * Step);
@@ -115,6 +139,9 @@ namespace ConceptHaus.Fighting.Tests
                     var at = stage.Bone(1, bones[n]);
                     if (i > 0) Assert.Less(Vector3.Distance(at, last[n]), 0.10f, $"{fighter} {bones[n]} at frame {i}");
                     last[n] = at;
+                    var turn = stage.View[1].Model.GetBoneTransform(bones[n]).localRotation;
+                    if (i > 0) Assert.Less(Quaternion.Angle(turn, turned[n]), 30f, $"{fighter} {bones[n]} flips over at frame {i}");
+                    turned[n] = turn;
                 }
             }
         }

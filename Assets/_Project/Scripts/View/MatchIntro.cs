@@ -32,7 +32,7 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Half the distance between the two, set so that the fists touch.</summary>
         public const float HalfGap = 0.68f;
         /// <summary>Where the fists meet.</summary>
-        public static readonly Vector3 BumpPoint = new Vector3(0f, 1.32f, StopZ - 0.24f);
+        public static readonly Vector3 BumpPoint = new Vector3(0f, 1.26f, StopZ - 0.23f);
 
         public struct Placement
         {

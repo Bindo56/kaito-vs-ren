@@ -98,9 +98,10 @@ def foot(steps, f):
         peel = ease(f, lift - 13, lift)                    # the heel comes up over the ball of the foot
         return ahead + 0.035 * peel, 0.075 * peel, 14 * (1 - ease(landed, 0, 7)) - 30 * peel
     x = (f - lift) / swing
+    heel = 14 if nxt < WALK_END - 20 else 0                 # the last step is set down flat beside the other foot
     x2 = x * x * (3 - 2 * x)
     y = place + 0.035 + (goal - place - 0.035) * x2 - walked(f)
-    return y, 0.075 * (1 - x) ** 1.5 + 0.075 * math.sin(math.pi * x) * (1 - 0.35 * x) + 0.02 * x * (1 - x), -30 * (1 - x) ** 2 + 14 * x * x
+    return y, 0.075 * (1 - x) ** 1.5 + 0.075 * math.sin(math.pi * x) * (1 - 0.35 * x) + 0.02 * x * (1 - x), -30 * (1 - x) ** 2 + heel * x * x
 
 
 def walk(steps, f, swagger):
@@ -118,7 +119,7 @@ def walk(steps, f, swagger):
     knock = math.cos(2 * phase - 1.5) * on                 # the step arriving in the shoulders
     arms = {}
     for side, sign, size in (("L", 1, 1.0), ("R", -1, 0.86)):
-        swing = sign * late(0.55) * 0.155 * size * (1 + 0.45 * swagger)  # each arm goes with the other leg; + is backwards
+        swing = sign * late(0.55) * 0.195 * size * (1 + 0.17 * swagger)  # each arm goes with the other leg; + is backwards
         ahead, behind = max(-swing, 0.0), max(swing, 0.0)
         arms[side] = dict(
             # The forearm folds on the way forward and in across the body, and hangs long on the way back.
@@ -140,8 +141,8 @@ CONTROLS = {                                                 # value of a contro
     "hips": (0, 0, 0), "hips_rot": (0, 0, 0), "spine": (0, 0, 0), "chest": (0, 0, 0), "upperchest": (0, 0, 0),
     "neck": (0, 0, 0), "head": (0, 0, 0), "fist_L": 0.45, "fist_R": 0.45,
 }
-SIDE_L = dict(reach=(0.31, -0.015, 0.862), elbow=(0.45, 1, -0.1), hand=(0.06, -0.12, -1), knuckles=(-0.25, -1, 0.1), shrug=(0, 3, -2))
-SIDE_R = dict(reach=(-0.31, -0.015, 0.862), elbow=(-0.45, 1, -0.1), hand=(-0.06, -0.12, -1), knuckles=(0.25, -1, 0.1), shrug=(0, -3, 2))
+SIDE_L = dict(reach=(0.265, -0.015, 0.870), elbow=(0.25, 1, -0.1), hand=(0.06, -0.12, -1), knuckles=(-0.25, -1, 0.1), shrug=(0, 3, -2))
+SIDE_R = dict(reach=(-0.265, -0.015, 0.870), elbow=(-0.25, 1, -0.1), hand=(-0.06, -0.12, -1), knuckles=(0.25, -1, 0.1), shrug=(0, -3, 2))
 
 
 def arm_track(side, keys):
@@ -327,7 +328,7 @@ def shifted(spec, x=0.0, y=0.0, z=0.0):
 
 # The fist bump:
 # The right fist swings from low behind the hip, out to the side, and meets the other one half way.
-BUMP_AT = (-0.455, -0.20, 1.20)
+BUMP_AT = (-0.416, -0.20, 1.20)
 FIST_SIDE = dict(hand=(-1, -0.04, 0.05), knuckles=(0.0, -0.45, 1), elbow=(0.15, 0.75, -1))
 
 
