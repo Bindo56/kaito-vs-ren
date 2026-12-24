@@ -42,6 +42,7 @@ LOOSE = {
     "LittleProximal": (0.6422, 0.7610, 0.0416, 0.0823), "LittleIntermediate": (0.7332, 0.5983, -0.1305, 0.2957), "LittleDistal": (0.7948, 0.5328, -0.1361, 0.2568),
 }
 # Furthest the knuckles may point away from the line of the forearm, degrees: a closed fist, and what an open hand adds.
+# A hand on its way to a fist (from FIRM_FROM) already keeps its wrist as straight as one.
 FIST_BEND, OPEN_BEND = 8.0, 45.0
 # Forearm roll over a clip (Poser._rolls): degrees either way the forearm turns freely, how strongly a frame holds on to the roll it
 # asks for, the same for a pose that names no knuckle line, and how strongly neighbouring frames hold together.
@@ -351,7 +352,7 @@ class Poser:
             posed[f"{s}Shoulder"] = m
             self._raise_collar(s, posed, spec)
             claw = _claw_weight(pose, s[0])
-            limit = FIST_BEND + OPEN_BEND * (1.0 - min(max(pose.get(f"fist_{s[0]}", 1.0), 0.0), 1.0))
+            limit = FIST_BEND + OPEN_BEND * max(0.0, 1.0 - max(pose.get(f"fist_{s[0]}", 1.0), 0.0) / FIRM_FROM)
             if "reach" in spec:  # two-bone IK: put the wrist on a point, elbow toward the pole
                 spec = dict(spec)
                 up = self._inherit(f"{s}UpperArm", posed)
