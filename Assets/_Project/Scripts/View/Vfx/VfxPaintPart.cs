@@ -237,6 +237,14 @@ namespace ConceptHaus.Fighting.View.Vfx
             _gap = gap;
         }
 
+        /// <summary>Puts one of the drawings on screen for this picture (<see cref="VfxEffect.WarmDrawing"/>).</summary>
+        public void WarmDrawing(int index)
+        {
+            if (_renderer == null) return;
+            if (drawings != null && drawings.Length > 0) _filter.sharedMesh = drawings[index % drawings.Length];
+            _renderer.enabled = true;
+        }
+
         public override void Evaluate(float time, float stopTime)
         {
             if (_renderer == null)

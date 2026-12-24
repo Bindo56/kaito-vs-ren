@@ -131,5 +131,22 @@ namespace ConceptHaus.Fighting.Tests
                 Assert.IsFalse(part.GetComponent<Renderer>().enabled, part.name);
             }
         }
+
+        [Test]
+        public void WarmingUp_ShowsEveryDrawing([ValueSource(nameof(All))] string id)
+        {
+            var trail = Spawn(id);
+            var fx = trail.GetComponent<VfxEffect>();
+            fx.Play();
+            var part = trail.onPath[0];
+            var seen = new HashSet<Mesh>();
+            for (int i = 0; i < part.drawings.Length; i++)
+            {
+                fx.WarmDrawing(i);
+                Assert.IsTrue(part.GetComponent<Renderer>().enabled);
+                seen.Add(part.GetComponent<MeshFilter>().sharedMesh);
+            }
+            Assert.AreEqual(part.drawings.Length, seen.Count);
+        }
     }
 }

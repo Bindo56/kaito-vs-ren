@@ -321,7 +321,11 @@ namespace ConceptHaus.Fighting.View
 
         static readonly string[] TrailIds = { VfxIds.KaitoRisingFist, VfxIds.KaitoCycloneKick, VfxIds.KaitoSpearKick, VfxIds.RenRisingFlame, VfxIds.RenCycloneKick, VfxIds.RenDragonHeel };
 
-        const int WarmPictures = 3;
+        static readonly string[] DustIds = { VfxIds.DustLand, VfxIds.DustKnockdown };
+
+        const int WarmPictures = 12;
+        /// <summary>Seconds the warmed effects go on per picture: together enough for the latest thing in them to come out.</summary>
+        const float WarmStep = 3f / Simulation.TicksPerSecond;
         /// <summary>Out of sight behind the backdrop, but still in the camera's view.</summary>
         const float WarmDepth = 30f;
         int _warmPictures;
@@ -340,22 +344,25 @@ namespace ConceptHaus.Fighting.View
                 foreach (string id in FireIds) vfx.Prewarm(id, 2);
                 foreach (string id in KiIds) vfx.Prewarm(id, 2);
                 foreach (string id in TrailIds) vfx.Prewarm(id, 1);
-                foreach (var ids in new[] { SparkIds, KiIds, FireIds, TrailIds })
+                foreach (string id in DustIds) vfx.Prewarm(id, 1);
+                foreach (var ids in new[] { SparkIds, KiIds, FireIds, TrailIds, DustIds })
                     foreach (string id in ids)
                     {
                         var fx = vfx.Spawn(id, new Vector3(x, 2f, WarmDepth));
                         if (fx == null) continue;
-                        bool drawn = fx.TryGetComponent<VfxTrail>(out var trail);
-                        if (drawn) trail.Warm(fx.transform.position);
-                        fx.Advance((drawn ? TrailContactFrame : 4f) / Simulation.TicksPerSecond);
+                        if (fx.TryGetComponent<VfxTrail>(out var trail)) trail.Warm(fx.transform.position);
                         _warming.Add(fx);
                     }
             }
-            else if (_warmPictures > WarmPictures)
+            // one that has ended is back in the pool and may be in use
+            _warming.RemoveAll(fx => fx == null || !fx.IsPlaying);
+            foreach (var fx in _warming)
             {
-                foreach (var fx in _warming) if (fx != null) fx.Cut();
-                _warming.Clear();
+                if (_warmPictures > WarmPictures) { fx.Cut(); continue; }
+                fx.Advance(WarmStep);
+                fx.WarmDrawing(_warmPictures - 1);
             }
+            if (_warmPictures > WarmPictures) _warming.Clear();
         }
 
         /// <summary>Picks the spark: caught in a move first, then the hit out of a Drive Rush, then the button's strength.</summary>

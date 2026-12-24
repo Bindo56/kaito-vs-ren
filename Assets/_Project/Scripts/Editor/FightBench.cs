@@ -20,6 +20,8 @@ namespace ConceptHaus.Fighting.Editor
     /// Drive Rushes played with real inputs at normal speed. Every frame waits for the graphics card, so a time is the
     /// whole cost of that frame. For batch mode; writes CH_OUT/bench.txt.
     /// CH_BENCH=fire plays Ren's fireballs instead: on a burning opponent, up close and against Kaito's ki blast; ki has Kaito throw them.
+    /// CH_BENCH=trails plays the strikes that draw a trail, the first half Kaito's and the second half Ren's.
+    /// CH_SECONDS=12 is a shorter run, enough to see the first use of everything.
     /// CH_TEXT=hud leaves the on-screen text out and CH_TEXT=off the whole HUD, to see what they cost.
     /// </summary>
     [InitializeOnLoad]
@@ -27,7 +29,8 @@ namespace ConceptHaus.Fighting.Editor
     {
         const string Pending = "ConceptHaus.FightBench";
         const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
-        const float WarmUp = 0.35f, Seconds = 44f, SceneSeconds = 2.2f;
+        const float WarmUp = 0.35f, SceneSeconds = 2.2f;
+        static readonly float Seconds = float.TryParse(System.Environment.GetEnvironmentVariable("CH_SECONDS"), out float s) ? s : 44f;
 
         struct AfterScripts { }
 
@@ -80,6 +83,19 @@ namespace ConceptHaus.Fighting.Editor
             new[] { "5HP", "hit", "236PP", "hit" },
         };
         static readonly bool Ki = System.Environment.GetEnvironmentVariable("CH_BENCH") == "ki", Fire = Ki || System.Environment.GetEnvironmentVariable("CH_BENCH") == "fire";
+
+        static readonly string[][] Strikes =
+        {
+            new[] { "623HP", "hit" },
+            new[] { "214KK", "hit" },
+            new[] { "236HK", "hit" },
+            new[] { "5HP", "hit", "623PP", "hit" },
+            new[] { "214HK", "hit" },
+            new[] { "236KK", "hit" },
+        };
+        static readonly bool Trails = System.Environment.GetEnvironmentVariable("CH_BENCH") == "trails";
+        static readonly HashSet<string> TrailIds = new HashSet<string> { View.Vfx.VfxIds.KaitoRisingFist, View.Vfx.VfxIds.KaitoCycloneKick, View.Vfx.VfxIds.KaitoSpearKick,
+            View.Vfx.VfxIds.RenRisingFlame, View.Vfx.VfxIds.RenCycloneKick, View.Vfx.VfxIds.RenDragonHeel };
 
         static MatchRunner _runner;
         static Camera _cam;
@@ -162,7 +178,7 @@ namespace ConceptHaus.Fighting.Editor
             g.P1.X = -apart;
             g.P2.X = apart;
             field.SetValue(_runner, g);
-            var steps = (Fire ? Fireballs[_scene % Fireballs.Length] : Combos[_scene % Combos.Length]).Select(w => w == "hit" ? Step.WaitHit() : w == "rush" ? Step.DriveRush() : Step.Press(_moves.Find(w))).ToList();
+            var steps = (Fire ? Fireballs[_scene % Fireballs.Length] : Trails ? Strikes[_scene % Strikes.Length] : Combos[_scene % Combos.Length]).Select(w => w == "hit" ? Step.WaitHit() : w == "rush" ? Step.DriveRush() : Step.Press(_moves.Find(w))).ToList();
             steps.Insert(0, Step.Hold(5, 25));
             _hands.Script.Begin(steps.ToArray(), steps.Count, 0);
             _theirs.Script.Clear();
@@ -183,6 +199,8 @@ namespace ConceptHaus.Fighting.Editor
                 }
                 return burning && ball ? "burning body and fireball" : burning ? "burning body" : ball ? "fireball" : "the rest";
             }
+            if (Trails)
+                return Object.FindObjectsByType<View.Vfx.VfxEffect>(FindObjectsSortMode.None).Any(fx => TrailIds.Contains(fx.Id)) ? "trail on screen" : "the rest";
             bool rush = f.ActionId == ActionId.DriveRush || (f.InMove && (f.Flags & FighterFlags.DriveRushBonus) != 0);
             return rush ? "Drive Rush and its hit" : _runner.State.P2.ComboHits > 0 ? "combo hits" : "the rest";
         }

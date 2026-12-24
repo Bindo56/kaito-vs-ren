@@ -147,6 +147,16 @@ namespace ConceptHaus.Fighting.View.Vfx
             foreach (var p in _parts) p.Evaluate(_time, _stopTime);
         }
 
+        /// <summary>
+        /// Shows one drawing of every paint part for this picture, whatever the time is, so that the graphics card has all of
+        /// them before the effect is first needed.
+        /// </summary>
+        public void WarmDrawing(int index)
+        {
+            if (!_playing) return;
+            foreach (var p in _paint) p.WarmDrawing(index);
+        }
+
         /// <summary>Stops emitting. Live particles finish; the effect then reports Finished.</summary>
         public void Stop()
         {
