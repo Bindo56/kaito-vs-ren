@@ -318,7 +318,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 3
-    contactRoom: 0.8
+    contactRoom: 1.04
     holdStrike: 0
     landing: 
   - key: 5LK
@@ -332,7 +332,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 4
-    contactRoom: 0.85
+    contactRoom: 0.95
     holdStrike: 0
     landing: 
   - key: 5MP
@@ -346,7 +346,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 0.93
+    contactRoom: 1.12
     holdStrike: 0
     landing: 
   - key: 5MK
@@ -360,7 +360,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 2
-    contactRoom: 1.05
+    contactRoom: 1.17
     holdStrike: 0
     landing: 
   - key: 5HP
@@ -374,7 +374,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 1.08
+    contactRoom: 1.26
     holdStrike: 0
     landing: 
   - key: 5HK
@@ -388,7 +388,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 2
-    contactRoom: 1.12
+    contactRoom: 1.24
     holdStrike: 0
     landing: 
   - key: 2LP
@@ -402,7 +402,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 3
-    contactRoom: 0.8
+    contactRoom: 1.04
     holdStrike: 0
     landing: 
   - key: 2LK
@@ -416,7 +416,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 4
-    contactRoom: 0.85
+    contactRoom: 0.95
     holdStrike: 0
     landing: 
   - key: 2MP
@@ -430,7 +430,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 0.88
+    contactRoom: 1.06
     holdStrike: 0
     landing: 
   - key: 2MK
@@ -444,7 +444,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 2
-    contactRoom: 0.96
+    contactRoom: 1.06
     holdStrike: 0
     landing: 
   - key: 2HP
@@ -458,7 +458,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 0.84
+    contactRoom: 1.02
     holdStrike: 0
     landing: 
   - key: 2HK
@@ -472,7 +472,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 2
-    contactRoom: 0.96
+    contactRoom: 1.08
     holdStrike: 0
     landing: 
   - key: j.LP
@@ -486,7 +486,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 3
-    contactRoom: 0.7
+    contactRoom: 0.97
     holdStrike: 0
     landing: 
   - key: j.LK
@@ -500,7 +500,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 4
-    contactRoom: 0.75
+    contactRoom: 0.87
     holdStrike: 0
     landing: 
   - key: j.MP
@@ -514,7 +514,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 0.75
+    contactRoom: 1.02
     holdStrike: 0
     landing: LandingKneel
   - key: j.MK
@@ -528,7 +528,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 4
-    contactRoom: 0.85
+    contactRoom: 0.97
     holdStrike: 0
     landing: 
   - key: j.HP
@@ -542,7 +542,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 0.8
+    contactRoom: 1.05
     holdStrike: 0
     landing: 
   - key: j.HK
@@ -556,7 +556,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 2
-    contactRoom: 0.9
+    contactRoom: 1.02
     holdStrike: 0
     landing: 
   - key: Throw
@@ -654,7 +654,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 1.08
+    contactRoom: 1.33
     holdStrike: 0
     landing: 
   - key: 623MP
@@ -668,7 +668,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 1.08
+    contactRoom: 1.33
     holdStrike: 0
     landing: 
   - key: 623HP
@@ -682,7 +682,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 1.08
+    contactRoom: 1.33
     holdStrike: 0
     landing: 
   - key: 623PP
@@ -696,7 +696,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 1.08
+    contactRoom: 1.33
     holdStrike: 0
     landing: 
   - key: 214LK
@@ -710,7 +710,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 2
-    contactRoom: 0.95
+    contactRoom: 1.05
     holdStrike: 1
     landing: 
   - key: 214MK
@@ -724,7 +724,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 2
-    contactRoom: 0.95
+    contactRoom: 1.05
     holdStrike: 1
     landing: 
   - key: 214HK
@@ -738,7 +738,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 2
-    contactRoom: 0.95
+    contactRoom: 1.05
     holdStrike: 1
     landing: 
   - key: 214KK
@@ -752,7 +752,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 2
-    contactRoom: 0.95
+    contactRoom: 1.05
     holdStrike: 1
     landing: 
   - key: 236LK
@@ -766,7 +766,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 4
-    contactRoom: 1.14
+    contactRoom: 1.24
     holdStrike: 0
     landing: 
   - key: 236MK
@@ -780,7 +780,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 4
-    contactRoom: 1.14
+    contactRoom: 1.24
     holdStrike: 0
     landing: 
   - key: 236HK
@@ -794,7 +794,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 4
-    contactRoom: 1.14
+    contactRoom: 1.24
     holdStrike: 0
     landing: 
   - key: 236KK
@@ -808,7 +808,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 4
-    contactRoom: 1.14
+    contactRoom: 1.24
     holdStrike: 0
     landing: 
   - key: Parry
@@ -892,7 +892,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 1.08
+    contactRoom: 1.26
     holdStrike: 0
     landing: 
   - key: SA1
@@ -906,7 +906,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 5
-    contactRoom: 1.14
+    contactRoom: 1.24
     holdStrike: 0
     landing: 
   - key: SA3
@@ -920,7 +920,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 1.12
+    contactRoom: 1.26
     holdStrike: 0
     landing: 
   - key: CA
@@ -934,7 +934,7 @@ MonoBehaviour:
     overrideBlend: 0
     blendIn: 0
     contactLimb: 1
-    contactRoom: 1.12
+    contactRoom: 1.26
     holdStrike: 0
     landing: 
   - key: Intro

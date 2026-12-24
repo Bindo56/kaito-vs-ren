@@ -178,22 +178,22 @@ namespace ConceptHaus.Fighting.Editor
 
         public static readonly Contact[] Contacts =
         {
-            new Contact("5LP", LH, 0.80f), new Contact("5LK", LF, 0.85f), new Contact("5MP", RH, 0.93f),
-            new Contact("5MK", RF, 1.05f), new Contact("5HP", RH, 1.08f), new Contact("5HK", RF, 1.12f),
-            new Contact("2LP", LH, 0.80f), new Contact("2LK", LF, 0.85f), new Contact("2MP", RH, 0.88f),
-            new Contact("2MK", RF, 0.96f), new Contact("2HP", RH, 0.84f), new Contact("2HK", RF, 0.96f),
-            new Contact("j.LP", LH, 0.70f), new Contact("j.LK", LF, 0.75f), new Contact("j.MP", RH, 0.75f),
-            new Contact("j.MK", LF, 0.85f), new Contact("j.HP", RH, 0.80f), new Contact("j.HK", RF, 0.90f),
-            new Contact("DI", RH, 1.08f), new Contact("Throw", Both, 0.80f), new Contact("BackThrow", Both, 0.80f),
+            new Contact("5LP", LH, 1.04f), new Contact("5LK", LF, 0.95f), new Contact("5MP", RH, 1.12f),
+            new Contact("5MK", RF, 1.17f), new Contact("5HP", RH, 1.26f), new Contact("5HK", RF, 1.24f),
+            new Contact("2LP", LH, 1.04f), new Contact("2LK", LF, 0.95f), new Contact("2MP", RH, 1.06f),
+            new Contact("2MK", RF, 1.06f), new Contact("2HP", RH, 1.02f), new Contact("2HK", RF, 1.08f),
+            new Contact("j.LP", LH, 0.97f), new Contact("j.LK", LF, 0.87f), new Contact("j.MP", RH, 1.02f),
+            new Contact("j.MK", LF, 0.97f), new Contact("j.HP", RH, 1.05f), new Contact("j.HK", RF, 1.02f),
+            new Contact("DI", RH, 1.26f), new Contact("Throw", Both, 0.80f), new Contact("BackThrow", Both, 0.80f),
             new Contact("236LP", Both, 1.14f), new Contact("236MP", Both, 1.14f), new Contact("236HP", Both, 1.14f), new Contact("236PP", Both, 1.14f),
-            new Contact("623LP", RH, 1.08f), new Contact("623MP", RH, 1.08f), new Contact("623HP", RH, 1.08f), new Contact("623PP", RH, 1.08f),
-            new Contact("214LK", RF, 0.95f, true), new Contact("214MK", RF, 0.95f, true), new Contact("214HK", RF, 0.95f, true), new Contact("214KK", RF, 0.95f, true),
-            new Contact("236LK", LF, 1.14f, fighter: "Kaito"), new Contact("236MK", LF, 1.14f, fighter: "Kaito"),
-            new Contact("236HK", LF, 1.14f, fighter: "Kaito"), new Contact("236KK", LF, 1.14f, fighter: "Kaito"),
-            new Contact("236LK", RF, 1.14f, fighter: "Ren"), new Contact("236MK", RF, 1.14f, fighter: "Ren"),
-            new Contact("236HK", RF, 1.14f, fighter: "Ren"), new Contact("236KK", RF, 1.14f, fighter: "Ren"),
-            new Contact("SA1", Both, 1.14f, fighter: "Kaito"), new Contact("SA3", RH, 1.12f, fighter: "Kaito"), new Contact("CA", RH, 1.12f, fighter: "Kaito"),
-            new Contact("SA1", RF, 1.12f, fighter: "Ren"), new Contact("SA3", RH, 1.12f, fighter: "Ren"), new Contact("CA", RH, 1.12f, fighter: "Ren"),
+            new Contact("623LP", RH, 1.33f), new Contact("623MP", RH, 1.33f), new Contact("623HP", RH, 1.33f), new Contact("623PP", RH, 1.33f),
+            new Contact("214LK", RF, 1.05f, true), new Contact("214MK", RF, 1.05f, true), new Contact("214HK", RF, 1.05f, true), new Contact("214KK", RF, 1.05f, true),
+            new Contact("236LK", LF, 1.24f, fighter: "Kaito"), new Contact("236MK", LF, 1.24f, fighter: "Kaito"),
+            new Contact("236HK", LF, 1.24f, fighter: "Kaito"), new Contact("236KK", LF, 1.24f, fighter: "Kaito"),
+            new Contact("236LK", RF, 1.24f, fighter: "Ren"), new Contact("236MK", RF, 1.24f, fighter: "Ren"),
+            new Contact("236HK", RF, 1.24f, fighter: "Ren"), new Contact("236KK", RF, 1.24f, fighter: "Ren"),
+            new Contact("SA1", Both, 1.24f, fighter: "Kaito"), new Contact("SA3", RH, 1.26f, fighter: "Kaito"), new Contact("CA", RH, 1.26f, fighter: "Kaito"),
+            new Contact("SA1", RF, 1.24f, fighter: "Ren"), new Contact("SA3", RH, 1.26f, fighter: "Ren"), new Contact("CA", RH, 1.26f, fighter: "Ren"),
         };
 
         public static Contact ContactFor(string key, string fighter) =>
