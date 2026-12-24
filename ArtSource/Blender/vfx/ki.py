@@ -3,7 +3,8 @@
     blender -b --factory-startup -P ki.py -- <parts> <fbx dir> <texture dir> <preview dir>
 
 parts: ki_ball1..8, ki_trail1..8, ki_gather1..8 (loops: drawing 8 leads back into drawing 1), ki_burst1..5, ki_splash1..6,
-ki_guard1..5, ki_fade1..5 (successive moments), ki_floor. A name without a number builds all its drawings.
+ki_guard1..5, ki_fade1..5 (successive moments), ki_rise1..8, ki_swirl1..8, ki_limb1..8 (loops, bent along the way of a fist or
+foot by the game), ki_foot1..5 (moments), ki_floor. A name without a number builds all its drawings.
 
 Where fire licks upwards and tears, ki turns: bands wound round a bright ball, ribbons that run off it like the thread of a
 screw, and waves that roll over into a curl, with fingers on the crest and drops thrown off it. In a loop everything goes
@@ -321,6 +322,100 @@ def fade(k):
     finish(f"KI_Fade{k}", [(back, 1700), (mid, 3400), (near, 1300), (core, 400)], (0, 0, 0), .9)
 
 
+# ---------------------------------------------------------------- along the way of a fist or foot, see fire.py: modelled straight, head at x = 0
+
+def rise(k):
+    """A rising punch: two broad ribbons run off the fist like the thread of a screw, wider the further down, and waves roll off
+    their outsides, flung the way they turn."""
+    clear()
+    phase = (k - 1) / 8
+    back, mid, near, crest = Layer(.16, 0, .014), Layer(.02, .5, .01), Layer(-.05, 1, .004), Layer(.05, .45, .01)
+    def wide(s): return .03 + .3 * ease(.05, 1.1, s)
+    def thread(s, a0, share=1.):
+        s = np.asarray(s, float)
+        a = a0 + phase * TURN - s * TURN / 1.5
+        r = np.array([wide(v) for v in s]) * share
+        return np.stack([-s, np.cos(a) * r * .5, np.sin(a) * r], -1), a
+    t = np.linspace(0, 1, 60)
+    for layer, a0, width, heat, share, end in ((back, .5, .11, (.2, .07), 1.08, 2.1), (mid, 0, .1, (.66, .4), 1., 2.05), (near, -.25, .022, (1, .74), .92, 1.6),
+                                               (back, math.pi + .4, .07, (.18, .08), 1.05, 1.5), (mid, math.pi, .066, (.86, .5), .96, 1.55), (near, math.pi + .3, .014, (1, .7), 1.02, 1.2)):
+        P, _ = thread(.03 + (end - .03) * t, a0, share)
+        W = width * np.minimum(1, (t / .2) ** .8 + .04) * np.maximum(.004, 1 - t) ** .7 * (1 + .14 * np.sin(t * 15 + a0 * 2))
+        stroke(layer, P, W, heat, (.2 + a0 * GOLD) % 1)
+    for j in range(6):  # waves off the outside
+        p = (phase + j / 6) % 1; seed = (.3 + j * GOLD) % 1
+        s = .35 + 1.45 * p
+        side = 1 if j % 2 else -1
+        alive = math.sin(math.pi * min(1, p * .95 + .08)) ** .7
+        root = np.array((-s, .02, side * wide(s) * .7))
+        long = (.44 + .3 * seed) * alive + .02
+        wave(crest, root + np.array((.12, 0, -side * .06)), (-.9, 0, side * .75), (1, 0, side * .3), long * 1.25, (.04 + .016 * seed) * alive + .002, 4.0 + .6 * seed, (.5, .72), seed, max(0, p - .72) * 1.4, 1 if p < .7 else 0, .15, (2, .07 + .08 * p, .015 * alive + .002))
+    for j in range(6):
+        p = (phase + j / 6) % 1
+        at, a = thread([.5 + 1.5 * p], j * 2.2, 1.35)
+        drop(mid, at[0], .02 * math.sin(math.pi * min(1, p * .9 + .1)) + .001, (-1, 0, math.cos(a[0]) * .8), 2.8, .7, j * .17)
+    finish(f"KI_Rise{k}", [(back, 1700), (mid, 4800), (near, 1500), (crest, 3400)], (0, 0, 0), 2.2, .009)
+
+
+def swirl(k):
+    """A kick: ribbons that run side by side off the foot, one over the other, and end in waves that roll over upwards."""
+    clear()
+    phase = (k - 1) / 8
+    back, mid, near, crest = Layer(.09, 0, .014), Layer(.01, .5, .009), Layer(-.045, 1, .004), Layer(-.01, .45, .01)
+    for layer, z0, width, heat, length, seed in ((back, .02, .085, (.2, .07), 1.95, .1), (mid, .085, .044, (.66, .4), 1.7, .3), (mid, -.005, .05, (.84, .5), 1.95, .5), (mid, -.085, .036, (.5, .3), 1.45, .8), (near, .045, .013, (1, .76), 1.5, .2), (near, -.045, .011, (1, .7), 1.2, .6)):
+        t = np.linspace(0, 1, 50); s = .02 + length * t
+        spread = np.array([ease(.05, .9, v) for v in s])
+        z = z0 * (.25 + 1.1 * spread) + .03 * np.sin(s * TURN / 1.0 - phase * TURN + seed * 5) * spread
+        P = np.stack([-s, .012 * np.cos(s * 6 + seed * 9), z], -1)
+        stroke(layer, P, width * np.minimum(1, (t / .2) ** .8 + .06) * np.maximum(.004, 1 - t) ** .75, heat, seed)
+    for j in range(5):
+        p = (phase + j / 5) % 1; seed = (.3 + j * GOLD) % 1
+        s = .2 + 1.5 * p
+        alive = math.sin(math.pi * min(1, p * .95 + .08)) ** .7
+        up = 1 if j != 3 else -1
+        long = (.4 + .34 * seed) * alive + .02
+        wave(crest, (-s + .14, 0, up * .02), (-1, 0, up * .3), (0, 0, up), long * 1.4, (.036 + .018 * seed) * alive + .002, 4.1 + .5 * seed, (.5, .74), seed, max(0, p - .72) * 1.4, 1 if p < .7 else 0, .1, (2, .07 + .08 * p, .015 * alive + .002))
+    for j in range(5):
+        p = (phase + j / 5) % 1
+        drop(mid, (-.5 - 1.4 * p, 0, (.13 + .12 * p) * (1 if j % 2 else -1) - .08 * p * p), .019 * math.sin(math.pi * min(1, p * .9 + .1)) + .001, (-1, 0, .3 if j % 2 else -.4), 2.8, .7, j * .2)
+    finish(f"KI_Swirl{k}", [(back, 1300), (mid, 4000), (near, 1300), (crest, 3200)], (0, 0, 0), 2., .009)
+
+
+def limb(k):
+    """Ribbons that wind round the forearm or shin, from the wrist back. x = 0 is the knuckles; the hand stays free."""
+    clear()
+    phase = (k - 1) / 8
+    back, mid, near = Layer(.03, .1, .008), Layer(.0, .5, .007), Layer(0, 1, .003)
+    for layer, j, width, heat, r, long in ((back, .5, .02, (.24, .1), .085, .36), (mid, 0, .017, (.72, .42), .08, .42), (mid, 1, .013, (.56, .34), .08, .36), (near, .3, .006, (1, .8), .088, .34)):
+        t = np.linspace(0, 1, 44)
+        a = j * math.pi + phase * TURN + 7.5 * t  # a whole turn a round
+        rr = r * (1 + .7 * np.maximum(0, t - .55) ** 1.2)
+        P = np.stack([-.15 - long * t, np.cos(a) * rr * .85, np.sin(a) * rr], -1)
+        stroke(layer, P, width * np.sin(math.pi * (t * .9 + .06)) ** .6, heat, j * .4, 0, P * (0, 1, 1) + 1e-6)
+    for j in range(3):
+        p = (phase + j / 3) % 1; a = j * 2.1 + 1.5 * p
+        drop(mid, (-.25 - .3 * p, math.cos(a) * .06, math.sin(a) * (.1 + .09 * p)), .013 * math.sin(math.pi * p) + .001, (-1, 0, math.sin(a)), 2.5, .7, j * .3)
+    finish(f"KI_Limb{k}", [(back, 700), (mid, 2000), (near, 600)], (0, 0, 0), .75)
+
+
+def foot(k):
+    """Where the fighter leaves the floor: a wave runs out behind them, rises and rolls over, and a small one in front.
+    Origin on the floor."""
+    clear()
+    m = (0, .24, .5, .76, 1)[k - 1]; g = (.78, .95, 1.08, 1.16, 1.2)[k - 1]
+    let = ease(.3, 1, m)
+    back, mid, near = Layer(.14, 0, .014), Layer(.0, .5, .012), Layer(-.08, 1, .004)
+    for side, long, curl, seed in ((-1, 1.15, 4.4, .3), (-1, .62, 4.6, .5), (1, .5, 4.1, .7)):
+        lift = {.3: .3, .5: 1.1, .7: .75}[seed]
+        root = np.array((.12 + side * (.05 + .3 * let), .1 * (seed - .5), .04 + .06 * m))
+        d = np.array((side, 0, lift)); c = curl * (.6 + .4 * ease(0, .5, m)) + .4 * m
+        thin = 1 - .6 * m ** 1.3; cut = min(.5, let * .55)
+        wave(back, root, d, (0, 0, 1), long * g * 1.1, .085 * thin, c * .92, (.16, .08), seed, cut, 0, .3)
+        wave(mid, root, d, (0, 0, 1), long * g, .062 * thin, c, (.6, .42), seed, cut, 2, .3, (3, .08 + .26 * m, .02 * (1 - .5 * m)))
+        wave(near, root + np.array((0, 0, .02)), d, (0, 0, 1), long * g * .82, .013 * thin, c * 1.05, (1, .8), seed, cut, 0, .3)
+    finish(f"KI_Foot{k}", [(back, 1500), (mid, 3600), (near, 900)], (0, 0, 0), 1.)
+
+
 def ki_floor():
     """Flat and small things: wet brush marks for the floor, and the drops and sickles that fly."""
     clear()
@@ -350,7 +445,7 @@ def ki_floor():
     small("KI_Curl1", lambda l: stroke(l, np.stack([.27 * np.cos(4.1 * t) * (1 - .45 * t), 0 * t, .27 * np.sin(4.1 * t) * (1 - .45 * t)], -1), .062 * np.sin(math.pi * (t * .9 + .08)) ** .8 + .002, (.8, .6)), 170)
 
 
-DRAWINGS = {"ball": 8, "trail": 8, "gather": 8, "burst": 5, "splash": 6, "guard": 5, "fade": 5}
+DRAWINGS = {"ball": 8, "trail": 8, "gather": 8, "burst": 5, "splash": 6, "guard": 5, "fade": 5, "rise": 8, "swirl": 8, "limb": 8, "foot": 5}
 
 
 def build(part):

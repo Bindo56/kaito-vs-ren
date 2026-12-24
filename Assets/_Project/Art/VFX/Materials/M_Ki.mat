@@ -35,6 +35,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Age: 0
+    - _AlongPath: 0
     - _Boil: 0
     - _Bright: 1
     - _Brush: 0.2
@@ -48,6 +49,7 @@ Material:
     - _Heat: 0
     - _InkOnly: 0
     - _Outline: 0.007
+    - _OutlineCull: 1
     - _Relief: 1.2
     - _Round: 0.3
     - _Tail: 0

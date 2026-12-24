@@ -128,6 +128,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string KaitoKiClash = "Kaito_KiClash";
         public const string KaitoRisingFist = "Kaito_RisingFist";
         public const string KaitoCycloneKick = "Kaito_CycloneKick";
+        public const string KaitoSpearKick = "Kaito_SpearKick";
         public const string KaitoStormFocus = "Kaito_StormFocus";
         public const string KaitoThunderPalm = "Kaito_ThunderPalm";
         public const string KaitoSuperAura = "Kaito_SuperAura";
@@ -140,6 +141,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string RenFlameBlock = "Ren_FlameBlock";
         public const string RenFlameClash = "Ren_FlameClash";
         public const string RenRisingFlame = "Ren_RisingFlame";
+        /// <summary>Thunder Step, the lunging kick on 236K.</summary>
         public const string RenDragonHeel = "Ren_DragonHeel";
         public const string RenCycloneKick = "Ren_CycloneKick";
         public const string RenBurn = "Ren_Burn";

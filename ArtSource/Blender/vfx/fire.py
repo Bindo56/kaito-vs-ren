@@ -3,7 +3,8 @@
     blender -b --factory-startup -P fire.py -- <parts> <fbx dir> <texture dir> <preview dir>
 
 parts: fire_ball1..8, fire_trail1..8, fire_lick1..8, fire_wisp1..8 (loops: drawing 8 leads back into drawing 1), fire_burst1..5,
-fire_splash1..6, fire_guard1..5, fire_fade1..5 (successive moments), fire_floor, fire_textures. A name without a number
+fire_splash1..6, fire_guard1..5, fire_fade1..5 (successive moments), fire_rise1..8, fire_swirl1..8, fire_limb1..8 (loops that
+the game bends along the way of a fist or foot), fire_foot1..5 (moments), fire_floor, fire_textures. A name without a number
 builds all its drawings.
 
 Flames are bundles of tongues: broad at the belly, drawn out to a sharp tip along an S-curve, with smaller licks leaving
@@ -349,6 +350,121 @@ def fade(k):
     finish(f"FI_Fade{k}", [(back, 2200), (outer, 3400), (mid, 2200), (near, 900)], (0, 0, 0), .9)
 
 
+# ---------------------------------------------------------------- along the way of a fist or foot: the head at x = 0, the rest behind it
+# The game bends these along the way the limb really took (VfxTrail), so they are modelled dead straight.
+
+def rise(k):
+    """What a rising punch leaves: one broad band of flame that winds round its way, wider the further down, a shorter one
+    across from it, and tongues that leave their outer sides and climb."""
+    clear()
+    phase = (k - 1) / 8
+    TAU = 2 * math.pi
+    back, outer, mid, core, near = Layer(.2, 0, .025), Layer(.09, .3, .028), Layer(0, .55, .022), Layer(-.05, .8, .016), Layer(-.1, 1, .006)
+    def wide(s): return .035 + .27 * ease(.05, 1.15, s) + .05 * ease(1.2, 2.1, s)
+    def at(s, a, share=1.):
+        r = wide(s) * share
+        return np.array((-s, math.cos(a) * r * .5, math.sin(a) * r))
+    def band(layer, a0, width, heat, share, s0, s1, seed):
+        n = 46; pts = []
+        for i in range(n + 1):
+            t = i / n; s = s0 + (s1 - s0) * t
+            a = a0 - TAU * s / 1.7 + phase * TAU
+            p = at(s, a, share)
+            q = at(s + .01, a - TAU * .01 / 1.7, share)
+            d = unit(q - p); out = unit(np.cross(d, (0, 1, 0)))
+            w = width * min(1, (t / .16) ** .8 + .02) * max(.02, 1 - t) ** .55 * (.55 + .65 * ease(0, .5, t)) * (1 + .12 * math.sin(s * 11 + seed * 9))
+            pts.append((p, w, out, t))
+        layer.paths.append((pts, s1 - s0, heat, seed, s0, 0.))
+        return pts
+    band(back, .45, .15, (.24, .06), 1.1, .12, 2.15, .1)
+    band(outer, .12, .135, (.74, .28), 1., .05, 2.1, .4)
+    band(mid, 0, .088, (.95, .5), .95, .03, 1.8, .7)
+    band(core, -.12, .042, (1, .74), .9, .02, 1.2, .2)
+    band(outer, math.pi + .1, .085, (.7, .24), 1., .1, 1.25, .75)
+    band(mid, math.pi, .05, (.92, .5), .95, .08, 1.05, .3)
+    # tongues off the outside of the bands: near the fist they are dragged behind it, further down they climb
+    for layer, n, length, width, hook, heat, seed0 in ((back, 7, .74, .1, 1.5, (.24, .05), .2), (outer, 17, .86, .1, 1.4, (.78, .22), .5), (mid, 11, .62, .07, 1.2, (.95, .46), .85), (near, 6, .36, .014, 1.3, (.86, .42), .35)):
+        for j in range(n):
+            seed = (seed0 + j * GOLD) % 1
+            p = (phase + j / n) % 1  # it slides down the way while it lives
+            s = .25 + 1.75 * p
+            alive = math.sin(math.pi * min(1, p * .95 + .08)) ** .6
+            side = 1 if j % 2 else -1
+            root = np.array((-s, (seed - .5) * .1, side * wide(s) * (.55 + .4 * seed)))
+            climb = ease(.35, 1.1, s)
+            ahead = np.array((-1 + 1.9 * climb, 0, side * (.42 + .35 * seed)))
+            layer.tongue(root, ahead, (0, 0, side), length * alive * (.55 + .75 * (seed * 3.7 % 1)), width * alive * (.7 + .6 * seed), -.3, hook * (.5 + .5 * seed) * (-1 if climb > .5 else 1), heat, max(0, p - .7) * 1.6, .16, seed, s, 0)
+    for j in range(4):  # burnt through further down
+        p = (phase + j / 4) % 1; s = .9 + 1.1 * p
+        for layer, w in ((outer, .035), (mid, .028)): layer.hole((-s, 0, wide(s) * .5 * (1 if j % 2 else -1)), (-1, 0, .3), .2, w * math.sin(math.pi * min(1, p + .1)) ** .5)
+    finish(f"FI_Rise{k}", [(back, 2600), (outer, 5600), (mid, 3600), (core, 1500), (near, 1300)], (0, 0, 0), 2.2, .009)
+
+
+def swirl(k):
+    """What a kick leaves: a blade of flame that starts narrow at the foot, its upper edge torn into tongues that stand up and
+    lie back. Up is up in the game as well, whichever way the foot goes."""
+    clear()
+    phase = (k - 1) / 8
+    back, outer, mid, core, near = Layer(.12, 0, .022), Layer(.05, .3, .024), Layer(0, .55, .02), Layer(-.04, .8, .014), Layer(-.075, 1, .006)
+    for layer, length, width, z, heat, seed in ((back, 2.0, .11, .0, (.24, .06), .1), (outer, 1.9, .098, .015, (.76, .3), .45), (mid, 1.6, .068, .01, (.96, .5), .7), (core, 1.15, .034, 0, (1, .76), .25)):
+        n = 40; pts = []
+        for i in range(n + 1):
+            t = i / n; s = .02 + length * t
+            p = np.array((-s, 0, z + .035 * math.sin(s * 5.5 - phase * 2 * math.pi + seed * 4) * ease(.1, .8, s)))
+            w = width * min(1, (t / .24) ** .75 + .05) * max(.01, 1 - t) ** .8
+            pts.append((p, w, np.array((0, 0, 1.)), t))
+        layer.paths.append((pts, length, heat, seed, 0, 0.))
+    for layer, n, length, width, hook, heat, seed0 in ((back, 6, .46, .066, 1.4, (.24, .05), .2), (outer, 12, .54, .07, 1.35, (.8, .24), .5), (mid, 8, .4, .05, 1.2, (.96, .48), .85), (near, 7, .36, .014, 1.3, (.9, .42), .35)):
+        for j in range(n):
+            seed = (seed0 + j * GOLD) % 1
+            p = (phase + j / n) % 1
+            s = .1 + 1.6 * p
+            alive = math.sin(math.pi * min(1, p * .95 + .1)) ** .6
+            up = 1 if j % 4 != 3 else -.7  # most stand up, a few hang under the edge
+            root = np.array((-s, (seed - .5) * .06, up * .035))
+            layer.tongue(root, (-1, 0, up * (.42 + .5 * ease(0, 1.2, s))), (0, 0, 1), length * alive * (.55 + .75 * (seed * 3.7 % 1)), width * alive * (.7 + .6 * seed), -.3 * up, hook * (.5 + .5 * seed), heat, max(0, p - .7) * 1.6, .18, seed, s, 0)
+    finish(f"FI_Swirl{k}", [(back, 2200), (outer, 4800), (mid, 3200), (core, 1200), (near, 1200)], (0, 0, 0), 2.0, .009)
+
+
+def limb(k):
+    """Fire on the forearm or shin: licks that wind round it from the wrist back and leave it. The hand stays free: x = 0 is
+    the knuckles, the fire begins at -0.15."""
+    clear()
+    phase = (k - 1) / 8
+    outer, mid, near = Layer(.05, .25, .014), Layer(.0, .6, .012), Layer(-.02, 1, .005)
+    for layer, n, length, width, hook, heat, r, seed0 in ((outer, 9, .4, .044, 1.4, (.78, .22), .07, .3), (mid, 7, .3, .03, 1.2, (1, .5), .066, .7), (near, 5, .28, .011, 1.2, (.98, .5), .074, .1)):
+        for j in range(n):
+            seed = (seed0 + j * GOLD) % 1
+            p = (phase + j / n) % 1
+            a = 2 * math.pi * (j * GOLD * 2 % 1) + 1.6 * p
+            alive = math.sin(math.pi * min(1, p + .08)) ** .6
+            radial = np.array((0, math.cos(a) * .8, math.sin(a)))
+            if layer is not near and radial[1] < -.35: radial[1] *= -1  # the broad ones keep behind the arm
+            s = 1 if radial[2] > 0 else -1
+            root = np.array((-.15 - .24 * p, 0, 0)) + radial * r
+            layer.tongue(root, np.array((-1, 0, 0)) + radial * (.35 + .5 * p), (0, radial[1] * .3, s), length * alive * (.6 + .6 * seed), width * alive * (.75 + .5 * seed), -.3, hook, heat, max(0, p - .65) * 1.8, .2, seed, .2 * p, 0, width > .02)
+    finish(f"FI_Limb{k}", [(outer, 2200), (mid, 1500), (near, 700)], (0, 0, 0), .75)
+
+
+def foot(k):
+    """Where the fighter leaves the floor: flames that are swept back along it, long and low behind the fighter and short in
+    front, and go out as they rise. Origin on the floor."""
+    clear()
+    m = (0, .24, .5, .76, 1)[k - 1]; g = (.85, 1.02, 1.14, 1.22, 1.26)[k - 1]
+    back, outer, mid, near = Layer(.16, 0, .025), Layer(.06, .3, .026), Layer(-.03, .6, .022), Layer(-.1, 1, .007)
+    for layer, n, length, width, hook, heat, seed0 in ((back, 4, .74, .08, 1.7, (.22, .05), .2), (outer, 7, .8, .082, 1.6, (.82, .24), .5), (mid, 5, .56, .062, 1.3, (1, .55), .8), (near, 4, .5, .015, 1.5, (.95, .5), .35)):
+        for j in range(n):
+            seed = (seed0 + j * GOLD) % 1
+            u = j / (n - 1)  # 0 furthest back, 1 in front
+            let = ease(.3, 1, m)
+            far = length * g * (.6 + .6 * (seed * 3.7 % 1)) * (1 - .55 * u)
+            a = math.radians(168 - 118 * u ** 1.3 - 14 * m)
+            d = np.array((math.cos(a), .4 * (seed - .5), math.sin(a)))
+            root = np.array((.16 - .42 * (1 - u) * (.35 + .65 * seed), (seed - .5) * .12, .03)) + unit(d) * far * .5 * let + np.array((0, 0, .2 * m * m))
+            layer.tongue(root, d, (0, 0, 1) if u < .75 else (-1, 0, .3), far, width * (.7 + .6 * seed) * (1 - .85 * m), -.25, hook * (.5 + .4 * m), (max(0, heat[0] - .3 * m), max(0, heat[1] - .14 * m)), min(.5, let * .55), .2, seed, 0, 0, width > .03)
+    finish(f"FI_Foot{k}", [(back, 1500), (outer, 2800), (mid, 1800), (near, 700)], (0, 0, 0), 1.)
+
+
 def fire_floor():
     """Flat things: a scorch mark, a pool of firelight, and the flakes that fly as embers."""
     clear()
@@ -444,7 +560,7 @@ def fire_textures(size=1024):
     save("T_FireNormal", nx / ln * .5 + .5, ny / ln * .5 + .5, 1 / ln * .5 + .5)
 
 
-DRAWINGS = {"ball": 8, "trail": 8, "lick": 8, "wisp": 8, "burst": 5, "splash": 6, "guard": 5, "fade": 5}
+DRAWINGS = {"ball": 8, "trail": 8, "lick": 8, "wisp": 8, "burst": 5, "splash": 6, "guard": 5, "fade": 5, "rise": 8, "swirl": 8, "limb": 8, "foot": 5}
 
 
 def build(part):

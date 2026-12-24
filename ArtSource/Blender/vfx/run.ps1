@@ -1,7 +1,7 @@
 # Builds the paint meshes and masks of the graffiti effects, three Blender processes at a time.
 #   .\run.ps1            everything
 #   .\run.ps1 strokes    one group (groups below, or a comma list of parts); parts named rush_ are the Drive Rush, hit_ the hit sparks, fire_ the fire kit, text_ the letters, ki_ the ki kit
-param([string[]]$Groups = @("strokes,burst,textures", "splash1,splash2,blot", "splash3,splash4,splash5", "rush_strokes,rush_cloud,rush_splat", "hit_flick,hit_splash,hit_lines", "hit_streak,hit_guard,hit_half,hit_smear", "fire_ball", "fire_trail,fire_lick,fire_wisp", "fire_burst,fire_splash", "fire_guard,fire_fade,fire_floor,fire_textures", "text_letters", "text_plates", "ki_ball", "ki_trail,ki_gather", "ki_burst,ki_splash", "ki_guard,ki_fade,ki_floor"))
+param([string[]]$Groups = @("strokes,burst,textures", "splash1,splash2,blot", "splash3,splash4,splash5", "rush_strokes,rush_cloud,rush_splat", "hit_flick,hit_splash,hit_lines", "hit_streak,hit_guard,hit_half,hit_smear", "fire_ball", "fire_trail,fire_lick,fire_wisp", "fire_burst,fire_splash", "fire_guard,fire_fade,fire_floor,fire_textures", "text_letters", "text_plates", "ki_ball", "ki_trail,ki_gather", "ki_burst,ki_splash", "ki_guard,ki_fade,ki_floor", "fire_rise", "fire_swirl", "fire_limb,fire_foot", "ki_rise", "ki_swirl", "ki_limb,ki_foot"))
 $root = (Resolve-Path "$PSScriptRoot\..\..\..").Path
 $launcher = "$env:LOCALAPPDATA\Microsoft\WindowsApps\blender-launcher.exe"
 $preview = "$PSScriptRoot\out"

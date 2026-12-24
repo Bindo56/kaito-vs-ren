@@ -39,9 +39,9 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             });
         }
 
-        static Material Flames => Fire("M_Fire", heat: 0.04f);
+        internal static Material Flames => Fire("M_Fire", heat: 0.04f);
         static Material Trail => Fire("M_FireTrail", outline: 0.005f, dry: 0.7f, flow: 1.4f);
-        static Material Licks => Fire("M_FireLicks", heat: 0.12f, outline: 0.005f, dry: 0.3f, flow: 1.2f);
+        internal static Material Licks => Fire("M_FireLicks", heat: 0.12f, outline: 0.005f, dry: 0.3f, flow: 1.2f);
         static Material Pool => Fire("M_FirePool", outline: 0f, dry: 0.5f, flow: 0.4f);
 
         static Material Ember(string name, float rim, float marks, float lift) => SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Ember"), m =>
@@ -125,7 +125,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         /// <summary>Glowing specks that ride the hot air: up, round in eddies, cooling as they go.</summary>
-        static ParticleSystem Embers(GameObject root, Vector3 at, float lifeMin = 0.35f, float lifeMax = 0.8f, float scale = 1f)
+        internal static ParticleSystem Embers(GameObject root, Vector3 at, float lifeMin = 0.35f, float lifeMax = 0.8f, float scale = 1f)
         {
             var ps = Pieces(root, "Embers", Embers_, at, 0.045f * scale, 0.13f * scale, lifeMin, lifeMax, Yellow, Orange, Yellow, Red);
             ps.Noise(1.5f, 1.1f);
@@ -135,7 +135,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         /// <summary>Bigger torn pieces of paint and soot that tumble and burn away.</summary>
-        static ParticleSystem Flakes(GameObject root, Vector3 at, float scale = 1f)
+        internal static ParticleSystem Flakes(GameObject root, Vector3 at, float scale = 1f)
         {
             var ps = Pieces(root, "Flakes", Flakes_, at, 0.12f * scale, 0.3f * scale, 0.28f, 0.55f, Red, Smoke, Orange, Smoke);
             ps.Noise(0.8f, 0.8f);
@@ -150,7 +150,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         /// Warm light on the floor and the backdrop and round the edges of the fighters. It stands behind them, so the side
         /// they show keeps its own colours and white cloth stays white.
         /// </summary>
-        static void Firelight(GameObject root, Vector3 at, float range, float peak, float decay, float sustain = 0f, float delay = 0f)
+        internal static void Firelight(GameObject root, Vector3 at, float range, float peak, float decay, float sustain = 0f, float delay = 0f)
         {
             at.z = BehindFighters;
             LightFlash(root, at, Light, range, peak * 0.26f, decay, delay, sustain, sustain > 0f ? 0.25f : 0f);

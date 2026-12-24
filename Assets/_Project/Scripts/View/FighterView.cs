@@ -198,12 +198,15 @@ namespace ConceptHaus.Fighting.View
         public Vector3? ContactPoint { get; private set; }
 
         /// <summary>The shoulder or hip and the knuckles or foot of the limb that strikes in the move on screen, if it names one.</summary>
-        public bool StrikingLimb(out Vector3 joint, out Vector3 tip)
+        public bool StrikingLimb(out Vector3 joint, out Vector3 tip) => StrikingLimb(out joint, out _, out tip);
+
+        /// <summary>The same with the elbow or knee between them.</summary>
+        public bool StrikingLimb(out Vector3 joint, out Vector3 middle, out Vector3 tip)
         {
-            joint = tip = default;
+            joint = middle = tip = default;
             var limb = _animator != null ? _animator.CurrentContactLimb : FighterAnimationSet.ContactLimb.None;
             if (limb == FighterAnimationSet.ContactLimb.None) return false;
-            ContactCorrection.Ends(model, limb, out joint, out tip);
+            ContactCorrection.Ends(model, limb, out joint, out middle, out tip);
             return true;
         }
 

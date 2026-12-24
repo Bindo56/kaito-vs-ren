@@ -73,7 +73,7 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         static readonly int Head = Shader.PropertyToID("_Head"), Tail = Shader.PropertyToID("_Tail"), Erode = Shader.PropertyToID("_Erode"),
             Boil = Shader.PropertyToID("_Boil"), Age = Shader.PropertyToID("_Age"), Stagger = Shader.PropertyToID("_Stagger"), InkOnly = Shader.PropertyToID("_InkOnly"),
-            Density = Shader.PropertyToID("_Density"), Clear = Shader.PropertyToID("_Clear"), PinId = Shader.PropertyToID("_Pin"),
+            Density = Shader.PropertyToID("_Density"), Clear = Shader.PropertyToID("_Clear"), PinId = Shader.PropertyToID("_Pin"), PathId = Shader.PropertyToID("_Path"), PathHow = Shader.PropertyToID("_PathHow"),
             ColorA = Shader.PropertyToID("_ColorA"), ColorB = Shader.PropertyToID("_ColorB"), ColorC = Shader.PropertyToID("_ColorC"), Ink = Shader.PropertyToID("_Ink");
 
         /// <summary>Records the authored scale, which <see cref="size"/> multiplies.</summary>
@@ -221,6 +221,22 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         public void SetColors(in PaintColors colors) => _colors = colors;
 
+        Vector4[] _along;
+        Vector4 _alongHow;
+        float _drawnOn = 1f, _gap;
+
+        /// <summary>
+        /// Bends the mesh along a way through the world (<see cref="VfxTrail"/>). how: metres between its points, breadth,
+        /// facing, upright. drawnOn: share of the mesh there is a way for; gap: share left out at its head.
+        /// </summary>
+        public void Along(Vector4[] way, Vector4 how, float drawnOn, float gap)
+        {
+            _along = way;
+            _alongHow = how;
+            _drawnOn = drawnOn;
+            _gap = gap;
+        }
+
         public override void Evaluate(float time, float stopTime)
         {
             if (_renderer == null)
@@ -265,8 +281,17 @@ namespace ConceptHaus.Fighting.View.Vfx
             // the edge keeps boiling on the running clock while the move is frozen by hitstop
             float running = (_effect != null ? _effect.Running : time) * Fps;
             _block.SetFloat(Boil, boil > 0 ? Mathf.Floor(running / boil) % 7f : 0f);
-            _block.SetFloat(Head, head.Evaluate(frame));
-            _block.SetFloat(Tail, tail.Evaluate(frame));
+            _block.SetFloat(Head, Mathf.Min(head.Evaluate(frame), _drawnOn));
+            _block.SetFloat(Tail, Mathf.Max(tail.Evaluate(frame), _gap));
+            if (_along != null)
+            {
+                _block.SetVectorArray(PathId, _along);
+                _block.SetVector(PathHow, _alongHow);
+                var room = new Bounds(_along[0], Vector3.one);
+                for (int i = 1; i < _along.Length; i++) room.Encapsulate(_along[i]);
+                room.Expand(2f);
+                _renderer.bounds = room;
+            }
             _block.SetFloat(Erode, gone);
             _block.SetFloat(Age, Mathf.Max(0f, frame - from + 1f) / Fps);
             _block.SetFloat(Stagger, stagger);

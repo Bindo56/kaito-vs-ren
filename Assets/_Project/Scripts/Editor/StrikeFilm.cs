@@ -32,6 +32,7 @@ namespace ConceptHaus.Fighting.Editor
     /// next hit ends, on into the round after it. With "round" as well: "win" ends the match, "final" starts the last round,
     /// "time" lets the clock run out, "double" knocks both out, "hurt" is no perfect round, "burnout" empties the defender's Drive;
     /// "intro" films the end of the walk-in and the start of round 1 instead.
+    /// Names with "cut34" stop at that tick, in the middle of whatever goes on, for a "reset" to follow.
     /// CH_HUD=1 films from the fight camera with the HUD and the screen effects; CH_SIZE=1728x1080 is another picture size.
     ///   film.csv                             name, tick, in a move, hitstop, hits so far, clips on both fighters
     ///   done.txt                             when finished
@@ -53,13 +54,14 @@ namespace ConceptHaus.Fighting.Editor
             };
         }
 
-        /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT; CH_BUILD=fire rebuilds the fire first, ki the ki, 1 the hit sparks too.</summary>
+        /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT; CH_BUILD=fire rebuilds the fire first, ki the ki, trails those of the strikes, 1 the hit sparks too.</summary>
         public static void RenderBatch()
         {
             string build = System.Environment.GetEnvironmentVariable("CH_BUILD");
             if (build == "1") Vfx.VfxLibraryBuilder.BuildHitSparks();
             if (build == "1" || build == "fire") Vfx.VfxLibraryBuilder.BuildFire();
             if (build == "ki") Vfx.VfxLibraryBuilder.BuildKi();
+            if (build == "trails") Vfx.VfxLibraryBuilder.BuildStrikeTrails();
             if (build == "text") Vfx.VfxLibraryBuilder.BuildFightText();
             Render(System.Environment.GetEnvironmentVariable("CH_SCRIPT"), System.Environment.GetEnvironmentVariable("CH_OUT"));
         }
@@ -212,7 +214,9 @@ namespace ConceptHaus.Fighting.Editor
                 bool critical = part[4].Contains("press:CA");
                 _tick = _hits = 0;
                 int quiet = 0;
-                for (int i = 0; i < Longest && quiet < (part[0].Contains("win") ? 190 : round ? 125 : part[0].Contains("land") ? LandingOut : LeadOut); i++)
+                var cut = System.Text.RegularExpressions.Regex.Match(part[0], @"cut(\d+)");
+                int longest = cut.Success ? int.Parse(cut.Groups[1].Value) : Longest;
+                for (int i = 0; i < longest && quiet < (part[0].Contains("win") ? 190 : round ? 125 : part[0].Contains("land") ? LandingOut : LeadOut); i++)
                 {
                     if (critical && !_runner.State.P1.InMove && _hits == 0) Weaken();
                     if (i == LeadIn) hands.Begin(steps, steps.Length, 0);

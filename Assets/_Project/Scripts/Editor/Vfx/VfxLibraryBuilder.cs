@@ -35,8 +35,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         static readonly Color DriveCyan = new Color(0.2f, 1f, 0.9f);
         static readonly Color Dust = new Color(0.62f, 0.55f, 0.46f, 0.7f);
 
-        static Mesh _arcRise, _arcHeel, _ringBand;
-
         /// <summary>Rebuilds only the Drive Impact effects and puts them in the existing library.</summary>
         [MenuItem("Concept Haus/VFX/Build Drive Impact")]
         public static void BuildDriveImpact() =>
@@ -59,6 +57,11 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         [MenuItem("Concept Haus/VFX/Build Kaito's Ki")]
         public static void BuildKi() =>
             Rebuild(VfxIds.RenFlameBlock, KiEffects.Charge, KiEffects.Orb, KiEffects.Launch, KiEffects.Unwind, KiEffects.Hit, KiEffects.Blocked, KiEffects.Clash, FireEffects.Clash);
+
+        /// <summary>Rebuilds only the fire and ki of the rising punches and special kicks and puts them in the existing library.</summary>
+        [MenuItem("Concept Haus/VFX/Build Strike Trails")]
+        public static void BuildStrikeTrails() => Rebuild(VfxIds.KaitoCycloneKick, StrikeTrailEffects.KaitoRisingFist, StrikeTrailEffects.KaitoCycloneKick, StrikeTrailEffects.KaitoSpearKick,
+            StrikeTrailEffects.RenRisingFlame, StrikeTrailEffects.RenCycloneKick, StrikeTrailEffects.RenThunderStep);
 
         [MenuItem("Concept Haus/VFX/Build Fight Text")]
         public static void BuildFightText()
@@ -107,18 +110,14 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             EnsureFolders();
             VfxTextureGen.GenerateAll();
 
-            _arcRise = Arc("M_ArcRise", -70f, 110f, 0.55f, 1.05f, false);
-            _arcHeel = Arc("M_ArcHeel", 125f, -35f, 0.45f, 1.0f, false);
-            _ringBand = Arc("M_RingBand", 0f, 320f, 0.35f, 1.1f, true, 64);
-
             var builders = new List<Func<GameObject>>
             {
                 HitSparkEffects.Light, HitSparkEffects.Medium, HitSparkEffects.Heavy, HitSparkEffects.Counter, HitSparkEffects.Punish, HitSparkEffects.Block,
                 HitSparkEffects.ThrowBreak, DustLand, DustKnockdown, KoBurst,
                 DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, DriveParry, DriveRushEffects.Trail, DriveRushEffects.Kick, HitSparkEffects.RushFist, HitSparkEffects.RushHit, Burnout,
-                KiEffects.Charge, KiEffects.Orb, KiEffects.Launch, KiEffects.Unwind, KiEffects.Hit, KiEffects.Blocked, KiEffects.Clash, KaitoRisingFist, KaitoCycloneKick, KaitoStormFocus, KaitoThunderPalm, KaitoSuperAura,
+                KiEffects.Charge, KiEffects.Orb, KiEffects.Launch, KiEffects.Unwind, KiEffects.Hit, KiEffects.Blocked, KiEffects.Clash, StrikeTrailEffects.KaitoRisingFist, StrikeTrailEffects.KaitoCycloneKick, StrikeTrailEffects.KaitoSpearKick, KaitoStormFocus, KaitoThunderPalm, KaitoSuperAura,
                 CineVsFireworks, CineIntroHaze, CineWinKaito, CineWinRen,
-                FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, FireEffects.Clash, RenRisingFlame, RenDragonHeel, RenCycloneKick, FireEffects.Burning, RenGroundFire, RenSuperAura,
+                FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, FireEffects.Clash, StrikeTrailEffects.RenRisingFlame, StrikeTrailEffects.RenThunderStep, StrikeTrailEffects.RenCycloneKick, FireEffects.Burning, RenGroundFire, RenSuperAura,
             };
 
             var entries = new List<VfxLibrary.Entry>();
@@ -388,41 +387,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         // ================================================================== 3. Kaito: blue-white ki
 
-        static GameObject KaitoRisingFist()
-        {
-            var root = Begin(VfxIds.KaitoRisingFist, 0.6f);
-            ArcMesh(root, "Arc", _arcRise, Slash("M_SlashKi", Hdr(KiBlue, 1.38f), Hdr(KiCore, 1.80f)),
-                new Vector3(0.1f, 0.95f, -0.05f), Vector3.zero, 0f, 0.12f, 0.75f, 0.18f);
-            ArcMesh(root, "ArcOuter", _arcRise, Slash("M_SlashKiPurple", Hdr(KiPurple, 1.10f), Hdr(KiBlue, 1.50f)),
-                new Vector3(0.1f, 0.95f, -0.04f), new Vector3(0f, 0f, 8f), 0.02f, 0.13f, 0.6f, 0.15f, scale: 1.15f);
-            Streaks(root, new Vector3(0.1f, 1.9f, 0f), Hdr(KiCore, 2f), 12, 3f, 7f, 0.08f, delay: 0.1f);
-            LightFlash(root, new Vector3(0.2f, 1.4f, -0.6f), KiBlue, 3f, 4f, 0.15f);
-            return root;
-        }
-
-        static GameObject CycloneKickSet(string id, Material ringMat, Material ringMat2, Color wind, Color light, bool fire)
-        {
-            var root = Begin(id, 0.8f);
-            ArcMesh(root, "Ring", _ringBand, ringMat, new Vector3(0f, 1.05f, 0f), new Vector3(-28f, 0f, 0f), 0f, 0.1f, 0.8f, 0.1f, spin: 1440f, repeat: true);
-            ArcMesh(root, "RingLow", _ringBand, ringMat2, new Vector3(0f, 0.8f, 0f), new Vector3(-18f, 0f, 12f), 0.05f, 0.1f, 0.6f, 0.1f, spin: 1300f, repeat: true, scale: 0.85f);
-
-            var gust = Sys(root, "Wind", fire ? MFlame : MSpark, new Vector3(0f, 0.95f, 0f));
-            gust.Stream(fire ? 50f : 70f, 0.55f);
-            gust.Life(0.12f, 0.2f);
-            gust.Size(fire ? 0.25f : 0.03f, fire ? 0.45f : 0.06f);
-            gust.Tint(wind);
-            gust.ShapeGroundCircle(0.95f, 0f);
-            gust.Velocity(Vector3.zero, orbitalY: 14f);
-            if (fire) gust.SheetAnimate(4);
-            else gust.Stretch(0.4f, 0.05f);
-            LightFlash(root, new Vector3(0f, 1f, -0.6f), light, 3f, 3f, 0.1f, sustain: 0.8f);
-            return root;
-        }
-
-        static GameObject KaitoCycloneKick() => CycloneKickSet(VfxIds.KaitoCycloneKick,
-            Slash("M_SlashKiWide", Hdr(KiBlue, 1.10f), Hdr(KiCore, 1.50f), new Vector4(-3f, 0f, 4f, 1f)),
-            Slash("M_SlashKiPurple", Hdr(KiPurple, 1.10f), Hdr(KiBlue, 1.50f)),
-            Hdr(KiCore, 2f), KiBlue, false);
 
         static GameObject KaitoStormFocus()
         {
@@ -518,75 +482,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             ps.OverLife(Fade((1f, 0f), (1f, 0.5f), (0f, 1f)));
         }
 
-        static GameObject RenRisingFlame()
-        {
-            var root = Begin(VfxIds.RenRisingFlame, 1.1f);
-            var column = Sys(root, "Column", MFlame);
-            column.Stream(240f, 0.5f);
-            column.Life(0.22f, 0.38f);
-            column.Speed(0f, 0.3f);
-            column.Size(0.5f, 1.0f);
-            column.Rotation(-25f, 25f);
-            column.ColorBetween(Hdr(FireOrange, 1.8f), Hdr(FireCore, 1.8f));
-            column.ShapeBox(new Vector3(0.5f, 2.4f, 0.4f), new Vector3(0.15f, 1.3f, 0f));
-            column.SheetAnimate(4);
-            column.Velocity(new Vector3(0f, 3f, 0f), orbitalY: 6f);
-            column.OverLife(Fade((1f, 0f), (1f, 0.5f), (0f, 1f)));
-
-            var fire = Slash("M_SlashFire", Hdr(FireOrange, 1.38f), Hdr(FireCore, 1.80f), new Vector4(-2.5f, -0.5f, 3f, 1f));
-            ArcMesh(root, "Arc", _arcRise, fire, new Vector3(0.1f, 1.0f, -0.05f), Vector3.zero, 0f, 0.14f, 0.9f, 0.22f);
-            ArcMesh(root, "ArcBack", _arcRise, Slash("M_SlashFireRed", Hdr(FireRed, 1.38f), Hdr(FireOrange, 1.80f)),
-                new Vector3(0.1f, 1.15f, 0.05f), new Vector3(0f, 40f, 12f), 0.08f, 0.14f, 0.8f, 0.2f, scale: 1.25f);
-
-            var embers = Sys(root, "Embers", MSpark, new Vector3(0.15f, 0.6f, 0f));
-            embers.Stream(130f, 0.5f);
-            embers.Life(0.4f, 0.8f);
-            embers.Speed(2f, 5f);
-            embers.Size(0.03f, 0.07f);
-            embers.ColorBetween(Hdr(FireOrange, 2.5f), Hdr(FireCore, 2.5f));
-            embers.ShapeConeUp(25f, 0.3f);
-            embers.Noise(0.8f);
-            embers.OverLife(Fade((1f, 0f), (0f, 1f)));
-
-            var ground = Sys(root, "GroundFire", MFlame, new Vector3(0.1f, 0.05f, 0f));
-            ground.Life(0.3f, 0.45f);
-            ground.Speed(0.5f, 1.5f);
-            ground.Size(0.4f, 0.7f);
-            ground.ColorBetween(Hdr(FireOrange, 1.6f), Hdr(FireCore, 1.6f));
-            ground.AddBurst(10);
-            ground.ShapeGroundCircle(0.45f, 0f);
-            ground.SheetAnimate(4);
-            ground.Velocity(new Vector3(0f, 1f, 0f));
-
-            SmokePuffs(root, new Vector3(0.1f, 1.8f, 0f), new Color(0.2f, 0.16f, 0.14f, 0.4f), 6, 0.8f, 0.8f, 0.9f, delay: 0.25f);
-            LightFlash(root, new Vector3(0.2f, 1.3f, -0.7f), FireOrange, 5f, 8f, 0.25f, sustain: 0.5f, flicker: 0.3f);
-            return root;
-        }
-
-        static GameObject RenDragonHeel()
-        {
-            var root = Begin(VfxIds.RenDragonHeel, 0.7f);
-            ArcMesh(root, "Arc", _arcHeel, Slash("M_SlashFire", Hdr(FireOrange, 1.38f), Hdr(FireCore, 1.80f)),
-                new Vector3(0.3f, 1.15f, -0.05f), Vector3.zero, 0f, 0.12f, 0.8f, 0.18f);
-            var impact = new Vector3(1.05f, 0.65f, 0f);
-            Flash(root, impact, Hdr(FireCore, 2.5f), 1.4f, 0.1f, 0.1f);
-            Flames(root, "Burst", impact, 16, 1.5f, 4.5f, 0.4f, 0.75f, 0.25f, 0.4f, delay: 0.1f);
-            var e = Sys(root, "Embers", MSpark, impact);
-            e.Life(0.35f, 0.7f);
-            e.Speed(2f, 5f);
-            e.Size(0.03f, 0.07f);
-            e.Tint(Hdr(FireOrange, 2.5f));
-            e.AddBurst(18, 0.1f);
-            e.ShapeSphere(0.1f);
-            e.Gravity(0.6f);
-            LightFlash(root, impact + new Vector3(0f, 0f, -0.5f), FireOrange, 3.5f, 6f, 0.15f, 0.08f);
-            return root;
-        }
-
-        static GameObject RenCycloneKick() => CycloneKickSet(VfxIds.RenCycloneKick,
-            Slash("M_SlashFireWide", Hdr(FireOrange, 1.10f), Hdr(FireCore, 1.50f), new Vector4(-3f, 0f, 4f, 1f)),
-            Slash("M_SlashFireRed", Hdr(FireRed, 1.38f), Hdr(FireOrange, 1.80f)),
-            Hdr(FireOrange, 1.8f), FireOrange, true);
 
         static GameObject RenGroundFire()
         {

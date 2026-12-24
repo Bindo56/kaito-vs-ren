@@ -40,8 +40,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 m.renderQueue = -1;
             });
 
-        static Material Body => Ki("M_Ki");
-        static Material Ribbons => Ki("M_KiRibbons", outline: 0.005f, dry: 0.35f, flow: 2.2f);
+        internal static Material Body => Ki("M_Ki");
+        internal static Material Ribbons => Ki("M_KiRibbons", outline: 0.005f, dry: 0.35f, flow: 2.2f);
 
         static Material Wet(string name, float rim, float marks, float lift) => SaveMaterial(name, Shader.Find("ConceptHaus/VFX/Ember"), m =>
         {
@@ -65,7 +65,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         // ------------------------------------------------------------------ what comes off it
 
         /// <summary>Drops of paint that are thrown off and fall; one in twenty is yellow.</summary>
-        static ParticleSystem Drops(GameObject root, Vector3 at, float scale = 1f, float lifeMin = 0.25f, float lifeMax = 0.55f, float fall = 0.6f)
+        internal static ParticleSystem Drops(GameObject root, Vector3 at, float scale = 1f, float lifeMin = 0.25f, float lifeMax = 0.55f, float fall = 0.6f)
         {
             var ps = Pieces(root, "Drops", Drops_, at, 0.07f * scale, 0.2f * scale, lifeMin, lifeMax, Blue);
             var g = new Gradient { mode = GradientMode.Fixed };
@@ -98,7 +98,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         /// <summary>Cool light on the floor, the backdrop and round the edges of the fighters, from behind them: cloth keeps its colour.</summary>
-        static void Glow(GameObject root, Vector3 at, float range, float peak, float decay, float sustain = 0f, float delay = 0f)
+        internal static void Glow(GameObject root, Vector3 at, float range, float peak, float decay, float sustain = 0f, float delay = 0f)
         {
             at.z = BehindFighters;
             LightFlash(root, at, Cool, range, peak * 0.26f, decay, delay, sustain, sustain > 0f ? 0.12f : 0f);

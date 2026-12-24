@@ -65,6 +65,8 @@ MonoBehaviour:
     prefab: {fileID: 6601441461237223407, guid: 5ff9bf569baea0844aac9461401db991, type: 3}
   - id: Kaito_CycloneKick
     prefab: {fileID: 6756756003577425251, guid: 5186179550efb8142b48be50a4bd128a, type: 3}
+  - id: Kaito_SpearKick
+    prefab: {fileID: 2988968052205563392, guid: 1e7a6e98ac7979549902f57544d91dbc, type: 3}
   - id: Kaito_StormFocus
     prefab: {fileID: 3917104214207823118, guid: e6a2c1c05ae5e714a8635799a3da2667, type: 3}
   - id: Kaito_ThunderPalm
