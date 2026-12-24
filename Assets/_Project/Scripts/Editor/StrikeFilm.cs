@@ -184,7 +184,12 @@ namespace ConceptHaus.Fighting.Editor
                     attacker = round ? null : part[1];
                     int me = part[1] == "Ren" ? 1 : 0;
                     _runner.Configure(new MatchSetup { Mode = round ? GameMode.Versus : GameMode.Training, P1Character = me, P2Character = 1 - me });
-                    if (Hud) Object.FindFirstObjectByType<FightHud>().SetNames(me == 0 ? "KAITO" : "REN", me == 0 ? "REN" : "KAITO");
+                    if (Hud)
+                    {
+                        var flow = Object.FindFirstObjectByType<GameFlow>(FindObjectsInactive.Include);
+                        typeof(GameFlow).GetField("_setup", Private).SetValue(flow, _runner.Setup);
+                        typeof(GameFlow).GetMethod("SetHudNames", Private).Invoke(flow, null);
+                    }
                     _runner.SetInputSources(_p1, _p2);
                     moves = new ActionLibrary(_runner.Data.P1, _runner.Rules.Config);
                     theirs = new ActionLibrary(_runner.Data.P2, _runner.Rules.Config);

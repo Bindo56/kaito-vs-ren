@@ -81,6 +81,7 @@ namespace ConceptHaus.Fighting.Game
         ConceptHaus.Fighting.View.Vfx.VfxSpawner _vfx;
         ConceptHaus.Fighting.View.Vfx.VfxEffect _haze;
         bool _vsFired, _cutFired;
+        int _hazeFrom = -1;
         readonly ConceptHaus.Fighting.View.Vfx.VfxEffect[] _vsPaint = new ConceptHaus.Fighting.View.Vfx.VfxEffect[2];
         float _sunIntensity;
         int _winner;
@@ -277,11 +278,12 @@ namespace ConceptHaus.Fighting.Game
             if (!intro) { EndIntro(); return; }
             _vsFired = _cutFired = false;
             _cue = 0;
+            ClearIntroPaint();
+            _hazeFrom = Time.frameCount + 1;
             var vfx = Vfx;
             if (vfx == null) return;
             // From the menus into the venue: the picture starts under paint, then mist lies over the stage for the walk-in.
             if (vfx.Library != null) ConceptHaus.Fighting.View.Vfx.ScreenFx.Ensure(vfx.Library).Reveal(0.45f);
-            if (_haze == null) _haze = vfx.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.IntroHaze, new Vector3(0f, 0f, 1f));
         }
 
         ConceptHaus.Fighting.View.Vfx.VfxSpawner Vfx =>
@@ -322,6 +324,12 @@ namespace ConceptHaus.Fighting.Game
         void StageIntro()
         {
             float t = _introElapsed;
+            // Not on the frame the match starts: the event player clears the last match's paint at the end of that one.
+            if (_hazeFrom >= 0 && Time.frameCount >= _hazeFrom)
+            {
+                _hazeFrom = -1;
+                if (t < MatchIntro.CutTime && Vfx != null) _haze = Vfx.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.IntroHaze, new Vector3(0f, 0f, 1f));
+            }
             for (; _cue < Cues.Length && t >= Cues[_cue].Time; _cue++)
                 if (t - Cues[_cue].Time < 0.2f) Accent(Cues[_cue]); // not after a hitch: it would sit on another pose
             if (!_vsFired && t >= MatchIntro.CutTime - StormSeconds)
@@ -361,8 +369,10 @@ namespace ConceptHaus.Fighting.Game
         // Frames of the entrance clips: Ren's fist in his palm, twice, Kaito's hard pull at the headband, the bump.
         static readonly Cue[] Cues =
         {
-            new Cue(56, "Ren", 0.45f), new Cue(82, "Ren", 0.6f), new Cue(258, "Kaito", 0.6f), new Cue(511, null, 0.62f),
+            new Cue(56, "Ren", 0.3f), new Cue(82, "Ren", 0.4f), new Cue(258, "Kaito", 0.6f), new Cue(511, null, 0.62f),
         };
+        /// <summary>The flame rises as it goes out: started below the hands it stays under the chin.</summary>
+        const float FlameDrop = 0.1f;
         int _cue;
 
         void Accent(in Cue cue)
@@ -384,7 +394,7 @@ namespace ConceptHaus.Fighting.Game
                 if (left == null || right == null) continue;
                 bool ren = cue.Fighter == "Ren";
                 Splash(ren ? ConceptHaus.Fighting.View.Vfx.VfxIds.RenFlameDissipate : ConceptHaus.Fighting.View.Vfx.VfxIds.KaitoKiDissipate,
-                    (left.position + right.position) * 0.5f, player == 2, cue.Size, false);
+                    (left.position + right.position) * 0.5f + Vector3.down * (ren ? FlameDrop : 0f), player == 2, cue.Size, false);
             }
         }
 

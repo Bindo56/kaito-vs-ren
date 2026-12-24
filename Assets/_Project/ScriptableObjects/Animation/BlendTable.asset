@@ -76,7 +76,7 @@ MonoBehaviour:
     frames: 2
   - from: 9
     to: 9
-    frames: 6
+    frames: 0
   - from: 9
     to: 0
     frames: 4
@@ -96,6 +96,9 @@ MonoBehaviour:
     to: 7
     frames: 4
   keys:
+  - from: WalkIn
+    to: Intro
+    frames: 6
   - from: WalkForward
     to: Idle
     frames: 5
