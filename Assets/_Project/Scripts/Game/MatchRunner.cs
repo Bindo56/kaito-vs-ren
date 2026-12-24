@@ -346,7 +346,7 @@ namespace ConceptHaus.Fighting.Game
             if (t >= MatchIntro.CutTime) ClearIntroPaint();
             if (fightCamera != null)
             {
-                if (MatchIntro.Camera(t, IntroP2First, out var pos, out var rot)) fightCamera.SetOverride(pos, rot);
+                if (MatchIntro.Camera(t, IntroP2First, out var pos, out var rot, out float lens)) fightCamera.SetOverride(pos, rot, lens);
                 else fightCamera.ClearOverride();
             }
             if (_sun != null)

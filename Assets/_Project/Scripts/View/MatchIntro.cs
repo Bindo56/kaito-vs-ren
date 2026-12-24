@@ -4,18 +4,16 @@ namespace ConceptHaus.Fighting.View
 {
     /// <summary>
     /// The match entrance, as a timeline sampled by time: both fighters walk side by side out of the back of the stage
-    /// towards the camera, a close-up on each while they do what they are known for, then a low two-shot in which they
-    /// call each other out, meet fists and drop into the guard, and a VS flash that cuts to the fight. Pure presentation:
+    /// towards the camera, a close-up on each while they do what they are known for, then they call each other out, meet
+    /// fists and drop into the guard, cut from all sides, and a VS flash that cuts to the fight. Pure presentation:
     /// it places the fighters and the camera, never the sim.
     /// The clips are made on this clock (ArtSource/Blender/anim/clips_entrance.py): change the times in both places.
     /// </summary>
     public sealed class MatchIntro
     {
-        public enum Shot { Wide, P1Close, P2Close, TwoShot, Versus, Done }
+        public enum Shot { Feet, Walk, P1Close, P2Close, CallOut, Salute, Behind, Fists, Crane, Versus, Done }
 
         const float Fps = 60f;
-        // Shot boundaries in seconds. The first close-up is long enough for the headband, the second for the hair.
-        const float WideEnd = 1.95f, FirstCloseEnd = 4.75f, SecondCloseEnd = 6.8f, TwoShotEnd = 10.1f;
         /// <summary>When the camera cuts to the fight view and the fighters take their fight positions.</summary>
         public const float CutTime = 654f / Fps;
         public const float Length = CutTime + 0.4f;
@@ -23,6 +21,15 @@ namespace ConceptHaus.Fighting.View
         public const float BumpTime = 536f / Fps;
         /// <summary>When the walk-in clip hands over to the entrance clip, both standing.</summary>
         public const float SplitTime = 200f / Fps;
+
+        /// <summary>When each shot ends, in seconds, in the order of <see cref="Shot"/>. The first close-up is long enough for the headband, the second for the hair.</summary>
+        static readonly float[] Ends =
+        {
+            1.05f, 2.10f,          // feet, low walk
+            4.65f, 6.60f,          // the close-ups
+            7.62f, 8.25f, 8.78f,   // Ren beckons, Kaito salutes, both from behind
+            9.32f, 9.95f, Length,  // fists, crane, guards and VS
+        };
 
         // Walk-in path: from the back of the stage towards the camera, ending in front of the fight line. The distance is that
         // of the clip's footsteps on the fighters' own legs, so a planted foot stays where it is.
@@ -43,24 +50,31 @@ namespace ConceptHaus.Fighting.View
             public float Seconds;
         }
 
+        static int Index(float t)
+        {
+            int i = 0;
+            while (i < Ends.Length && t >= Ends[i]) i++;
+            return i;
+        }
+
         /// <summary>
         /// The shot at time t. The second player's close-up comes first when <paramref name="p2First"/>: the gestures belong
         /// to the characters, whichever side they are on.
         /// </summary>
-        public static Shot ShotAt(float t, bool p2First = false) =>
-            t < WideEnd ? Shot.Wide :
-            t < FirstCloseEnd ? (p2First ? Shot.P2Close : Shot.P1Close) :
-            t < SecondCloseEnd ? (p2First ? Shot.P1Close : Shot.P2Close) :
-            t < TwoShotEnd ? Shot.TwoShot : t < Length ? Shot.Versus : Shot.Done;
+        public static Shot ShotAt(float t, bool p2First = false)
+        {
+            var shot = (Shot)Index(t);
+            if (p2First && (shot == Shot.P1Close || shot == Shot.P2Close)) return shot == Shot.P1Close ? Shot.P2Close : Shot.P1Close;
+            return shot;
+        }
 
         /// <summary>Progress through the current shot, 0 to 1.</summary>
         public static float ShotProgress(float t)
         {
-            if (t < WideEnd) return t / WideEnd;
-            if (t < FirstCloseEnd) return (t - WideEnd) / (FirstCloseEnd - WideEnd);
-            if (t < SecondCloseEnd) return (t - FirstCloseEnd) / (SecondCloseEnd - FirstCloseEnd);
-            if (t < TwoShotEnd) return (t - SecondCloseEnd) / (TwoShotEnd - SecondCloseEnd);
-            return t < Length ? (t - TwoShotEnd) / (Length - TwoShotEnd) : 1f;
+            int i = Index(t);
+            if (i == Ends.Length) return 1f;
+            float from = i == 0 ? 0f : Ends[i - 1];
+            return Mathf.Clamp01((t - from) / (Ends[i] - from));
         }
 
         /// <summary>
@@ -90,50 +104,74 @@ namespace ConceptHaus.Fighting.View
             return true;
         }
 
-        /// <summary>The camera at time t; false from the cut on, when the fight camera frames the fighters again.</summary>
-        public static bool Camera(float t, bool p2First, out Vector3 position, out Quaternion rotation)
+        /// <summary>One end of a camera move: where it stands, what it looks at, its lens (vertical field of view) and tilt, in degrees.</summary>
+        readonly struct Eye
+        {
+            public readonly Vector3 From, At;
+            public readonly float Lens, Roll;
+            public Eye(float x, float y, float z, float atX, float atY, float atZ, float lens, float roll = 0f)
+            {
+                From = new Vector3(x, y, z);
+                At = new Vector3(atX, atY, atZ);
+                Lens = lens;
+                Roll = roll;
+            }
+        }
+
+        // Start and end of every shot, for Kaito on the left; mirrored when he is on the right. Depth counts from the pair, so
+        // that the camera goes along with the walk.
+        static readonly Eye[,] Moves =
+        {
+            { new Eye(-1.17f, 0.13f, -1.20f, -0.50f, 0.17f, -0.19f, 37f), new Eye(-1.10f, 0.16f, -1.17f, -0.45f, 0.20f, -0.19f, 37f) },            // Feet
+            { new Eye(0.16f, 0.15f, -2.10f, 0f, 0.90f, 0f, 57f), new Eye(0.10f, 0.15f, -1.80f, 0f, 0.93f, 0f, 59f) },                              // Walk
+            { new Eye(-1.18f, 1.50f, -1.85f, -0.84f, 1.54f, 0f, 40f), new Eye(-0.98f, 1.62f, -1.50f, -0.84f, 1.54f, 0f, 40f) },                    // Kaito's close-up
+            { new Eye(1.18f, 1.28f, -1.75f, 0.84f, 1.60f, 0f, 40f), new Eye(0.98f, 1.36f, -1.55f, 0.84f, 1.60f, 0f, 40f) },                        // Ren's close-up
+            { new Eye(-1.66f, 1.69f, -1.32f, 0.61f, 1.35f, 0.75f, 27f), new Eye(-1.58f, 1.68f, -1.25f, 0.61f, 1.35f, 0.75f, 25.5f) },              // CallOut
+            { new Eye(1.40f, 1.69f, -1.65f, -0.73f, 1.35f, 0.56f, 29f), new Eye(1.32f, 1.68f, -1.58f, -0.73f, 1.33f, 0.56f, 27.5f) },              // Salute
+            { new Eye(0f, 0.28f, 2.55f, 0f, 0.91f, -0.10f, 48f), new Eye(0f, 0.32f, 2.35f, 0f, 0.93f, -0.10f, 48f) },                              // Behind
+            { new Eye(0f, 1.20f, -2.05f, 0f, 1.26f, -0.23f, 19f), new Eye(0f, 1.21f, -1.90f, 0f, 1.26f, -0.23f, 17f) },                           // Fists
+            { new Eye(-0.80f, 3.75f, -2.40f, 0f, 0.95f, 0.15f, 34f, -8f), new Eye(-0.95f, 4.15f, -2.60f, 0f, 0.92f, 0.15f, 34f, -5f) },           // Crane
+            { new Eye(1.58f, 1.62f, -1.98f, 0.12f, 1.18f, -0.15f, 36f), new Eye(1.47f, 1.59f, -1.87f, 0.12f, 1.18f, -0.15f, 34.5f) },             // Versus
+        };
+
+        /// <summary>The camera at time t, with its vertical field of view; false from the cut on, when the fight camera frames the fighters again.</summary>
+        public static bool Camera(float t, bool p2First, out Vector3 position, out Quaternion rotation, out float lens)
         {
             position = default;
             rotation = Quaternion.identity;
+            lens = 0f;
             if (t >= CutTime) return false;
+            int i = Index(t);
+            // A slow move through each shot, already going at its first picture.
+            float k = Mathf.Lerp(ShotProgress(t), Smooth(ShotProgress(t)), 0.4f);
+            Eye a = Moves[i, 0], b = Moves[i, 1];
             float z = StopZ + WalkDistance - Walked(t);
-            float k = ShotProgress(t);
-            Vector3 look;
-            var shot = ShotAt(t, p2First);
-            switch (shot)
+            position = Vector3.Lerp(a.From, b.From, k);
+            Vector3 look = Vector3.Lerp(a.At, b.At, k);
+            float roll = Mathf.Lerp(a.Roll, b.Roll, k);
+            lens = Mathf.Lerp(a.Lens, b.Lens, k);
+
+            // Held by hand, barely: less through a long lens, where a small turn moves the picture more.
+            float hand = lens / 40f;
+            look += new Vector3(0.010f * Mathf.Sin(t * 1.9f + i), 0.008f * Mathf.Sin(t * 2.6f + 2f * i), 0f) * hand;
+            float since = t - BumpTime;
+            if (since >= 0f && since < 0.4f)
             {
-                case Shot.Wide:
-                    // Low and ahead of the pair, backing off as they come.
-                    look = new Vector3(0f, 1.05f, z);
-                    position = new Vector3(0.3f, 0.5f, z - Mathf.Lerp(4.6f, 4.0f, k));
-                    break;
-                case Shot.P1Close:
-                case Shot.P2Close:
-                {
-                    float side = shot == Shot.P1Close ? -1f : 1f;
-                    bool first = t < FirstCloseEnd;
-                    // Room for the elbows, then a slow push in; from a little below for the second one, who plays to the camera.
-                    var head = new Vector3(side * HalfGap, 1.62f, z);
-                    look = head + new Vector3(-side * 0.16f, first ? -0.08f : -0.02f, 0f);
-                    position = head + new Vector3(side * Mathf.Lerp(0.5f, 0.3f, k), first ? Mathf.Lerp(-0.12f, 0f, k) : Mathf.Lerp(-0.34f, -0.26f, k),
-                        -Mathf.Lerp(first ? 1.85f : 1.75f, first ? 1.5f : 1.55f, Smooth(k)));
-                    break;
-                }
-                default:
-                    // Low two-shot, pushing in until the fists meet; the knock shakes it, then it falls back for the guards.
-                    float push = Smooth((t - SecondCloseEnd) / (BumpTime - SecondCloseEnd));
-                    float back = Smooth((t - BumpTime - 0.25f) / 0.9f);
-                    look = new Vector3(0f, Mathf.Lerp(1.34f, 1.30f, back), StopZ);
-                    position = new Vector3(0f, Mathf.Lerp(0.55f, 0.95f, push) - 0.35f * back, StopZ - Mathf.Lerp(3.0f, 2.45f, push) - 0.35f * back);
-                    float since = t - BumpTime;
-                    if (since >= 0f && since < 0.4f)
-                    {
-                        float fade = (1f - since / 0.4f) * (1f - since / 0.4f);
-                        position += new Vector3(Mathf.Sin(since * 95f) * 0.018f, Mathf.Cos(since * 120f) * 0.026f, 0.10f * fade) * fade;
-                    }
-                    break;
+                // the knock of the fists
+                float fade = (1f - since / 0.4f) * (1f - since / 0.4f);
+                var knock = new Vector3(Mathf.Sin(since * 95f) * 0.012f, Mathf.Cos(since * 120f) * 0.018f, 0f) * fade;
+                position += knock;
+                look += knock * 0.5f;
             }
-            rotation = Quaternion.LookRotation(look - position);
+            if (p2First)
+            {
+                position.x = -position.x;
+                look.x = -look.x;
+                roll = -roll;
+            }
+            position.z += z;
+            look.z += z;
+            rotation = Quaternion.LookRotation(look - position) * Quaternion.Euler(0f, 0f, roll);
             return true;
         }
 

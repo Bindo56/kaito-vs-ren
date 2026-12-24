@@ -11,7 +11,6 @@ namespace ConceptHaus.Fighting.Tests
     /// <summary>The profile cards of the match entrance leave the fighter they are about in the clear.</summary>
     public class IntroCardTests
     {
-        const float FieldOfView = 40f; // the fight camera's in the Main scene
         const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
 
         [Test]
@@ -30,7 +29,6 @@ namespace ConceptHaus.Fighting.Tests
                 hud.SetProfiles(roster[left].profile, roster[right].profile);
                 var show = typeof(FightHud).GetMethod("ShowCard", Private);
                 var card = (RectTransform)typeof(FightHud).GetField("_introCard", Private).GetValue(hud);
-                eye.fieldOfView = FieldOfView;
                 eye.aspect = 16f / 9f;
 
                 var views = new FighterView[2];
@@ -50,7 +48,8 @@ namespace ConceptHaus.Fighting.Tests
                     int player = shot == MatchIntro.Shot.P1Close ? 1 : 2;
                     MatchIntro.Fighter(t, player, out var p);
                     views[player - 1].RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds, player == 1);
-                    MatchIntro.Camera(t, !kaitoLeft, out var from, out var turn);
+                    MatchIntro.Camera(t, !kaitoLeft, out var from, out var turn, out float lens);
+                    eye.fieldOfView = lens;
                     eye.transform.SetPositionAndRotation(from, turn);
                     show.Invoke(hud, new object[] { player == 1, MatchIntro.ShotProgress(t) });
 

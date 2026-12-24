@@ -153,7 +153,7 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(MatchIntro.Shot.P2Close, MatchIntro.ShotAt(3f, true));
             Assert.AreEqual(MatchIntro.Shot.P2Close, MatchIntro.ShotAt(5.5f));
             Assert.AreEqual(MatchIntro.Shot.P1Close, MatchIntro.ShotAt(5.5f, true));
-            Assert.AreEqual(MatchIntro.Shot.TwoShot, MatchIntro.ShotAt(MatchIntro.BumpTime));
+            Assert.AreEqual(MatchIntro.Shot.Fists, MatchIntro.ShotAt(MatchIntro.BumpTime));
         }
     }
 }
