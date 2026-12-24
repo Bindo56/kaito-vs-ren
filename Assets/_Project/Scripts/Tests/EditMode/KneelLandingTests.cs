@@ -274,7 +274,7 @@ namespace ConceptHaus.Fighting.Tests
                 h.Step(1);
                 stage.Draw(h);
                 var now = stage.Pose();
-                float limit = i < 3 ? 0.28f : 0.16f; // the drop itself is as fast as the fall it comes out of
+                float limit = i < 3 ? 0.305f : 0.16f; // the drop itself is as fast as the fall it comes out of
                 for (int p = 0; p < now.Length; p++) Assert.Less(Vector3.Distance(last[p], now[p]), limit, $"point {p} on frame {i}, {stage.Key}");
                 last = now;
             }

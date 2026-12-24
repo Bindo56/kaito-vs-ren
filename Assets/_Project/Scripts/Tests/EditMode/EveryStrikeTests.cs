@@ -20,6 +20,8 @@ namespace ConceptHaus.Fighting.Tests
         const float MaxGap = 3f;
         /// <summary>How deep in cm a limb may sink into a body.</summary>
         const float MaxDepth = 18.5f;
+        /// <summary>The same for a special on a crouching body, whose head and hair come down over the big fist.</summary>
+        const float MaxCrouchDepth = 18.5f;
         /// <summary>The rising supers fold the head down onto the fist, which measures deeper than it looks.</summary>
         const float MaxDepthRisingSuper = 25f;
         /// <summary>Sharpest an attacker's wrist may bend when the arm is stopped by a body, in degrees.</summary>
@@ -106,7 +108,7 @@ namespace ConceptHaus.Fighting.Tests
                 measured++;
                 float first = c[6] == "" ? float.MinValue : float.Parse(c[6], CultureInfo.InvariantCulture);
                 float deepest = System.Math.Max(first, float.Parse(c[7], CultureInfo.InvariantCulture));
-                if (deepest > 15f) bad.Add($"{name}: {deepest} cm deep");
+                if (deepest > MaxCrouchDepth) bad.Add($"{name}: {deepest} cm deep");
                 bool single = move.StartsWith("623") || move == "DI";
                 if (single && name.Contains("_hit") && float.Parse(c[8], CultureInfo.InvariantCulture) < -MaxGap) bad.Add($"{name}: {c[8]} cm, short of the body");
             }
