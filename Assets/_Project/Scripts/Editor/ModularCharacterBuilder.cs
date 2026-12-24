@@ -101,6 +101,8 @@ namespace ConceptHaus.Fighting.Editor
             if (body == null) return;
             if (!SkinTones.TryGetValue(character, out var tone)) tone = Color.white;
             var tattooed = Texture($"T_Skin_{character}_Color.png", true, false, false);
+            var ownNormal = Texture($"T_Skin_{character}_Normal.png", false, true, false); // only where the face differs from the shared skin
+            var ownMask = Texture($"T_Skin_{character}_Mask.png", false, false, false);
             var mats = body.sharedMaterials;
             for (int i = 0; i < mats.Length; i++)
             {
@@ -115,6 +117,12 @@ namespace ConceptHaus.Fighting.Editor
                 else mat.CopyPropertiesFromMaterial(mats[i]);
                 mat.SetColor("_BaseColor", mats[i].GetColor("_BaseColor") * tone);
                 if (tattooed != null) mat.SetTexture("_BaseMap", tattooed);
+                if (ownNormal != null) mat.SetTexture("_BumpMap", ownNormal);
+                if (ownMask != null)
+                {
+                    mat.SetTexture("_MetallicGlossMap", ownMask);
+                    mat.SetTexture("_OcclusionMap", ownMask);
+                }
                 EditorUtility.SetDirty(mat);
                 mats[i] = mat;
             }

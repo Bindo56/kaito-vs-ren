@@ -3,9 +3,10 @@ r"""Step 23: depth in the skin: muscle bellies with the valleys between them, te
 Run with a Python that has bpy, numpy, scipy and Pillow, after paint_ink.py: python paint_depth.py out/Accessories_Ren.blend
 One height map in metres is modelled over the skin of the finished, reshaped body. Everything else comes from it:
 T_Skin_Kaito_Depth, T_Skin_Ren_Depth   the tattooed skins with shaded valleys, lit ridges and veins (ink is shaded with the skin)
-T_Skin_Normal_Depth                    the pores of T_Skin_Normal on top of the new shape
+T_Skin_Normal_Depth                    the pores of T_Skin_Normal on top of the new shape, face left smooth
 T_Skin_Mask_Depth                      R metallic, G occlusion with the valleys, B height (.5 is the bare surface), A smoothness
-All are 1024. export_unity.py sends them to Unity under the names of the plain textures.
+T_Skin_Kaito_Normal_Depth, T_Skin_Kaito_Mask_Depth   the same two with the planes and lines of FACE: only DRAWN_FACES have those
+All are 1024. export_unity.py sends them to Unity under the names without _Depth.
 """
 import os
 import sys
@@ -49,6 +50,7 @@ ARM_VEINS = (                                                 # (radius in mm, h
     (1.6, 1.2, ((1.62, -76), (1.50, -96), (1.36, -102), (1.24, -118))),
     (1.8, 1.4, ((.74, -36), (.64, -12), (.50, -6), (.36, -12))), (1.5, 1.1, ((.64, -12), (.56, 14), (.44, 20))),
 )
+DRAWN_FACES = ("Kaito",)                                      # Ren keeps a smooth face
 # Planes and lines of the face, on both sides alike, measured on the head before it is enlarged.
 # (radius in mm, height in mm, how strongly it is painted, points as (out from the middle, up) seen from the front, or (out, front to back, up))
 FACE = (
@@ -362,9 +364,10 @@ def build(body, rig):
     beside = np.maximum(veins.height(P, 1.9) - veins.height(P, 1.0), 0) * (1 - .9 * face)   # the skin dips a little beside a vein
     joint = np.array(bones["Head"].head_local); on_head = ramp(head, .25, .85)
     planes, paint = draw_face(P, N, tree, joint, on_head); pores, dark, red, stubble = face_grain(P, joint, on_head)
-    height = skin.blur(skin.sheet(here + planes), 1.6) + skin.sheet(pores) + skin.blur(skin.sheet(vein - .35 * beside), .9)
+    raised = skin.blur(skin.sheet(vein - .35 * beside), .9)
+    height = skin.blur(skin.sheet(here), 1.6) + raised; drawn = skin.blur(skin.sheet(here + planes), 1.6) + skin.sheet(pores) + raised
     features = fine * ramp(head, .5, .9) * (P[:, 1] < bones["Head"].head_local[1] + .02)     # cheekbones, eye sockets, sides of the nose and mouth
-    return skin, P, height, *(skin.sheet(v) for v in (near, far, vein, beside, 1 - face, features, paint, dark, red, stubble))
+    return skin, P, (height, drawn), *(skin.sheet(v) for v in (near, far, vein, beside, 1 - face, features, paint, dark, red, stubble))
 
 
 def slopes(skin, P, height):
@@ -379,31 +382,33 @@ def slopes(skin, P, height):
 
 
 def main(path):
-    skin, P, height, near, far, vein, beside, mild, features, paint, dark, red, stubble = build(*finished_body(path))
-    away = 1 - skin.known.astype(np.float32)
-    su, sv = slopes(skin, P, height)
-    flat = texture("T_Skin_Normal")[..., :3] * 2 - 1; flat[..., 2] = np.maximum(flat[..., 2], .2)
-    n = np.stack((flat[..., 0] / flat[..., 2] - NORMAL_GAIN * su, flat[..., 1] / flat[..., 2] - NORMAL_GAIN * sv, np.ones_like(su)), 2)
-    n /= np.linalg.norm(n, axis=2, keepdims=True); save("T_Skin_Normal_Depth", n * .5 + .5)
+    skin, P, heights, near, far, vein, beside, mild, features, paint, dark, red, stubble = build(*finished_body(path))
+    away = 1 - skin.known.astype(np.float32); blue = np.clip(vein / .0018, 0, 1) * mild
+    for who in ("Ren", "Kaito"):
+        drawn = who in DRAWN_FACES; height = heights[drawn]; own = f"{who}_" if drawn else ""
+        su, sv = slopes(skin, P, height)
+        flat = texture("T_Skin_Normal")[..., :3] * 2 - 1; flat[..., 2] = np.maximum(flat[..., 2], .2)
+        n = np.stack((flat[..., 0] / flat[..., 2] - NORMAL_GAIN * su, flat[..., 1] / flat[..., 2] - NORMAL_GAIN * sv, np.ones_like(su)), 2)
+        n /= np.linalg.norm(n, axis=2, keepdims=True); save(f"T_Skin_{own}Normal_Depth", n * .5 + .5)
 
-    # valleys darker and warmer, ridges lighter
-    valley = np.clip(-near / .0014, 0, 1) * .55 + np.clip(-far / .0050, 0, 1) * .60 + np.clip(beside / .0007, 0, 1) * .30
-    ridge = np.clip(near / .0014, 0, 1) * .40 + np.clip(far / .0045, 0, 1) * .70
-    valley, ridge = (np.clip(v * 1.2, 0, 1.2) * mild for v in (valley, ridge))
-    valley += .30 * np.clip(-features / .0045, 0, 1); ridge += .35 * np.clip(features / .0035, 0, 1)   # the mesh's own cheeks, sockets and nose
-    blue = np.clip(vein / .0018, 0, 1) * mild
-    valley += 1.15 * np.clip(-paint, 0, 1); ridge += .75 * np.clip(paint, 0, 1)
-    tint = np.ones((WORK, WORK, 3), np.float32)
-    for amount, colour in ((.85 * np.clip(valley, 0, 1), SHADOW), (.30 * ramp(valley, .65, 1.15), DEEP), (.80 * np.clip(ridge, 0, 1), LIGHT), (.55 * blue, VEIN)):
-        tint *= 1 + amount[..., None] * (np.array(colour, np.float32) - 1)
-    tint *= 1 - dark[..., None]
-    for amount, colour in ((red, FLUSH), (stubble, STUBBLE)): tint *= 1 + amount[..., None] * (np.array(colour, np.float32) - 1)
-    for who in ("Kaito", "Ren"): save(f"T_Skin_{who}_Depth", texture(f"T_Skin_{who}_Color")[..., :3] * tint)
+        # valleys darker and warmer, ridges lighter
+        valley = np.clip(-near / .0014, 0, 1) * .55 + np.clip(-far / .0050, 0, 1) * .60 + np.clip(beside / .0007, 0, 1) * .30
+        ridge = np.clip(near / .0014, 0, 1) * .40 + np.clip(far / .0045, 0, 1) * .70
+        valley, ridge = (np.clip(v * 1.2, 0, 1.2) * mild for v in (valley, ridge))
+        share, depth = (.30, .0045) if drawn else (.42, .0035)
+        valley += share * np.clip(-features / depth, 0, 1); ridge += .35 * np.clip(features / .0035, 0, 1)   # the mesh's own cheeks, sockets and nose
+        if drawn: valley += 1.15 * np.clip(-paint, 0, 1); ridge += .75 * np.clip(paint, 0, 1)
+        shades = [(.85 * np.clip(valley, 0, 1), SHADOW), (.30 * ramp(valley, .65, 1.15), DEEP), (.80 * np.clip(ridge, 0, 1), LIGHT), (.55 * blue, VEIN)]
+        if drawn: shades += [(red, FLUSH), (stubble, STUBBLE)]
+        tint = np.ones((WORK, WORK, 3), np.float32)
+        for amount, colour in shades: tint *= 1 + amount[..., None] * (np.array(colour, np.float32) - 1)
+        if drawn: tint *= 1 - dark[..., None]
+        save(f"T_Skin_{who}_Depth", texture(f"T_Skin_{who}_Color")[..., :3] * tint)
 
-    mask = texture("T_Skin_Mask"); mask[..., 1] *= 1 - .55 * np.clip(valley, 0, 1)
-    mask[..., 2] = np.clip(.5 + height / .024, 0, 1) * (1 - away) + .5 * away
-    mask[..., 3] = np.clip(mask[..., 3] + .07 * ridge + .05 * blue - .10 * np.clip(valley, 0, 1), .1, .8)
-    save("T_Skin_Mask_Depth", mask)
+        mask = texture("T_Skin_Mask"); mask[..., 1] *= 1 - .55 * np.clip(valley, 0, 1)
+        mask[..., 2] = np.clip(.5 + height / .024, 0, 1) * (1 - away) + .5 * away
+        mask[..., 3] = np.clip(mask[..., 3] + .07 * ridge + .05 * blue - .10 * np.clip(valley, 0, 1), .1, .8)
+        save(f"T_Skin_{own}Mask_Depth", mask)
 
 
 if __name__ == "__main__":

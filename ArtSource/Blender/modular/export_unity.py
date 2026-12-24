@@ -96,6 +96,7 @@ for name, (objs, *_rest) in PIECES.items():
                             "transparent": p.inputs["Alpha"].default_value < .99 and alpha is None, "alpha": p.inputs["Alpha"].default_value}
 if not ONLY:
     for who in ("Kaito", "Ren"): shutil.copyfile(os.path.join(TEX, f"T_Skin_{who}_Depth.png"), os.path.join(DST, "Textures", f"T_Skin_{who}_Color.png"))  # tattooed skins with depth
+    for kind in ("Normal", "Mask"): shutil.copyfile(os.path.join(TEX, f"T_Skin_Kaito_{kind}_Depth.png"), os.path.join(DST, "Textures", f"T_Skin_Kaito_{kind}.png"))  # his face is drawn, Ren's is not
 log("materials", json.dumps(mats, indent=1))
 
 # ---------------------------------------------------------------- one FBX per piece
