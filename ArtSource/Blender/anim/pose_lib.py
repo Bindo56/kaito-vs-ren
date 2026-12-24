@@ -27,7 +27,7 @@ THUMB_SCALE = 0.6
 # FIST is closed: every joint folded, the fingertips on the palm, the thumb across the index and middle fingers.
 # LOOSE is a hand that is only partly closed; fist amounts up to FIRM_FROM are a share of it, and from there it tightens into FIST.
 FIST = {
-    "ThumbProximal": (0.9869, -0.1192, -0.0019, 0.1089), "ThumbIntermediate": (0.9346, 0.0230, 0.0787, 0.3462), "ThumbDistal": (0.8421, 0.0440, 0.0741, 0.5324),
+    "ThumbProximal": (0.9257, -0.0185, 0.0702, 0.3714), "ThumbIntermediate": (0.9874, 0.0054, 0.0818, 0.1357), "ThumbDistal": (0.9374, 0.0269, 0.0819, 0.3375),
     "IndexProximal": (0.7346, 0.6279, -0.1377, 0.2173), "IndexIntermediate": (0.5370, 0.8291, -0.0320, 0.1521), "IndexDistal": (0.7585, 0.6407, -0.0382, 0.1130),
     "MiddleProximal": (0.7413, 0.6447, -0.1157, 0.1465), "MiddleIntermediate": (0.5626, 0.7927, -0.0812, 0.2202), "MiddleDistal": (0.7641, 0.6173, -0.0955, 0.1610),
     "RingProximal": (0.7387, 0.6466, -0.0555, 0.1821), "RingIntermediate": (0.5682, 0.7674, -0.0991, 0.2802), "RingDistal": (0.7676, 0.5961, -0.1166, 0.2048),
