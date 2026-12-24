@@ -61,9 +61,9 @@ namespace ConceptHaus.Fighting.View
         const float OverGuard = 0.06f;
         /// <summary>
         /// A head bowed towards the attacker leads with its crown: how far that is beyond the face, how far short of it a
-        /// fist stops, and the lean (sine of the angle from upright) over which this comes in.
+        /// fist stops (less for one that points up, or a head that ducks), and the lean (sine of the angle from upright) over which this comes in.
         /// </summary>
-        const float CrownAbove = 0.13f, FistAtCrown = 0.11f, BowFrom = 0.4f, BowFull = 0.55f;
+        const float CrownAbove = 0.13f, FistAtCrown = 0.11f, DuckedAtCrown = 0.06f, BowFrom = 0.4f, BowFull = 0.55f;
         /// <summary>Hair stands this far above the crown, and the chin this far below the face; under it the limit lets go over the last length.</summary>
         const float HairAbove = 0.1f, ChinBelow = 0.12f, UnderChin = 0.05f;
         /// <summary>
@@ -296,7 +296,7 @@ namespace ConceptHaus.Fighting.View
         /// Where a limb at <paramref name="tip"/> should end up: on the body line, close to its own height; on the
         /// forearms when the victim guards, or the leading leg when that is what covers a low kick.
         /// </summary>
-        public static Vector3 Target(Vector3 tip, Vector3[] line, HitZone zone, bool kick, bool guard = false)
+        public static Vector3 Target(Vector3 tip, Vector3[] line, HitZone zone, bool kick, bool guard = false, float atCrown = FistAtCrown)
         {
             float low = Mathf.Min(line[0].y, line[3].y), high = Mathf.Max(line[0].y, line[3].y);
             // a string that began at the legs and is above them by now meets the arms or the body
@@ -329,21 +329,21 @@ namespace ConceptHaus.Fighting.View
                 break;
             }
             z -= kick ? KickDepth(line) : zone == HitZone.Head ? HeadDepth : Belly(line, y);
-            if (!kick) z = Mathf.Min(z, CrownStop(line, tip.y));
+            if (!kick) z = Mathf.Min(z, CrownStop(line, tip.y, atCrown));
             return new Vector3(tip.x, y, z);
         }
 
         static Vector3 Crown(Vector3[] line) => line[3] + (line[3] - line[2]).normalized * CrownAbove;
 
         /// <summary>Where a fist stops at a head bowed towards it at this height, or MaxValue for a head held up.</summary>
-        static float CrownStop(Vector3[] line, float y)
+        static float CrownStop(Vector3[] line, float y, float atCrown = FistAtCrown)
         {
             float bow = Mathf.InverseLerp(BowFrom, BowFull, -(line[3] - line[2]).normalized.z);
             Vector3 crown = Crown(line);
             float low = Mathf.Min(line[3].y, crown.y), high = Mathf.Max(line[3].y, crown.y);
             if (bow <= 0f || y < low - ChinBelow - UnderChin || y > high + HairAbove + OverHead) return float.MaxValue;
             Along(line[3], crown, Mathf.Clamp(y, low, high), out float z);
-            return z - FistAtCrown * bow + CrownAbove * (1f - bow) + MaxCorrection * Mathf.Clamp01((low - ChinBelow - y) / UnderChin);
+            return z - atCrown * bow + CrownAbove * (1f - bow) + MaxCorrection * Mathf.Clamp01((low - ChinBelow - y) / UnderChin);
         }
 
         /// <summary>Middle of a foot to the skin of a bowed head it meets, and how far under the elbows a guard still stops a falling kick, in metres.</summary>
@@ -433,7 +433,7 @@ namespace ConceptHaus.Fighting.View
             bool rising = !kick && (Tip(model, end, false, left) - end.position).normalized.y > 0.5f;
             if (rising && limb != FighterAnimationSet.ContactLimb.BothHands && Crouches(line)) skin = guard ? RisingGuardSkin : RisingSkin;
             if (kick && !airborne && zone == HitZone.Leg) skin = SweepSkin * FlatOnFloor(model, root, end, left, tip);
-            Vector3 delta = Target(tip, line, zone, kick, guard) - Vector3.forward * skin - tip;
+            Vector3 delta = Target(tip, line, zone, kick, guard, rising || Crouches(line) ? DuckedAtCrown : FistAtCrown) - Vector3.forward * skin - tip;
             // an uppercut meets a crouching opponent on the way up: the arm may be drawn lower by much more
             float down = airborne ? 0f : Mathf.Max(0f, Mathf.Min(MaxLower, -delta.y) - MaxCorrection);
             delta.y += down;
@@ -443,7 +443,7 @@ namespace ConceptHaus.Fighting.View
             if (airborne && guard && !kick && !rising) delta.y = Mathf.Lerp(delta.y, wanted, 0.65f);
             delta.y -= down;
             delta *= weight;
-            float over = Mathf.Max(Overshoot(tip + delta + Vector3.forward * skin, line, zone, kick, guard, furthest < NoLimit), tip.z + delta.z - furthest);
+            float over = Mathf.Max(Overshoot(tip + delta + Vector3.forward * skin, line, zone, kick, guard, furthest < NoLimit, rising || Crouches(line) ? DuckedAtCrown : FistAtCrown), tip.z + delta.z - furthest);
             if (weight <= 0f && over <= 0f) return tip;
             delta.z -= over;
             Vector3 shift = root.TransformVector(delta + Vector3.forward * creep);
@@ -579,7 +579,7 @@ namespace ConceptHaus.Fighting.View
         /// How far a limb at <paramref name="tip"/> is past where it should stop in the body, in metres. Once the freeze is
         /// over (<paramref name="after"/>) a body folds down onto a leg that is still out, and a falling kick drops under the guard.
         /// </summary>
-        public static float Overshoot(Vector3 tip, Vector3[] line, HitZone zone, bool kick, bool guard = false, bool after = false)
+        public static float Overshoot(Vector3 tip, Vector3[] line, HitZone zone, bool kick, bool guard = false, bool after = false, float atCrown = FistAtCrown)
         {
             float top = Mathf.Max(line[0].y, line[3].y);
             // the front-most part of the body at this height: a victim folding over brings the head down onto the limb
@@ -599,7 +599,7 @@ namespace ConceptHaus.Fighting.View
             if (kick && after) over = Mathf.Max(over, tip.z - FootAtHeadStop(line, tip.y));
             if (!kick)
             {
-                float crown = CrownStop(line, tip.y);
+                float crown = CrownStop(line, tip.y, atCrown);
                 if (crown < float.MaxValue) over = Mathf.Max(over, (tip.z - crown) * (1f - Mathf.Clamp01((tip.y - Crown(line).y - HairAbove) / OverHead)));
             }
             if (guard)
