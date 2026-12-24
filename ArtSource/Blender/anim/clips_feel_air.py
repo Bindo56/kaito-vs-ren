@@ -21,7 +21,7 @@ LP_FOLLOW = merged(LP_OUT, hips_rot=(12, 0, -28), spine=(18, 0, -6), arm_L=dict(
 
 # ---------------------------------------------------------------- j.MP: rear straight, the shoulder behind it
 MP_CHAMBER = merged(FOLD, hips_rot=(6, 0, -34), spine=(14, 0, -8), chest=(4, 0, -8), neck=(-8, 0, 20), head=(-10, 0, 20),
-                    arm_R=dict(reach=(-0.24, -0.06, 1.24), elbow=(-0.8, 0.7, -0.2), hand=(0.0, -0.8, -0.2), knuckles=(1, 0, 0.3)))
+                    arm_R=dict(reach=(-0.24, -0.06, 1.24), elbow=(-1, 0.2, -0.4), hand=(0.0, -0.8, -0.2), knuckles=(1, 0, 0.3)))
 MP_OUT = merged(FOLD, hips=(0.0, -0.08, -0.22), hips_rot=(24, 0, 16), spine=(26, 0, 10), chest=(14, 0, 12), upperchest=(4, 0, 6),
                 neck=(-20, 0, -20), head=(-24, 0, -18),
                 arm_L=dict(reach=(0.26, -0.42, 1.06), elbow=(0.9, 0.3, -0.8), hand=(-0.05, -0.8, 0.5)),

@@ -28,7 +28,7 @@ namespace ConceptHaus.Fighting.Tests
         /// of the index and middle fingers (bone to skin, so half a finger away) and not underneath them; and nothing to look
         /// into from the thumb side deeper than the dent between two folded fingers.
         /// </summary>
-        const float MaxTipToPalm = 1.28f, MaxThumb = 1.8f, MinThumbOver = -0.5f, MaxHole = 3.2f;
+        const float MaxTipToPalm = 1f, MaxThumb = 1.8f, MinThumbOver = -0.5f, MaxHole = 2.8f;
         /// <summary>The nearest any fingertip may be to the palm on a hand that is meant to be open.</summary>
         const float MinOpenTip = 2f;
 
@@ -50,6 +50,7 @@ namespace ConceptHaus.Fighting.Tests
             public int Frame;
             public bool Left;
             public HandReview.Hand Hand;
+            public float Heading;
         }
 
         readonly string _fighter;
@@ -87,6 +88,7 @@ namespace ConceptHaus.Fighting.Tests
             {
                 Key = c[1], Frame = int.Parse(c[2]), Phase = c[3], Left = c[4] == "L",
                 Hand = new HandReview.Hand { Knuckles = V(c, 6), Thumb = V(c, 9), Palm = V(c, 12), Forearm = V(c, 15) },
+                Heading = F(c[21]),
             }).ToList();
         }
 
@@ -166,6 +168,28 @@ namespace ConceptHaus.Fighting.Tests
         public void Wrists_NeverKink_OnAnyFrameOfAnyClip() =>
             CollectionAssert.IsEmpty(_every.Where(r => !IsKiBlast(r.Key) && r.Hand.Bend > MaxOpenBend).Select(Name));
 
+        /// <summary>
+        /// Crossfades mix these values, so an arm that ends most of a turn (4) away from the stance spins on the way back to
+        /// it although both poses look alike.
+        /// </summary>
+        [Test]
+        public void Arms_EndEveryClip_WithoutATurnToUnwind()
+        {
+            var set = UnityEditor.AssetDatabase.LoadAssetAtPath<ConceptHaus.Fighting.View.FighterAnimationSet>(AnimationSetGenerator.PathFor(_fighter));
+            Assert.IsTrue(set.TryGet("Idle", out var idle));
+            var bad = new List<string>();
+            foreach (var e in set.entries.Where(e => e.clip != null))
+            foreach (string arm in new[] { "Left Arm", "Left Forearm", "Right Arm", "Right Forearm" })
+            {
+                var binding = UnityEditor.EditorCurveBinding.FloatCurve("", typeof(Animator), arm + " Twist In-Out");
+                var curve = UnityEditor.AnimationUtility.GetEditorCurve(e.clip, binding);
+                if (curve == null) continue;
+                float off = curve.Evaluate(e.clip.length) - UnityEditor.AnimationUtility.GetEditorCurve(idle.clip, binding).Evaluate(0f);
+                if (Mathf.Abs(off) > 2f) bad.Add($"{e.key} {arm}: {off:0.0} at the end");
+            }
+            CollectionAssert.IsEmpty(bad);
+        }
+
         [Test]
         public void Forearms_NeverFlipOver_BetweenTwoFrames()
         {
@@ -175,9 +199,15 @@ namespace ConceptHaus.Fighting.Tests
                 var rows = hand.OrderBy(r => r.Frame).ToList();
                 for (int i = 1; i < rows.Count; i++)
                 {
-                    Vector3 from = rows[i - 1].Hand.Forearm, to = rows[i].Hand.Forearm;
-                    Vector3 carried = Quaternion.FromToRotation(from, to) * rows[i - 1].Hand.Thumb;
-                    float roll = Vector3.Angle(Vector3.ProjectOnPlane(carried, to), Vector3.ProjectOnPlane(rows[i].Hand.Thumb, to));
+                    // a spinning body takes its arms along, so a flip is one that shows both in the world and on the body
+                    float Roll(Quaternion body)
+                    {
+                        Vector3 from = body * rows[i - 1].Hand.Forearm, to = rows[i].Hand.Forearm;
+                        Vector3 carried = Quaternion.FromToRotation(from, to) * (body * rows[i - 1].Hand.Thumb);
+                        return Vector3.Angle(Vector3.ProjectOnPlane(carried, to), Vector3.ProjectOnPlane(rows[i].Hand.Thumb, to));
+                    }
+                    float spun = Mathf.DeltaAngle(rows[i - 1].Heading, rows[i].Heading);
+                    float roll = Mathf.Min(Roll(Quaternion.identity), Roll(Quaternion.AngleAxis(spun, Vector3.up)));
                     if (roll > MaxRoll) bad.Add($"{Name(rows[i])}: {roll:0} degrees");
                 }
             }

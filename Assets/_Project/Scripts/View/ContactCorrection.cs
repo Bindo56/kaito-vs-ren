@@ -26,6 +26,8 @@ namespace ConceptHaus.Fighting.View
         public const float Creep = 0.03f;
         /// <summary>Hitstop frames the correction fades in over.</summary>
         public const int RampFrames = 2;
+        /// <summary>How much of it the very first frame already has: the body has snapped away by then, and the limb must be on it.</summary>
+        const float FirstShare = 0.85f, FirstShareOnGuard = 0.5f, FirstShareOnLowGuard = 0.8f;
         /// <summary>Frames after hitstop the correction fades out over.</summary>
         public const int ReleaseFrames = 6;
         /// <summary>
@@ -59,9 +61,9 @@ namespace ConceptHaus.Fighting.View
         const float OverGuard = 0.06f;
         /// <summary>
         /// A head bowed towards the attacker leads with its crown: how far that is beyond the face, how far short of it a
-        /// fist stops, and the lean (sine of the angle from upright) over which this comes in.
+        /// fist stops (less for one that points up, or a head that ducks), and the lean (sine of the angle from upright) over which this comes in.
         /// </summary>
-        const float CrownAbove = 0.13f, FistAtCrown = 0.06f, BowFrom = 0.4f, BowFull = 0.55f;
+        const float CrownAbove = 0.13f, FistAtCrown = 0.11f, DuckedAtCrown = 0.06f, BowFrom = 0.4f, BowFull = 0.55f;
         /// <summary>Hair stands this far above the crown, and the chin this far below the face; under it the limit lets go over the last length.</summary>
         const float HairAbove = 0.1f, ChinBelow = 0.12f, UnderChin = 0.05f;
         /// <summary>
@@ -105,7 +107,8 @@ namespace ConceptHaus.Fighting.View
             if (victim.Hitstop > 0)
             {
                 int elapsed = Mathf.Max(0, full - victim.Hitstop);
-                weight = Mathf.Clamp01((elapsed + 1) / (float)RampFrames);
+                bool low = id == ActionId.CrouchBlockstun && hits.Length > 1; // a super has a long way to go down to one
+                weight = Mathf.Lerp(!blocked ? FirstShare : low ? FirstShareOnLowGuard : FirstShareOnGuard, 1f, elapsed / (float)(RampFrames - 1));
                 float t = Mathf.Clamp01(elapsed / (float)full);
                 creep = blocked ? 0f : Creep * t * (2f - t); // a guard holds the limb where it met it
                 return true;
@@ -135,8 +138,21 @@ namespace ConceptHaus.Fighting.View
                 room -= LaunchDrive * (victim.Hitstop > 0 ? landed : 1f);
             }
             float from = StruckFrom(attacker, move, victim);
+            bool rising = !IsKick(limb) && room >= RisingRoom && move.ArmorHits == 0; // a Drive Impact goes straight ahead
+            float extra = 0f;
+            if (rising && attacker.HitsLanded != 0 && victim.ActionId.IsBlockstun())
+            {
+                // raised forearms stand ahead of the body: without the extra room the arm folds double behind them
+                Weights(attacker, table, victim, out float met, out _);
+                bool low = victim.ActionId == ActionId.CrouchBlockstun;
+                extra = (low && move.Hits.Length > 1 ? LowGuardExtraRoom : GuardExtraRoom) * (victim.Hitstop > 0 ? met : 1f)
+                      * (move.Hits.Length > 1 ? 1f - Mathf.Clamp01((from - room) / 0.1f) : 1f); // an arm at full stretch is not folded
+            }
             // the victim gives part of the room, once hit (see Knock); the rest is the attacker's
-            float back = Mathf.Max(0f, room - from - KnockFor(move, from));
+            float back = Mathf.Max(0f, room + extra - from - KnockFor(move, from));
+            // a rising fist that catches somebody at its very end drives in after them
+            if (rising && move.Hits.Length > 1 && attacker.HitsLanded != 0 && from > room + DriveFrom && Weights(attacker, table, victim, out float caught, out _))
+                back -= Mathf.Min(MaxDrive, from - room - DriveFrom + (victim.ActionId == ActionId.CrouchBlockstun ? LowGuardDrive : 0f)) * caught;
 
             int intoRecovery = attacker.ActionFrame - (move.Startup + move.Active - 1);
             float ease = intoRecovery > 0
@@ -146,6 +162,11 @@ namespace ConceptHaus.Fighting.View
             float grounded = attacker.HitsLanded != 0 && IsStruck(victim.ActionId) ? 1f : 1f - Mathf.Clamp01(SimSpace.ToMeters(victim.Y) / 0.5f);
             return back * Smooth(ease) * grounded;
         }
+
+        /// <summary>Room from which a punch counts as a rising one; what a guard adds to it, in metres.</summary>
+        const float RisingRoom = 1.25f, GuardExtraRoom = 0.14f, LowGuardExtraRoom = 0.24f;
+        /// <summary>How far past its room a rising punch has to land before it is drawn closer, and by how much at most, in metres.</summary>
+        const float DriveFrom = 0.02f, MaxDrive = 0.3f, LowGuardDrive = 0.08f;
 
         /// <summary>How much closer a punch that launches is drawn once it has landed, in metres.</summary>
         const float LaunchDrive = 0.24f;
@@ -226,7 +247,7 @@ namespace ConceptHaus.Fighting.View
             shown * (1f - Smooth(Mathf.Clamp01(actionFrame / (float)StepReleaseFrames)));
 
         /// <summary>Metres between the fighters a kneeling landing needs, so that the lowered head stays clear of the other one's body.</summary>
-        public const float KneelRoom = 0.76f;
+        public const float KneelRoom = 0.98f;
 
         /// <summary>How much of that was missing where the fighter touched down.</summary>
         public static float KneelRoomShort(in FighterState f) => Mathf.Max(0f, KneelRoom - SimSpace.ToMeters(f.LandGap));
@@ -237,7 +258,7 @@ namespace ConceptHaus.Fighting.View
         /// </summary>
         public static float KneelStep(float from, float back, int offset, int frames)
         {
-            float rise = frames * 0.45f;
+            float rise = frames * 0.6f;
             return Mathf.Lerp(from, back, (offset + 1) / 3f) * (1f - Smooth(Mathf.Clamp01((offset - rise) / Mathf.Max(1f, frames - rise))));
         }
 
@@ -276,9 +297,11 @@ namespace ConceptHaus.Fighting.View
         /// Where a limb at <paramref name="tip"/> should end up: on the body line, close to its own height; on the
         /// forearms when the victim guards, or the leading leg when that is what covers a low kick.
         /// </summary>
-        public static Vector3 Target(Vector3 tip, Vector3[] line, HitZone zone, bool kick, bool guard = false)
+        public static Vector3 Target(Vector3 tip, Vector3[] line, HitZone zone, bool kick, bool guard = false, float atCrown = FistAtCrown)
         {
             float low = Mathf.Min(line[0].y, line[3].y), high = Mathf.Max(line[0].y, line[3].y);
+            // a string that began at the legs and is above them by now meets the arms or the body
+            if (!kick && zone == HitZone.Leg && tip.y > line[1].y) zone = HitZone.Body;
             if (guard && zone != HitZone.Leg && tip.y < Mathf.Min(line[Forearms].y, line[Forearms + 2].y) - GuardBelow)
             {
                 guard = false; // under the arms
@@ -307,21 +330,35 @@ namespace ConceptHaus.Fighting.View
                 break;
             }
             z -= kick ? KickDepth(line) : zone == HitZone.Head ? HeadDepth : Belly(line, y);
-            if (!kick) z = Mathf.Min(z, CrownStop(line, tip.y));
+            if (!kick) z = Mathf.Min(z, CrownStop(line, tip.y, atCrown));
             return new Vector3(tip.x, y, z);
         }
 
         static Vector3 Crown(Vector3[] line) => line[3] + (line[3] - line[2]).normalized * CrownAbove;
 
         /// <summary>Where a fist stops at a head bowed towards it at this height, or MaxValue for a head held up.</summary>
-        static float CrownStop(Vector3[] line, float y)
+        static float CrownStop(Vector3[] line, float y, float atCrown = FistAtCrown)
         {
             float bow = Mathf.InverseLerp(BowFrom, BowFull, -(line[3] - line[2]).normalized.z);
             Vector3 crown = Crown(line);
             float low = Mathf.Min(line[3].y, crown.y), high = Mathf.Max(line[3].y, crown.y);
             if (bow <= 0f || y < low - ChinBelow - UnderChin || y > high + HairAbove + OverHead) return float.MaxValue;
             Along(line[3], crown, Mathf.Clamp(y, low, high), out float z);
-            return z - FistAtCrown * bow + CrownAbove * (1f - bow) + MaxCorrection * Mathf.Clamp01((low - ChinBelow - y) / UnderChin);
+            return z - atCrown * bow + CrownAbove * (1f - bow) + MaxCorrection * Mathf.Clamp01((low - ChinBelow - y) / UnderChin);
+        }
+
+        /// <summary>Middle of a foot to the skin of a bowed head it meets, and how far under the elbows a guard still stops a falling kick, in metres.</summary>
+        const float FootAtHead = 0.2f, GuardBelowAfter = 0.35f;
+
+        /// <summary>Where a foot stops at a head that comes down in front of the body, or MaxValue for a head held up.</summary>
+        static float FootAtHeadStop(Vector3[] line, float y)
+        {
+            float bow = Mathf.InverseLerp(BowFrom, BowFull, -(line[3] - line[2]).normalized.z);
+            Vector3 crown = Crown(line);
+            float low = Mathf.Min(line[3].y, crown.y) - ChinBelow, high = Mathf.Max(line[3].y, crown.y) + HairAbove;
+            float off = Mathf.Max(low - y, y - high) / OverHead;
+            if (bow <= 0f || off >= 1f) return float.MaxValue;
+            return Mathf.Min(line[3].z, crown.z) - FootAtHead * bow + MaxCorrection * (Mathf.Clamp01(off) + 1f - bow);
         }
 
         /// <summary>How far ahead a segment is at a height; false when it does not reach that height.</summary>
@@ -365,13 +402,13 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>Where a limb stops at the guarding forearms at this height, or MaxValue clear of them.</summary>
-        static float GuardStop(Vector3[] line, float y, bool kick)
+        static float GuardStop(Vector3[] line, float y, bool kick, float below = GuardBelow)
         {
             float stop = float.MaxValue, inset = kick ? FootAtGuard : FistAtGuard;
             for (int i = Forearms; i < Forearms + 4; i += 2)
             {
                 float bottom = Mathf.Min(line[i].y, line[i + 1].y), top = Mathf.Max(line[i].y, line[i + 1].y);
-                if (y < bottom - GuardBelow || y > top + GuardAbove) continue;
+                if (y < bottom - below || y > top + GuardAbove) continue;
                 if (Along(line[i], line[i + 1], Mathf.Clamp(y, bottom, top), out float z)) stop = Mathf.Min(stop, z - inset);
             }
             return stop;
@@ -386,6 +423,7 @@ namespace ConceptHaus.Fighting.View
                                     Vector3[] line, float weight, float creep,
                                     float furthest = float.MaxValue, bool guard = false, bool airborne = false)
         {
+            const float NoLimit = 1e6f; // FollowThrough only sets one once the freeze is over
             bool kick = IsKick(limb), left = IsLeft(limb);
             var hips = model.GetBoneTransform(HumanBodyBones.Hips);
             Limb(model, kick, left, out var upper, out var lower, out var end);
@@ -394,9 +432,9 @@ namespace ConceptHaus.Fighting.View
             float skin = airborne && !guard && zone == HitZone.Body && !Crouches(line) ? AirSkin : 0f;
             // the front of a rising fist points up, so it stops a little earlier at a rounded back and at a guard
             bool rising = !kick && (Tip(model, end, false, left) - end.position).normalized.y > 0.5f;
-            if (rising && limb != FighterAnimationSet.ContactLimb.BothHands && Crouches(line)) skin = guard ? RisingGuardSkin : RisingSkin;
+            if (rising && limb != FighterAnimationSet.ContactLimb.BothHands && Crouches(line)) skin = guard ? RisingGuardSkin - OverHands * Mathf.Clamp01((tip.y - Mathf.Max(line[Forearms + 1].y, line[Forearms + 3].y)) / OverGuard) : RisingSkin;
             if (kick && !airborne && zone == HitZone.Leg) skin = SweepSkin * FlatOnFloor(model, root, end, left, tip);
-            Vector3 delta = Target(tip, line, zone, kick, guard) - Vector3.forward * skin - tip;
+            Vector3 delta = Target(tip, line, zone, kick, guard, rising || Crouches(line) ? DuckedAtCrown : FistAtCrown) - Vector3.forward * skin - tip;
             // an uppercut meets a crouching opponent on the way up: the arm may be drawn lower by much more
             float down = airborne ? 0f : Mathf.Max(0f, Mathf.Min(MaxLower, -delta.y) - MaxCorrection);
             delta.y += down;
@@ -406,7 +444,7 @@ namespace ConceptHaus.Fighting.View
             if (airborne && guard && !kick && !rising) delta.y = Mathf.Lerp(delta.y, wanted, 0.65f);
             delta.y -= down;
             delta *= weight;
-            float over = Mathf.Max(Overshoot(tip + delta + Vector3.forward * skin, line, zone, kick, guard), tip.z + delta.z - furthest);
+            float over = Mathf.Max(Overshoot(tip + delta + Vector3.forward * skin, line, zone, kick, guard, furthest < NoLimit, rising || Crouches(line) ? DuckedAtCrown : FistAtCrown), tip.z + delta.z - furthest);
             if (weight <= 0f && over <= 0f) return tip;
             delta.z -= over;
             Vector3 shift = root.TransformVector(delta + Vector3.forward * creep);
@@ -462,9 +500,11 @@ namespace ConceptHaus.Fighting.View
 
         /// <summary>How much earlier a rising fist stops at a crouching body, and at a crouching guard, in metres.</summary>
         const float RisingSkin = 0.025f, RisingGuardSkin = 0.075f;
+        /// <summary>How much of that a fist above the hands does not need, in metres: it comes down on them instead of up between the arms.</summary>
+        const float OverHands = 0.06f;
 
         /// <summary>Furthest a guard is lifted to meet a limb coming in over it, in metres.</summary>
-        const float MaxGuardLift = 0.2f;
+        const float MaxGuardLift = 0.4f;
 
         /// <summary>Lifts a guarding fighter's forearms to a limb coming in above them.</summary>
         public static void LiftGuard(Animator victim, Animator attacker, FighterAnimationSet.ContactLimb limb, float weight)
@@ -551,8 +591,11 @@ namespace ConceptHaus.Fighting.View
                                               : left ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand);
         }
 
-        /// <summary>How far a limb at <paramref name="tip"/> is past where it should stop in the body, in metres.</summary>
-        public static float Overshoot(Vector3 tip, Vector3[] line, HitZone zone, bool kick, bool guard = false)
+        /// <summary>
+        /// How far a limb at <paramref name="tip"/> is past where it should stop in the body, in metres. Once the freeze is
+        /// over (<paramref name="after"/>) a body folds down onto a leg that is still out, and a falling kick drops under the guard.
+        /// </summary>
+        public static float Overshoot(Vector3 tip, Vector3[] line, HitZone zone, bool kick, bool guard = false, bool after = false, float atCrown = FistAtCrown)
         {
             float top = Mathf.Max(line[0].y, line[3].y);
             // the front-most part of the body at this height: a victim folding over brings the head down onto the limb
@@ -569,14 +612,15 @@ namespace ConceptHaus.Fighting.View
             float leg = LegStop(line, tip.y, kick);
             if (leg < float.MaxValue) over = Mathf.Max(over, tip.z - leg);
             over *= 1f - Mathf.Clamp01((tip.y - top) / OverHead);
+            if (kick && after) over = Mathf.Max(over, tip.z - FootAtHeadStop(line, tip.y));
             if (!kick)
             {
-                float crown = CrownStop(line, tip.y);
+                float crown = CrownStop(line, tip.y, atCrown);
                 if (crown < float.MaxValue) over = Mathf.Max(over, (tip.z - crown) * (1f - Mathf.Clamp01((tip.y - Crown(line).y - HairAbove) / OverHead)));
             }
             if (guard)
             {
-                float arm = GuardStop(line, tip.y, kick);
+                float arm = GuardStop(line, tip.y, kick, kick && after ? GuardBelowAfter : GuardBelow);
                 // raised forearms stand higher than the face, so they let go by their own height
                 float hands = Mathf.Max(line[Forearms + 1].y, line[Forearms + 3].y);
                 if (arm < float.MaxValue) over = Mathf.Max(over, (tip.z - arm) * (1f - Mathf.InverseLerp(OverGuard, GuardAbove, tip.y - hands)));

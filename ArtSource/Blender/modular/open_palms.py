@@ -20,8 +20,11 @@ RIM = ((0, .058), (35, .050), (60, .040), (100, .040), (150, .091), (200, .091),
 FIT = (-.055, -.020)                                          # where Ren's gauntlet goes over from its own shape to the fitted one
 # The cushion of flesh in a closed fist, section by section from the index finger's side to the little finger's, in metres from the
 # wrist: how far to the index finger's side, how far towards the knuckles, how far below the bones; half its length and half its height.
-CUSHION = ((.032, .073, .009, .029, .018), (.012, .072, .010, .027, .017), (-.004, .067, .013, .019, .016), (-.033, .063, .012, .016, .013), (-.052, .063, .003, .017, .014), (-.066, .064, .001, .017, .013))
-DOME = .005                                                   # how round its two ends are
+CUSHION = ((.022, .069, .008, .029, .021), (.012, .070, .008, .029, .020), (-.004, .067, .013, .019, .016), (-.033, .063, .012, .016, .013), (-.050, .066, .003, .020, .014), (-.055, .066, .003, .020, .014))
+# what a finger gives when it is squeezed into a fist: metres it fills out towards the palm, how much wider it gets,
+# and how far it leans to the index finger's side, against its neighbour
+FLESH = {"Index": (.007, 1.15, -.001), "Middle": (.006, 1.35, 0), "Ring": (.006, 1.3, .002), "Little": (.005, 1.2, .004)}
+DOME = .004                                                   # how round its two ends are
 PAD, PAD_AT, PAD_LONG, PAD_SIDE, PAD_WIDE = .011, .064, .020, -.006, .036  # palm pad: height, distance from the wrist, length, middle, half width
 TUCK = .004                                                   # how deep the skin sinks under the glove's edge
 HOLD = .015                                                   # nothing closer to the wrist moves
@@ -97,11 +100,63 @@ def pad_palms(body, rig):
     me.vertices.foreach_set("co", co.ravel()); me.update()
 
 
+def round_fingers(body):
+    """Halves every edge of the fingers and rounds them, so that a curled finger does not show its facets. Before fist_flesh."""
+    fingers = {g.index for g in body.vertex_groups if any(f in g.name for f in (*FLESH, "Thumb")) and not g.name.startswith("Under_")}
+    bm = bmesh.new(); bm.from_mesh(body.data)
+    deform = bm.verts.layers.deform.verify()
+    on = {v for v in bm.verts if sum(w for g, w in v[deform].items() if g in fingers) > .5}
+    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.verts[0] in on and e.verts[1] in on], cuts=1, use_grid_fill=True, smooth=.6)
+    for f in bm.faces:
+        f.smooth = True
+    bm.to_mesh(body.data); bm.free(); body.data.update()
+
+
+def squeezed(body, rig):
+    """Where the points of the fingers are in a fist, in the bind pose: thicker on the inside, and wide enough to touch."""
+    me = body.data
+    co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
+    names = [g.name for g in body.vertex_groups]
+    share = {}
+    for v in me.vertices:
+        for g in v.groups:
+            share.setdefault(names[g.group], []).append((v.index, g.weight))
+    out = {"Left": {}, "Right": {}}
+    for side in out:
+        _, _, _, across, back = hand_frame(rig, side)
+        for finger, (fill, wide, lean) in FLESH.items():
+            bones = [rig.data.bones[side + finger + b] for b in ("Proximal", "Intermediate", "Distal")]
+            root, tip = np.array(bones[0].head_local), np.array(bones[2].tail_local)
+            length, axis = np.linalg.norm(tip - root), unit(tip - root)
+            palm = unit(-back + axis * (back @ axis))
+            aside = np.cross(axis, palm)
+            mine = {}
+            for b in bones:
+                for i, w in share.get(b.name, ()):
+                    mine[i] = mine.get(i, 0) + w
+            index = np.array(sorted(mine)); w = np.array([mine[i] for i in index])
+            rel = co[index] - root
+            t, x, y = rel @ axis / length, rel @ aside, rel @ palm
+            bins = np.clip((t * 12).astype(int), 0, 12)
+            for b in np.unique(bins):                            # about the middle of the finger there, not about the bone
+                at = bins == b
+                x[at] -= (x[at].max() + x[at].min()) / 2; y[at] -= (y[at].max() + y[at].min()) / 2
+            def ramp(a, b):
+                u = np.clip((t - a) / (b - a), 0, 1)
+                return u * u * (3 - 2 * u) * w
+            inner = np.clip(y / .007, 0, 1)
+            move = np.outer(fill * inner * ramp(.05, .3), palm) + np.outer((x * (wide - 1) + lean * np.sign(aside @ across)) * ramp(-.15, .15), aside)
+            for i, m in zip(index, move):
+                out[side][int(i)] = co[i] + m
+    return out
+
+
 def fist_flesh(body, rig):
     """The flesh a closed hand squeezes up between palm and fingers: a cushion per hand, lying as a speck inside the palm until the
     shape key Fist_L or Fist_R swells it to fill the space the fingers fold round. Unity shows the keys as far as the hand is
     closed (ModularOutfit.ShapeFists). Call it last: cover_skin must not see the cushions."""
     me = body.data
+    fingers = squeezed(body, rig)
     names = {g.name: g.index for g in body.vertex_groups}
     small, full = {}, {}
     bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bm.faces.ensure_lookup_table()
@@ -157,7 +212,7 @@ def fist_flesh(body, rig):
             f.smooth = True; f.material_index = patch.material_index
             for l in f.loops:
                 q = small[l.vert] - centre
-                flat = a + along * (q @ along) + across * (q @ across)
+                flat = a + along * (q @ along) + across * (q @ across + q @ down)  # leaning, or the two ends would fold over
                 for uv, origin, turn in maps:
                     l[uv].uv = origin + turn @ (flat - a)
         # outward faces
@@ -173,7 +228,7 @@ def fist_flesh(body, rig):
     body.shape_key_add(name="Basis", from_mix=False)
     for side in places:
         key = body.shape_key_add(name="Fist_" + side[0], from_mix=False)
-        for i, place in places[side]:
+        for i, place in [*fingers[side].items(), *places[side]]:
             key.data[i].co = place
 
 

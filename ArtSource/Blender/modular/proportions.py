@@ -50,6 +50,8 @@ RESPREAD = 25                                                 # smoothing passes
 TRAPEZIUS = .043                                              # height of the muscle between neck and shoulder
 FITS = (("Wraps_Kaito", ("Body",), .003), ("Trousers_Kaito", ("Body", "Wraps_Kaito"), .007), ("Jacket_Kaito", ("Body",), .009),
         ("Trousers_Ren", ("Body",), .007), ("Wraps_Ren", ("Body", "Trousers_Ren"), .004), ("Coat_Ren", ("Body",), .009))  # garment, what it covers, gap
+TAIL_GAP = ((.80, .030), (.92, .009))                        # how far the coat's tails stand off the trousers, by height: room for a bent leg
+TAIL_LOOSE = .045                                            # and how far at most: a front tail further off stands up like a board on a raised thigh
 TAIL_HOLD, TAIL_SWING = .92, .35                             # how far the coat's tails follow the thighs, and how much of that the hem gives up
 HIDES = {"Under_Jacket": "Jacket_Kaito", "Under_Coat_Ren": "Coat_Ren"}
 
@@ -211,6 +213,7 @@ def surface(objects):
 def fit(garment, covers, gap):
     """Pushes a garment outside what it covers. Both faces of the cloth move together, so the lining never comes through."""
     under = surface(covers); points = garment.data.vertices
+    room = gap if callable(gap) else lambda height: gap
     tree = KDTree(len(points))
     for v in points: tree.insert(v.co, v.index)
     tree.balance()
@@ -220,13 +223,29 @@ def fit(garment, covers, gap):
         for v in points:
             place, normal, _, _ = under.find_nearest(v.co, .06)
             if place is None: continue
-            out = (v.co - place).dot(normal)
-            if out < gap: push[v.index] = np.array(normal) * (gap - out)
+            out = (v.co - place).dot(normal); least = room(v.co.z)
+            if out < least: push[v.index] = np.array(normal) * (least - out)
         size = np.linalg.norm(push, axis=1)
         if size.max() < 1e-4: break
         push = np.array([push[i[int(size[i].argmax())]] for i in near])
         push = np.array([push[i].mean(0) for i in near])
         for v in points: v.co += Vector(push[v.index])
+    garment.data.update()
+
+
+def draw_in(garment, cover, most, top):
+    """Brings cloth that stands off further than this closer to what it covers, below a height and fully 10 cm under it."""
+    under = surface([cover]); points = garment.data.vertices
+    tree = KDTree(len(points))
+    for v in points: tree.insert(v.co, v.index)
+    tree.balance()
+    near = [[i for _, i, _ in tree.find_range(v.co, .05)] for v in points]
+    pull = np.zeros((len(points), 3))
+    for v in points:
+        place, _, _, off = under.find_nearest(v.co)
+        if off > most: pull[v.index] = np.array(place - v.co) / off * (off - most) * np.clip((top - v.co.z) / .10, 0, 1)
+    for _ in range(2): pull = np.array([pull[i].mean(0) for i in near])
+    for v in points: v.co += Vector(pull[v.index])
     garment.data.update()
 
 
@@ -277,6 +296,15 @@ def hang_tails(coat, trousers, bones):
         for name in top: coat.vertex_groups[name].add([v.index], weights[name] / total, 'REPLACE')
 
 
+def tie_tails(rig):
+    """The coat's tails swing from the thighs, not from the hips: at rest the hem then lies over a raised or a bent knee, and the
+    rope physics only adds the sway. Call it after the reshape, which measures the tails with the hips."""
+    bones = edit_bones(rig)
+    for side in ("Left", "Right"):
+        for tail in "FB": bones["Phys_Coat" + tail + side[0] + "1"].parent = bones[side + "UpperLeg"]
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+
 def reshape(rig):
     objects = bpy.data.objects
     for name in ("Iris_Kaito", "Iris_Ren"): anchor_loose(objects[name])
@@ -287,5 +315,9 @@ def reshape(rig):
     for o in worn.values(): warp.mesh(o)
     for name in SHOULDERED: move(objects[name].data, shoulder_muscle)
     warp.skeleton(rig)
+    tie_tails(rig)
     for name, covers, gap in FITS: fit(objects[name], [objects[c] for c in covers], gap)
+    draw_in(objects["Coat_Ren"], objects["Trousers_Ren"], TAIL_LOOSE, .90)
+    heights, gaps = zip(*TAIL_GAP)
+    fit(objects["Coat_Ren"], [objects["Trousers_Ren"]], lambda z: np.interp(z, heights, gaps) if z < heights[-1] else -1)
     for group, name in HIDES.items(): hide_covered(objects["Body"], group, objects[name])
