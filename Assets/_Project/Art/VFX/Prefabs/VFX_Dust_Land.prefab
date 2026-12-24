@@ -29,7 +29,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.01, z: 0.24}
-  m_LocalScale: {x: 0.82, y: 0.82, z: 0.82}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3290579359432782235}
@@ -101,7 +101,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hold: 1
   from: 0
-  to: 24
+  to: 22
   head:
     serializedVersion: 2
     m_Curve:
@@ -156,17 +156,17 @@ MonoBehaviour:
     - serializedVersion: 3
       time: 14
       value: 0
-      inSlope: 0.1
-      outSlope: 0.1
+      inSlope: 0.125
+      outSlope: 0.125
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 24
+      time: 22
       value: 1
-      inSlope: 0.1
-      outSlope: 0.1
+      inSlope: 0.125
+      outSlope: 0.125
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -215,9 +215,9 @@ MonoBehaviour:
   drawingFrames:
   - 0
   - 3
-  - 7
-  - 12
-  - 18
+  - 6
+  - 10
+  - 15
   loopDrawings: 0
   firstDrawing: 0
   fit: 0
@@ -230,7 +230,7 @@ MonoBehaviour:
   extent:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
-  baseScale: {x: 0.82, y: 0.82, z: 0.82}
+  baseScale: {x: 1, y: 1, z: 1}
 --- !u!1 &6589320281976741706
 GameObject:
   m_ObjectHideFlags: 0
@@ -451,8 +451,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 2.2
-      minScalar: 0.88000005
+      scalar: 1.8
+      minScalar: 0.71999997
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -1262,7 +1262,7 @@ ParticleSystem:
       countCurve:
         serializedVersion: 2
         minMaxState: 0
-        scalar: 5
+        scalar: 4
         minScalar: 30
         maxCurve:
           serializedVersion: 2

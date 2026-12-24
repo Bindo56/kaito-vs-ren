@@ -37,7 +37,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         /// <summary>Paint in the fighter's own colours, which the game hands over when it is spawned.</summary>
         internal static Material Drive => Mixed("M_MovePaint", new Color(0.02f, 0.03f, 0.14f), new Color(0.03f, 0.3f, 1f), new Color(0.72f, 0.93f, 1f), new Color(1f, 0.84f, 0.05f), Color.white, flow: 1.6f);
-        internal static Material Dust => Mixed("M_Dust", new Color(0.17f, 0.13f, 0.12f), new Color(0.46f, 0.38f, 0.31f), new Color(0.72f, 0.64f, 0.53f), new Color(0.9f, 0.85f, 0.75f), new Color(0.98f, 0.96f, 0.9f), flow: 0.3f, hatch: 0.12f);
+        internal static Material Dust => Mixed("M_Dust", new Color(0.24f, 0.2f, 0.19f), new Color(0.55f, 0.48f, 0.42f), new Color(0.7f, 0.63f, 0.55f), new Color(0.84f, 0.79f, 0.71f), new Color(0.95f, 0.92f, 0.86f), outline: 0.008f, flow: 0.2f, hatch: 0.1f);
         internal static Material Soot => Mixed("M_Soot", new Color(0.07f, 0.07f, 0.09f), new Color(0.3f, 0.31f, 0.36f), new Color(0.52f, 0.54f, 0.6f), new Color(0.74f, 0.76f, 0.8f), new Color(0.9f, 0.91f, 0.94f), outline: 0.005f, flow: 0.5f);
         internal static Material Mist => Mixed("M_Mist", new Color(0.13f, 0.14f, 0.2f), new Color(0.27f, 0.3f, 0.41f), new Color(0.44f, 0.49f, 0.62f), new Color(0.66f, 0.71f, 0.82f), new Color(0.86f, 0.89f, 0.96f), outline: 0.006f, flow: 0.25f, hatch: 0.4f);
 
@@ -128,12 +128,12 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             return ps;
         }
 
-        /// <summary>Feet set down after a jump, a dash or a throw: ankle high, to both sides, gone in a third of a second.</summary>
+        /// <summary>Feet set down after a jump, a dash or a sweep: ankle high, to both sides, gone in a third of a second.</summary>
         public static GameObject Land()
         {
             var root = New(VfxIds.DustLand, 40f);
-            Held(Moments(root, "MV_Land", Dust, new Vector3(0f, 0.01f, 0.24f), Vector3.one * 0.82f, 14f, 24f, 0f, 3f, 7f, 12f, 18f));
-            Crumbs(root, 5, 2.2f);
+            Held(Moments(root, "MV_Land", Dust, new Vector3(0f, 0.01f, 0.24f), Vector3.one, 14f, 22f, 0f, 3f, 6f, 10f, 15f));
+            Crumbs(root, 4, 1.8f);
             return root;
         }
 
@@ -141,8 +141,8 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Knockdown()
         {
             var root = New(VfxIds.DustKnockdown, 60f);
-            Held(Moments(root, "MV_Fall", Dust, new Vector3(0f, 0.01f, 0.42f), Vector3.one * 0.86f, 22f, 36f, 0f, 3f, 7f, 12f, 19f, 27f));
-            Crumbs(root, 12, 4.4f);
+            Held(Moments(root, "MV_Fall", Dust, new Vector3(0f, 0.01f, 0.42f), Vector3.one, 18f, 30f, 0f, 3f, 6f, 11f, 17f, 23f));
+            Crumbs(root, 9, 3.4f);
             return root;
         }
 

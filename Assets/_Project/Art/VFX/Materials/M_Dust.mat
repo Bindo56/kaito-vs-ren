@@ -41,24 +41,24 @@ Material:
     - _Cool: 0
     - _Dry: 0.35
     - _Erode: 0
-    - _Flow: 0.3
+    - _Flow: 0.2
     - _Hairs: 0.34
-    - _Hatch: 0.12
+    - _Hatch: 0.1
     - _Head: 1
     - _Heat: 0
     - _InkOnly: 0
-    - _Outline: 0.007
+    - _Outline: 0.008
     - _OutlineCull: 1
     - _Relief: 1.2
     - _Round: 0.42
     - _Tail: 0
     m_Colors:
-    - _ColorA: {r: 0.46, g: 0.38, b: 0.31, a: 1}
-    - _ColorB: {r: 0.72, g: 0.64, b: 0.53, a: 1}
-    - _ColorC: {r: 0.9, g: 0.85, b: 0.75, a: 1}
-    - _Ink: {r: 0.17, g: 0.13, b: 0.12, a: 1}
+    - _ColorA: {r: 0.55, g: 0.48, b: 0.42, a: 1}
+    - _ColorB: {r: 0.7, g: 0.63, b: 0.55, a: 1}
+    - _ColorC: {r: 0.84, g: 0.79, b: 0.71, a: 1}
+    - _Ink: {r: 0.24, g: 0.2, b: 0.19, a: 1}
     - _Pin: {r: 0, g: 0, b: 0, a: 0}
     - _Tile: {r: 1.5, g: 2.1, b: 0, a: 0}
-    - _White: {r: 0.98, g: 0.96, b: 0.9, a: 1}
+    - _White: {r: 0.95, g: 0.92, b: 0.86, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

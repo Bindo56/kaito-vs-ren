@@ -169,8 +169,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 4.4
-      minScalar: 1.7600001
+      scalar: 3.4
+      minScalar: 1.36
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -980,7 +980,7 @@ ParticleSystem:
       countCurve:
         serializedVersion: 2
         minMaxState: 0
-        scalar: 12
+        scalar: 9
         minScalar: 30
         maxCurve:
           serializedVersion: 2
@@ -4989,7 +4989,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0.01, z: 0.42}
-  m_LocalScale: {x: 0.86, y: 0.86, z: 0.86}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7112938266945076184}
@@ -5061,7 +5061,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hold: 1
   from: 0
-  to: 36
+  to: 30
   head:
     serializedVersion: 2
     m_Curve:
@@ -5114,19 +5114,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 22
+      time: 18
       value: 0
-      inSlope: 0.071428575
-      outSlope: 0.071428575
+      inSlope: 0.083333336
+      outSlope: 0.083333336
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 36
+      time: 30
       value: 1
-      inSlope: 0.071428575
-      outSlope: 0.071428575
+      inSlope: 0.083333336
+      outSlope: 0.083333336
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -5176,10 +5176,10 @@ MonoBehaviour:
   drawingFrames:
   - 0
   - 3
-  - 7
-  - 12
-  - 19
-  - 27
+  - 6
+  - 11
+  - 17
+  - 23
   loopDrawings: 0
   firstDrawing: 0
   fit: 0
@@ -5192,4 +5192,4 @@ MonoBehaviour:
   extent:
     m_Center: {x: 0, y: 0, z: 0}
     m_Extent: {x: 0, y: 0, z: 0}
-  baseScale: {x: 0.86, y: 0.86, z: 0.86}
+  baseScale: {x: 1, y: 1, z: 1}

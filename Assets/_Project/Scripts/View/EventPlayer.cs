@@ -238,11 +238,8 @@ namespace ConceptHaus.Fighting.View
                 case SimEventType.Armor: _armorPaint[e.Player] = Paint(VfxIds.DriveImpactBlock, SimSpace.ToWorld(e.X, e.Y), e.Player, e.Player); break;
                 case SimEventType.ThrowTech: Halves(VfxIds.ThrowTech, VfxIds.ThrowTech, Mid() + Vector3.up * 0.15f); break;
                 case SimEventType.Land: Fx(VfxIds.DustLand, UnderHips(who), e.Player); break;
-                case SimEventType.Knockdown when CurrentMove(1 - e.Player) == "DI": break; // nothing in front of the contact
-                case SimEventType.Knockdown: Fx(VfxIds.DustKnockdown, UnderHips(who), e.Player); break;
                 case SimEventType.KO: Paint(VfxIds.KoBurst, UnderHips(who) + Vector3.up * KoHeight, 1 - e.Player, 1 - e.Player); break;
                 case SimEventType.DriveRush: DriveRushStarts(e.Player, who); break;
-                case SimEventType.Burnout: Stand(VfxIds.Burnout, e.Player, f => f.Burnout, false); break;
                 case SimEventType.MoveStart: MoveStartVfx(e.Player, MoveId(e.Player, e.Value), who); break;
             }
         }
@@ -797,6 +794,8 @@ namespace ConceptHaus.Fighting.View
             {
                 var f = p == 0 ? _state.State.P1 : _state.State.P2;
                 var before = _before[p].ActionId;
+                Falls(p, f.ActionId, p == 0 ? p1 : p2);
+                if (f.Burnout && !_before[p].Burnout) Stand(VfxIds.Burnout, p, s => s.Burnout, false);
                 if (f.ActionId == before) continue;
                 if (f.ActionId == ActionId.Parry) Stand(VfxIds.DriveParry, p, s => s.ActionId == ActionId.Parry, true);
                 bool dash = f.ActionId == ActionId.DashForward || f.ActionId == ActionId.DashBack;
@@ -807,6 +806,23 @@ namespace ConceptHaus.Fighting.View
             }
         }
         const float DashDust = 0.75f, KoHeight = 1.15f;
+
+        /// <summary>Height of the hips, in metres, under which a fighter who goes down has reached the floor, and over which they are up again.</summary>
+        const float OnTheFloor = 0.42f, OffTheFloor = 0.6f;
+        readonly bool[] _down = new bool[2];
+
+        /// <summary>The dust belongs to the body that hits the floor, which is a good while after the blow that sent it there.</summary>
+        void Falls(int player, ActionId action, Transform who)
+        {
+            var model = who != null && who.TryGetComponent<FighterView>(out var view) ? view.Model : null;
+            if (model == null || !model.isHuman) return;
+            float hips = model.GetBoneTransform(HumanBodyBones.Hips).position.y;
+            bool falling = action == ActionId.Knockdown || action == ActionId.KO || action == ActionId.Crumple || action == ActionId.WallSplat || action == ActionId.AirHit;
+            if (!falling || hips > OffTheFloor) _down[player] = false;
+            if (!falling || hips > OnTheFloor || _down[player]) return;
+            _down[player] = true;
+            Fx(VfxIds.DustKnockdown, UnderHips(who), player);
+        }
 
         void UpdateAuras()
         {

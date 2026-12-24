@@ -42,55 +42,58 @@ def parry(k):
     finish(f"MV_Parry{k}", [(back, 1500), (mid, 4200), (near, 1200)], (0, 0, 0), 1.3, .009)
 
 
-def cloud(layers, side, m, count, far, high, r, seed0):
-    """Dust thrown to one side: flat brush strokes that start at the feet, run out over the floor and roll up at their front,
-    each a little further than the last. They let go of the floor from behind and are used up at the front last."""
+def roll(layers, side, m, count, far, high, width, seed0):
+    """Dust thrown to one side: a few long brush strokes, flat on the floor, whose fronts lift and roll back over into a small
+    curl, one ahead of the other. They let go of the feet at once and are used up from behind."""
     back, mid, near = layers
-    out = .4 + .6 * ease(0, .7, m)
+    run = .45 + .55 * ease(-.2, .7, m)
     for j in range(count):
         seed = (seed0 + j * GOLD) % 1
-        u = (j + .5) / count
-        left = 1 - ease(.3 + .3 * u, .72 + .3 * u, m)
-        if left < .03: continue
-        reach = far * (.35 + .65 * u) * out * (.85 + .3 * seed)
-        lift = high * (.35 + .65 * (1 - u)) * (.7 + .6 * seed) * (.55 + .6 * m)
-        t = np.linspace(.75 * ease(.1, .9, m), 1, 26)
-        curl = np.maximum(0, t - .72) / .28  # the front turns up and back over itself
-        x = side * reach * (.08 + .92 * t - .16 * curl ** 2.2)
-        z = .025 + lift * (t ** 2.4 + .3 * curl)
-        P = np.stack([x, np.full(26, .2 * (seed - .5)), z], -1)
-        s = np.linspace(0, 1, 26)
-        W = r * left * (.75 + .5 * ((seed * 4.7) % 1)) * s ** .75 * np.maximum(.004, 1 - s) ** .42 * 1.5
-        lumps = 1 + .16 * np.sin(s * 15 + seed * 9)
-        stroke(back, P + (side * r * .1, 0, r * .16), W * lumps * 1.22, (.18, .12), seed)
-        stroke(mid, P, W * lumps * .92, (.42, .74), seed)
-        stroke(near, P + (0, -r * .6, r * .1), r * .07 * left * np.sin(math.pi * s) ** .8 + .0006, (.8, .97), seed)
-        if j % 2 == 0:  # a shred that came off the front
-            drop(mid, P[-1] + (side * r * (.7 + m), 0, r * (.5 + .8 * m)), r * .2 * left, (side, 0, .5), 1.7, .6, seed)
+        u = (j + .6) / count
+        used = ease(.05 + .2 * u, .8 + .3 * u, m)
+        if used > .93: continue
+        t = np.linspace(0, 1, 34)
+        long = far * (.42 + .58 * u) * run
+        lift = high * (.45 + .75 * (1 - abs(u - .55))) * (.75 + .5 * seed) * (.7 + .5 * m)
+        a = np.maximum(0, t - .55) / .45  # the front: up, back over and in
+        turn = a * (3.9 + .6 * seed)
+        size = lift * .5 * (1 - .45 * a)
+        x = np.where(t < .55, long * t / .55, long + np.sin(turn) * size)
+        z = .02 + .012 * j + np.where(t < .55, .1 * lift * (t / .55) ** 2, .1 * lift + lift * .5 - np.cos(turn) * size)
+        P = np.stack([side * x, .3 * (seed - .5) + 0 * t, z], -1)
+        left = np.clip((t - used * .8) / (1 - used * .8 + 1e-6), 0, 1)
+        W = width * (.75 + .5 * ((seed * 4.7) % 1)) * np.minimum(1, (left / .3)) ** .9 * np.maximum(0, 1 - t) ** .55 * (1.25 - .3 * used) + .0003
+        W[t < used * .8] = .0003
+        stroke(back, P + (side * width * .1, 0, width * .12), W * 1.24, (.24, .3), seed)
+        stroke(mid, P, W, (.6, .8), seed)
+        stroke(near, P + (0, -width * .6, width * .3), W * .22, (.96, .99), seed)
+        for i in range(2):  # shreds that came off the curl
+            k1 = (seed * 7 + i * GOLD) % 1
+            drop(mid if i else back, P[24] + (side * (.03 + (.3 + .5 * k1) * m) * far * .5, 0, lift * (.2 + (.4 + k1) * m)), width * (.2 + .22 * k1) * (1 - m) ** .5, (side, 0, .5 - m), 2.6, .7, k1)
 
 
 def land(k):
-    """Two feet set down: dust rolls away to both sides, ankle high. Origin on the floor."""
+    """Two feet set down: dust runs away to both sides, ankle high. Origin on the floor."""
     clear()
-    m = (.02, .22, .46, .72, .92)[k - 1]
-    layers = Layer(.1, 0, .012), Layer(0, .5, .01), Layer(-.03, 1, .003)
-    cloud(layers, -1, m, 5, .8, .26, .085, .3)
-    cloud(layers, 1, m, 4, .68, .22, .078, .65)
-    finish(f"MV_Land{k}", [(layers[0], 1600), (layers[1], 3000), (layers[2], 900)], (0, 0, 0), 1.1, .0085)
+    m = (.04, .22, .42, .64, .86)[k - 1]
+    layers = Layer(.1, 0, .008), Layer(0, .5, .006), Layer(-.05, 1, .002)
+    roll(layers, -1, m, 3, .5, .17, .03, .3)
+    roll(layers, 1, m, 3, .42, .14, .027, .72)
+    finish(f"MV_Land{k}", [(layers[0], 1200), (layers[1], 2000), (layers[2], 500)], (0, 0, 0), 1.1, .0065)
 
 
 def fall(k):
-    """A body hits the floor: broad banks of dust to both sides, a lower one between them, and crumbs of the floor."""
+    """A body hits the floor: dust shoots out to both sides and rolls up, knee high at most, with crumbs of the floor."""
     clear()
-    m = (.02, .16, .34, .55, .76, .94)[k - 1]
-    layers = Layer(.14, 0, .016), Layer(0, .5, .014), Layer(-.05, 1, .004)
-    cloud(layers, -1, m, 6, 1.5, .62, .15, .3)
-    cloud(layers, 1, m, 6, 1.35, .54, .14, .65)
-    for j in range(9):
+    m = (.04, .18, .34, .52, .7, .88)[k - 1]
+    layers = Layer(.14, 0, .012), Layer(0, .5, .01), Layer(-.06, 1, .003)
+    roll(layers, -1, m, 4, 1.15, .4, .062, .3)
+    roll(layers, 1, m, 4, 1.05, .36, .058, .72)
+    for j in range(8):
         s = (.2 + j * GOLD) % 1; side = 1 if j % 2 else -1
-        x = side * (.3 + 1.2 * s) * (.4 + .8 * m); z = .05 + (1.1 + 1.6 * ((s * 5.3) % 1)) * m * (1.02 - m) * 1.5
-        drop(layers[0] if j % 3 == 0 else layers[1], (x, .1 * (s - .5), z), (.024 + .02 * ((s * 3.1) % 1)) * (1 - .5 * m), (side, 0, 1.2 - 2.4 * m), 1.8, .4, s)
-    finish(f"MV_Fall{k}", [(layers[0], 3000), (layers[1], 5400), (layers[2], 1400)], (0, 0, 0), 2., .012)
+        x = side * (.3 + 1. * s) * (.4 + .8 * m); z = .05 + (.6 + 1. * ((s * 5.3) % 1)) * m * (1.02 - m) * 1.5
+        drop(layers[0] if j % 3 == 0 else layers[1], (x, .1 * (s - .5), z), (.012 + .013 * ((s * 3.1) % 1)) * (1 - .5 * m), (side, 0, 1.2 - 2.4 * m), 2.6, .5, s)
+    finish(f"MV_Fall{k}", [(layers[0], 2200), (layers[1], 3600), (layers[2], 800)], (0, 0, 0), 2., .0105)
 
 
 def ko(k):
