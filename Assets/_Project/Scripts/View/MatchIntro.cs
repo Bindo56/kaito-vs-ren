@@ -15,18 +15,18 @@ namespace ConceptHaus.Fighting.View
 
         const float Fps = 60f;
         // Shot boundaries in seconds. The first close-up is long enough for the headband, the second for the hair.
-        const float WideEnd = 1.95f, FirstCloseEnd = 4.75f, SecondCloseEnd = 6.5f, TwoShotEnd = 9.7f;
+        const float WideEnd = 1.95f, FirstCloseEnd = 4.75f, SecondCloseEnd = 6.8f, TwoShotEnd = 10.1f;
         /// <summary>When the camera cuts to the fight view and the fighters take their fight positions.</summary>
-        public const float CutTime = 630f / Fps;
+        public const float CutTime = 654f / Fps;
         public const float Length = CutTime + 0.4f;
         /// <summary>When the two fists meet.</summary>
-        public const float BumpTime = 512f / Fps;
+        public const float BumpTime = 536f / Fps;
         /// <summary>When the walk-in clip hands over to the entrance clip, both standing.</summary>
         public const float SplitTime = 200f / Fps;
 
         // Walk-in path: from the back of the stage towards the camera, ending in front of the fight line. The distance is that
         // of the clip's footsteps on the fighters' own legs, so a planted foot stays where it is.
-        const float StopZ = -0.6f, WalkEnd = 192f / Fps, WalkDistance = 3.0f * LegScale;
+        const float StopZ = -0.6f, WalkEnd = 192f / Fps, WalkDistance = 2.55f * LegScale;
         /// <summary>The fighters' legs against those of the rig the clips are made on.</summary>
         const float LegScale = 1.05f;
         /// <summary>Half the distance between the two, set so that the fists touch.</summary>
@@ -74,7 +74,7 @@ namespace ConceptHaus.Fighting.View
             float x = player == 1 ? -HalfGap : HalfGap;
             p.Feet = new Vector3(x, 0f, StopZ + WalkDistance - Walked(t));
             // Facing the camera; the two turn in slightly while they step into the guard.
-            p.Yaw = 180f + (player == 1 ? -12f : 12f) * Smooth((t - 9.0f) / 0.5f);
+            p.Yaw = 180f + (player == 1 ? -12f : 12f) * Smooth((t - 9.4f) / 0.5f);
             if (t < SplitTime)
             {
                 p.Key = FighterAnimationSet.Keys.WalkIn;
