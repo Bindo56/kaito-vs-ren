@@ -32,6 +32,14 @@ namespace ConceptHaus.Fighting.Tests
         /// <summary>The nearest any fingertip may be to the palm on a hand that is meant to be open.</summary>
         const float MinOpenTip = 2f;
 
+        /// <summary>
+        /// Clips a fighter is on guard in, or on the way back to it. After a hit the hands may give on the impact, but they are
+        /// fists on straight wrists again from this clip frame on.
+        /// </summary>
+        const string OnGuard = "^(Idle|Crouch$|WalkForward|WalkBack|Block|Dash|PreJump|Jump|Landing|Hit)";
+        const float MaxGuardBend = 10f;
+        const int ClosedAfterHit = 11;
+
         struct Fist
         {
             public string Key, Phase;
@@ -50,12 +58,13 @@ namespace ConceptHaus.Fighting.Tests
             public int Frame;
             public bool Left;
             public HandReview.Hand Hand;
+            public Vector3 Wrist;
             public float Heading;
         }
 
         readonly string _fighter;
         List<Row> _every, _strikes;
-        List<Fist> _fists;
+        List<Fist> _fists, _guards;
 
         public FistTests(string fighter) => _fighter = fighter;
 
@@ -64,7 +73,14 @@ namespace ConceptHaus.Fighting.Tests
         {
             _every = Review("every=1");
             _strikes = Review("shape=1");
-            _fists = File.ReadAllLines($"Temp/Fists_{_fighter}/fists.csv").Skip(1).Select(l => l.Split(',')).Select(c =>
+            _fists = Shapes();
+            Review($"every=3 shape=1 only={OnGuard}");
+            _guards = Shapes().Where(f => Regained(f.Key, f.Frame)).ToList();
+        }
+
+        static bool Regained(string key, int frame) => Regex.IsMatch(key, OnGuard) && (!key.StartsWith("Hit") || frame >= ClosedAfterHit);
+
+        List<Fist> Shapes() => File.ReadAllLines($"Temp/Fists_{_fighter}/fists.csv").Skip(1).Select(l => l.Split(',')).Select(c =>
             {
                 float F(int i) => float.Parse(c[i], CultureInfo.InvariantCulture);
                 return new Fist
@@ -73,7 +89,6 @@ namespace ConceptHaus.Fighting.Tests
                     Tips = new[] { F(5), F(6), F(7), F(8) }, Thumb = F(9), ThumbOver = F(10), Hole = F(11),
                 };
             }).ToList();
-        }
 
         /// <summary>Strikes that hit with an open hand, or whose hands grab.</summary>
         bool IsOpenHanded(string key) => IsKiBlast(key) || Regex.IsMatch(key, "Throw|Parry");
@@ -88,6 +103,7 @@ namespace ConceptHaus.Fighting.Tests
             {
                 Key = c[1], Frame = int.Parse(c[2]), Phase = c[3], Left = c[4] == "L",
                 Hand = new HandReview.Hand { Knuckles = V(c, 6), Thumb = V(c, 9), Palm = V(c, 12), Forearm = V(c, 15) },
+                Wrist = V(c, 18),
                 Heading = F(c[21]),
             }).ToList();
         }
@@ -127,6 +143,32 @@ namespace ConceptHaus.Fighting.Tests
                 Assert.Less(r.Hand.Bend, MaxFistBend, $"wrist, frame {r.Frame}");
                 Assert.Greater(r.Hand.Knuckles.y, 0.5f, $"knuckles up, frame {r.Frame}");
                 Assert.Less(r.Hand.Palm.z, -0.5f, $"palm back, frame {r.Frame}");
+            }
+        }
+
+        [Test]
+        public void OnGuard_AndAfterEveryHit_TheHandsAreClosedFists()
+        {
+            Assert.Greater(_guards.Select(f => f.Key).Distinct().Count(k => k.StartsWith("Hit")), 7);
+            CollectionAssert.IsEmpty(_guards.Where(f => f.Tips.Max() > MaxTipToPalm || f.Hole > MaxHole).Select(f => f.ToString()));
+        }
+
+        [Test]
+        public void OnGuard_AndAfterEveryHit_TheWristsAreStraight() =>
+            CollectionAssert.IsEmpty(_every.Where(r => Regained(r.Key, r.Frame) && r.Hand.Bend > MaxGuardBend).Select(Name));
+
+        /// <summary>A boxer's guard: both fists upright, the rear one beside the chin, the lead one further forward and lower.</summary>
+        [TestCase("Idle")]
+        [TestCase("Crouch")]
+        public void Guard_HoldsTheFistsUpright_RearByTheChin_LeadInFront(string key)
+        {
+            foreach (var frame in _every.Where(r => r.Key == key).GroupBy(r => r.Frame))
+            {
+                Row lead = frame.First(r => r.Left), rear = frame.First(r => !r.Left);
+                Assert.Greater(lead.Hand.Knuckles.y, 0.7f, $"lead fist up, frame {frame.Key}");
+                Assert.Greater(rear.Hand.Knuckles.y, 0.7f, $"rear fist up, frame {frame.Key}");
+                Assert.Greater(rear.Wrist.y, lead.Wrist.y + 0.02f, $"rear fist higher, frame {frame.Key}");
+                Assert.Greater(lead.Wrist.z, rear.Wrist.z + 0.1f, $"lead fist further forward, frame {frame.Key}");
             }
         }
 

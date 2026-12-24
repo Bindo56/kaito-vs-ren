@@ -81,6 +81,8 @@ IMPACT = 2  # the reaction opens on this frame and holds it through hitstop
 
 
 def reaction(base, impact, peak, hold):
+    """The hands give a little on the impact and are fists again by the time the body stops reeling."""
+    hold = merged(hold, fist_L=1.0, fist_R=1.0)
     tl = [(0, base, _ease), (IMPACT, impact, _ease_out), (IMPACT + 3, peak, _ease_out), (IMPACT + 9, hold, _ease),
           (REACTION_FRAMES, base, _ease)]
     keys = [(f, {**_sample(tl, f), "balance": 0.0}) for f in range(REACTION_FRAMES + 1)]
@@ -149,12 +151,12 @@ HK_FOLLOW = merged(HK_OUT, hips=(0.02, -0.28, -0.10), hips_rot=(0, 10, 58), spin
 # Head: the face whips round to the camera first, the body follows it back.
 HEAD_L = merged(STANCE, hips=(0.0, 0.03, -0.12), spine=(0, 0, -6), chest=(-2, 0, -8), upperchest=(-2, 0, -4),
                 neck=(-6, -6, -4), head=(-12, -10, -18),
-                arm_L=dict(reach=(0.20, -0.42, 1.16)), arm_R=dict(reach=(-0.20, -0.32, 1.18)), fist_L=0.6, fist_R=0.6)
+                arm_L=dict(reach=(0.20, -0.42, 1.16)), arm_R=dict(reach=(-0.20, -0.32, 1.18)), fist_L=0.8, fist_R=0.8)
 HEAD_L_PEAK = merged(HEAD_L, hips=(0.0, 0.08, -0.125), spine=(-5, 0, -8), chest=(-6, 0, -10), head=(-14, -10, -24))
 HEAD_H = merged(STANCE, hips=(0.0, 0.04, -0.13), hips_rot=(0, 0, -30), spine=(4, 0, -12), chest=(0, 0, -14), upperchest=(0, 0, -8),
                 neck=(-8, -10, -14), head=(-16, -14, -30),
                 arm_L=dict(reach=(0.16, -0.50, 1.20), elbow=(1, 0.2, -0.4), hand=(0.0, -0.9, 0.0)),
-                arm_R=dict(reach=(-0.36, -0.26, 1.08), elbow=(-1, 0.3, -0.6), hand=(-0.3, -0.7, 0.2)), fist_L=0.35, fist_R=0.35)
+                arm_R=dict(reach=(-0.36, -0.26, 1.08), elbow=(-1, 0.3, -0.6), hand=(-0.3, -0.7, 0.2)), fist_L=0.7, fist_R=0.7)
 HEAD_H_PEAK = merged(HEAD_H, hips=(0.0, 0.15, -0.17), hips_rot=(0, 0, -44), spine=(-16, 0, -14), chest=(-16, 0, -14),
                      upperchest=(-6, 0, -8), neck=(-12, -10, -10), head=(-18, -12, -20),
                      arm_L=dict(reach=(0.20, -0.42, 1.30)), arm_R=dict(reach=(-0.46, 0.10, 1.10)),
@@ -165,12 +167,12 @@ HEAD_H_HOLD = merged(HEAD_H_PEAK, spine=(-10, 0, -10), chest=(-10, 0, -10), head
 BODY_L = merged(STANCE, hips=(0.0, 0.08, -0.13), spine=(13, 0, -4), chest=(10, 0, -4), upperchest=(4, 0, 0),
                 neck=(4, 0, 10), head=(6, 0, 10),
                 arm_L=dict(reach=(0.26, -0.36, 1.02), elbow=(1, 0.2, -0.4), hand=(-0.2, -0.9, -0.1)),
-                arm_R=dict(reach=(-0.28, -0.30, 1.02), elbow=(-1, 0.3, -0.4), hand=(0.2, -0.9, -0.1)), fist_L=0.5, fist_R=0.5)
+                arm_R=dict(reach=(-0.28, -0.30, 1.02), elbow=(-1, 0.3, -0.4), hand=(0.2, -0.9, -0.1)), fist_L=0.8, fist_R=0.8)
 BODY_L_PEAK = merged(BODY_L, hips=(0.0, 0.16, -0.16), spine=(24, 0, -4), chest=(20, 0, -4), head=(10, 0, 10))
 BODY_H = merged(STANCE, hips=(0.0, 0.13, -0.17), hips_rot=(6, 0, -25), spine=(17, 0, -6), chest=(14, 0, -6), upperchest=(6, 0, 0),
                 neck=(4, 0, 8), head=(8, 0, 6),
                 arm_L=dict(reach=(0.30, -0.56, 1.00), elbow=(1, 0.0, 0.2), hand=(-0.2, -0.9, -0.3)),
-                arm_R=dict(reach=(-0.32, -0.48, 0.98), elbow=(-1, 0.1, 0.2), hand=(0.2, -0.9, -0.3)), fist_L=0.3, fist_R=0.3,
+                arm_R=dict(reach=(-0.32, -0.48, 0.98), elbow=(-1, 0.1, 0.2), hand=(0.2, -0.9, -0.3)), fist_L=0.7, fist_R=0.7,
                 leg_R=dict(ankle=(-0.08, 0.32, 0.0)))
 BODY_H_PEAK = merged(BODY_H, hips=(0.0, 0.26, -0.24), spine=(32, 0, -8), chest=(26, 0, -8), head=(16, 0, 4),
                      arm_L=dict(reach=(0.20, -0.28, 0.86)), arm_R=dict(reach=(-0.20, -0.16, 0.88)),
@@ -181,21 +183,21 @@ BODY_H_HOLD = merged(BODY_H_PEAK, hips=(0.0, 0.22, -0.23), spine=(28, 0, -8), ch
 LEG_L = merged(STANCE, hips=(0.03, 0.02, -0.19), hips_rot=(0, 6, -28), spine=(14, 0, 2), chest=(6, 0, 0),
                neck=(2, 0, 10), head=(6, 0, 10),
                arm_L=dict(reach=(0.20, -0.40, 1.04)), arm_R=dict(reach=(-0.16, -0.30, 1.14)),
-               leg_L=dict(ankle=(0.05, -0.26, 0.0), pole=(-0.25, -1, 0.0)), fist_L=0.6, fist_R=0.7)
+               leg_L=dict(ankle=(0.05, -0.26, 0.0), pole=(-0.25, -1, 0.0)), fist_L=0.8, fist_R=0.8)
 LEG_L_PEAK = merged(LEG_L, hips=(0.04, 0.03, -0.23), spine=(18, 0, 2))
 LEG_H = merged(LEG_L, hips=(0.05, 0.04, -0.28), hips_rot=(4, 10, -30), spine=(20, 0, 6), chest=(10, 0, 4), head=(12, 0, 8),
                arm_L=dict(reach=(0.24, -0.40, 0.84), elbow=(1, 0.2, -0.2), hand=(-0.1, -0.5, -0.8)),
                arm_R=dict(reach=(-0.36, -0.22, 1.12), elbow=(-1, 0.3, -0.2)),
-               leg_L=dict(ankle=(0.04, -0.18, 0.0), pole=(-0.45, -1, 0.0)), fist_L=0.3, fist_R=0.4)
+               leg_L=dict(ankle=(0.04, -0.18, 0.0), pole=(-0.45, -1, 0.0)), fist_L=0.7, fist_R=0.7)
 LEG_H_PEAK = merged(LEG_H, hips=(0.06, 0.07, -0.36), spine=(26, 0, 6), leg_L=dict(ankle=(0.03, -0.10, 0.02)))
 
 # ---------------------------------------------------------------- crouching reactions
 CROUCH_L = merged(CROUCH, hips=(0.0, 0.12, -0.34), spine=(8, 0, -6), chest=(0, 0, -6), neck=(-6, -4, 2), head=(-12, -8, -8),
-                  arm_L=dict(reach=(0.22, -0.42, 0.92)), arm_R=dict(reach=(-0.22, -0.28, 0.98)), fist_L=0.6, fist_R=0.6)
+                  arm_L=dict(reach=(0.22, -0.42, 0.92)), arm_R=dict(reach=(-0.22, -0.28, 0.98)), fist_L=0.8, fist_R=0.8)
 CROUCH_L_PEAK = merged(CROUCH_L, hips=(0.0, 0.15, -0.35), spine=(4, 0, -8), chest=(-4, 0, -6))
 CROUCH_H = merged(CROUCH, hips=(0.0, 0.15, -0.36), spine=(4, 0, -12), chest=(-4, 0, -12), neck=(-8, -8, -10), head=(-16, -12, -24),
                   arm_L=dict(reach=(0.22, -0.46, 0.98), elbow=(1, 0.2, -0.4)),
-                  arm_R=dict(reach=(-0.40, -0.14, 0.90), elbow=(-1, 0.3, -0.6)), fist_L=0.35, fist_R=0.35)
+                  arm_R=dict(reach=(-0.40, -0.14, 0.90), elbow=(-1, 0.3, -0.6)), fist_L=0.7, fist_R=0.7)
 CROUCH_H_PEAK = merged(CROUCH_H, hips=(0.0, 0.21, -0.38), spine=(-6, 0, -12), chest=(-12, 0, -12), head=(-18, -10, -18),
                        leg_R=dict(ankle=(-0.12, 0.34, 0.0)))
 
