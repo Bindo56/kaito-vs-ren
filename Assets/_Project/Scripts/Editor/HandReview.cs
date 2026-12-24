@@ -169,6 +169,13 @@ namespace ConceptHaus.Fighting.Editor
             return h;
         }
 
+        /// <summary>For batch mode: runs the options in CH_HANDS; with CH_BUILD=1 the fighters are put together again first.</summary>
+        public static void RunBatch()
+        {
+            if (System.Environment.GetEnvironmentVariable("CH_BUILD") == "1") ModularCharacterBuilder.BuildBoth();
+            Debug.Log("review: " + Run(System.Environment.GetEnvironmentVariable("CH_HANDS")));
+        }
+
         public static string Run(string options)
         {
             var o = options.Split(' ').Where(x => x.Contains('=')).ToDictionary(x => x.Substring(0, x.IndexOf('=')), x => x.Substring(x.IndexOf('=') + 1));
