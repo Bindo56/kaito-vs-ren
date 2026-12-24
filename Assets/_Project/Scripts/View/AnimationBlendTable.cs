@@ -102,6 +102,8 @@ namespace ConceptHaus.Fighting.View
             {
                 // Impact reads on the contact frame: never fade into a reaction.
                 new CategoryRule(BlendCategory.Any, BlendCategory.Reaction, 0),
+                // The same for a hit that knocks down: the hit freeze would hold a fade half way, still in the stance.
+                new CategoryRule(BlendCategory.Any, BlendCategory.Down, 0),
                 // Guard goes up fast and comes down softly.
                 new CategoryRule(BlendCategory.Any, BlendCategory.Guard, 2),
                 new CategoryRule(BlendCategory.Guard, BlendCategory.Neutral, 4),
@@ -141,6 +143,8 @@ namespace ConceptHaus.Fighting.View
                 // Out of the hands and onto the floor: the arms and legs are still flying.
                 new KeyRule(FighterAnimationSet.Keys.ThrowVictim, FighterAnimationSet.Keys.KnockdownLand, 5),
                 new KeyRule(FighterAnimationSet.Keys.BackThrowVictim, FighterAnimationSet.Keys.KnockdownLand, 5),
+                // Out of a juggle onto the floor: no new hit, so it flows.
+                new KeyRule("", FighterAnimationSet.Keys.KnockdownLand, 3),
             };
         }
 
