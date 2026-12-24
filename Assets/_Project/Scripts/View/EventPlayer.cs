@@ -33,7 +33,6 @@ namespace ConceptHaus.Fighting.View
         IMatchEventSource _source;
         IMatchStateProvider _state;
         readonly VfxEffect[] _orbs = new VfxEffect[ProjectileSet.Capacity];
-        readonly string[] _orbIds = new string[ProjectileSet.Capacity];
 
         /// <summary>A looping effect on a fighter, kept while its condition holds (or until a time).</summary>
         struct Aura
@@ -214,16 +213,17 @@ namespace ConceptHaus.Fighting.View
                 case SimEventType.Hit when CurrentMove(e.Player) == "DI": DriveImpactLands(e, other, false); break;
                 case SimEventType.Block when CurrentMove(e.Player) == "DI": DriveImpactLands(e, other, true); break;
                 case SimEventType.Hit:
-                    bool flame = FireballLands(e.Player);
-                    Vector3 on = flame ? Surface(other, at, BodyFront) : HitPoint(who, other, at, BodyFront);
-                    HitSpark(e, on, flame);
-                    if (flame || (Character(e.Player) == "Ren" && IsFireMove(CurrentMove(e.Player)))) SetAlight(1 - e.Player, Colors(e.Player));
+                    bool ball = BallLands(e.Player);
+                    Vector3 on = ball ? Surface(other, at, BodyFront) : HitPoint(who, other, at, BodyFront);
+                    HitSpark(e, on, ball);
+                    if (Character(e.Player) == "Ren" && (ball || IsFireMove(CurrentMove(e.Player)))) SetAlight(1 - e.Player, Colors(e.Player));
+                    else if (ball) SetCrackling(1 - e.Player, Colors(e.Player));
                     break;
-                case SimEventType.Block when FireballLands(e.Player): Spark(VfxIds.RenFlameBlock, Surface(other, at, GuardFront), e.Player, 0f); break;
+                case SimEventType.Block when BallLands(e.Player): Spark(BallOf(e.Player).Block, Surface(other, at, GuardFront), e.Player, 0f); break;
                 case SimEventType.Block: Spark(VfxIds.Block, HitPoint(who, other, at, GuardFront), e.Player, 0f); break;
                 case SimEventType.Parry: AddAura(VfxIds.DriveParry, e.Player, f => f.ActionId == ActionId.Parry, false, 0.4f); break;
                 case SimEventType.Armor: _armorPaint[e.Player] = Paint(VfxIds.DriveImpactBlock, SimSpace.ToWorld(e.X, e.Y), e.Player, e.Player); break;
-                case SimEventType.ThrowTech: Halves(VfxIds.ThrowTech, Mid() + Vector3.up * 0.15f); break;
+                case SimEventType.ThrowTech: Halves(VfxIds.ThrowTech, VfxIds.ThrowTech, Mid() + Vector3.up * 0.15f); break;
                 case SimEventType.Land: Fx(VfxIds.DustLand, Feet(who), e.Player); break;
                 case SimEventType.Knockdown when CurrentMove(1 - e.Player) == "DI": break; // nothing in front of the contact
                 case SimEventType.Knockdown: Fx(VfxIds.DustKnockdown, Feet(who), e.Player); break;
@@ -242,14 +242,16 @@ namespace ConceptHaus.Fighting.View
             short action = f.Action;
             if (Rushing(f) && id != "DI") RushFistStarts(player, f, who);
             if (id == "DI") { DriveImpactStarts(player, action, who); return; }
-            if (id.StartsWith("236") && id.EndsWith("P") && !kaito) FireballStarts(player, f, who);
-            else if (id.StartsWith("236") && id.EndsWith("P")) Fx(VfxIds.KaitoKiMuzzle, Body(who) + Forward(player) * 0.5f, player);
+            if (id.StartsWith("236") && id.EndsWith("P")) BallStarts(player, f, who);
             else if (id.StartsWith("623")) Fx(kaito ? VfxIds.KaitoRisingFist : VfxIds.RenRisingFlame, Body(who), player, who);
             else if (id.StartsWith("214")) Fx(kaito ? VfxIds.KaitoCycloneKick : VfxIds.RenCycloneKick, Body(who), player, who);
             else if (id == "236LK" || id == "236MK" || id == "236HK" || id == "236KK")
             { if (!kaito) Fx(VfxIds.RenDragonHeel, Body(who), player, who); }
             else if (id == "SA1" || id == "SA2" || id == "SA3")
+            {
                 SuperVfx(kaito, player, action, who);
+                BallStarts(player, f, who);
+            }
             else if (id == "CA")
             {
                 SuperVfx(kaito, player, action, who);
@@ -305,11 +307,11 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Body paint of a strong hit: a small patch, for a moment.</summary>
         const float PatchSeconds = 0.35f, PatchReach = 0.22f, PatchDelay = 3f / 60f;
         static readonly string[] SparkIds = { VfxIds.HitLight, VfxIds.HitMedium, VfxIds.HitHeavy, VfxIds.HitCounter, VfxIds.HitPunish,
-            VfxIds.Block, VfxIds.ThrowTech, VfxIds.ProjectileClash, VfxIds.DriveRushHit, VfxIds.DriveRushFist };
+            VfxIds.Block, VfxIds.ThrowTech, VfxIds.DriveRushHit, VfxIds.DriveRushFist };
         readonly System.Collections.Generic.List<(VfxEffect fx, int picture)> _sparks = new System.Collections.Generic.List<(VfxEffect, int)>();
 
-        static readonly string[] ProjectileIds = { VfxIds.KaitoKiMuzzle, VfxIds.KaitoKiOrb, VfxIds.KaitoKiDissipate };
-        static readonly string[] FireIds = { VfxIds.RenFlameMuzzle, VfxIds.RenFlameOrb, VfxIds.RenFlameDissipate, VfxIds.RenFlameHit, VfxIds.RenFlameBlock, VfxIds.RenBurn };
+        static readonly string[] KiIds = { VfxIds.KaitoKiCharge, VfxIds.KaitoKiMuzzle, VfxIds.KaitoKiOrb, VfxIds.KaitoKiDissipate, VfxIds.KaitoKiHit, VfxIds.KaitoKiBlock, VfxIds.KaitoKiClash };
+        static readonly string[] FireIds = { VfxIds.RenFlameClash, VfxIds.RenFlameMuzzle, VfxIds.RenFlameOrb, VfxIds.RenFlameDissipate, VfxIds.RenFlameHit, VfxIds.RenFlameBlock, VfxIds.RenBurn };
 
         const int WarmPictures = 3;
         /// <summary>Out of sight behind the backdrop, but still in the camera's view.</summary>
@@ -328,7 +330,8 @@ namespace ConceptHaus.Fighting.View
                 foreach (string id in SparkIds) vfx.Prewarm(id, 3);
                 float x = fightCamera != null ? fightCamera.transform.position.x : 0f;
                 foreach (string id in FireIds) vfx.Prewarm(id, 2);
-                foreach (var ids in new[] { SparkIds, ProjectileIds, FireIds })
+                foreach (string id in KiIds) vfx.Prewarm(id, 2);
+                foreach (var ids in new[] { SparkIds, KiIds, FireIds })
                     foreach (string id in ids)
                     {
                         var fx = vfx.Spawn(id, new Vector3(x, 2f, WarmDepth));
@@ -345,7 +348,7 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>Picks the spark: caught in a move first, then the hit out of a Drive Rush, then the button's strength.</summary>
-        void HitSpark(in SimEvent e, Vector3 at, bool fireball)
+        void HitSpark(in SimEvent e, Vector3 at, bool ball)
         {
             var victimTable = _state.Data.Character(1 - e.Player);
             var caught = HitResolver.CounterOf(_before[1 - e.Player], victimTable);
@@ -355,10 +358,10 @@ namespace ConceptHaus.Fighting.View
                 : caught == HitResolver.CounterKind.Counter ? VfxIds.HitCounter
                 : Rushing(attacker) ? VfxIds.DriveRushHit
                 : strength == 2 ? VfxIds.HitHeavy : strength == 1 ? VfxIds.HitMedium : VfxIds.HitLight;
-            if (fireball)
+            if (ball)
             {
-                Spark(VfxIds.RenFlameHit, at, e.Player, 6f);
-                // the fire takes the place of the plain sparks; a counter or a punish still shows as one
+                Spark(BallOf(e.Player).Hit, at, e.Player, 6f);
+                // its paint takes the place of the plain sparks; a counter or a punish still shows as one
                 if (caught != HitResolver.CounterKind.None) Spark(id, at, e.Player, 6f);
                 return;
             }
@@ -407,17 +410,25 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>Two forces that meet: each fighter's paint is thrown back to their own side.</summary>
-        void Halves(string id, Vector3 at)
+        void Halves(string first, string second, Vector3 at)
         {
             const float Lean = 17f; // the seam between the two is slanted, not a mirror line
             float lean = Forward(0).x * Lean;
-            Spark(id, at, 0, lean);
-            var other = Spark(id, at, 1, lean);
+            Spark(first, at, 0, lean);
+            var other = Spark(second, at, 1, lean);
             // turned half round rather than mirrored, so that the two sides do not make a flower
             if (other != null) other.transform.localScale = Vector3.Scale(other.transform.localScale, new Vector3(1f, -1f, 1f));
         }
 
-        // ------------------------------------------------------------------ fire
+        // ------------------------------------------------------------------ fire and ki
+
+        /// <summary>The effects of one fighter's projectile. Charge is null where the muzzle shows the wind-up as well.</summary>
+        sealed class Ball { public string Charge, Muzzle, Orb, End, Hit, Block, Clash; }
+        static readonly Ball Ki = new Ball { Charge = VfxIds.KaitoKiCharge, Muzzle = VfxIds.KaitoKiMuzzle, Orb = VfxIds.KaitoKiOrb, End = VfxIds.KaitoKiDissipate,
+            Hit = VfxIds.KaitoKiHit, Block = VfxIds.KaitoKiBlock, Clash = VfxIds.KaitoKiClash };
+        static readonly Ball Flame = new Ball { Muzzle = VfxIds.RenFlameMuzzle, Orb = VfxIds.RenFlameOrb, End = VfxIds.RenFlameDissipate,
+            Hit = VfxIds.RenFlameHit, Block = VfxIds.RenFlameBlock, Clash = VfxIds.RenFlameClash };
+        Ball BallOf(int player) => Character(player) == "Ren" ? Flame : Ki;
 
         /// <summary>The frame of the throw effect at which the ball leaves the hands.</summary>
         public const int ThrowReleaseFrame = 16;
@@ -440,16 +451,23 @@ namespace ConceptHaus.Fighting.View
         public static float BallSize(float full, int frames) =>
             Mathf.Lerp(Mathf.Min(full, ReleaseSize), full, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2f, GrowFrames, frames)));
 
-        /// <summary>Fire gathers between the hands through the startup and bursts as the ball leaves them.</summary>
-        void FireballStarts(int player, in FighterState f, Transform who)
+        /// <summary>Fire or ki gathers between the hands through the startup and bursts as the ball leaves them.</summary>
+        void BallStarts(int player, in FighterState f, Transform who)
         {
             var move = _state.Data.Character(player).MoveFor(f.Action);
             if (move.Projectile == null) return;
             short action = f.Action;
-            var fx = Paint(VfxIds.RenFlameMuzzle, Hands(who, Body(who) + Forward(player) * 0.5f), player, player);
+            InHands(BallOf(player).Charge, player, action, move.Projectile.SpawnFrame, who);
+            InHands(BallOf(player).Muzzle, player, action, move.Projectile.SpawnFrame, who);
+        }
+
+        void InHands(string id, int player, short action, int release, Transform who)
+        {
+            if (id == null) return;
+            var fx = Paint(id, Hands(who, Body(who) + Forward(player) * 0.5f), player, player);
             if (fx == null) return;
             fx.transform.position += Vector3.forward * BehindDepth(fx.transform.position.x, player);
-            _auras.Add(new Aura { Fx = fx, Player = player, Keep = s => s.Action == action, OnMoveClock = true, InHands = move.Projectile.SpawnFrame, Until = float.MaxValue });
+            _auras.Add(new Aura { Fx = fx, Player = player, Keep = s => s.Action == action, OnMoveClock = true, InHands = release, Until = float.MaxValue });
         }
 
         void FollowHands(in Aura a, Transform who, in FighterState f)
@@ -496,12 +514,12 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>
-        /// The hit or block being played is by a fireball rather than by a limb: one that was in the air in the last
+        /// The hit or block being played is by a projectile rather than by a limb: one that was in the air in the last
         /// picture has just spent a hit, or it was thrown right onto the opponent and never seen in the air.
         /// </summary>
-        bool FireballLands(int player)
+        bool BallLands(int player)
         {
-            if (Character(player) != "Ren" || _state == null) return false;
+            if (_state == null) return false;
             var set = _state.State.Projectiles;
             bool landed = false;
             for (int i = 0; i < ProjectileSet.Capacity; i++)
@@ -510,8 +528,9 @@ namespace ConceptHaus.Fighting.View
                 if (_orbs[i] == null || _orbOwner[i] != player || (p.Active && p.HitsLeft >= _orbHits[i])) continue;
                 _orbLanded[i] = landed = true;
             }
-            string id = CurrentMove(player);
-            return landed || (id != null && id.StartsWith("236") && id.EndsWith("P"));
+            var table = _state.Data.Character(player);
+            short action = (player == 0 ? _state.State.P1 : _state.State.P2).Action;
+            return landed || (table.IsMove(action) && table.MoveFor(action).Projectile != null);
         }
 
         readonly int[] _orbOwner = new int[ProjectileSet.Capacity], _orbHits = new int[ProjectileSet.Capacity], _orbFrames = new int[ProjectileSet.Capacity];
@@ -520,8 +539,17 @@ namespace ConceptHaus.Fighting.View
         readonly float[] _orbSize = new float[ProjectileSet.Capacity];
         readonly Aura[] _burning = new Aura[2];
 
-        /// <summary>The stronger the punch, the bigger the ball; the Overdrive one stands out.</summary>
-        public static float FireballSize(string id) => id == "236LP" ? 0.92f : id == "236HP" ? 1.08f : id == "236PP" ? 1.25f : 1f;
+        /// <summary>The stronger the punch, the bigger the ball; the Overdrive one stands out, and a super's is huge.</summary>
+        public static float FireballSize(string id) => id == "SA1" ? 1.7f : id == "236LP" ? 0.92f : id == "236HP" ? 1.08f : id == "236PP" ? 1.25f : 1f;
+
+        readonly float[] _crackleUntil = new float[2];
+        const float CrackleSeconds = 0.9f;
+
+        void SetCrackling(int player, in PaintColors colors)
+        {
+            _crackleUntil[player] = Time.time + CrackleSeconds;
+            if (_tints[player] != null) _tints[player].Ignite(vfx.Library.BodyKi, colors, CrackleSeconds);
+        }
 
         void SetAlight(int player, in PaintColors colors)
         {
@@ -588,7 +616,7 @@ namespace ConceptHaus.Fighting.View
                 _orbs[i] = null;
             }
             _burning[0] = _burning[1] = default;
-            _burnUntil[0] = _burnUntil[1] = 0f;
+            _burnUntil[0] = _burnUntil[1] = _crackleUntil[0] = _crackleUntil[1] = 0f;
             vfx.CutPaint();
         }
 
@@ -709,12 +737,13 @@ namespace ConceptHaus.Fighting.View
                 }
                 _tints[p].Init(template);
                 if (fresh) _tints[p].ClearPaint();
-                _tints[p].Warm(vfx.Library.BodyPaint, vfx.Library.BodyFire, _warmPictures <= WarmPictures);
+                _tints[p].Warm(vfx.Library.BodyPaint, vfx.Library.BodyFire, _warmPictures <= WarmPictures, vfx.Library.BodyKi);
                 var f = p == 0 ? _state.State.P1 : _state.State.P2;
                 var look = FighterTint.Look.None;
                 if (Time.time < _superUntil[p] && f.Action == _superAction[p])
                     look = Character(p) == "Kaito" ? FighterTint.Look.SuperKaito : FighterTint.Look.SuperRen;
                 else if (Time.time < _burnUntil[p]) look = FighterTint.Look.Burn;
+                else if (Time.time < _crackleUntil[p]) look = FighterTint.Look.Ki;
                 else if (CurrentMove(p) == "DI" || Rushing(f))
                 {
                     _tints[p].SetDriveColors(Colors(p));
@@ -747,14 +776,12 @@ namespace ConceptHaus.Fighting.View
                     var pos = SimSpace.ToWorld(p.X, p.Y) + new Vector3(0f, 0f, -0.1f);
                     if (_orbs[i] == null)
                     {
-                        bool kaito = Character(p.Owner) == "Kaito";
-                        _orbIds[i] = kaito ? VfxIds.KaitoKiDissipate : VfxIds.RenFlameDissipate;
-                        _orbs[i] = vfx.Spawn(kaito ? VfxIds.KaitoKiOrb : VfxIds.RenFlameOrb, pos, p.Facing < 0);
+                        _orbs[i] = vfx.Spawn(BallOf(p.Owner).Orb, pos, p.Facing < 0);
                         _orbOwner[i] = p.Owner;
                         _orbLanded[i] = false;
                         _orbFrames[i] = _state.State.Frame;
                         _orbFrom[i] = Vector3.zero;
-                        if (!kaito && _orbs[i] != null)
+                        if (_orbs[i] != null)
                         {
                             _orbs[i].SetColors(Colors(p.Owner));
                             _orbUnit[i] = _orbs[i].transform.localScale;
@@ -766,13 +793,10 @@ namespace ConceptHaus.Fighting.View
                     int flown = _state.State.Frame - _orbFrames[i];
                     float left = 1f - Mathf.Clamp01(flown / LeaveHandsFrames);
                     if (_orbs[i] == null) continue;
-                    if (_orbIds[i] == VfxIds.RenFlameDissipate)
-                    {
-                        Transform thrower = p.Owner == 0 ? p1 : p2;
-                        float leaving = thrower != null ? LeavingDepth(Mathf.Abs(pos.x - thrower.position.x)) : 0f;
-                        pos.z += Mathf.Max(BehindDepth(pos.x, p.Owner), leaving);
-                        _orbs[i].transform.localScale = _orbUnit[i] * BallSize(_orbSize[i], flown);
-                    }
+                    Transform thrower = p.Owner == 0 ? p1 : p2;
+                    float leaving = thrower != null ? LeavingDepth(Mathf.Abs(pos.x - thrower.position.x)) : 0f;
+                    pos.z += Mathf.Max(BehindDepth(pos.x, p.Owner), leaving);
+                    _orbs[i].transform.localScale = _orbUnit[i] * BallSize(_orbSize[i], flown);
                     _orbs[i].transform.position = pos + _orbFrom[i] * (left * left);
                 }
                 else if (_orbs[i] != null)
@@ -781,8 +805,8 @@ namespace ConceptHaus.Fighting.View
                     _orbs[i].Stop();
                     _orbs[i] = null;
                     if (clash || _orbLanded[i]) continue;
-                    var end = vfx.Spawn(_orbIds[i], Burst(p.Owner, last), p.Facing < 0);
-                    if (end != null && _orbIds[i] == VfxIds.RenFlameDissipate) end.SetColors(Colors(p.Owner));
+                    var end = vfx.Spawn(BallOf(p.Owner).End, Burst(p.Owner, last), p.Facing < 0);
+                    if (end != null) end.SetColors(Colors(p.Owner));
                 }
             }
         }
@@ -803,7 +827,7 @@ namespace ConceptHaus.Fighting.View
                     if (j == i || _orbs[j] == null || ProjectileSet.At(ref set, j).Owner == a.Owner) continue;
                     Vector3 from = _orbs[i].transform.position, to = _orbs[j].transform.position;
                     if (Mathf.Abs(from.x - to.x) > ClashRange || Mathf.Abs(from.y - to.y) > ClashRange) continue;
-                    Halves(VfxIds.ProjectileClash, (from + to) * 0.5f);
+                    Halves(BallOf(0).Clash, BallOf(1).Clash, (from + to) * 0.5f);
                     return true;
                 }
             }

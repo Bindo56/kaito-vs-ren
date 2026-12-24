@@ -185,16 +185,5 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             Accent(root, 0.18f, 4f);
             return root;
         }
-
-        /// <summary>One projectile's half of a clash.</summary>
-        public static GameObject Clash()
-        {
-            var root = New(VfxIds.ProjectileClash, 32f);
-            var p = Moments(root, "HS_Half", 1.12f, 0.5f, 13f, 26f, Tall, 0f, 4f, 14f);
-            p.aimed = true;
-            Accent(root, 0.3f, 5f, 0.42f);
-            LightFlash(root, new Vector3(0f, 0f, -0.5f), Color.white, 3.5f, 0.8f, 0.15f);
-            return root;
-        }
     }
 }

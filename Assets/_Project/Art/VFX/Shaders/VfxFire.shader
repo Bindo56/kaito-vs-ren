@@ -27,6 +27,7 @@ Shader "ConceptHaus/VFX/Fire"
         _Dry ("Dry brush at the cool tips", Range(0, 1)) = 0.4
         _Outline ("Outline width (m)", Range(0, 0.05)) = 0.007
         _Bright ("Brightness", Range(0, 3)) = 1
+        [Toggle] _Cool ("Ki: from the main paint over the second one to white, without the accent", Float) = 0
         [HideInInspector] _Head ("Head", Float) = 1
         [HideInInspector] _Tail ("Tail", Float) = 0
         [HideInInspector] _Erode ("Erode", Float) = 0
@@ -45,7 +46,7 @@ Shader "ConceptHaus/VFX/Fire"
     CBUFFER_START(UnityPerMaterial)
         half4 _ColorA, _ColorB, _ColorC, _Ink, _White;
         float4 _Tile, _Pin;
-        half _Heat, _Round, _Brush, _Hairs, _Relief, _Hatch, _Dry, _Bright;
+        half _Cool, _Heat, _Round, _Brush, _Hairs, _Relief, _Hatch, _Dry, _Bright;
         float _Flow, _Outline, _Head, _Tail, _Erode, _Boil, _Age, _InkOnly;
     CBUFFER_END
 
@@ -87,7 +88,8 @@ Shader "ConceptHaus/VFX/Fire"
         shown = lerp(shown, 1, step(0.999, _Head) * step(_Tail, 0.001));
         half dry = saturate((0.2h - i.paint.w) * 6) * _Dry;
         // burns out along the bristles first and then in patches, the cool ends before the hot heart
-        half left = lerp(marks.r, marks.g, saturate(_Erode * 2.5h)) + (i.paint.w - 0.4h) * 0.4h * step(0.001h, _Erode);
+        half patches = _Cool > 0.5h ? SAMPLE_TEXTURE2D(_PaintTex, sampler_PaintTex, i.posWS.xy * float2(1.1, 1.3)).g : marks.g; // ki breaks into drops
+        half left = lerp(_Cool > 0.5h ? patches : marks.r, patches, saturate(_Erode * 2.5h)) + (i.paint.w - 0.4h) * 0.4h * step(0.001h, _Erode);
         return min(shown, left - dry * 0.5h - _Erode * 1.25h + 0.04h);
     }
 
@@ -146,16 +148,17 @@ Shader "ConceptHaus/VFX/Fire"
                 half hairs = SAMPLE_TEXTURE2D(_PaintTex, sampler_PaintTex, i.paint.xy * float2(0.55, 2.6) + 0.31).r;
                 heat += (hairs - 0.5h) * _Hairs * smoothstep(0.3h, 0.6h, i.paint.w);
 
+                half3 second = lerp(_ColorB.rgb, lerp(_ColorA.rgb, _ColorB.rgb, 0.5h) * half3(0.3h, 1, 1), _Cool), third = lerp(_ColorC.rgb, _ColorB.rgb, _Cool);
                 half3 deep = lerp(_Ink.rgb, _ColorA.rgb, 0.42h), smoke = lerp(_Ink.rgb, _ColorA.rgb, 0.1h);
-                half3 flame = lerp(_ColorA.rgb, _ColorB.rgb, 0.45h);
+                half3 flame = lerp(_ColorA.rgb, second, 0.45h);
                 const half T1 = 0.07h, T2 = 0.2h, T3 = 0.36h, T4 = 0.48h, T5 = 0.62h, T6 = 0.78h, T7 = 0.94h;
                 half3 c = _Ink.rgb;
                 c = lerp(c, smoke, Line(T1, heat));
                 c = lerp(c, deep, Line(T2, heat));
                 c = lerp(c, _ColorA.rgb, Line(T3, heat));
                 c = lerp(c, flame, Line(T4, heat));
-                c = lerp(c, _ColorB.rgb, Line(T5, heat));
-                c = lerp(c, _ColorC.rgb, Line(T6, heat));
+                c = lerp(c, second, Line(T5, heat));
+                c = lerp(c, third, Line(T6, heat));
                 c = lerp(c, _White.rgb, Line(T7, heat));
 
                 // a thin brush line just inside two of the borders
@@ -164,11 +167,11 @@ Shader "ConceptHaus/VFX/Fire"
 
                 // and orange ones round the white heart, so that it is drawn as well
                 half heart = min(abs(heat - T7 - 0.015h), abs(heat - T6 - 0.09h));
-                c = lerp(c, lerp(_ColorB.rgb, _ColorC.rgb, 0.25h), (1 - Line(0.009h, heart)) * step(0.45h, marks.g));
+                c = lerp(c, lerp(second, third, 0.25h), (1 - Line(0.009h, heart)) * step(0.45h, marks.g));
 
                 // light on thick paint: a stroke of the next tone, and shade with pen hatching in it
                 half cool = 1 - smoothstep(0.5h, 0.75h, heat);
-                half3 raised = heat < T3 ? lerp(c, _ColorA.rgb, 0.5h) : heat < T5 ? _ColorB.rgb : heat < T6 ? _ColorC.rgb : _White.rgb;
+                half3 raised = heat < T3 ? lerp(c, _ColorA.rgb, 0.5h) : heat < T5 ? second : heat < T6 ? third : _White.rgb;
                 c = lerp(c, raised, Line(0.86h, light + (hairs - 0.5h) * 0.34h) * step(T1, heat) * 0.8h);
                 half shade = 1 - Line(0.02h, light + (marks.r - 0.5h) * 0.15h);
                 c = lerp(c, lerp(c, _Ink.rgb, 0.45h), shade * cool);
@@ -176,7 +179,7 @@ Shader "ConceptHaus/VFX/Fire"
 
                 // burning paper: a bright rim where it is being eaten away, ink outside it
                 half burn = step(0.001h, _Erode);
-                c = lerp(c, _ColorB.rgb, (1 - Line(0.1h, cover)) * burn);
+                c = lerp(c, second, (1 - Line(0.1h, cover)) * burn);
                 c = lerp(c, _Ink.rgb, (1 - Line(0.045h, cover)) * max(burn, step(i.paint.w, 0.3h)));
                 c = lerp(c, _Ink.rgb, _InkOnly);
                 return half4(c * _Bright, alpha);

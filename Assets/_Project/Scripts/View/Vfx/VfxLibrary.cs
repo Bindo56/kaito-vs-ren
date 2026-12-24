@@ -29,6 +29,7 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         [Tooltip("Overlay material for a fighter on fire.")]
         [SerializeField] Material bodyFire;
+        [SerializeField] Material bodyKi;
 
         [Tooltip("Letters, colours and sizes of the on-screen text.")]
         [SerializeField] FightTextStyle textStyle;
@@ -38,6 +39,8 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         public Material BodyTint => bodyTint;
         public Material BodyFire => bodyFire;
+        /// <summary>Paint that crackles on a fighter hit by ki (ConceptHaus/VFX/BodyKi).</summary>
+        public Material BodyKi => bodyKi;
         public Material BodyPaint => bodyPaint;
         public PaintPalette Palette => palette;
 
@@ -48,6 +51,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         }
 
         public void SetBodyFire(Material material) => bodyFire = material;
+        public void SetBodyKi(Material material) => bodyKi = material;
 
         public void SetBodyTint(Material material) => bodyTint = material;
 
@@ -101,7 +105,6 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string DustLand = "Dust_Land";
         public const string DustKnockdown = "Dust_Knockdown";
         public const string KoBurst = "KO_Burst";
-        public const string ProjectileClash = "Projectile_Clash";
 
         // Drive system
         public const string DriveImpactAura = "Drive_ImpactAura";
@@ -120,6 +123,9 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string KaitoKiOrb = "Kaito_KiOrb";
         public const string KaitoKiMuzzle = "Kaito_KiMuzzle";
         public const string KaitoKiDissipate = "Kaito_KiDissipate";
+        public const string KaitoKiHit = "Kaito_KiHit";
+        public const string KaitoKiBlock = "Kaito_KiBlock";
+        public const string KaitoKiClash = "Kaito_KiClash";
         public const string KaitoRisingFist = "Kaito_RisingFist";
         public const string KaitoCycloneKick = "Kaito_CycloneKick";
         public const string KaitoStormFocus = "Kaito_StormFocus";
@@ -132,6 +138,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string RenFlameDissipate = "Ren_FlameDissipate";
         public const string RenFlameHit = "Ren_FlameHit";
         public const string RenFlameBlock = "Ren_FlameBlock";
+        public const string RenFlameClash = "Ren_FlameClash";
         public const string RenRisingFlame = "Ren_RisingFlame";
         public const string RenDragonHeel = "Ren_DragonHeel";
         public const string RenCycloneKick = "Ren_CycloneKick";

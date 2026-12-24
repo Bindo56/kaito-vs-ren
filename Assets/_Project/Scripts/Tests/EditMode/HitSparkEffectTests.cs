@@ -52,7 +52,7 @@ namespace ConceptHaus.Fighting.Tests
 
         [Test]
         public void Paint_StandsBehindBothFighters([Values(false, true)] bool left, [Values(VfxIds.HitLight, VfxIds.HitMedium, VfxIds.HitHeavy, VfxIds.HitCounter,
-            VfxIds.HitPunish, VfxIds.Block, VfxIds.ThrowTech, VfxIds.ProjectileClash, VfxIds.DriveRushHit)] string id)
+            VfxIds.HitPunish, VfxIds.Block, VfxIds.ThrowTech, VfxIds.DriveRushHit)] string id)
         {
             var parts = Parts(Spawn(id, Vector3.up * 1.2f, left));
             Assert.IsNotEmpty(parts);

@@ -37,6 +37,7 @@ Material:
     - _Boil: 0
     - _Bright: 1
     - _Brush: 0.26
+    - _Cool: 0
     - _Dry: 0.35
     - _Erode: 0
     - _Flow: 0.9

@@ -13,7 +13,7 @@ namespace ConceptHaus.Fighting.View.Vfx
     /// </summary>
     public sealed class FighterTint : MonoBehaviour
     {
-        public enum Look { None, Burnout, Burn, SuperKaito, SuperRen, Drive }
+        public enum Look { None, Burnout, Burn, SuperKaito, SuperRen, Drive, Ki }
 
         const float FadeIn = 0.08f;
         const float FadeOut = 0.3f;
@@ -51,7 +51,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         readonly List<Renderer> _renderers = new List<Renderer>();
         readonly List<Material[]> _originals = new List<Material[]>();
         bool _attached, _paintAttached;
-        Material _paint, _fire;
+        Material _paint, _fire; // the coat worn last: burning or crackling
+        readonly Dictionary<Material, Material> _coats = new Dictionary<Material, Material>(); // by library material
         float _fireTime = float.PositiveInfinity, _fireFor;
         bool _fireAttached, _warming;
         const float FireClimb = 0.28f, FireBreakUp = 0.3f;
@@ -133,12 +134,18 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         /// <summary>
         /// Sets the fighter alight for some seconds: charred, glowing paint climbs from the feet and falls off in patches
-        /// at the end. Lit again while burning, it burns on without starting over.
+        /// at the end. Lit again while burning, it burns on without starting over. The library's BodyKi does the same with
+        /// crackling paint that runs out from the chest.
         /// </summary>
         public void Ignite(Material template, in PaintColors colors, float seconds)
         {
             if (template == null || _overlay == null) return;
-            if (_fire == null) _fire = new Material(template) { name = "BodyFire (instance)" };
+            var coat = Coat(template);
+            if (coat != _fire)
+            {
+                _fireAttached = false; // the other one comes off
+                _fire = coat;
+            }
             _fire.SetColor(ColorAId, colors.main);
             _fire.SetColor(ColorBId, colors.second);
             _fire.SetColor(ColorCId, colors.accent);
@@ -152,21 +159,29 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// Draws the overlays on the body without showing any of them, so the graphics card has set them up before the
         /// first hit. Off again it leaves the fighter as it was.
         /// </summary>
-        public void Warm(Material paint, Material fire, bool on)
+        public void Warm(Material paint, Material fire, bool on, Material ki = null)
         {
             if (_overlay == null || on == _warming) return;
             if (on)
             {
                 if (_paint == null && paint != null) _paint = new Material(paint) { name = "BodyPaint (instance)" };
-                if (_fire == null && fire != null) _fire = new Material(fire) { name = "BodyFire (instance)" };
-                if (_paint == null || _fire == null) return;
+                if (fire != null) Coat(fire);
+                if (ki != null) Coat(ki);
+                if (_paint == null || _coats.Count == 0) return;
                 _paint.SetFloat(AmountId, 0f);
                 _paint.SetVector(ContactId, new Vector4(0f, -1000f, 0f, 0f));
-                _fire.SetFloat(LeftId, 0f);
+                foreach (var coat in _coats.Values) coat.SetFloat(LeftId, 0f);
                 _overlay.SetFloat(WeightId, 0f);
             }
             _warming = on;
             Reattach();
+        }
+
+        Material Coat(Material template)
+        {
+            if (!_coats.TryGetValue(template, out var coat) || coat == null)
+                _coats[template] = coat = new Material(template) { name = template.name + " (instance)" };
+            return coat;
         }
 
         void UpdateFire(float step)
@@ -303,7 +318,8 @@ namespace ConceptHaus.Fighting.View.Vfx
                 if (_renderers[i] == null || own == null) continue;
                 var all = new List<Material>(own);
                 if (_paintAttached || _warming) all.Add(_paint);
-                if (_fireAttached || _warming) all.Add(_fire);
+                if (_warming) all.AddRange(_coats.Values);
+                else if (_fireAttached) all.Add(_fire);
                 if (_attached || _warming) all.Add(_overlay);
                 _renderers[i].sharedMaterials = all.ToArray();
             }
@@ -321,6 +337,10 @@ namespace ConceptHaus.Fighting.View.Vfx
                     // a thin burning outline, and no wash: the cloth keeps its own colour
                     Set(new Color(1f, 0.5f, 0.08f) * 1.5f, 4.5f, 1f, Color.black, 0f, 0.7f, new Vector4(0f, -2.5f, 3f, 3f));
                     _overlay.SetColor(SweepEdgeColorId, Color.black); // the climbing flames are its front
+                    break;
+                case Look.Ki:
+                    Set(new Color(0.25f, 0.6f, 1f) * 1.4f, 4.5f, 1f, Color.black, 0f, 0.6f, new Vector4(0.8f, -1f, 3f, 3f));
+                    _overlay.SetColor(SweepEdgeColorId, Color.black);
                     break;
                 case Look.Drive:
                     Set(_drive.main * 1.3f, 2.6f, 0.9f, _drive.ink, 0.08f, 0.35f, new Vector4(-0.6f, -0.8f, 2f, 2f));
@@ -350,7 +370,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             _paintAttached = _fireAttached = _warming = false;
             Attach(false);
-            if (_fire != null) { if (Application.isPlaying) Destroy(_fire); else DestroyImmediate(_fire); }
+            foreach (var coat in _coats.Values) if (coat != null) { if (Application.isPlaying) Destroy(coat); else DestroyImmediate(coat); }
+            _coats.Clear();
             if (_paint != null) { if (Application.isPlaying) Destroy(_paint); else DestroyImmediate(_paint); }
             if (_overlay != null) { if (Application.isPlaying) Destroy(_overlay); else DestroyImmediate(_overlay); }
         }

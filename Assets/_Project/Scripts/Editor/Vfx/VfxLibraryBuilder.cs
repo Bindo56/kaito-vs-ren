@@ -49,13 +49,17 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         /// <summary>Rebuilds only the hit sparks and puts them in the existing library.</summary>
         [MenuItem("Concept Haus/VFX/Build Hit Sparks")]
         public static void BuildHitSparks() => Rebuild(VfxIds.DriveRushKick, HitSparkEffects.Light, HitSparkEffects.Medium, HitSparkEffects.Heavy, HitSparkEffects.Counter,
-            HitSparkEffects.Punish, HitSparkEffects.Block, HitSparkEffects.ThrowBreak, HitSparkEffects.Clash, HitSparkEffects.RushFist, HitSparkEffects.RushHit);
+            HitSparkEffects.Punish, HitSparkEffects.Block, HitSparkEffects.ThrowBreak, HitSparkEffects.RushFist, HitSparkEffects.RushHit);
 
         /// <summary>Rebuilds only the painted fire and puts it in the existing library.</summary>
         [MenuItem("Concept Haus/VFX/Build Fire")]
         public static void BuildFire() => Rebuild(VfxIds.RenFlameDissipate, FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, FireEffects.Burning);
 
         /// <summary>Rebuilds only the parts of the on-screen text and puts its style in the existing library.</summary>
+        [MenuItem("Concept Haus/VFX/Build Kaito's Ki")]
+        public static void BuildKi() =>
+            Rebuild(VfxIds.RenFlameBlock, KiEffects.Charge, KiEffects.Orb, KiEffects.Launch, KiEffects.Unwind, KiEffects.Hit, KiEffects.Blocked, KiEffects.Clash, FireEffects.Clash);
+
         [MenuItem("Concept Haus/VFX/Build Fight Text")]
         public static void BuildFightText()
         {
@@ -73,6 +77,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             EnsureFolders();
             var lib = AssetDatabase.LoadAssetAtPath<VfxLibrary>(LibraryPath);
             var entries = new List<VfxLibrary.Entry>(lib.Entries);
+            entries.RemoveAll(e => e.prefab == null);
             foreach (var build in builders)
             {
                 var entry = SavePrefab(build());
@@ -83,6 +88,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             lib.SetEntries(entries);
             lib.SetPaint(DriveImpactEffects.BodyPaint, DriveImpactEffects.Palette());
             lib.SetBodyFire(FireEffects.BodyFire);
+            lib.SetBodyKi(KiEffects.BodyKi);
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
         }
@@ -108,11 +114,11 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             var builders = new List<Func<GameObject>>
             {
                 HitSparkEffects.Light, HitSparkEffects.Medium, HitSparkEffects.Heavy, HitSparkEffects.Counter, HitSparkEffects.Punish, HitSparkEffects.Block,
-                HitSparkEffects.ThrowBreak, DustLand, DustKnockdown, KoBurst, HitSparkEffects.Clash,
+                HitSparkEffects.ThrowBreak, DustLand, DustKnockdown, KoBurst,
                 DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, DriveParry, DriveRushEffects.Trail, DriveRushEffects.Kick, HitSparkEffects.RushFist, HitSparkEffects.RushHit, Burnout,
-                KaitoKiCharge, KaitoKiOrb, KaitoKiMuzzle, KaitoKiDissipate, KaitoRisingFist, KaitoCycloneKick, KaitoStormFocus, KaitoThunderPalm, KaitoSuperAura,
+                KiEffects.Charge, KiEffects.Orb, KiEffects.Launch, KiEffects.Unwind, KiEffects.Hit, KiEffects.Blocked, KiEffects.Clash, KaitoRisingFist, KaitoCycloneKick, KaitoStormFocus, KaitoThunderPalm, KaitoSuperAura,
                 CineVsFireworks, CineIntroHaze, CineWinKaito, CineWinRen,
-                FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, RenRisingFlame, RenDragonHeel, RenCycloneKick, FireEffects.Burning, RenGroundFire, RenSuperAura,
+                FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, FireEffects.Clash, RenRisingFlame, RenDragonHeel, RenCycloneKick, FireEffects.Burning, RenGroundFire, RenSuperAura,
             };
 
             var entries = new List<VfxLibrary.Entry>();
@@ -129,6 +135,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             lib.SetTextStyle(FightTextBuilder.Build());
             lib.SetPaint(DriveImpactEffects.BodyPaint, DriveImpactEffects.Palette());
             lib.SetBodyFire(FireEffects.BodyFire);
+            lib.SetBodyKi(KiEffects.BodyKi);
             lib.SetScreenMaterials(ScreenMaterial("M_ScreenInkWipe", "ConceptHaus/Screen/InkWipe", "T_InkWipe"),
                 ScreenMaterial("M_ScreenSpeedLines", "ConceptHaus/Screen/SpeedLines", "T_SpeedLines"));
             EditorUtility.SetDirty(lib);
@@ -380,124 +387,6 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         // ================================================================== 3. Kaito: blue-white ki
-
-        static readonly Vector3 Hands = new Vector3(0.45f, 1.15f, 0f);
-
-        static GameObject KaitoKiCharge()
-        {
-            var root = Begin(VfxIds.KaitoKiCharge, 0.55f);
-            var conv = Sys(root, "Converge", MSpark, Hands);
-            conv.Stream(140f, 0.35f);
-            conv.Life(0.25f, 0.3f);
-            conv.Speed(-2.6f, -2.2f);
-            conv.Size(0.04f, 0.08f);
-            conv.ColorBetween(Hdr(KiBlue, 2f), Hdr(KiPurple, 2f));
-            conv.ShapeSphere(0.7f, 0f);
-            conv.Stretch(0.6f, 0.05f);
-
-            var core = Sys(root, "Core", MGlow, Hands);
-            core.Life(0.5f, 0.5f);
-            core.Size(0.8f, 0.8f);
-            core.Tint(Hdr(KiCore, 2f));
-            core.AddBurst(1);
-            core.SizeOverLife((0f, 0.1f), (0.8f, 0.9f), (1f, 0.6f));
-            core.OverLife(Fade((0.2f, 0f), (1f, 0.7f), (0f, 1f)));
-
-            var wisps = Sys(root, "Wisps", MSmokeAdd, Hands);
-            wisps.Stream(40f, 0.4f);
-            wisps.Life(0.2f, 0.3f);
-            wisps.Size(0.25f, 0.45f);
-            wisps.Rotation();
-            wisps.Spin(-300f, 300f);
-            wisps.Tint(Hdr(KiPurple, 1.5f));
-            wisps.ShapeSphere(0.25f);
-            wisps.SheetRandom(2);
-            wisps.OverLife(Fade((0f, 0f), (1f, 0.3f), (0f, 1f)));
-
-            Lightning(root, "Arcs", Hands, MBeam, Grad((Hdr(KiCore, 1.5f), 0f), (Hdr(KiBlue, 1.5f), 1f)),
-                VfxLightning.Shape.Around, 2, 0.28f, -0.2f, 0.2f, 0.025f, lifetime: 0.45f, jitter: 0.06f);
-            LightFlash(root, Hands + new Vector3(0f, 0f, -0.4f), KiBlue, 2.5f, 3f, 0.15f, sustain: 0.6f);
-            return root;
-        }
-
-        static GameObject KaitoKiOrb()
-        {
-            var root = Begin(VfxIds.KaitoKiOrb, 1f, loop: true, linger: 0.35f, preview: new Vector3(0.6f, 1.15f, 0f));
-            var core = Sys(root, "Core", MGlow);
-            core.Looping(40f);
-            core.Life(0.1f, 0.14f);
-            core.Size(0.5f, 0.6f);
-            core.Tint(Hdr(KiCore, 2.5f));
-
-            var swirl = Sys(root, "Swirl", MSmokeAdd);
-            swirl.Looping(70f);
-            swirl.Life(0.15f, 0.22f);
-            swirl.Size(0.5f, 0.85f);
-            swirl.Rotation();
-            swirl.Spin(-720f, 720f);
-            swirl.Tint(Hdr(KiBlue, 2f));
-            swirl.ShapeSphere(0.08f);
-            swirl.SheetRandom(2);
-            swirl.OverLife(Fade((0f, 0f), (1f, 0.3f), (0f, 1f)));
-
-            var outer = Sys(root, "Outer", MSmokeAdd);
-            outer.Looping(35f);
-            outer.Life(0.12f, 0.18f);
-            outer.Size(0.75f, 0.95f);
-            outer.Rotation();
-            outer.Spin(-400f, 400f);
-            outer.Tint(Hdr(KiPurple, 1.2f));
-            outer.SheetRandom(2);
-            outer.OverLife(Fade((0f, 0f), (0.6f, 0.4f), (0f, 1f)));
-
-            var tail = Sys(root, "Tail", MGlow);
-            tail.Looping(90f);
-            tail.Life(0.18f, 0.24f);
-            tail.Speed(3f, 5f);
-            tail.Size(0.35f, 0.5f);
-            tail.ShapeConeX(8f, 0.12f, backwards: true);
-            tail.OverLife(Grad(new[] { (Hdr(KiCore, 1.5f), 0f), (Hdr(KiBlue, 1.5f), 0.4f), (Hdr(KiPurple, 1.5f), 1f) }, new[] { (1f, 0f), (0f, 1f) }));
-            tail.SizeOverLife((0f, 1f), (1f, 0.1f));
-
-            var wisps = Sys(root, "TailWisps", MSmokeAdd);
-            wisps.Looping(40f);
-            wisps.Life(0.25f, 0.35f);
-            wisps.Speed(2f, 3f);
-            wisps.Size(0.35f, 0.55f);
-            wisps.Rotation();
-            wisps.Spin(-200f, 200f);
-            wisps.Tint(Hdr(KiBlue, 1.4f));
-            wisps.ShapeConeX(14f, 0.15f, backwards: true);
-            wisps.SheetRandom(2);
-            wisps.OverLife(Fade((0.8f, 0f), (0f, 1f)));
-
-            Lightning(root, "Flecks", Vector3.zero, MBeam, Grad((Hdr(KiCore, 1.5f), 0f), (Hdr(KiBlue, 1.5f), 1f)),
-                VfxLightning.Shape.Around, 2, 0.32f, -0.25f, 0.25f, 0.022f, showChance: 0.5f, jitter: 0.07f);
-            LightFlash(root, new Vector3(0f, 0f, -0.4f), KiBlue, 3f, 3f, 0.1f, sustain: 1f, flicker: 0.2f);
-            return root;
-        }
-
-        static GameObject KaitoKiMuzzle()
-        {
-            var root = Begin(VfxIds.KaitoKiMuzzle, 0.5f);
-            Flash(root, Hands, Hdr(KiCore, 2.5f), 1.3f, 0.09f);
-            Ring(root, Hands, Hdr(KiBlue, 2f), 1.3f, 0.15f);
-            Streaks(root, Hands, Hdr(KiBlue, 2f), 14, 5f, 9f, 0.1f, coneAngle: 35f);
-            SmokePuffs(root, Hands, Hdr(KiPurple, 1.3f), 6, 0.45f, 1.2f, 0.3f, additive: true);
-            LightFlash(root, Hands + new Vector3(0f, 0f, -0.4f), KiBlue, 3f, 5f, 0.12f);
-            return root;
-        }
-
-        static GameObject KaitoKiDissipate()
-        {
-            var root = Begin(VfxIds.KaitoKiDissipate, 0.7f, preview: new Vector3(0.6f, 1.15f, 0f));
-            Flash(root, Vector3.zero, Hdr(KiCore, 2f), 1.1f, 0.08f);
-            Ring(root, Vector3.zero, Hdr(KiBlue, 1.8f), 1.0f, 0.14f);
-            SmokePuffs(root, Vector3.zero, Hdr(KiBlue, 1.5f), 14, 0.45f, 2f, 0.5f, additive: true);
-            Streaks(root, Vector3.zero, Hdr(KiCore, 2f), 12, 3f, 7f, 0.08f);
-            LightFlash(root, new Vector3(0f, 0f, -0.4f), KiBlue, 2.5f, 3f, 0.12f);
-            return root;
-        }
 
         static GameObject KaitoRisingFist()
         {

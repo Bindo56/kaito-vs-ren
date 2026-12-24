@@ -1,14 +1,14 @@
 # Builds the paint meshes and masks of the graffiti effects, three Blender processes at a time.
 #   .\run.ps1            everything
-#   .\run.ps1 strokes    one group (groups below, or a comma list of parts); parts named rush_ are the Drive Rush, hit_ the hit sparks, fire_ the fire kit, text_ the letters
-param([string[]]$Groups = @("strokes,burst,textures", "splash1,splash2,blot", "splash3,splash4,splash5", "rush_strokes,rush_cloud,rush_splat", "hit_flick,hit_splash,hit_lines", "hit_streak,hit_guard,hit_half,hit_smear", "fire_ball", "fire_trail,fire_lick,fire_wisp", "fire_burst,fire_splash", "fire_guard,fire_fade,fire_floor,fire_textures", "text_letters", "text_plates"))
+#   .\run.ps1 strokes    one group (groups below, or a comma list of parts); parts named rush_ are the Drive Rush, hit_ the hit sparks, fire_ the fire kit, text_ the letters, ki_ the ki kit
+param([string[]]$Groups = @("strokes,burst,textures", "splash1,splash2,blot", "splash3,splash4,splash5", "rush_strokes,rush_cloud,rush_splat", "hit_flick,hit_splash,hit_lines", "hit_streak,hit_guard,hit_half,hit_smear", "fire_ball", "fire_trail,fire_lick,fire_wisp", "fire_burst,fire_splash", "fire_guard,fire_fade,fire_floor,fire_textures", "text_letters", "text_plates", "ki_ball", "ki_trail,ki_gather", "ki_burst,ki_splash", "ki_guard,ki_fade,ki_floor"))
 $root = (Resolve-Path "$PSScriptRoot\..\..\..").Path
 $launcher = "$env:LOCALAPPDATA\Microsoft\WindowsApps\blender-launcher.exe"
 $preview = "$PSScriptRoot\out"
 New-Item -ItemType Directory -Force $preview | Out-Null
 Get-ChildItem $preview -Filter *.done | Remove-Item
 foreach ($g in $Groups) {
-    $script, $folder = if ($g -like "rush_*") { "drive_rush.py", "DriveRush" } elseif ($g -like "hit_*") { "hit_sparks.py", "HitSparks" } elseif ($g -like "fire_*") { "fire.py", "Fire" } elseif ($g -like "text_*") { "lettering.py", "Lettering" } else { "drive_impact.py", "DriveImpact" }
+    $script, $folder = if ($g -like "rush_*") { "drive_rush.py", "DriveRush" } elseif ($g -like "hit_*") { "hit_sparks.py", "HitSparks" } elseif ($g -like "fire_*") { "fire.py", "Fire" } elseif ($g -like "ki_*") { "ki.py", "Ki" } elseif ($g -like "text_*") { "lettering.py", "Lettering" } else { "drive_impact.py", "DriveImpact" }
     $log = "$preview\log_" + ($g -split ",")[0] + ".txt"
     $a = "-b --factory-startup -P `"$PSScriptRoot\$script`" --log-file `"$log`" -- $g `"$root\Assets\_Project\Art\VFX\Meshes\$folder`" `"$root\Assets\_Project\Art\VFX\Textures`" `"$preview`""
     Start-Process $launcher -ArgumentList $a -WindowStyle Hidden -RedirectStandardOutput "$log.out" -RedirectStandardError "$log.err"

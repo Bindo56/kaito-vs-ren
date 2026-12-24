@@ -13,10 +13,10 @@ namespace ConceptHaus.Fighting.Editor.Vfx
     /// </summary>
     static class FireEffects
     {
-        const string Paint_ = "T_FirePaint", Slope = "T_FireNormal";
+        internal const string Paint_ = "T_FirePaint", Slope = "T_FireNormal";
         const float Always = 1e6f;
         const int LoopDrawings = 8;
-        const float BehindFighters = 0.75f;
+        internal const float BehindFighters = 0.75f;
 
         static readonly Color Yellow = new Color(1f, 0.9f, 0.25f), Orange = new Color(1f, 0.5f, 0.02f), Red = new Color(0.95f, 0.13f, 0.02f),
             Smoke = new Color(0.13f, 0.03f, 0.05f), Light = new Color(1f, 0.74f, 0.52f);
@@ -67,7 +67,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         // ------------------------------------------------------------------ the kit
 
         /// <summary>Flames that burn on: eight drawings, round and round.</summary>
-        static VfxPaintPart Loop(GameObject root, string shape, Material mat, Vector3 at, float scale, int hold = 3, int first = 0, float from = 0f, float to = Always)
+        internal static VfxPaintPart Loop(GameObject root, string shape, Material mat, Vector3 at, float scale, int hold = 3, int first = 0, float from = 0f, float to = Always)
         {
             var p = Part(root, shape + "1", mat, at, from, to, scale);
             p.name = shape;
@@ -80,7 +80,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         /// <summary>Flames as successive moments, one drawing after another, burnt away between two frames.</summary>
-        static VfxPaintPart Moments(GameObject root, string shape, Material mat, Vector3 at, Vector3 scale, float off0, float off1, params float[] frames)
+        internal static VfxPaintPart Moments(GameObject root, string shape, Material mat, Vector3 at, Vector3 scale, float off0, float off1, params float[] frames)
         {
             var p = Part(root, shape + "1", mat, at, frames[0], off1);
             p.name = shape;
@@ -101,7 +101,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         /// <summary>Solid pieces that fly on by themselves, left behind in the world. The caller sets how they are thrown.</summary>
-        static ParticleSystem Pieces(GameObject root, string name, Material mat, Vector3 at, float sizeMin, float sizeMax, float lifeMin, float lifeMax, params Color[] colors)
+        internal static ParticleSystem Pieces(GameObject root, string name, Material mat, Vector3 at, float sizeMin, float sizeMax, float lifeMin, float lifeMax, params Color[] colors)
         {
             var ps = Sys(root, name, mat, at);
             ps.World();
@@ -157,7 +157,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             foreach (var flash in root.GetComponentsInChildren<VfxLightFlash>()) flash.ownColor = true;
         }
 
-        static VfxPaintPart Tilt(VfxPaintPart p, float degrees)
+        internal static VfxPaintPart Tilt(VfxPaintPart p, float degrees)
         {
             p.transform.localRotation = Quaternion.Euler(0f, 0f, degrees);
             return p;
@@ -300,6 +300,23 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             flakes.ShapeConeX(70f, 0.1f, backwards: true);
             flakes.Speed(1f, 2.6f);
             Firelight(root, new Vector3(-0.2f, 0.1f, -0.8f), 3.6f, 2.6f, 0.14f);
+            return root;
+        }
+
+        /// <summary>Its half of a clash: the fire is pressed flat against the other force and thrown back.</summary>
+        public static GameObject Clash()
+        {
+            var root = New(VfxIds.RenFlameClash, 60f);
+            HitSparkEffects.Accent(root, 0.3f, 5f, 0.42f);
+            var half = Moments(root, "FI_Guard", Flames, new Vector3(-0.03f, 0f, 0.3f), new Vector3(1.3f, 1.12f, 0.75f), 10f, 23f, 0f, 3f, 6f, 10f, 16f);
+            half.hold = 1;
+            half.aimed = true;
+            Pin(half, Vector2.zero);
+            var embers = Embers(root, Vector3.zero, 0.25f, 0.6f);
+            embers.AddBurst(18, 2f / 60f);
+            embers.ShapeConeX(70f, 0.08f, backwards: true);
+            embers.Speed(1.5f, 5f);
+            Firelight(root, new Vector3(-0.4f, 0.1f, -0.8f), 3.4f, 2.4f, 0.14f);
             return root;
         }
 

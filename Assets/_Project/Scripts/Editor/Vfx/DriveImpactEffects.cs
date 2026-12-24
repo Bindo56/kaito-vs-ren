@@ -18,6 +18,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public const string RushMeshFolder = Root + "/Meshes/DriveRush";
         public const string SparkMeshFolder = Root + "/Meshes/HitSparks";
         public const string FireMeshFolder = Root + "/Meshes/Fire";
+        public const string KiMeshFolder = Root + "/Meshes/Ki";
         public const string TextMeshFolder = Root + "/Meshes/Lettering";
         public const string Mask = "T_PaintMask";
         const string PalettePath = Root + "/PaintPalette.asset";
@@ -78,7 +79,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
 
         internal static Mesh Shape(string name)
         {
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(name.StartsWith("DR_") ? $"{RushMeshFolder}/VFX_{name}.fbx" : name.StartsWith("HS_") ? $"{SparkMeshFolder}/VFX_{name}.fbx" : name.StartsWith("FI_") ? $"{FireMeshFolder}/VFX_{name}.fbx" : $"{MeshFolder}/VFX_DI_{name}.fbx");
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(name.StartsWith("DR_") ? $"{RushMeshFolder}/VFX_{name}.fbx" : name.StartsWith("HS_") ? $"{SparkMeshFolder}/VFX_{name}.fbx" : name.StartsWith("KI_") ? $"{KiMeshFolder}/VFX_{name}.fbx" : name.StartsWith("FI_") ? $"{FireMeshFolder}/VFX_{name}.fbx" : $"{MeshFolder}/VFX_DI_{name}.fbx");
             if (mesh == null) throw new System.IO.FileNotFoundException($"Paint mesh {name} is missing: run ArtSource/Blender/vfx/run.ps1");
             return mesh;
         }

@@ -15,7 +15,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             if (!assetPath.StartsWith(DriveImpactEffects.MeshFolder) && !assetPath.StartsWith(DriveImpactEffects.RushMeshFolder) &&
                 !assetPath.StartsWith(DriveImpactEffects.SparkMeshFolder) && !assetPath.StartsWith(DriveImpactEffects.FireMeshFolder) &&
-                !assetPath.StartsWith(DriveImpactEffects.TextMeshFolder)) return;
+                !assetPath.StartsWith(DriveImpactEffects.KiMeshFolder) && !assetPath.StartsWith(DriveImpactEffects.TextMeshFolder)) return;
             var m = (ModelImporter)assetImporter;
             m.bakeAxisConversion = true;
             m.globalScale = 1f;

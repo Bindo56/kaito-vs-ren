@@ -454,4 +454,4 @@ def build(part):
     for k in ([int(name[len(shape):])] if name != shape else range(1, DRAWINGS[shape] + 1)): globals()[shape](k)
 
 
-run([f"fire_{n}" for n in (*DRAWINGS, "floor", "textures")] if PARTS == ["all"] else PARTS, build)
+if __name__ == "__main__": run([f"fire_{n}" for n in (*DRAWINGS, "floor", "textures")] if PARTS == ["all"] else PARTS, build)

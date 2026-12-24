@@ -19,7 +19,7 @@ namespace ConceptHaus.Fighting.Editor
     /// Measures frame times of real fighting in the Main scene: play mode, 1920x1080 with 4x MSAA, uncapped, combos and
     /// Drive Rushes played with real inputs at normal speed. Every frame waits for the graphics card, so a time is the
     /// whole cost of that frame. For batch mode; writes CH_OUT/bench.txt.
-    /// CH_BENCH=fire plays Ren's fireballs instead: on a burning opponent, up close and against Kaito's ki blast.
+    /// CH_BENCH=fire plays Ren's fireballs instead: on a burning opponent, up close and against Kaito's ki blast; ki has Kaito throw them.
     /// CH_TEXT=hud leaves the on-screen text out and CH_TEXT=off the whole HUD, to see what they cost.
     /// </summary>
     [InitializeOnLoad]
@@ -79,7 +79,7 @@ namespace ConceptHaus.Fighting.Editor
             new[] { "236LP", "236HP" },
             new[] { "5HP", "hit", "236PP", "hit" },
         };
-        static readonly bool Fire = System.Environment.GetEnvironmentVariable("CH_BENCH") == "fire";
+        static readonly bool Ki = System.Environment.GetEnvironmentVariable("CH_BENCH") == "ki", Fire = Ki || System.Environment.GetEnvironmentVariable("CH_BENCH") == "fire";
 
         static MatchRunner _runner;
         static Camera _cam;
@@ -140,7 +140,7 @@ namespace ConceptHaus.Fighting.Editor
             if (now > WarmUp + Seconds) { Report(); return; }
             if (!changing) return;
             _next = now + SceneSeconds;
-            Next(Fire || now > WarmUp + Seconds * 0.5f ? 1 : 0);
+            Next(!Ki && (Fire || now > WarmUp + Seconds * 0.5f) ? 1 : 0);
             _last = Stopwatch.GetTimestamp(); // the reset itself does not count
         }
 
@@ -178,8 +178,8 @@ namespace ConceptHaus.Fighting.Editor
                 bool burning = false, ball = false;
                 foreach (var fx in Object.FindObjectsByType<View.Vfx.VfxEffect>(FindObjectsSortMode.None))
                 {
-                    burning |= fx.Id == View.Vfx.VfxIds.RenBurn;
-                    ball |= fx.Id == View.Vfx.VfxIds.RenFlameOrb;
+                    burning |= fx.Id == View.Vfx.VfxIds.RenBurn || fx.Id == View.Vfx.VfxIds.KaitoKiHit;
+                    ball |= fx.Id == View.Vfx.VfxIds.RenFlameOrb || fx.Id == View.Vfx.VfxIds.KaitoKiOrb;
                 }
                 return burning && ball ? "burning body and fireball" : burning ? "burning body" : ball ? "fireball" : "the rest";
             }
