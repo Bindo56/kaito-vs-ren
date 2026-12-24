@@ -369,7 +369,7 @@ namespace ConceptHaus.Fighting.Game
         // Frames of the entrance clips: Ren's fist in his palm, twice, Kaito's hard pull at the headband, the bump.
         static readonly Cue[] Cues =
         {
-            new Cue(56, "Ren", 0.3f), new Cue(82, "Ren", 0.4f), new Cue(258, "Kaito", 0.6f), new Cue(511, null, 0.62f),
+            new Cue(56, "Ren", 0.3f), new Cue(82, "Ren", 0.4f), new Cue(258, "Kaito", 0.6f), new Cue(535, null, 0.62f),
         };
         /// <summary>The flame rises as it goes out: started below the hands it stays under the chin.</summary>
         const float FlameDrop = 0.07f;
