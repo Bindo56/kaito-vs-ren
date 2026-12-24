@@ -107,7 +107,7 @@ namespace ConceptHaus.Fighting.Editor
         Texture2D _tex;
         IEnumerator<bool> _steps;
         string _shot;
-        int _tick, _hits, _settling = -1, _drawn;
+        int _tick, _hits, _settling = -1, _drawn, _sinceIntro = -1;
         float _middle, _tall;
         /// <summary>The first pictures a fresh editor draws lack textures and colours, so they are drawn and thrown away.</summary>
         const int Discarded = 10;
@@ -196,13 +196,15 @@ namespace ConceptHaus.Fighting.Editor
                 {
                     var clock = typeof(MatchRunner).GetField("_introElapsed", Private);
                     _tick = 0;
-                    for (int i = 0; i < (part[0].Contains("whole") ? 780 : 220); i++)
+                    for (int i = 0; i < (part[0].Contains("whole") ? 870 : 220); i++)
                     {
                         if (_runner.InIntro) clock.SetValue(_runner, Mathf.Max(0f, (part[0].Contains("whole") ? 0f : MatchIntro.CutTime - 0.8f) + i / 60f - Time.unscaledDeltaTime));
+                        else _sinceIntro++;
                         OneTick();
                         _shot = part[0];
                         yield return true;
                     }
+                    _sinceIntro = -1;
                     attacker = null;
                     continue;
                 }
@@ -407,6 +409,9 @@ namespace ConceptHaus.Fighting.Editor
             if (_shot == null) return;
             string name = _shot;
             _shot = null;
+            // the HUD fades in on real time: pinned to the pictures
+            if (Hud && _sinceIntro >= 0)
+                ((CanvasGroup)typeof(FightHud).GetField("_group", Private).GetValue(Object.FindFirstObjectByType<FightHud>())).alpha = Mathf.Clamp01(_sinceIntro / 20f);
             if (_settling >= 0) { Shoot($"{name}/s{_settling:0000}.jpg"); return; }
             ref readonly var g = ref _runner.State;
             _hits = Mathf.Max(_hits, g.P2.ComboHits);
