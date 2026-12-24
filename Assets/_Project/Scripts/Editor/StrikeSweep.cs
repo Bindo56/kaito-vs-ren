@@ -57,6 +57,9 @@ namespace ConceptHaus.Fighting.Editor
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) Run("sides=2 pictures=1");
         }
 
+        /// <summary>For batch mode: runs the options in CH_SWEEP.</summary>
+        public static void RunBatch() => Debug.Log("review: " + Run(System.Environment.GetEnvironmentVariable("CH_SWEEP")));
+
         public static string Run(string options)
         {
             var o = options.Split(' ').Where(x => x.Contains('=')).ToDictionary(x => x.Substring(0, x.IndexOf('=')), x => x.Substring(x.IndexOf('=') + 1));

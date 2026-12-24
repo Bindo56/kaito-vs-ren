@@ -19,7 +19,7 @@ namespace ConceptHaus.Fighting.Tests
         /// <summary>Largest gap in cm left between limb and target during the freeze.</summary>
         const float MaxGap = 3f;
         /// <summary>The same for a super at the end of its reach on a low guard.</summary>
-        const float MaxLowGuardGap = 8f;
+        const float MaxLowGuardGap = 6f;
         /// <summary>How deep in cm a limb may sink into a body.</summary>
         const float MaxDepth = 18f;
         /// <summary>The same for a special on a crouching body, whose head and hair come down over the big fist.</summary>
@@ -136,6 +136,7 @@ namespace ConceptHaus.Fighting.Tests
             var rows = File.ReadAllLines(Path.Combine(dir, "sweep.csv")).Skip(1).Select(l => l.Split(',')).Where(c => c[0].Contains("_block")).ToList();
             Assert.Greater(rows.Count, 0);
             CollectionAssert.IsEmpty(rows.Where(c => c[2] == "WHIFF" || float.Parse(c[7], CultureInfo.InvariantCulture) < -MaxLowGuardGap).Select(c => $"{c[0]}: {c[7]} cm"));
+            CollectionAssert.IsEmpty(rows.Where(c => c[6] != "" && float.Parse(c[6], CultureInfo.InvariantCulture) < -MaxFirstGap).Select(c => $"{c[0]}: {c[6]} cm on the first frame"));
         }
 
         /// <summary>A blocked rising or jumping strike stops at the raised forearms of a standing guard as well.</summary>

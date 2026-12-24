@@ -27,7 +27,7 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Hitstop frames the correction fades in over.</summary>
         public const int RampFrames = 2;
         /// <summary>How much of it the very first frame already has: the body has snapped away by then, and the limb must be on it.</summary>
-        const float FirstShare = 0.85f, FirstShareOnGuard = 0.5f;
+        const float FirstShare = 0.85f, FirstShareOnGuard = 0.5f, FirstShareOnLowGuard = 0.8f;
         /// <summary>Frames after hitstop the correction fades out over.</summary>
         public const int ReleaseFrames = 6;
         /// <summary>
@@ -107,7 +107,8 @@ namespace ConceptHaus.Fighting.View
             if (victim.Hitstop > 0)
             {
                 int elapsed = Mathf.Max(0, full - victim.Hitstop);
-                weight = Mathf.Lerp(blocked ? FirstShareOnGuard : FirstShare, 1f, elapsed / (float)(RampFrames - 1));
+                bool low = id == ActionId.CrouchBlockstun && hits.Length > 1; // a super has a long way to go down to one
+                weight = Mathf.Lerp(!blocked ? FirstShare : low ? FirstShareOnLowGuard : FirstShareOnGuard, 1f, elapsed / (float)(RampFrames - 1));
                 float t = Mathf.Clamp01(elapsed / (float)full);
                 creep = blocked ? 0f : Creep * t * (2f - t); // a guard holds the limb where it met it
                 return true;
@@ -431,7 +432,7 @@ namespace ConceptHaus.Fighting.View
             float skin = airborne && !guard && zone == HitZone.Body && !Crouches(line) ? AirSkin : 0f;
             // the front of a rising fist points up, so it stops a little earlier at a rounded back and at a guard
             bool rising = !kick && (Tip(model, end, false, left) - end.position).normalized.y > 0.5f;
-            if (rising && limb != FighterAnimationSet.ContactLimb.BothHands && Crouches(line)) skin = guard ? RisingGuardSkin : RisingSkin;
+            if (rising && limb != FighterAnimationSet.ContactLimb.BothHands && Crouches(line)) skin = guard ? RisingGuardSkin - OverHands * Mathf.Clamp01((tip.y - Mathf.Max(line[Forearms + 1].y, line[Forearms + 3].y)) / OverGuard) : RisingSkin;
             if (kick && !airborne && zone == HitZone.Leg) skin = SweepSkin * FlatOnFloor(model, root, end, left, tip);
             Vector3 delta = Target(tip, line, zone, kick, guard, rising || Crouches(line) ? DuckedAtCrown : FistAtCrown) - Vector3.forward * skin - tip;
             // an uppercut meets a crouching opponent on the way up: the arm may be drawn lower by much more
@@ -486,6 +487,8 @@ namespace ConceptHaus.Fighting.View
 
         /// <summary>How much earlier a rising fist stops at a crouching body, and at a crouching guard, in metres.</summary>
         const float RisingSkin = 0.025f, RisingGuardSkin = 0.075f;
+        /// <summary>How much of that a fist above the hands does not need, in metres: it comes down on them instead of up between the arms.</summary>
+        const float OverHands = 0.06f;
 
         /// <summary>Furthest a guard is lifted to meet a limb coming in over it, in metres.</summary>
         const float MaxGuardLift = 0.4f;
