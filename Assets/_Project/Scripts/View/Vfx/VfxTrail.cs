@@ -61,6 +61,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         readonly Vector3[] _way = new Vector3[Remembered]; // where the limb was, oldest first
         readonly Vector3[] _drawn = new Vector3[Remembered]; // the same as the trail shows it
         Vector3 _hip;
+        Transform _view;
         int _count;
         readonly Vector4[] _path = new Vector4[Points], _limb = new Vector4[Points];
         float _let, _clear, _length, _grown, _turned, _scale = 1f, _facing = 1f;
@@ -78,6 +79,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         public void Begin(float facing, float scale, bool kick = false)
         {
             _kick = kick;
+            if (_view == null) _view = FindFirstObjectByType<FightCamera>() is FightCamera fight ? fight.transform : Camera.main != null ? Camera.main.transform : null;
             _count = 0;
             _let = _clear = _length = _grown = _turned = 0f;
             _raised = !level;
@@ -166,6 +168,17 @@ namespace ConceptHaus.Fighting.View.Vfx
         float Round(Vector3 at) => Mathf.Atan2(at.z - _hip.z, at.x - _hip.x) * Mathf.Rad2Deg;
 
         /// <summary>
+        /// Where along the lane the camera sees a point that lies off it. Near a wall the camera stands to one side, and the
+        /// near half of a ring slides over the body that it clears in the middle of the stage.
+        /// </summary>
+        float Seen(Vector3 at)
+        {
+            if (_view == null) return at.x;
+            Vector3 eye = _view.position;
+            return eye.x + (at.x - eye.x) * -eye.z / Mathf.Max(0.5f, at.z - eye.z);
+        }
+
+        /// <summary>
         /// The ring of a round kick or the line of a straight one, worked out from the foot and the hip: long and wide enough
         /// to show on both sides of the body, and never lower than the foot.
         /// </summary>
@@ -184,7 +197,7 @@ namespace ConceptHaus.Fighting.View.Vfx
                     float angle = (from + back * t) * Mathf.Deg2Rad, r = Mathf.Lerp(out0, wide0, Mathf.SmoothStep(0f, 1f, t / 0.2f));
                     at = new Vector3(_hip.x + Mathf.Cos(angle) * r, foot.y, _hip.z + Mathf.Sin(angle) * r);
                     at.y += tilt * Mathf.Max(0f, at.z) * Mathf.SmoothStep(0f, 1f, t / 0.25f);
-                    z = at.z > 0f ? Mathf.Max(at.z, BehindBody) : (_hip.x - at.x) * Mathf.Sign(foot.x - _hip.x) > Side ? Mathf.Max(at.z, -near) : BehindBody;
+                    z = at.z > 0f ? Mathf.Max(at.z, BehindBody) : (Seen(_hip) - Seen(at)) * Mathf.Sign(foot.x - _hip.x) > Side ? Mathf.Max(at.z, -near) : BehindBody;
                 }
                 else
                 {
