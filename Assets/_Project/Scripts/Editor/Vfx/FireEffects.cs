@@ -260,6 +260,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             const float Hold = 4f;
             var root = New(VfxIds.RenFlameHit, 66f);
+            root.GetComponent<VfxEffect>().OpenBetween(9f, 14f);
             HitSparkEffects.Accent(root, 0.3f, 6f, 0.42f);
             var splash = Moments(root, "FI_Splash", Fire("M_FireHit", heat: 0.16f), new Vector3(0.08f, 0f, 0.8f), new Vector3(1f, 0.92f, 0.7f), 13f, 28f, Hold - 1f, Hold + 1f, Hold + 4f, Hold + 8f, Hold + 14f, Hold + 21f);
             splash.hold = 1;
@@ -287,6 +288,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Blocked()
         {
             var root = New(VfxIds.RenFlameBlock, 60f);
+            root.GetComponent<VfxEffect>().OpenBetween(7f, 11f);
             HitSparkEffects.Accent(root, 0.24f, 5f, 0.34f);
             var guard = Moments(root, "FI_Guard", Flames, new Vector3(-0.02f, 0f, 0.3f), new Vector3(0.95f, 0.95f, 0.75f), 10f, 23f, 2f, 4f, 7f, 11f, 17f);
             guard.hold = 1;

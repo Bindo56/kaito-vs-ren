@@ -45,6 +45,7 @@ namespace ConceptHaus.Fighting.Game
         void Start()
         {
             _canvas = UiKit.CreateCanvas(transform, 10);
+            runner.ShowFighters(_setup);
             ShowTitle();
         }
 
