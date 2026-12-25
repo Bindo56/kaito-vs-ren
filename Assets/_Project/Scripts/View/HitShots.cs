@@ -43,7 +43,34 @@ namespace ConceptHaus.Fighting.View
             new HitShot("Kaito", "SA3",   ShotMoment.WindUp,    10f,  -10f,  2.60f,  34f,   4f,   -4f,  3f, -0.40f,           0,  10, 0.06f),
             new HitShot("Kaito", "SA3",   ShotMoment.Contact,  -32f,   -5f,  2.90f,  36f,  -5f,    8f,  0f, -0.25f,           0,  12),
             new HitShot("Kaito", "SA3",   ShotMoment.Last,      27f,  -15f,  3.10f,  41f,   7f,   -9f,  5f,  0.60f,           0,  16),
+            new HitShot("Kaito", "CA", ShotMoment.WindUp, 14f, -14f, 2.3f, 32f, 5f, -8f, 6f, -0.4f, 0, 10, 0.06f),
+            new HitShot("Kaito", "CA", ShotMoment.Contact, -34f, -4f, 2.6f, 36f, -7f, 10f, 0f, -0.25f, 0, 12),
+            new HitShot("Kaito", "CA", ShotMoment.Last, 25f, -18f, 2.9f, 42f, 9f, -12f, 8f, 0.8f, 0, 18),
+            new HitShot("Kaito", "SA1", ShotMoment.WindUp, 16f, -6f, 2.5f, 34f, 3f, -8f, 2f, -0.4f, 0, 8, 0.02f),
+            new HitShot("Kaito", "SA1", ShotMoment.Contact, -26f, 4f, 4.0f, 36f, -4f, 6f, 0f, -0.3f, 0, 14),
+            new HitShot("Kaito", "SA1", ShotMoment.Last, 24f, -10f, 3.6f, 40f, 6f, -8f, 3f, 0.4f, 0, 16),
+            new HitShot("Ren", "SA1", ShotMoment.WindUp, -14f, -9f, 2.5f, 34f, -4f, 6f, 3f, -0.35f, 0, 10, 0.04f),
+            new HitShot("Ren", "SA1", ShotMoment.Contact, 26f, -6f, 3.0f, 37f, 5f, -8f, 0f, -0.2f, 0, 12),
+            new HitShot("Ren", "SA1", ShotMoment.Last, -27f, -14f, 3.2f, 42f, -7f, 9f, 4f, 0.5f, 0, 16),
+            new HitShot("Ren", "SA3", ShotMoment.WindUp, 12f, -12f, 2.5f, 34f, -4f, -6f, 4f, -0.4f, 0, 10, 0.05f),
+            new HitShot("Ren", "SA3", ShotMoment.Contact, -30f, -3f, 2.9f, 36f, 6f, 8f, -2f, -0.25f, 0, 12),
+            new HitShot("Ren", "SA3", ShotMoment.Last, 26f, -16f, 3.1f, 42f, 6f, -9f, 5f, 0.6f, 0, 16),
+            new HitShot("Ren", "CA", ShotMoment.WindUp, -16f, -14f, 2.3f, 32f, -5f, 8f, 6f, -0.4f, 0, 10, 0.06f),
+            new HitShot("Ren", "CA", ShotMoment.Contact, 30f, -5f, 2.6f, 36f, 7f, -10f, 0f, -0.2f, 0, 12),
+            new HitShot("Ren", "CA", ShotMoment.Last, -25f, -18f, 2.9f, 42f, -9f, 12f, 8f, 0.8f, 0, 18),
             new HitShot(null,    "623",   ShotMoment.Contact,   24f,  -11f,  3.70f,  38f,   5f,   -6f, -4f, -0.25f,           7,  12),
+            new HitShot(null, "214", ShotMoment.Contact, 28f, 9f, 3.9f, 38f, -5f, -10f, -3f, -0.2f, 7, 12),
+            new HitShot("Kaito", "236LK", ShotMoment.Contact, -22f, -5f, 3.7f, 36f, -4f, 6f, 0f, -0.3f, 7, 12),
+            new HitShot("Kaito", "236MK", ShotMoment.Contact, -22f, -5f, 3.7f, 36f, -4f, 6f, 0f, -0.3f, 7, 12),
+            new HitShot("Kaito", "236HK", ShotMoment.Contact, -22f, -5f, 3.7f, 36f, -4f, 6f, 0f, -0.3f, 7, 12),
+            new HitShot("Kaito", "236KK", ShotMoment.Contact, -22f, -5f, 3.7f, 36f, -4f, 6f, 0f, -0.3f, 7, 12),
+            new HitShot("Ren", "236LK", ShotMoment.Contact, 22f, 13f, 3.8f, 37f, 6f, -4f, -5f, -0.2f, 7, 12),
+            new HitShot("Ren", "236MK", ShotMoment.Contact, 22f, 13f, 3.8f, 37f, 6f, -4f, -5f, -0.2f, 7, 12),
+            new HitShot("Ren", "236HK", ShotMoment.Contact, 22f, 13f, 3.8f, 37f, 6f, -4f, -5f, -0.2f, 7, 12),
+            new HitShot("Ren", "236KK", ShotMoment.Contact, 22f, 13f, 3.8f, 37f, 6f, -4f, -5f, -0.2f, 7, 12),
+            new HitShot(null, "236", ShotMoment.Contact, -18f, 3f, 5.2f, 38f, -3f, 5f, 0f, -0.2f, 6, 9),
+            new HitShot(null, "DI", ShotMoment.Contact, 26f, -6f, 3.5f, 40f, 6f, -8f, 0f, -0.2f, 7, 14),
+            new HitShot(null, "", ShotMoment.RoundEnd, -24f, -7f, 3.3f, 38f, -5f, 10f, 2f, 0.2f, 8, 18),
         };
 
         public static int Find(string fighter, string move, ShotMoment moment)
@@ -71,6 +98,7 @@ namespace ConceptHaus.Fighting.View
                 var table = data.Character(player);
                 string id = s.Slow.Move >= 0 && s.Slow.Move < table.Moves.Length ? table.Moves[s.Slow.Move].Id : "";
                 var kind = s.Slow.Kind;
+                if (kind == SlowKind.SpecialFar) return null; // whoever threw it can act again and must stay in the picture
                 int shot = -1;
                 if (kind == SlowKind.RoundEnd)
                 {
@@ -83,6 +111,13 @@ namespace ConceptHaus.Fighting.View
                 float into = look.In <= 0 ? 1f : Smooth((s.Slow.Since + 1f) / look.In);
                 // the first hit of a super is followed by more of them
                 float back = kind == SlowKind.SuperFirst ? 1f : Smooth(s.Slow.Left / (float)Mathf.Max(1, look.Out));
+                if (kind != SlowKind.RoundEnd)
+                {
+                    // a ball may land when its thrower is about to act again: the fight view is back by then
+                    var by = player == 0 ? s.P1 : s.P2;
+                    if (by.ActionId.IsNeutral()) return null;
+                    if (table.IsMove(by.Action)) back = Mathf.Min(back, Smooth((table.MoveFor(by.Action).Total - by.ActionFrame) / (0.5f * Mathf.Max(1, look.Out))));
+                }
                 return new Request { Shot = shot, Player = player, Weight = Mathf.Min(into, back) };
             }
             for (int player = 0; player < 2; player++)
@@ -118,14 +153,18 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Seconds in which a shot makes the move it has in the table.</summary>
         const float MoveSeconds = 1.1f;
         /// <summary>Lowest the camera goes, and how close to a wall it still looks out over it, in metres.</summary>
-        public const float LowestEye = 0.18f, WallRoom = 4.5f;
+        public const float LowestEye = 0.18f, WallRoom = 5.5f;
         /// <summary>How much of a flying victim's way the middle of the picture goes along with.</summary>
         const float Along = 0.75f;
 
         int _shot = -1, _player;
         float _time, _weight, _side;
         Vector3 _contact, _victimAt;
-        bool _touched;
+        bool _touched, _ends;
+        /// <summary>In the shot that ends a round the fighters are lower in the picture, clear of the K.O. sign, in metres.</summary>
+        const float UnderTheSign = 0.42f;
+        /// <summary>A sweep that ends the round still shows both bodies.</summary>
+        const float LowestEnd = 1.15f;
 
         /// <summary>Line of the table on screen, or -1.</summary>
         public int Shot => _shot;
@@ -151,6 +190,7 @@ namespace ConceptHaus.Fighting.View
                     _player = r.Player;
                     _time = 0f;
                     _touched = false;
+                    _ends = s.Slow.Active && s.Slow.Kind == SlowKind.RoundEnd;
                     _contact = Middle(HitShots.Table[_shot].Moment == ShotMoment.WindUp ? attacker : victim);
                     _victimAt = Middle(victim);
                     _side = SideFor(HitShots.Table[_shot], (r.Player == 0 ? s.P1 : s.P2).Facing, _contact.x, cam.Walls);
@@ -170,6 +210,7 @@ namespace ConceptHaus.Fighting.View
             FighterView hit = _player == 0 ? p2 : p1;
             Vector3 middle = _contact;
             if (HitShots.Table[_shot].Moment != ShotMoment.WindUp) middle += (Middle(hit) - _victimAt) * Along;
+            if (_ends) middle.y = Mathf.Max(middle.y, LowestEnd) + UnderTheSign;
             Place(HitShots.Table[_shot], middle, _side, _time / MoveSeconds, out var eye, out var turn, out float lens);
             cam.SetShot(eye, turn, lens, ask.HasValue ? _weight : HitShots.Smooth(_weight));
         }

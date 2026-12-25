@@ -52,6 +52,7 @@ namespace ConceptHaus.Fighting.AI
         int _hitTarget;
         int _holdNumpad = 5;
         bool _confirmed;
+        short _selfFrame, _selfAction, _foeFrame, _foeAction; // as last seen
 
         public bool Active => _index < _count;
         /// <summary>True once the script was cut short (blocked, whiffed or dropped).</summary>
@@ -178,7 +179,10 @@ namespace ConceptHaus.Fighting.AI
         /// <summary>Counts one more frame of waiting. Time stands still during a hit pause, so those frames do not count.</summary>
         bool WaitedOver(int limit, in FighterState self, in FighterState foe)
         {
-            if (self.Hitstop == 0 && foe.Hitstop == 0) _waited++;
+            // nor do the ticks between two frames of slow motion, in which nobody moves on
+            bool still = self.ActionFrame == _selfFrame && self.Action == _selfAction && foe.ActionFrame == _foeFrame && foe.Action == _foeAction;
+            _selfFrame = self.ActionFrame; _selfAction = self.Action; _foeFrame = foe.ActionFrame; _foeAction = foe.Action;
+            if (self.Hitstop == 0 && foe.Hitstop == 0 && !still) _waited++;
             return _waited > limit;
         }
 
