@@ -25,6 +25,8 @@ namespace ConceptHaus.Fighting.View
         [SerializeField] float stageMaxX = 10f;
         [Tooltip("How far past the walls the fight view may look, in metres, so a cornered fighter is wholly in the picture.")]
         [SerializeField] float cornerRoom = 0.5f;
+        [Tooltip("Room left beyond somebody who lies or sits at the wall, and the furthest the view goes past the wall for them, in metres.")]
+        [SerializeField] float downedMargin = 0.7f, downedRoom = 2f;
 
         Camera cam;
         Vector3 velocity;
@@ -128,6 +130,12 @@ namespace ConceptHaus.Fighting.View
 
         bool Focusing => (focus != null || focusX.HasValue) && Time.time < focusUntil;
 
+        /// <summary>
+        /// From where to where on X the bodies reach that are down, or null. At a wall they lie further out than anybody
+        /// stands, and the view goes along until they are up.
+        /// </summary>
+        public Vector2? Downed { get; set; }
+
         /// <summary>Where the camera wants to stand to frame both fighters.</summary>
         Vector3 Framing()
         {
@@ -135,16 +143,23 @@ namespace ConceptHaus.Fighting.View
             float separation = Mathf.Abs(fighterA.position.x - fighterB.position.x);
             float distance = Mathf.Clamp(minDistance + separation * zoomPerMetre, minDistance, maxDistance);
             // Clamp so the picture ends just past the stage walls.
-            return new Vector3(BetweenWalls(midX, distance, cornerRoom), height, -distance);
+            float left = cornerRoom, right = cornerRoom;
+            if (Downed is Vector2 body)
+            {
+                left = Mathf.Clamp(stageMinX - body.x + downedMargin, cornerRoom, downedRoom);
+                right = Mathf.Clamp(body.y + downedMargin - stageMaxX, cornerRoom, downedRoom);
+            }
+            return new Vector3(BetweenWalls(midX, distance, left, right), height, -distance);
         }
 
         Vector3 FocusShot() => new Vector3(BetweenWalls(focusX ?? focus.position.x, focusDistanceNow, focusPastWall), focusHeightNow, -focusDistanceNow);
 
-        float BetweenWalls(float x, float distance, float past)
+        float BetweenWalls(float x, float distance, float past) => float.IsPositiveInfinity(past) ? x : BetweenWalls(x, distance, past, past);
+
+        float BetweenWalls(float x, float distance, float left, float right)
         {
-            if (float.IsPositiveInfinity(past)) return x;
             float halfWidth = distance * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect;
-            float minX = stageMinX - past + halfWidth, maxX = stageMaxX + past - halfWidth;
+            float minX = stageMinX - left + halfWidth, maxX = stageMaxX + right - halfWidth;
             return minX < maxX ? Mathf.Clamp(x, minX, maxX) : (stageMinX + stageMaxX) * 0.5f;
         }
 

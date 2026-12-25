@@ -599,7 +599,10 @@ namespace ConceptHaus.Fighting.Game
             RenderFighter(p1View, 1, s.P1, _data.P1);
             RenderFighter(p2View, 2, s.P2, _data.P2);
             if (pair) FighterView.Interact(p1View, p2View, s, _data);
-            if (fightCamera != null) fightCamera.Held = s.P1.Hitstop > 0 || s.P2.Hitstop > 0;
+            if (fightCamera == null) return;
+            fightCamera.Held = s.P1.Hitstop > 0 || s.P2.Hitstop > 0;
+            Vector2? a = p1View != null ? p1View.DownedReach(s.P1) : null, b = p2View != null ? p2View.DownedReach(s.P2) : null;
+            fightCamera.Downed = a is Vector2 one && b is Vector2 two ? new Vector2(Mathf.Min(one.x, two.x), Mathf.Max(one.y, two.y)) : a ?? b;
         }
 
         void RenderFighter(FighterView view, int player, in FighterState f, CharacterTable table)

@@ -259,6 +259,26 @@ namespace ConceptHaus.Fighting.View
             transform.localScale = scale;
         }
 
+        static readonly HumanBodyBones[] Outermost =
+        {
+            HumanBodyBones.Head, HumanBodyBones.Hips, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot,
+        };
+
+        /// <summary>From where to where on X this body reaches while it falls, lies or gets up; null otherwise.</summary>
+        public Vector2? DownedReach(in FighterState f)
+        {
+            var id = f.ActionId;
+            if (_animator == null || id != ActionId.Knockdown && id != ActionId.KO && id != ActionId.WallSplat && id != ActionId.AirHit) return null;
+            float min = float.MaxValue, max = float.MinValue;
+            foreach (var part in Outermost)
+            {
+                float x = model.GetBoneTransform(part).position.x;
+                min = Mathf.Min(min, x);
+                max = Mathf.Max(max, x);
+            }
+            return new Vector2(min, max);
+        }
+
         FloorContact _floor;
 
         /// <summary>Keeps a fighter on top of the floor: the feet of one who stands, all of one who falls, lies, kneels or gets up.</summary>
