@@ -52,10 +52,10 @@ MonoBehaviour:
         top: 40
       damage: 400
       height: 0
-      reaction: 2
-      hitstun: 1
+      reaction: 0
+      hitstun: 0
       blockstun: 0
-      hitstop: 6
+      hitstop: 0
       pushbackCm: 5
       blockPushbackCm: 6
       launchVelXCm: 0
@@ -70,6 +70,7 @@ MonoBehaviour:
       effects: 0
     hits: 5
     hitInterval: 3
+    lastReaction: 2
   throwData:
     enabled: 0
     range:

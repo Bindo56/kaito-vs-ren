@@ -35,7 +35,7 @@ MonoBehaviour:
     reaction: 0
     hitstun: 22
     blockstun: 18
-    hitstop: 14
+    hitstop: 0
     pushbackCm: 15
     blockPushbackCm: 18
     launchVelXCm: 0

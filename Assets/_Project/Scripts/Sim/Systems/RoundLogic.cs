@@ -82,6 +82,8 @@ namespace ConceptHaus.Fighting.Sim
 
                 case RoundPhase.KO:
                 case RoundPhase.TimeOver:
+                    // the pause of the last blow comes on top: the fall and the pose after it keep their time
+                    if (s.P1.Hitstop > 0 || s.P2.Hitstop > 0) r.PhaseFrame--;
                     if (r.PhaseFrame >= c.RoundEndFrames) EndRound(ref s, c, events);
                     break;
             }

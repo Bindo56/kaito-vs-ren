@@ -126,18 +126,18 @@ namespace ConceptHaus.Fighting.AI
                             Advance(_holdNumpad);
                             continue;
                         }
-                        if (foe.ActionId.IsBlockstun() || foe.ActionId == ActionId.Parry || ++_waited > HitLimit ||
+                        if (foe.ActionId.IsBlockstun() || foe.ActionId == ActionId.Parry || WaitedOver(HitLimit, self, foe) ||
                             (_confirmed && foe.ComboHits == 0))
                             return Abort(self.Facing);
                         return Pad(_holdNumpad, self.Facing);
                     case StepKind.WaitRecovery:
                         if (!self.InMove) { Advance(_holdNumpad); continue; }
                         if (self.Hitstop == 0 && SelfFramesLeft(self, table) <= step.Frames) { Advance(_holdNumpad); continue; }
-                        if (++_waited > WaitLimit) return Abort(self.Facing);
+                        if (WaitedOver(WaitLimit, self, foe)) return Abort(self.Facing);
                         return Pad(_holdNumpad, self.Facing);
                     case StepKind.WaitLanding:
                         if (!self.Airborne && self.ActionId != ActionId.Jump) { Advance(2); continue; }
-                        if (++_waited > WaitLimit) return Abort(self.Facing);
+                        if (WaitedOver(WaitLimit, self, foe)) return Abort(self.Facing);
                         return Pad(2, self.Facing);
                     case StepKind.DriveRush:
                         // 6, 5, 6 on three frames, then hold forward until the rush can attack.
@@ -152,7 +152,7 @@ namespace ConceptHaus.Fighting.AI
                             Advance(5);
                             continue;
                         }
-                        if (++_waited > 40) return Abort(self.Facing);
+                        if (WaitedOver(40, self, foe)) return Abort(self.Facing);
                         return Pad(6, self.Facing);
                     case StepKind.JumpIn:
                         if (_sub < 4)
@@ -168,11 +168,18 @@ namespace ConceptHaus.Fighting.AI
                         }
                         if (!self.Airborne && self.ActionId != ActionId.PreJump && _sub > 6) return Abort(self.Facing);
                         _sub++;
-                        if (++_waited > WaitLimit) return Abort(self.Facing);
+                        if (WaitedOver(WaitLimit, self, foe)) return Abort(self.Facing);
                         return Pad(9, self.Facing);
                 }
             }
             return InputFrame.Neutral;
+        }
+
+        /// <summary>Counts one more frame of waiting. Time stands still during a hit pause, so those frames do not count.</summary>
+        bool WaitedOver(int limit, in FighterState self, in FighterState foe)
+        {
+            if (self.Hitstop == 0 && foe.Hitstop == 0) _waited++;
+            return _waited > limit;
         }
 
         void Advance(int holdNumpad)

@@ -93,6 +93,9 @@ namespace ConceptHaus.Fighting.Sim
                 victim.Stun = (short)c.KnockdownFrames;
                 events.Add(SimEventType.Knockdown, victimPlayer, frame);
             }
+
+            // The body hits the floor: both hold still for a moment.
+            victim.Hitstop = thrower.Hitstop = (byte)(victim.Health <= 0 ? c.PauseRoundEnd : c.PauseThrow);
         }
     }
 }

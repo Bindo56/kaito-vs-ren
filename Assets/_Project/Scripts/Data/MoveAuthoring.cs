@@ -30,7 +30,7 @@ namespace ConceptHaus.Fighting.Data
         public HitReaction reaction;
         [Tooltip("0 = derive from the move's On Hit advantage.")] public int hitstun;
         [Tooltip("0 = derive from the move's On Block advantage.")] public int blockstun;
-        public int hitstop;
+        [Tooltip("Frames the game stops on contact. 0 = by strength, from Hit Pause in the game rules.")] public int hitstop;
         public float pushbackCm, blockPushbackCm;
         [Tooltip("Launch / air-hit velocity, cm per frame.")] public float launchVelXCm, launchVelYCm;
         public int juggleStart, juggleLimit, juggleIncrease;
@@ -105,6 +105,7 @@ namespace ConceptHaus.Fighting.Data
         public HitData hit;
         public int hits = 1;
         public int hitInterval = 8;
+        [Tooltip("What the last of several hits does; the ones before it use the hit's own reaction.")] public HitReaction lastReaction;
     }
 
     [Serializable]

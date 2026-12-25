@@ -92,7 +92,8 @@ namespace ConceptHaus.Fighting.Tests
         public void Burnout_DefenderTakesChipFromSpecials_AndExtraBlockstun()
         {
             Burnout(ref _sim.P2);
-            int blockstun = TestCharacters.Kaito.Moves[TestCharacters.Kaito.IndexOf("236HP")].Projectile.Hit.Blockstun;
+            var blast = TestCharacters.Kaito.Moves[TestCharacters.Kaito.IndexOf("236HP")].Projectile.Hit;
+            int blockstun = blast.Blockstun - HitPause.Blocked(blast, C); // the ball stops its victim alone
             string motion = "236";
             bool blocked = false;
             for (int i = 0; i < 40 && !blocked; i++)

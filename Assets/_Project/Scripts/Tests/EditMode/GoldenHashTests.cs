@@ -9,9 +9,9 @@ namespace ConceptHaus.Fighting.Tests
     /// </summary>
     public class GoldenHashTests
     {
-        [TestCase("Kaito", "Ren", 7u, 2080709491u)]
-        [TestCase("Ren", "Kaito", 8u, 984608938u)]
-        [TestCase("Kaito", "Ren", 9u, 2030411489u)]
+        [TestCase("Kaito", "Ren", 7u, 1958955915u)]
+        [TestCase("Ren", "Kaito", 8u, 1635633039u)]
+        [TestCase("Kaito", "Ren", 9u, 1635315229u)]
         public void RandomFight_KeepsItsHash(string p1, string p2, uint seed, uint expected)
         {
             var h = new SimHarness(null, TestCharacters.ByName(p1), TestCharacters.ByName(p2));
@@ -28,14 +28,14 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         /// <summary>Forward jump, j.MP on the way down, then left alone or straight into 5MP; the defender stands or guards.</summary>
-        [TestCase("Kaito", 190, false, false, 946722031u)]
-        [TestCase("Kaito", 190, true, false, 2856932087u)]
-        [TestCase("Kaito", 190, false, true, 3633020469u)]
-        [TestCase("Kaito", 120, true, false, 2255923586u)]
-        [TestCase("Ren", 190, false, false, 213956811u)]
-        [TestCase("Ren", 190, true, false, 254829967u)]
-        [TestCase("Ren", 190, false, true, 744057095u)]
-        [TestCase("Ren", 120, true, false, 1648188482u)]
+        [TestCase("Kaito", 190, false, false, 185785537u)]
+        [TestCase("Kaito", 190, true, false, 4158704277u)]
+        [TestCase("Kaito", 190, false, true, 4047579867u)]
+        [TestCase("Kaito", 120, true, false, 3592211950u)]
+        [TestCase("Ren", 190, false, false, 90703377u)]
+        [TestCase("Ren", 190, true, false, 1776725791u)]
+        [TestCase("Ren", 190, false, true, 1991765443u)]
+        [TestCase("Ren", 120, true, false, 496454900u)]
         public void JumpingMediumPunch_KeepsItsHash(string fighter, int cm, bool combo, bool guard, uint expected)
         {
             var h = new SimHarness(null, TestCharacters.ByName(fighter), TestCharacters.ByName(fighter == "Ren" ? "Kaito" : "Ren"));

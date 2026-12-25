@@ -60,6 +60,8 @@ namespace ConceptHaus.Fighting.Sim
 
         /// <summary>Victim stun frames. 0 at authoring means "derive from the move's advantage".</summary>
         public short Hitstun, Blockstun;
+        /// <summary>Which pause of the rules this hit gets; <see cref="Hitstop"/> above 0 replaces it, clean or blocked.</summary>
+        public HitStrength Strength;
         public byte Hitstop;
         public int Pushback, BlockPushback;
 
@@ -115,6 +117,20 @@ namespace ConceptHaus.Fighting.Sim
         public HitDef Hit;
         public byte Hits = 1;
         public byte HitInterval = 8;
+        /// <summary>What the last of several hits does. The ones before it only hold the victim, or the rest would miss.</summary>
+        public HitReaction LastReaction;
+
+        /// <summary>The hit this projectile deals with this many hits left in it.</summary>
+        public HitDef HitWith(int hitsLeft)
+        {
+            var h = Hit;
+            if (Hits > 1 && hitsLeft <= 1)
+            {
+                h.Reaction = LastReaction;
+                if (h.Strength == HitStrength.SuperHit) h.Strength = HitStrength.SuperLast;
+            }
+            return h;
+        }
     }
 
     public sealed class ThrowDef

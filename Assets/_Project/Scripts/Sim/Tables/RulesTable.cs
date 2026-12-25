@@ -69,6 +69,9 @@ namespace ConceptHaus.Fighting.Sim
                 throw new ArgumentException("Round settings must be positive");
             if (c.SuperFreezeFrames < 0 || c.SuperFreezeFrames > 255 || c.CriticalArtFreezeFrames < 0 || c.CriticalArtFreezeFrames > 255)
                 throw new ArgumentException("Super freeze frames must be 0 to 255");
+            foreach (int pause in new[] { c.PauseLight, c.PauseMedium, c.PauseHeavy, c.PauseSpecialLight, c.PauseSpecialMedium, c.PauseSpecialHeavy, c.PauseDriveImpact, c.PauseSuperHit, c.PauseSuperLast, c.PauseThrow, c.PauseRoundEnd })
+                if (pause < 0 || pause > 120) throw new ArgumentException("Hit pauses must be 0 to 120 frames");
+            if (c.PauseBlockedPercent < 0 || c.PauseBlockedPercent > 100) throw new ArgumentException("PauseBlockedPercent must be 0 to 100");
         }
 
         uint ComputeChecksum()
@@ -92,6 +95,8 @@ namespace ConceptHaus.Fighting.Sim
             h.Add(c.CounterHitstunBonus); h.Add(c.PunishCounterHitstunBonus); h.Add(c.CounterDamagePercent);
             h.Add(c.PunishCounterThrowDamagePercent); h.Add(c.ThrowStartup); h.Add(c.ThrowTechWindow);
             h.Add(c.PerfectParryWindow); h.Add(c.PerfectParryScalingPercent);
+            h.Add(c.PauseLight); h.Add(c.PauseMedium); h.Add(c.PauseHeavy); h.Add(c.PauseSpecialLight); h.Add(c.PauseSpecialMedium); h.Add(c.PauseSpecialHeavy);
+            h.Add(c.PauseDriveImpact); h.Add(c.PauseSuperHit); h.Add(c.PauseSuperLast); h.Add(c.PauseThrow); h.Add(c.PauseRoundEnd); h.Add(c.PauseBlockedPercent);
             h.Add(c.JuggleGravity); h.Add(c.KnockdownFrames); h.Add(c.ThrowTechFrames); h.Add(c.ThrowTechPushback);
             h.Add(c.ThrowHoldFrames); h.Add(c.BackDashThrowInvulnFrames); h.Add(c.RoundReadyFrames); h.Add(c.RoundEndFrames);
             h.Add(c.RoundTimerCounts); h.Add(c.FramesPerTimerCount); h.Add(c.RoundsToWin);

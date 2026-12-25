@@ -78,6 +78,20 @@ namespace ConceptHaus.Fighting.Data
         [Tooltip("verify")] public int perfectParryWindow = 2;
         public int perfectParryScalingPercent = 50;
 
+        [Header("Hit pause (frames both fighters hold still when something lands)")]
+        [Tooltip("Light normals, on the ground and in the air.")] [Range(0, 120)] public int pauseLight = 10;
+        [Range(0, 120)] public int pauseMedium = 13;
+        [Range(0, 120)] public int pauseHeavy = 18;
+        [Tooltip("Light special or fireball.")] [Range(0, 120)] public int pauseSpecialLight = 14;
+        [Range(0, 120)] public int pauseSpecialMedium = 16;
+        [Tooltip("Heavy and Overdrive.")] [Range(0, 120)] public int pauseSpecialHeavy = 18;
+        [Range(0, 120)] public int pauseDriveImpact = 24;
+        [Tooltip("Every hit of a super but its last.")] [Range(0, 120)] public int pauseSuperHit = 6;
+        [Tooltip("The last hit of a super.")] [Range(0, 120)] public int pauseSuperLast = 30;
+        [Tooltip("When the thrown body hits the floor.")] [Range(0, 120)] public int pauseThrow = 12;
+        [Tooltip("The hit that ends the round.")] [Range(0, 120)] public int pauseRoundEnd = 36;
+        [Tooltip("A blocked or parried hit stops for this share of the clean one.")] [Range(0, 100)] public int pauseBlockedPercent = 78;
+
         [Header("Hit reactions")]
         [Tooltip("Gravity for juggled fighters, sim units per frame squared.")]
         public int juggleGravity = 600;
@@ -196,6 +210,18 @@ namespace ConceptHaus.Fighting.Data
             ThrowTechWindow = throwTechWindow,
             PerfectParryWindow = perfectParryWindow,
             PerfectParryScalingPercent = perfectParryScalingPercent,
+            PauseLight = pauseLight,
+            PauseMedium = pauseMedium,
+            PauseHeavy = pauseHeavy,
+            PauseSpecialLight = pauseSpecialLight,
+            PauseSpecialMedium = pauseSpecialMedium,
+            PauseSpecialHeavy = pauseSpecialHeavy,
+            PauseDriveImpact = pauseDriveImpact,
+            PauseSuperHit = pauseSuperHit,
+            PauseSuperLast = pauseSuperLast,
+            PauseThrow = pauseThrow,
+            PauseRoundEnd = pauseRoundEnd,
+            PauseBlockedPercent = pauseBlockedPercent,
             JuggleGravity = juggleGravity,
             KnockdownFrames = knockdownFrames,
             ThrowTechFrames = throwTechFrames,
