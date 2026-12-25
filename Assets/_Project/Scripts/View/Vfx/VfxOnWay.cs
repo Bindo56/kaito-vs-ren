@@ -22,6 +22,9 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Length of the mesh, in metres. Filled in by the builder.")] public float length = 1f;
         [Tooltip("Longest reach behind a moving head, in metres.")] public float reach = 3f;
 
+        [Tooltip("How far the head of a still ribbon swings, in metres; its foot stays where it is.")] public float sway;
+        [Tooltip("Where in the swing it begins, in turns.")] public float swayFrom;
+
         VfxPaintPart _part;
         readonly Vector4[] _points = new Vector4[Points];
 
@@ -31,7 +34,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (_part == null) _part = GetComponent<VfxPaintPart>();
             float drawn = 1f;
             if (moving) drawn = Behind(Mathf.Clamp(time * Fps - start, 0f, way.Length - 1.001f));
-            else for (int i = 0; i < Points; i++) Put(i, At(i * (way.Length - 1f) / (Points - 1f)));
+            else for (int i = 0; i < Points; i++) Put(i, At(i * (way.Length - 1f) / (Points - 1f)) + Swing(1f - i / (Points - 1f), time));
             var size = transform.parent != null ? transform.parent.lossyScale : Vector3.one;
             _part.Along(_points, new Vector4(length / (Points - 1f), breadth * Mathf.Abs(size.y), Mathf.Sign(size.x), (float)stand), drawn, 0f);
             if (transform.parent == null || transform.parent.localToWorldMatrix == _laid) return;
@@ -62,6 +65,14 @@ namespace ConceptHaus.Fighting.View.Vfx
             Vector3 on = (way[0] - way[1]).normalized;
             for (int k = 1; n < Points; n++, k++) Put(n, last + on * (step * k * 0.5f));
             return Mathf.Clamp01(come / reach);
+        }
+
+        /// <summary>A slow wave that runs up the ribbon.</summary>
+        Vector3 Swing(float up, float time)
+        {
+            if (sway <= 0f) return Vector3.zero;
+            float turn = (time * 0.55f + swayFrom - up * 0.35f) * 2f * Mathf.PI;
+            return new Vector3(Mathf.Sin(turn), 0.45f * Mathf.Sin(turn + 1.1f), 0.6f * Mathf.Cos(turn)) * (sway * up * up);
         }
 
         Vector3 At(float x)

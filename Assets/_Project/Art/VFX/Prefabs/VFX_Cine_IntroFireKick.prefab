@@ -5300,9 +5300,11 @@ MonoBehaviour:
   breadth: 1.1
   stand: 0
   moving: 1
-  start: 13
+  start: 10.5
   length: 2.014464
   reach: 2.7
+  sway: 0
+  swayFrom: 0
 --- !u!1 &7012279485680863056
 GameObject:
   m_ObjectHideFlags: 0
@@ -5630,6 +5632,8 @@ MonoBehaviour:
   breadth: 0.62
   stand: 0
   moving: 1
-  start: 14
+  start: 11.5
   length: 2.014464
   reach: 1.9
+  sway: 0
+  swayFrom: 0

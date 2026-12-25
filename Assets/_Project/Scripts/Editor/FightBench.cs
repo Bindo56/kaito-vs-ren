@@ -21,6 +21,7 @@ namespace ConceptHaus.Fighting.Editor
     /// whole cost of that frame. For batch mode; writes CH_OUT/bench.txt.
     /// CH_BENCH=fire plays Ren's fireballs instead: on a burning opponent, up close and against Kaito's ki blast; ki has Kaito throw them.
     /// CH_BENCH=trails plays the strikes that draw a trail, the first half Kaito's and the second half Ren's.
+    /// CH_BENCH=intro plays the second match entrance over and over and lists it shot by shot.
     /// CH_SECONDS=12 is a shorter run, enough to see the first use of everything.
     /// CH_TEXT=hud leaves the on-screen text out and CH_TEXT=off the whole HUD, to see what they cost.
     /// </summary>
@@ -30,7 +31,7 @@ namespace ConceptHaus.Fighting.Editor
         const string Pending = "ConceptHaus.FightBench";
         const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
         const float WarmUp = 0.35f;
-        static float SceneSeconds => Supers ? 3.2f : 2.2f;
+        static float SceneSeconds => Entrance ? MatchIntro.Second.CutTime + 0.2f : Supers ? 3.2f : 2.2f;
         static readonly float Seconds = float.TryParse(System.Environment.GetEnvironmentVariable("CH_SECONDS"), out float s) ? s : 44f;
 
         struct AfterScripts { }
@@ -96,6 +97,7 @@ namespace ConceptHaus.Fighting.Editor
         };
         static readonly string[][] SuperArts = { new[] { "CA", "hit" }, new[] { "SA1", "hit" }, new[] { "SA3", "hit" } };
         static readonly bool Supers = System.Environment.GetEnvironmentVariable("CH_BENCH") == "supers";
+        static readonly bool Entrance = System.Environment.GetEnvironmentVariable("CH_BENCH") == "intro";
         static readonly bool Trails = System.Environment.GetEnvironmentVariable("CH_BENCH") == "trails";
         static readonly HashSet<string> TrailIds = new HashSet<string> { View.Vfx.VfxIds.KaitoRisingFist, View.Vfx.VfxIds.KaitoCycloneKick, View.Vfx.VfxIds.KaitoSpearKick,
             View.Vfx.VfxIds.RenRisingFlame, View.Vfx.VfxIds.RenCycloneKick, View.Vfx.VfxIds.RenDragonHeel };
@@ -166,6 +168,16 @@ namespace ConceptHaus.Fighting.Editor
 
         static void Next(int character)
         {
+            if (Entrance)
+            {
+                typeof(MatchRunner).GetField("introChoice", Private).SetValue(_runner, MatchIntro.Choice.Second);
+                _character = 0;
+                _runner.Configure(new MatchSetup { Mode = GameMode.Versus, P1Character = 0, P2Character = 1 });
+                _runner.SetInputSources(new Still(), new Still());
+                _runner.ResetMatch();
+                _scene++;
+                return;
+            }
             if (_character != character)
             {
                 _character = character;
@@ -192,6 +204,7 @@ namespace ConceptHaus.Fighting.Editor
 
         static string Doing()
         {
+            if (Entrance) return _runner.InIntro ? _runner.Intro.ShotAt(_runner.IntroTime).ToString() : "the rest";
             var f = _runner.State.P1;
             if (Fire)
             {

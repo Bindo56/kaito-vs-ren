@@ -365,9 +365,11 @@ def crossing(kick, slide, ready, side):
            "arm_" + side: dict(reach=(0.42 * x, -0.22, 1.08), elbow=(0.9 * x, 0.4, -0.5), hand=(0.5 * x, -0.85, 0.0), knuckles=(-0.6 * x, -0.35, 0.3)),
            "leg_L": dict(front, ankle=(0.05, -0.34, 0.24 if side == "L" else 0.05), pitch=-6),
            "leg_R": dict(rear, ankle=(-0.12, 0.18, 0.05 if side == "L" else 0.32), pitch=-24)}
-    low = merged(slide, hips=add(slide["hips"], (0, 0.02, -0.045)), spine=add(slide["spine"], (5, 0, 0)), leg_L=front, leg_R=rear)
-    up = merged(slide, hips=add(slide["hips"], (0, -0.03, 0.06)), spine=add(slide["spine"], (-3, 0, 0)), leg_L=front, leg_R=rear)
-    keys = through([(c - 34, ready), (c - 14, knee), (c, kick), (c + 9, push), (c + 16, {lead: dict(ankle=(0.10 * x, -0.42, 0.72), pole=(0.2 * x, -0.9, 0.7), foot=(-0.1 * x, -1.0), pitch=-10)}), (c + 22, off), (b + 7, dict(leg_L=front, leg_R=rear)), (b + 13, low), (b + 36, merged(slide, leg_L=front, leg_R=rear)), (b + 68, up)])
+    def hands(front_by, rear_by):                           # they follow the weight a little late, and never hang still
+        return {k: dict(slide[k], reach=add(slide[k]["reach"], by)) for k, by in (("arm_L", front_by), ("arm_R", rear_by))}
+    low = merged(slide, **hands((0.015, 0.03, -0.055), (0.0, 0.03, -0.05)), hips=add(slide["hips"], (0, 0.02, -0.045)), spine=add(slide["spine"], (5, 0, 0)), leg_L=front, leg_R=rear)
+    up = merged(slide, **hands((-0.01, -0.035, 0.045), (0.02, -0.04, 0.05)), hips=add(slide["hips"], (0, -0.03, 0.06)), spine=add(slide["spine"], (-3, 0, 0)), leg_L=front, leg_R=rear)
+    keys = through([(c - 34, ready), (c - 14, knee), (c, kick), (c + 9, push), (c + 16, {lead: dict(ankle=(0.10 * x, -0.42, 0.72), pole=(0.2 * x, -0.9, 0.7), foot=(-0.1 * x, -1.0), pitch=-10)}), (c + 22, off), (b + 7, dict(leg_L=front, leg_R=rear)), (b + 13, low), (b + 19, hands((0.01, 0.015, -0.045), (0.0, 0.02, -0.035))), (b + 36, merged(slide, leg_L=front, leg_R=rear)), (b + 44, hands((0, 0.004, 0.0), (0, 0.004, 0.002))), (b + 68, up)])
     # they tremble against each other while neither gives way
     return lambda f: _shaken(alive(keys(f), f, sway=0.003, life=0.4 + 0.6 * ease(f, b + 12, b + 34)), 0.004 * swell(f, c, c + 5, c + 12) * math.sin(f * 2.1))
 

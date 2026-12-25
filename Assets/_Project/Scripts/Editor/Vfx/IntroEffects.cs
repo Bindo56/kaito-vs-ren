@@ -60,7 +60,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             var root = New(VfxIds.IntroWater, 60f, loop: true, linger: 0.2f);
             // where each ends its climb and where it starts from, in degrees round him (0 to his side, 90 behind him), its height and its first frame
-            foreach (var (top, foot, tall, start) in new[] { (12f, 88f, 1.05f, 8f), (168f, 96f, 1.25f, 14f), (-8f, 48f, 0.62f, 2f), (188f, 130f, 0.70f, 5f), (118f, 40f, 1.60f, 20f) })
+            foreach (var (top, foot, tall, start) in new[] { (42f, 104f, 1.05f, 8f), (168f, 96f, 1.25f, 14f), (22f, 66f, 0.45f, 2f), (188f, 130f, 0.70f, 5f), (118f, 40f, 1.60f, 20f) })
             {
                 var ribbon = Bent(root, "KI_Rise", KiEffects.Body, 0.42f, VfxOnWay.Stand.Up, (int)start, 4, u =>
                 {
@@ -68,6 +68,9 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                     return On(Mathf.Lerp(top, foot, u) * Mathf.Deg2Rad, 1.02f + 0.12f * rise, 0.02f + tall * rise);
                 });
                 ribbon.name = "Ribbon";
+                var on = ribbon.GetComponent<VfxOnWay>();
+                on.sway = 0.09f * tall;
+                on.swayFrom = top / 360f;
                 ribbon.tail = Curve((start, 1f), (start + 12f, 0.45f), (start + 30f, 0f));
                 ribbon.size = Curve((start, 0.5f), (start + 30f, 1f));
             }

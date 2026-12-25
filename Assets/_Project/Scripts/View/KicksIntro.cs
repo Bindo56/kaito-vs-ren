@@ -159,7 +159,7 @@ namespace ConceptHaus.Fighting.View
             new Cut(Shot.NoHurry,    NoHurryEnd / Fps, new Eye(-0.35f, 0.84f, -1.94f, -0.19f, 1.43f, 0f, 32f), new Eye(-0.28f, 0.87f, -1.78f, -0.18f, 1.45f, 0f, 32f)),
             new Cut(Shot.FireKick,   FireKickEnd / Fps, new Eye(-0.45f, 0.22f, -4.00f, -0.15f, 1.06f, 0f, 42f, 3f), new Eye(-0.28f, 0.20f, -3.82f, -0.15f, 1.12f, 0f, 42f, 6f)),
             new Cut(Shot.EyesOpen,   OpenEnd / Fps,    new Eye(0.10f, 1.11f, -1.34f, 0.02f, 1.160f, 0.01f, 10.5f), new Eye(0.07f, 1.11f, -1.34f, 0.01f, 1.162f, 0.01f, 9.6f)),
-            new Cut(Shot.WaterRises, WaterEnd / Fps,   new Eye(0.60f, 0.20f, -3.20f, 0.08f, 0.66f, 0f, 42f, 4f), new Eye(0.46f, 0.26f, -3.25f, 0.04f, 1.03f, 0f, 43f, 2f)),
+            new Cut(Shot.WaterRises, WaterEnd / Fps,   new Eye(0.70f, 0.20f, -3.20f, 0.20f, 0.66f, 0f, 42f, 4f), new Eye(0.58f, 0.26f, -3.25f, 0.18f, 1.03f, 0f, 43f, 2f)),
             new Cut(Shot.FromAbove,  AboveEnd / Fps,   new Eye(0.12f, 5.00f, -2.40f, 0f, 0.35f, 0.05f, 37f, -7f), new Eye(0.06f, 4.75f, -2.28f, 0f, 0.35f, 0.05f, 37f, -4f)),
             new Cut(Shot.FaceToFace, FaceEnd / Fps,    new Eye(0f, 1.56f, -7.50f, 0f, 1.60f, 0f, 7.9f), new Eye(0f, 1.56f, -7.50f, 0f, 1.61f, 0f, 7.2f)),
             new Cut(Shot.KicksCross, CrossEnd / Fps,   new Eye(0.22f, 0.70f, -9.00f, 0f, 1.08f, 0f, 18.8f), new Eye(0.08f, 0.70f, -8.90f, 0f, 1.08f, 0f, 18.2f)),

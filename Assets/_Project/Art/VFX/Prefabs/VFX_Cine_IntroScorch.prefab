@@ -297,6 +297,8 @@ MonoBehaviour:
   start: 0
   length: 2.014464
   reach: 3
+  sway: 0
+  swayFrom: 0
 --- !u!1 &516497078306079964
 GameObject:
   m_ObjectHideFlags: 0
@@ -645,3 +647,5 @@ MonoBehaviour:
   start: 0
   length: 2.014464
   reach: 3
+  sway: 0
+  swayFrom: 0
