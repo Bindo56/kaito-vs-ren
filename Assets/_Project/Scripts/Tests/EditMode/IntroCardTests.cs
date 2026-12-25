@@ -46,7 +46,7 @@ namespace ConceptHaus.Fighting.Tests
                     var shot = MatchIntro.ShotAt(t, !kaitoLeft);
                     if (shot != MatchIntro.Shot.P1Close && shot != MatchIntro.Shot.P2Close) continue;
                     int player = shot == MatchIntro.Shot.P1Close ? 1 : 2;
-                    MatchIntro.Fighter(t, player, out var p);
+                    MatchIntro.Fighter(t, player, out var p, !kaitoLeft);
                     views[player - 1].RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds, player == 1);
                     MatchIntro.Camera(t, !kaitoLeft, out var from, out var turn, out float lens);
                     eye.fieldOfView = lens;

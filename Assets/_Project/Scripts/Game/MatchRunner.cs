@@ -79,6 +79,7 @@ namespace ConceptHaus.Fighting.Game
         float _introElapsed = -1f;
         Light _sun;
         readonly IntroBacklight _backlight = new IntroBacklight();
+        readonly IntroSilhouette _silhouette = new IntroSilhouette();
         ConceptHaus.Fighting.View.Vfx.VfxSpawner _vfx;
         ConceptHaus.Fighting.View.Vfx.VfxEffect _haze;
         bool _vsFired, _cutFired;
@@ -319,6 +320,7 @@ namespace ConceptHaus.Fighting.Game
             ClearIntroPaint();
             if (fightCamera != null) fightCamera.ClearOverride();
             _backlight.Clear();
+            _silhouette.Clear();
             if (_sun != null) _sun.intensity = _sunIntensity;
         }
 
@@ -337,8 +339,10 @@ namespace ConceptHaus.Fighting.Game
             if (!_vsFired && t >= MatchIntro.CutTime - StormSeconds)
             {
                 _vsFired = true;
-                _vsPaint[0] = Storm(1, new Vector3(-0.75f, 0f, StormDepth), false);
-                _vsPaint[1] = Storm(2, new Vector3(0.75f, 0f, StormDepth), true);
+                // The one further from the camera stands further out, or its paint runs through the VS letters.
+                bool p2Far = IntroP2First;
+                _vsPaint[0] = Storm(1, new Vector3(p2Far ? -StormOut : -StormFarOut, 0f, StormDepth), false);
+                _vsPaint[1] = Storm(2, new Vector3(p2Far ? StormFarOut : StormOut, 0f, StormDepth), true);
             }
             if (!_cutFired && t >= MatchIntro.CutTime - CutSeconds * 0.5f)
             {
@@ -352,12 +356,14 @@ namespace ConceptHaus.Fighting.Game
                 else fightCamera.ClearOverride();
                 if (MatchIntro.Backlit(t)) _backlight.Show(Eye, _sun, IntroP2First);
                 else _backlight.Clear();
+                if (MatchIntro.Silhouette(t)) _silhouette.Show();
+                else _silhouette.Clear();
             }
             if (_sun != null)
             {
                 // Dim for the walk-in, back to full for the VS cut.
                 float lit = Mathf.InverseLerp(MatchIntro.CutTime - 0.3f, MatchIntro.CutTime, t);
-                _sun.intensity = _sunIntensity * Mathf.Lerp(introLightScale, 1f, lit);
+                _sun.intensity = _sunIntensity * Mathf.Lerp(introLightScale, 1f, lit) * (_silhouette.Shown ? IntroSilhouette.Dark : 1f);
             }
         }
 
@@ -370,10 +376,10 @@ namespace ConceptHaus.Fighting.Game
             public Cue(int frame, string fighter, float size) { Time = frame / 60f; Fighter = fighter; Size = size; }
         }
 
-        // Frames of the entrance clips: Ren's fist in his palm, twice, Kaito's hard pull at the headband, the bump.
+        // Frames of the entrance clips: Ren's fist in his palm, twice, Kaito's hard pull at the headband, the bump, large enough to be seen from far away.
         static readonly Cue[] Cues =
         {
-            new Cue(56, "Ren", 0.3f), new Cue(82, "Ren", 0.4f), new Cue(258, "Kaito", 0.6f), new Cue(535, null, 0.62f),
+            new Cue(56, "Ren", 0.3f), new Cue(82, "Ren", 0.4f), new Cue(258, "Kaito", 0.6f), new Cue(535, null, 1.8f),
         };
         /// <summary>The flame rises as it goes out: started below the hands it stays under the chin.</summary>
         const float FlameDrop = 0.07f;
@@ -419,7 +425,7 @@ namespace ConceptHaus.Fighting.Game
         const float StormSeconds = 0.75f;
 
         /// <summary>Where the storms of the VS picture stand, behind the two fighters.</summary>
-        const float StormDepth = -0.4f;
+        const float StormDepth = -0.4f, StormOut = 0.75f, StormFarOut = 1.9f;
 
         /// <summary>A fighter's own storm rises behind them: Kaito's water or Ren's fire. For the VS picture and the win.</summary>
         ConceptHaus.Fighting.View.Vfx.VfxEffect Storm(int player, Vector3 at, bool faceLeft, Transform follow = null) =>
@@ -598,7 +604,7 @@ namespace ConceptHaus.Fighting.Game
         void RenderFighter(FighterView view, int player, in FighterState f, CharacterTable table)
         {
             if (view == null) return;
-            if (InIntro && MatchIntro.Fighter(_introElapsed, player, out var p))
+            if (InIntro && MatchIntro.Fighter(_introElapsed, player, out var p, IntroP2First))
                 view.RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds, mirrored: player == 1);
             else
                 view.Render(f, table, _rules.Config, PoseKey(player), PoseSeconds());
@@ -645,6 +651,7 @@ namespace ConceptHaus.Fighting.Game
         {
             SetInputSources(null, null);
             _backlight.Dispose();
+            _silhouette.Dispose();
         }
 
         static void DisposeSource(IInputSource source) => (source as System.IDisposable)?.Dispose();

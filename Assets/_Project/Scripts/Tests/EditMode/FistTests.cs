@@ -58,7 +58,7 @@ namespace ConceptHaus.Fighting.Tests
             public int Frame;
             public bool Left;
             public HandReview.Hand Hand;
-            public Vector3 Wrist;
+            public Vector3 Wrist, Knuckle, Head;
             public float Heading;
         }
 
@@ -105,6 +105,8 @@ namespace ConceptHaus.Fighting.Tests
                 Hand = new HandReview.Hand { Knuckles = V(c, 6), Thumb = V(c, 9), Palm = V(c, 12), Forearm = V(c, 15) },
                 Wrist = V(c, 18),
                 Heading = F(c[21]),
+                Knuckle = V(c, 22),
+                Head = V(c, 25),
             }).ToList();
         }
 
@@ -157,7 +159,15 @@ namespace ConceptHaus.Fighting.Tests
         public void OnGuard_AndAfterEveryHit_TheWristsAreStraight() =>
             CollectionAssert.IsEmpty(_every.Where(r => Regained(r.Key, r.Frame) && r.Hand.Bend > MaxGuardBend).Select(Name));
 
-        /// <summary>A boxer's guard: both fists upright, the rear one beside the chin, the lead one further forward and lower.</summary>
+        /// <summary>The chin sits this far below the head bone on both fighters, in metres.</summary>
+        const float ChinDrop = 0.03f;
+
+        /// <summary>
+        /// A boxer's guard: both fists upright, the rear one beside the chin, the lead one further forward and lower.
+        /// The guard was lowered so that the rear fist no longer hides the mouth, which left it 2.5 cm above the lead one in
+        /// the stance; these places are written in whole centimetres, so 1 is asked for here. What the height is there for is
+        /// asked for directly: the chin lies between the rear wrist and its knuckles, with the fist close in front of it.
+        /// </summary>
         [TestCase("Idle")]
         [TestCase("Crouch")]
         public void Guard_HoldsTheFistsUpright_RearByTheChin_LeadInFront(string key)
@@ -167,7 +177,12 @@ namespace ConceptHaus.Fighting.Tests
                 Row lead = frame.First(r => r.Left), rear = frame.First(r => !r.Left);
                 Assert.Greater(lead.Hand.Knuckles.y, 0.7f, $"lead fist up, frame {frame.Key}");
                 Assert.Greater(rear.Hand.Knuckles.y, 0.7f, $"rear fist up, frame {frame.Key}");
-                Assert.Greater(rear.Wrist.y, lead.Wrist.y + 0.02f, $"rear fist higher, frame {frame.Key}");
+                Assert.Greater(rear.Wrist.y, lead.Wrist.y + 0.009f, $"rear fist higher, frame {frame.Key}");
+                float chin = rear.Head.y - ChinDrop;
+                Assert.Greater(rear.Knuckle.y, chin + 0.02f, $"rear knuckles above the chin, frame {frame.Key}");
+                Assert.Less(rear.Wrist.y, chin, $"rear wrist below the chin, frame {frame.Key}");
+                Assert.That(rear.Knuckle.z - rear.Head.z, Is.InRange(0.1f, 0.35f), $"rear fist close in front of the chin, frame {frame.Key}");
+                Assert.Less(Mathf.Abs(rear.Knuckle.x - rear.Head.x), 0.2f, $"rear fist beside the chin, frame {frame.Key}");
                 Assert.Greater(lead.Wrist.z, rear.Wrist.z + 0.1f, $"lead fist further forward, frame {frame.Key}");
             }
         }

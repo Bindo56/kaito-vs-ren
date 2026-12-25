@@ -11,7 +11,7 @@ namespace ConceptHaus.Fighting.View
     /// </summary>
     public sealed class MatchIntro
     {
-        public enum Shot { Feet, Walk, P1Close, P2Close, CallOut, Salute, Behind, Fists, Crane, Versus, Done }
+        public enum Shot { Feet, Walk, P1Close, P2Close, CallOut, Salute, Behind, Silhouette, Crane, Versus, Done }
 
         const float Fps = 60f;
         /// <summary>When the camera cuts to the fight view and the fighters take their fight positions.</summary>
@@ -85,15 +85,22 @@ namespace ConceptHaus.Fighting.View
             return t < CutTime && i < Cuts.Length && Cuts[i].Backlit;
         }
 
+        /// <summary>True in the far shot of the fist bump, where the fighters are two dark shapes before a glow.</summary>
+        public static bool Silhouette(float t) => ShotAt(t) == Shot.Silhouette;
+
+        /// <summary>How far Kaito steps out of the picture in Ren's close-up, where only his arm would show behind the card.</summary>
+        const float StepAside = 0.5f;
+
         /// <summary>
         /// Where fighter <paramref name="player"/> (1 or 2) stands and how it is posed at time t. False from the cut
-        /// on, when the sim places the fighters again.
+        /// on, when the sim places the fighters again. <paramref name="p2First"/>: as in <see cref="ShotAt"/>.
         /// </summary>
-        public static bool Fighter(float t, int player, out Placement p)
+        public static bool Fighter(float t, int player, out Placement p, bool p2First = false)
         {
             p = default;
             if (t >= CutTime) return false;
             float x = player == 1 ? -HalfGap : HalfGap;
+            if (ShotAt(t) == Shot.P2Close && player == (p2First ? 2 : 1)) x += player == 1 ? -StepAside : StepAside;
             p.Feet = new Vector3(x, 0f, StopZ + WalkDistance - Walked(t));
             // Facing the camera; the two turn in slightly while they step into the guard.
             p.Yaw = 180f + (player == 1 ? -12f : 12f) * Smooth((t - 9.4f) / 0.5f);
@@ -149,8 +156,8 @@ namespace ConceptHaus.Fighting.View
             new Cut(Shot.P2Close, 6.60f,  new Eye(0.98f, 2.30f, -1.26f, 0.67f, 1.54f, 0.09f, 35f), new Eye(1.08f, 2.32f, -1.12f, 0.64f, 1.56f, 0.09f, 34f)),                  // Ren looks up
             new Cut(Shot.CallOut, 7.70f,  new Eye(-1.66f, 1.69f, -1.32f, 0.56f, 1.30f, 0.75f, 27.5f), new Eye(-1.58f, 1.68f, -1.25f, 0.56f, 1.30f, 0.75f, 26.5f)),               // Ren beckons
             new Cut(Shot.Salute,  8.25f,  new Eye(1.40f, 1.69f, -1.65f, -0.70f, 1.35f, 0.56f, 29f), new Eye(1.36f, 1.69f, -1.61f, -0.66f, 1.34f, 0.56f, 28.5f)),               // Kaito salutes
-            new Cut(Shot.Behind,  8.78f,  new Eye(0f, 0.28f, 2.95f, 0f, 0.88f, -0.10f, 50f), new Eye(0f, 0.32f, 2.75f, 0f, 0.88f, -0.10f, 51f), backlit: true),
-            new Cut(Shot.Fists,   9.20f,  new Eye(0f, 1.20f, -2.05f, 0f, 1.26f, -0.23f, 19f), new Eye(0f, 1.21f, -1.90f, 0f, 1.26f, -0.23f, 17f)),
+            new Cut(Shot.Behind,  8.74f,  new Eye(0f, 0.28f, 2.95f, 0f, 0.88f, -0.10f, 50f), new Eye(0f, 0.32f, 2.75f, 0f, 0.88f, -0.10f, 51f), backlit: true),
+            new Cut(Shot.Silhouette, 9.24f, new Eye(-0.15f, 1.70f, -10.40f, 0f, 2.35f, 0f, 40f), new Eye(0.15f, 1.75f, -9.80f, 0f, 2.32f, 0f, 40f)),                         // the fists meet, too far away to see them
             new Cut(Shot.Crane,   9.95f,  new Eye(-0.80f, 3.75f, -2.40f, 0f, 0.90f, 0.10f, 41f, -8f), new Eye(-0.95f, 4.10f, -2.60f, -0.06f, 0.80f, 0.02f, 41f, -5f)),
             new Cut(Shot.Versus,  Length, new Eye(1.58f, 1.62f, -1.98f, 0.12f, 1.18f, -0.15f, 36f), new Eye(1.47f, 1.59f, -1.87f, 0.12f, 1.18f, -0.15f, 34.5f)),
         };

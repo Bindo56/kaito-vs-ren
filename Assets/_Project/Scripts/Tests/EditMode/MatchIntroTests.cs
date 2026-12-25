@@ -153,7 +153,7 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(MatchIntro.Shot.P2Close, MatchIntro.ShotAt(3f, true));
             Assert.AreEqual(MatchIntro.Shot.P2Close, MatchIntro.ShotAt(5.5f));
             Assert.AreEqual(MatchIntro.Shot.P1Close, MatchIntro.ShotAt(5.5f, true));
-            Assert.AreEqual(MatchIntro.Shot.Fists, MatchIntro.ShotAt(MatchIntro.BumpTime));
+            Assert.AreEqual(MatchIntro.Shot.Silhouette, MatchIntro.ShotAt(MatchIntro.BumpTime));
         }
 
         [Test]
@@ -172,10 +172,41 @@ namespace ConceptHaus.Fighting.Tests
             var first = p2First ? MatchIntro.Shot.P2Close : MatchIntro.Shot.P1Close;
             var second = p2First ? MatchIntro.Shot.P1Close : MatchIntro.Shot.P2Close;
             CollectionAssert.AreEqual(new[] { MatchIntro.Shot.Feet, MatchIntro.Shot.Walk, first, second, MatchIntro.Shot.CallOut, MatchIntro.Shot.Salute,
-                MatchIntro.Shot.Behind, MatchIntro.Shot.Fists, MatchIntro.Shot.Crane, MatchIntro.Shot.Versus }, seen);
+                MatchIntro.Shot.Behind, MatchIntro.Shot.Silhouette, MatchIntro.Shot.Crane, MatchIntro.Shot.Versus }, seen);
             Assert.AreEqual(MatchIntro.Shot.Done, MatchIntro.ShotAt(MatchIntro.Length, p2First));
             Assert.AreEqual(MatchIntro.Shot.CallOut, MatchIntro.ShotAt(456f / 60f), "Ren beckons");
             Assert.AreEqual(MatchIntro.Shot.Salute, MatchIntro.ShotAt(480f / 60f), "Kaito salutes");
+        }
+
+        /// <summary>The bump is seen from so far away that nobody can make out a fist, with both fighters whole in the picture.</summary>
+        [Test]
+        public void Bump_IsSeenFromFarAway([Values("Kaito", "Ren")] string p1)
+        {
+            using var stage = new Stage(p1, p1 == "Kaito" ? "Ren" : "Kaito");
+            var eye = new GameObject("Eye").AddComponent<Camera>();
+            try
+            {
+                eye.aspect = 16f / 9f;
+                for (float t = MatchIntro.BumpTime; MatchIntro.ShotAt(t) == MatchIntro.Shot.Silhouette; t += Step)
+                {
+                    stage.At(t);
+                    MatchIntro.Camera(t, p1 != "Kaito", out var from, out var turn, out float lens);
+                    eye.fieldOfView = lens;
+                    eye.transform.SetPositionAndRotation(from, turn);
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float wrist = eye.WorldToViewportPoint(stage.Bone(i, HumanBodyBones.RightHand)).y, finger = eye.WorldToViewportPoint(stage.Bone(i, HumanBodyBones.RightMiddleProximal)).y;
+                        Assert.Less(Mathf.Abs(wrist - finger), 0.02f, "a fist is a speck");
+                        foreach (var bone in new[] { HumanBodyBones.LeftToes, HumanBodyBones.RightToes, HumanBodyBones.Head })
+                        {
+                            var at = eye.WorldToViewportPoint(stage.Bone(i, bone));
+                            Assert.That(at.y, Is.InRange(0.12f, 0.85f), $"{bone} between the bars");
+                            Assert.That(at.x, Is.InRange(0.2f, 0.8f));
+                        }
+                    }
+                }
+            }
+            finally { Object.DestroyImmediate(eye.gameObject); }
         }
 
         [Test]
@@ -198,14 +229,17 @@ namespace ConceptHaus.Fighting.Tests
         {
             var go = new GameObject("Eye");
             var backlight = new IntroBacklight();
+            var silhouette = new IntroSilhouette();
             var sunBefore = RenderSettings.sun;
+            var skyBefore = RenderSettings.ambientSkyColor;
+            float reflectionBefore = RenderSettings.reflectionIntensity;
             try
             {
                 var eye = go.AddComponent<Camera>();
                 var fight = go.AddComponent<FightCamera>();
                 eye.fieldOfView = 40f;
                 eye.backgroundColor = Color.red;
-                bool wide = false, lit = false;
+                bool wide = false, lit = false, dark = false;
                 foreach (float stop in new[] { 2.5f, 3.6f, 5f, 8.5f, 9f, MatchIntro.CutTime }) // skipped in different shots, and played to the end
                 {
                     for (float t = 0f; t < stop; t += Step)
@@ -215,22 +249,28 @@ namespace ConceptHaus.Fighting.Tests
                         Assert.AreEqual(lens, eye.fieldOfView, 0.001f);
                         if (MatchIntro.Backlit(t)) backlight.Show(eye, null, false); else backlight.Clear();
                         Assert.AreEqual(MatchIntro.Backlit(t), eye.backgroundColor != Color.red);
+                        if (MatchIntro.Silhouette(t)) silhouette.Show(); else silhouette.Clear();
+                        dark |= silhouette.Shown && RenderSettings.ambientSkyColor != skyBefore;
                         wide |= lens != 40f;
                         lit |= backlight.Shown;
                     }
                     fight.ClearOverride();
                     backlight.Clear();
+                    silhouette.Clear();
+                    Assert.AreEqual(skyBefore, RenderSettings.ambientSkyColor, "the stage light is back");
+                    Assert.AreEqual(reflectionBefore, RenderSettings.reflectionIntensity);
                     Assert.AreEqual(40f, eye.fieldOfView, $"the fight camera's lens after {stop} s");
                     Assert.AreEqual(Color.red, eye.backgroundColor);
                     Assert.AreEqual(sunBefore, RenderSettings.sun);
                     var data = go.GetComponent("UniversalAdditionalCameraData");
                     if (data != null) Assert.AreEqual(false, data.GetType().GetProperty("renderPostProcessing").GetValue(data), "the blur is off");
                 }
-                Assert.IsTrue(wide && lit);
+                Assert.IsTrue(wide && lit && dark);
             }
             finally
             {
                 backlight.Dispose();
+                silhouette.Dispose();
                 Object.DestroyImmediate(go);
             }
         }
