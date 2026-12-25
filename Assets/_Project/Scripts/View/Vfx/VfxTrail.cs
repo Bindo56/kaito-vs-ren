@@ -26,6 +26,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         const float AboveLeg = 0.08f, Shortest = 0.15f;
         /// <summary>Metres a ring and a line stay behind the lane where they pass behind the body.</summary>
         const float BehindBody = 0.3f;
+        /// <summary>The near side of a ring passes in front from this many metres beyond the hip, away from the foot: all the way round it would hide the kicker's waist.</summary>
+        const float Side = 0.2f;
         /// <summary>Metres the line of a straight kick rises over the thigh, which would hide it else.</summary>
         const float OverLeg = 0.2f;
 
@@ -182,7 +184,7 @@ namespace ConceptHaus.Fighting.View.Vfx
                     float angle = (from + back * t) * Mathf.Deg2Rad, r = Mathf.Lerp(out0, wide0, Mathf.SmoothStep(0f, 1f, t / 0.2f));
                     at = new Vector3(_hip.x + Mathf.Cos(angle) * r, foot.y, _hip.z + Mathf.Sin(angle) * r);
                     at.y += tilt * Mathf.Max(0f, at.z) * Mathf.SmoothStep(0f, 1f, t / 0.25f);
-                    z = at.z > 0f ? Mathf.Max(at.z, BehindBody) : Mathf.Max(at.z, -near);
+                    z = at.z > 0f ? Mathf.Max(at.z, BehindBody) : (_hip.x - at.x) * Mathf.Sign(foot.x - _hip.x) > Side ? Mathf.Max(at.z, -near) : BehindBody;
                 }
                 else
                 {
@@ -196,7 +198,7 @@ namespace ConceptHaus.Fighting.View.Vfx
                     at.y += rise * _let * (0.6f + t);
                     at.x += Mathf.Sin(t * 9f + _let * 4f) * waver * Mathf.Min(1f, _let * 6f);
                 }
-                // never over the opponent; the near side of a ring passes in front of the kicker as long as it is clear of them
+                // never over the opponent; the near side of a ring too
                 float hide = EventPlayer.BehindDepth(Mathf.Abs(opponent - at.x) + closer);
                 if (hide > 0f) z = Mathf.Max(z, hide);
                 _path[i] = new Vector4(at.x, at.y, z, at.z);

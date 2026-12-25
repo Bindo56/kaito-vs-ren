@@ -231,7 +231,7 @@ namespace ConceptHaus.Fighting.View
                 case SimEventType.Parry: Landed(Spark(VfxIds.DriveParryHit, HitPoint(other, who, at, GuardFront), e.Player, 0f), e.Player); break;
                 case SimEventType.Armor: _armorPaint[e.Player] = Landed(Paint(VfxIds.DriveImpactBlock, SimSpace.ToWorld(e.X, e.Y), e.Player, e.Player), e.Player); break;
                 case SimEventType.ThrowTech: Halves(VfxIds.ThrowTech, VfxIds.ThrowTech, Mid() + Vector3.up * 0.15f); break;
-                case SimEventType.Land: Fx(VfxIds.DustLand, UnderHips(who), e.Player); break;
+                case SimEventType.Land: if (!Falling((e.Player == 0 ? _state.State.P1 : _state.State.P2).ActionId)) Fx(VfxIds.DustLand, UnderHips(who), e.Player); break; // one who falls has the dust of the fall
                 case SimEventType.KO: Landed(Paint(VfxIds.KoBurst, UnderHips(who) + Vector3.up * KoHeight, 1 - e.Player, 1 - e.Player), e.Player); break;
                 case SimEventType.DriveRush: DriveRushStarts(e.Player, who); break;
                 case SimEventType.MoveStart: MoveStartVfx(e.Player, MoveId(e.Player, e.Value), who); break;
@@ -803,13 +803,16 @@ namespace ConceptHaus.Fighting.View
                 return;
             }
             if (Thrown(player)) return; // the back is not down yet, however low the hips are
-            bool falling = action == ActionId.Knockdown || action == ActionId.KO || action == ActionId.Crumple || action == ActionId.WallSplat || action == ActionId.AirHit;
+            bool falling = Falling(action);
             if (!falling || hips > OffTheFloor) _down[player] = false;
             _near[player] = falling && hips <= NearTheFloor ? _near[player] + Time.deltaTime : 0f;
             if (!falling || _down[player] || (hips > OnTheFloor && _near[player] < LiesAfter)) return;
             _down[player] = true;
             Landed(Fx(VfxIds.DustKnockdown, UnderHips(who), player), player);
         }
+
+        static bool Falling(ActionId action) =>
+            action == ActionId.Knockdown || action == ActionId.KO || action == ActionId.Crumple || action == ActionId.WallSplat || action == ActionId.AirHit;
 
         /// <summary>On the way down from a throw whose back has not hit the floor.</summary>
         bool Thrown(int player)
