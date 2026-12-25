@@ -521,7 +521,8 @@ namespace ConceptHaus.Fighting.Game
                 side.Burnout.Height = 44f * unit;
             }
             foreach (var w in _calls) w.Draw(_cam, depth);
-            _versus.Draw(_cam, depth);
+            // before the split picture of the second entrance, which hangs close to the camera
+            _versus.Draw(_cam, _runner.InIntro && _runner.Intro == MatchIntro.Second ? IntroSplit.Depth * 0.85f : depth);
             for (int i = 0; i < 2; i++)
             {
                 _sides[i].Hits.Draw(_cam, depth);

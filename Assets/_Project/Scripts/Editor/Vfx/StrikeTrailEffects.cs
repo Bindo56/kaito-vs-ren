@@ -99,7 +99,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         /// <summary>The same paint, on a mesh that is bent along a way.</summary>
-        static Material Bent(Material like, string part) => VfxKit.SaveMaterial($"{like.name}{part}", like.shader, m =>
+        internal static Material Bent(Material like, string part) => VfxKit.SaveMaterial($"{like.name}{part}", like.shader, m =>
         {
             m.CopyPropertiesFromMaterial(like);
             m.SetFloat("_AlongPath", 1f);

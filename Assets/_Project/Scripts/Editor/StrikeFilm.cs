@@ -67,6 +67,7 @@ namespace ConceptHaus.Fighting.Editor
             if (build == "trails" || build == "new") Vfx.VfxLibraryBuilder.BuildStrikeTrails();
             if (build == "text") Vfx.VfxLibraryBuilder.BuildFightText();
             if (build == "supers" || build == "new") Vfx.VfxLibraryBuilder.BuildSupers();
+            if (build == "intro") Vfx.VfxLibraryBuilder.BuildIntro();
             if (build == "moves" || build == "new") Vfx.VfxLibraryBuilder.BuildMoves();
             Render(System.Environment.GetEnvironmentVariable("CH_SCRIPT"), System.Environment.GetEnvironmentVariable("CH_OUT"));
         }

@@ -386,7 +386,7 @@ namespace ConceptHaus.Fighting.Game
                     var fx = Vfx.Spawn(paint.Id, IntroP2First ? Vector3.Scale(paint.At, new Vector3(-1f, 1f, 1f)) : paint.At, left);
                     if (fx == null) continue;
                     fx.transform.localScale = Vector3.Scale(fx.transform.localScale, new Vector3(paint.Size, paint.Turned ? -paint.Size : paint.Size, paint.Size));
-                    if (t > paint.From) fx.Advance(t - paint.From);
+                    fx.Advance(Mathf.Max(0f, t - paint.From)); // also with nothing to catch up on: it has just been given its size
                     _introPaint.Add((fx, paint));
                 }
 

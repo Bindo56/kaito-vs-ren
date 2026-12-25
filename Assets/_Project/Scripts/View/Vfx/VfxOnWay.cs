@@ -18,6 +18,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         public float breadth = 1f;
         public Stand stand = Stand.Up;
         [Tooltip("The head moves on along the way, a point each frame.")] public bool moving;
+        [Tooltip("Frame of the effect at which the head is at the first point.")] public float start;
+        [Tooltip("Length of the mesh, in metres. Filled in by the builder.")] public float length = 1f;
         [Tooltip("Longest reach behind a moving head, in metres.")] public float reach = 3f;
 
         VfxPaintPart _part;
@@ -27,30 +29,26 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (way == null || way.Length < 2) return;
             if (_part == null) _part = GetComponent<VfxPaintPart>();
-            float drawn = 1f, step;
-            if (moving) step = Behind(Mathf.Clamp(time * Fps, 0f, way.Length - 1.001f), out drawn);
-            else
-            {
-                step = 0f;
-                for (int i = 0; i < Points; i++)
-                {
-                    Put(i, At(i * (way.Length - 1f) / (Points - 1f)));
-                    if (i > 0) step += Vector3.Distance(_points[i], _points[i - 1]) / (Points - 1f);
-                }
-            }
-            var size = transform.root == transform ? Vector3.one : transform.parent.lossyScale;
-            _part.Along(_points, new Vector4(Mathf.Max(0.001f, step), breadth * Mathf.Abs(size.y), Mathf.Sign(size.x), (float)stand), drawn, 0f);
+            float drawn = 1f;
+            if (moving) drawn = Behind(Mathf.Clamp(time * Fps - start, 0f, way.Length - 1.001f));
+            else for (int i = 0; i < Points; i++) Put(i, At(i * (way.Length - 1f) / (Points - 1f)));
+            var size = transform.parent != null ? transform.parent.lossyScale : Vector3.one;
+            _part.Along(_points, new Vector4(length / (Points - 1f), breadth * Mathf.Abs(size.y), Mathf.Sign(size.x), (float)stand), drawn, 0f);
+            if (transform.parent == null || transform.parent.localToWorldMatrix == _laid) return;
+            _laid = transform.parent.localToWorldMatrix;
+            _part.Evaluate(time, stopTime); // it was drawn just before, still along the way of the last place
         }
 
-        /// <summary>Lays the points from the head back the way it came, as far as it has come, and returns the metres between them.</summary>
-        float Behind(float head, out float drawn)
+        Matrix4x4 _laid;
+
+        /// <summary>Lays the points from the head back the way it came, as far as it has come, and returns the share of the mesh there is a way for.</summary>
+        float Behind(float head)
         {
             float come = 0f;
             Vector3 last = At(head);
             for (int i = (int)head; i >= 0; i--) { come += Vector3.Distance(way[i], last); last = way[i]; }
             // the mesh keeps its proportions: while there is less way than it is long, only its front is drawn
             float step = reach / (Points - 1f), next = step, far = 0f;
-            drawn = Mathf.Clamp01(come / reach);
             last = At(head);
             Put(0, last);
             int n = 1;
@@ -63,7 +61,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             }
             Vector3 on = (way[0] - way[1]).normalized;
             for (int k = 1; n < Points; n++, k++) Put(n, last + on * (step * k * 0.5f));
-            return step;
+            return Mathf.Clamp01(come / reach);
         }
 
         Vector3 At(float x)

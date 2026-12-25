@@ -12,7 +12,7 @@ namespace ConceptHaus.Fighting.View
     public sealed class IntroSplit : MonoBehaviour
     {
         /// <summary>Metres before the camera at which the picture and the strokes hang: nearer than any hair, behind the lettering.</summary>
-        const float Depth = 1.3f;
+        public const float Depth = 1.3f;
         static readonly int Picture = Shader.PropertyToID("_MainTex");
 
         Camera _eye, _other;
@@ -57,9 +57,7 @@ namespace ConceptHaus.Fighting.View
         public void Draw()
         {
             if (!Shown || _eye == null) return;
-            _panel.gameObject.SetActive(false); // not in its own picture
-            _other.Render();
-            _panel.gameObject.SetActive(true);
+            _other.Render(); // stands so far away that the panel is not in it
             var view = _eye.transform;
             float tall = 2f * Depth * Mathf.Tan(_eye.fieldOfView * 0.5f * Mathf.Deg2Rad);
             _panel.SetPositionAndRotation(view.position + view.forward * Depth, view.rotation);
