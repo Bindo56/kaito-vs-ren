@@ -32,6 +32,14 @@ namespace ConceptHaus.Fighting.AI
         /// <summary>Hits the route lands when nothing drops (counted waits).</summary>
         public int Hits;
 
+        // Measured by RouteBook, which plays the route out on the sim before the match.
+        /// <summary>Distances (sim units, position to position) from which the whole route lands on a standing opponent.</summary>
+        public int MinRange, MaxRange = int.MaxValue;
+        /// <summary>The same for a crouching opponent; -1 when it does not land.</summary>
+        public int CrouchMaxRange = int.MaxValue;
+        /// <summary>Damage of the whole route, scaling included.</summary>
+        public int Damage;
+
         public override string ToString() => $"{Name} [{Tier}] {Script}";
     }
 
@@ -48,6 +56,11 @@ namespace ConceptHaus.Fighting.AI
                 ("Low confirm > OD Cyclone > Rising Fist", ComboTier.BnB, RouteNeeds.None, "2LK h 2LP h 2LP h 214KK h r3 623HP h"),
                 ("c.MP > OD Cyclone > Rising Fist", ComboTier.BnB, RouteNeeds.None, "2MP h 214KK h r3 623HP h"),
                 ("c.MP > SA1", ComboTier.Super, RouteNeeds.None, "2MP h SA1 h"),
+                ("c.MK > Ki Blast", ComboTier.Short, RouteNeeds.None, "2MK h 236HP h"),
+                ("s.HP > Cyclone H", ComboTier.BnB, RouteNeeds.None, "5HP h 214HK h"),
+                ("s.HP > SA3", ComboTier.DriveRush, RouteNeeds.None, "5HP h SA3 h"),
+                ("c.MP > SA3", ComboTier.DriveRush, RouteNeeds.None, "2MP h SA3 h"),
+                ("c.MK > Drive Rush > Cyclone", ComboTier.DriveRush, RouteNeeds.None, "2MK h DR 5MP h r2 2MP h 214MK h"),
                 ("Drive Rush > SA1", ComboTier.DriveRush, RouteNeeds.None, "5MP h DR 5MP h r2 2MP h SA1 h"),
                 ("Double Drive Rush > SA1", ComboTier.Full, RouteNeeds.None, "5MP h DR 5MP h r2 2MP h DR 5MP h r2 2MP h SA1 h"),
                 ("Corner double OD Ki Blast", ComboTier.Full, RouteNeeds.Corner, "5MP h r2 2MP h 236PP h r3 236PP h r3 623HP h"),
@@ -61,6 +74,11 @@ namespace ConceptHaus.Fighting.AI
                 ("Lights > Cyclone L", ComboTier.Short, RouteNeeds.None, "2LK h 2LP h 214LK h"),
                 ("Lights > Cyclone L > Rising Fist M", ComboTier.BnB, RouteNeeds.None, "2LK h 2LP h 214LK h r3 623MP h"),
                 ("c.HP > SA1", ComboTier.Super, RouteNeeds.None, "2HP h SA1 h"),
+                ("s.MP > Cyclone L", ComboTier.Short, RouteNeeds.None, "5MP h 214LK h"),
+                ("c.HP > Cyclone L > Rising Fist M", ComboTier.BnB, RouteNeeds.None, "2HP h 214LK h r3 623MP h"),
+                ("c.HP > SA3", ComboTier.DriveRush, RouteNeeds.None, "2HP h SA3 h"),
+                ("s.MP > SA3", ComboTier.DriveRush, RouteNeeds.None, "5MP h SA3 h"),
+                ("c.MK > Drive Rush > c.HP > Rising Fist M", ComboTier.DriveRush, RouteNeeds.None, "2MK h DR 5MP h r2 2HP h 214LK h r3 623MP h"),
                 ("Drive Rush carry", ComboTier.DriveRush, RouteNeeds.None, "2LK h 5LP h DR 2LP h r2 2HP h 214LK h r3 623MP h"),
                 ("Jump-in > lights > Cyclone L", ComboTier.Short, RouteNeeds.JumpIn, "j.HK h l 2LK h 2LP h 214LK h"),
                 ("Wall splat > s.HP > Cyclone L > Rising Fist M", ComboTier.BnB, RouteNeeds.FollowUp, "5HP h 214LK h r3 623MP h"),

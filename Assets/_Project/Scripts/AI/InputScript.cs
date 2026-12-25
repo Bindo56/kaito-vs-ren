@@ -11,8 +11,9 @@ namespace ConceptHaus.Fighting.AI
         WaitRecovery,   // until the own move has at most N frames left
         WaitDriveRush,  // until a Drive Rush can attack
         WaitLanding,
-        JumpIn,         // jump forward and press the button on the way down
-        DriveRush,      // 66 out of a cancelable normal
+        JumpIn,         // jump (forward unless told otherwise) and press the button on the way down
+        DriveRush,      // 66 out of a cancelable normal or a parry; from a parry, runs until it is close enough
+        WaitFree,       // until the own dash or move is over
     }
 
     public struct Step
@@ -29,14 +30,19 @@ namespace ConceptHaus.Fighting.AI
         public static Step WaitHit() => new Step { Kind = StepKind.WaitHit };
         public static Step WaitRecovery(int framesLeft) => new Step { Kind = StepKind.WaitRecovery, Frames = framesLeft };
         public static Step WaitLanding() => new Step { Kind = StepKind.WaitLanding };
-        public static Step JumpIn(MoveInfo m) => new Step { Kind = StepKind.JumpIn, Move = m };
+        /// <param name="numpad">9 forward, 8 straight up.</param>
+        public static Step JumpIn(MoveInfo m, int numpad = 9) => new Step { Kind = StepKind.JumpIn, Move = m, Numpad = numpad };
         public static Step DriveRush() => new Step { Kind = StepKind.DriveRush };
+        /// <summary>Keeps running until the opponent is within <paramref name="distance"/> (sim units).</summary>
+        public static Step DriveRushTo(int distance) => new Step { Kind = StepKind.DriveRush, Frames = distance };
+        public static Step WaitFree() => new Step { Kind = StepKind.WaitFree };
     }
 
     /// <summary>
     /// The executor: plays a list of steps out as one <see cref="InputFrame"/> per tick, the way a player's
     /// hands would. Motions and buttons come from each move's command, link timing from waiting on the
-    /// combo counter and the own move's recovery, as the combo tests do. Level-based errors press late.
+    /// combo counter and the own move's recovery, as the combo tests do. Mistakes are made with the hands too:
+    /// a late press, a motion that loses its last direction, or a combo carried on into a block.
     /// </summary>
     public sealed class InputScript
     {
@@ -52,6 +58,15 @@ namespace ConceptHaus.Fighting.AI
         int _hitTarget;
         int _holdNumpad = 5;
         bool _confirmed;
+        bool _fumbled;     // this motion loses its last direction
+        bool _autopilot;   // carrying on although the hit was blocked
+
+        /// <summary>Chance per motion of losing its last direction, so that something else comes out.</summary>
+        public int FumblePercent { get; set; }
+        /// <summary>Chance of noticing a block in time to stop; otherwise the rest of the combo is pressed anyway.</summary>
+        public int ConfirmPercent { get; set; } = 100;
+        /// <summary>Distance to the opponent as the player sees it, for a Drive Rush that has to know when to stop.</summary>
+        public int Distance { get; set; }
 
         public bool Active => _index < _count;
         /// <summary>True once the script was cut short (blocked, whiffed or dropped).</summary>
@@ -78,6 +93,8 @@ namespace ConceptHaus.Fighting.AI
             _hitTarget = baseHits;
             _holdNumpad = 5;
             _confirmed = false;
+            _fumbled = false;
+            _autopilot = false;
             HitsConfirmed = 0;
             Aborted = false;
         }
@@ -103,7 +120,8 @@ namespace ConceptHaus.Fighting.AI
                             _lateBy--;
                             if (_lateBy > 0) return Pad(_holdNumpad, self.Facing);
                         }
-                        var input = PressFrame(step.Move, _sub, self.Facing, out bool last);
+                        if (_sub == 0) _fumbled = FumblePercent > 0 && Rng.Chance(ref rng, FumblePercent);
+                        var input = PressFrame(step.Move, _sub, self.Facing, _fumbled, out bool last);
                         _sub++;
                         if (last) Advance(step.Move.Def.Posture == Posture.Crouching ? 2 : 5);
                         return input;
@@ -126,6 +144,19 @@ namespace ConceptHaus.Fighting.AI
                             Advance(_holdNumpad);
                             continue;
                         }
+                        if (foe.ActionId.IsBlockstun() && !_autopilot && !_confirmed && ConfirmPercent < 100 && !Rng.Chance(ref rng, ConfirmPercent))
+                            _autopilot = true;
+                        if (_autopilot && foe.ActionId.IsBlockstun())
+                        {
+                            // The press belongs to this wait only if the move began after the wait did.
+                            if ((self.Move & MoveFlags.Contact) != 0 && self.ActionFrame <= _waited + 2)
+                            {
+                                Advance(_holdNumpad);
+                                continue;
+                            }
+                            if (++_waited > HitLimit) return Abort(self.Facing);
+                            return Pad(_holdNumpad, self.Facing);
+                        }
                         if (foe.ActionId.IsBlockstun() || foe.ActionId == ActionId.Parry || ++_waited > HitLimit ||
                             (_confirmed && foe.ComboHits == 0))
                             return Abort(self.Facing);
@@ -147,7 +178,8 @@ namespace ConceptHaus.Fighting.AI
                             _sub++;
                             return Pad(digit, self.Facing);
                         }
-                        if (self.ActionId == ActionId.DriveRush && self.ActionFrame >= rules.CancelDriveRushActFrame - 2)
+                        if (self.ActionId == ActionId.DriveRush && self.ActionFrame >= self.DriveRushAct - 2 &&
+                            (step.Frames == 0 || Distance <= step.Frames || self.ActionFrame >= rules.DriveRushMoveFrames))
                         {
                             Advance(5);
                             continue;
@@ -158,7 +190,7 @@ namespace ConceptHaus.Fighting.AI
                         if (_sub < 4)
                         {
                             _sub++;
-                            return Pad(9, self.Facing);
+                            return Pad(step.Numpad == 0 ? 9 : step.Numpad, self.Facing);
                         }
                         if (self.ActionId == ActionId.Jump && self.VelY < 0 && self.Y < Units.Cm(135))
                         {
@@ -169,7 +201,16 @@ namespace ConceptHaus.Fighting.AI
                         if (!self.Airborne && self.ActionId != ActionId.PreJump && _sub > 6) return Abort(self.Facing);
                         _sub++;
                         if (++_waited > WaitLimit) return Abort(self.Facing);
-                        return Pad(9, self.Facing);
+                        return Pad(step.Numpad == 0 ? 9 : step.Numpad, self.Facing);
+                    case StepKind.WaitFree:
+                        if (_waited >= 2 && (self.ActionId.IsNeutral() ||
+                            (self.ActionId == ActionId.DashForward && self.ActionFrame >= rules.DashForwardFrames - 2)))
+                        {
+                            Advance(5);
+                            continue;
+                        }
+                        if (++_waited > WaitLimit) return Abort(self.Facing);
+                        return Pad(5, self.Facing);
                 }
             }
             return InputFrame.Neutral;
@@ -196,7 +237,7 @@ namespace ConceptHaus.Fighting.AI
             table.IsMove(f.Action) ? table.MoveFor(f.Action).Total - f.ActionFrame : 0;
 
         /// <summary>The input for frame <paramref name="sub"/> of a move's command.</summary>
-        static InputFrame PressFrame(MoveInfo m, int sub, int facing, out bool last)
+        static InputFrame PressFrame(MoveInfo m, int sub, int facing, bool fumbled, out bool last)
         {
             var cmd = m.Def.Command;
             string digits = MotionDigits(cmd.Motion);
@@ -207,6 +248,7 @@ namespace ConceptHaus.Fighting.AI
                 int numpad = m.Airborne ? 5 : cmd.Posture == Posture.Crouching ? 2 : cmd.RequireBack ? 4 : 5;
                 return InputFrame.FromNumpad(numpad, facing, buttons);
             }
+            if (fumbled) digits = digits.Substring(0, digits.Length - 1);
             last = sub >= digits.Length - 1;
             int d = digits[Math.Min(sub, digits.Length - 1)] - '0';
             return InputFrame.FromNumpad(d, facing, last ? buttons : InputBits.None);

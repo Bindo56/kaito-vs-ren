@@ -16,6 +16,11 @@ namespace ConceptHaus.Fighting.AI
         public bool Projectile;
         public bool AntiAir;
         public bool HitsLow;
+        /// <summary>The hitbox is low enough to touch a crouching opponent.</summary>
+        public bool HitsCrouchers;
+        public int Damage;
+        /// <summary>A normal that a special can follow on contact.</summary>
+        public bool Cancelable;
         public bool Airborne;
         public int DriveCost;
         public int SuperCost;
@@ -28,6 +33,7 @@ namespace ConceptHaus.Fighting.AI
     public sealed class ActionLibrary
     {
         readonly Dictionary<string, MoveInfo> _byId = new Dictionary<string, MoveInfo>();
+        readonly MoveInfo[] _byRow;
         readonly List<MoveInfo> _pokes = new List<MoveInfo>();
 
         public CharacterTable Table { get; }
@@ -37,6 +43,13 @@ namespace ConceptHaus.Fighting.AI
         public MoveInfo Throw { get; }
         public MoveInfo DriveImpact { get; }
         public MoveInfo Sweep { get; }
+        /// <summary>The crouching heavy punch both fighters swat jumps with.</summary>
+        public MoveInfo AntiAirNormal { get; }
+        public MoveInfo OverdriveReversal { get; }
+        public MoveInfo OverdriveFireball { get; }
+        public MoveInfo JumpAttack { get; }
+        public MoveInfo LightSuper { get; }
+        public MoveInfo BigSuper { get; }
         public IReadOnlyList<ComboRoute> Routes { get; }
         /// <summary>The opponent's standing hurtbox depth towards us, added to every reach check.</summary>
         public int BodyFront { get; }
@@ -49,6 +62,7 @@ namespace ConceptHaus.Fighting.AI
             Table = table;
             CancelDriveRushCost = rules.CancelDriveRushCost;
             BodyFront = table.StandHurtbox.Right;
+            _byRow = new MoveInfo[table.Moves.Length];
             for (int i = 0; i < table.Moves.Length; i++)
             {
                 var m = table.Moves[i];
@@ -65,11 +79,15 @@ namespace ConceptHaus.Fighting.AI
                     SuperCost = m.Command.SuperCost,
                     Reach = ReachOf(m),
                     HitsLow = m.Hits.Length > 0 && m.Hits[0].Height == HitHeight.Low,
+                    HitsCrouchers = m.Projectile != null || (m.Hits.Length > 0 && m.Hits[0].Box.Bottom < table.CrouchHurtbox.Top),
+                    Damage = DamageOf(m),
                 };
+                for (int k = 0; k < m.Cancels.Length; k++) info.Cancelable |= (m.Cancels[k].Kinds & CancelKinds.Special) != 0;
                 for (int k = 0; k < m.Invulnerable.Length; k++)
                     if ((m.Invulnerable[k].Kinds & (Invulnerability.AirAttacks | Invulnerability.Strike)) != 0 && m.Invulnerable[k].From <= 1)
                         info.AntiAir = m.Command.Motion == Motion.DragonPunch;
                 _byId[m.Id] = info;
+                _byRow[i] = info;
                 if (m.Kind == MoveKind.Normal && !info.Airborne && m.Hits.Length > 0) _pokes.Add(info);
             }
             _pokes.Sort((a, b) => a.Reach.CompareTo(b.Reach));
@@ -81,10 +99,18 @@ namespace ConceptHaus.Fighting.AI
             Throw = Find("Throw");
             DriveImpact = Find("DI");
             Sweep = Find("2HK");
+            AntiAirNormal = Find("2HP");
+            OverdriveReversal = Find("623PP");
+            OverdriveFireball = Find("236PP");
+            JumpAttack = Find("j.HK");
+            LightSuper = Find("SA1");
+            BigSuper = Find("SA3");
             Routes = ComboRoutes.For(table.Name, this);
         }
 
         public MoveInfo Find(string id) => id != null && _byId.TryGetValue(id, out var m) ? m : null;
+
+        public MoveInfo ByRow(int row) => _byRow[row];
 
         /// <summary>The fastest poke that reaches <paramref name="distance"/>, or null.</summary>
         public MoveInfo PokeFor(int distance, int maxStartup = int.MaxValue)
@@ -100,6 +126,15 @@ namespace ConceptHaus.Fighting.AI
         }
 
         public bool Reaches(MoveInfo m, int distance) => m != null && (m.Projectile || m.Reach + BodyFront >= distance);
+
+        static int DamageOf(MoveDef m)
+        {
+            if (m.Throw != null) return m.Throw.Damage;
+            if (m.Projectile != null) return m.Projectile.Hit.Damage * m.Projectile.Hits;
+            int sum = 0;
+            for (int i = 0; i < m.Hits.Length; i++) sum += m.Hits[i].Damage;
+            return sum;
+        }
 
         static int ReachOf(MoveDef m)
         {
