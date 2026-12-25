@@ -47,7 +47,7 @@ namespace ConceptHaus.Fighting.View
             new HitShot("Kaito", "CA", ShotMoment.Contact, -34f, -4f, 2.6f, 36f, -7f, 10f, 0f, -0.25f, 0, 12),
             new HitShot("Kaito", "CA", ShotMoment.Last, 25f, -18f, 2.9f, 42f, 9f, -12f, 8f, 0.8f, 0, 18),
             new HitShot("Kaito", "SA1", ShotMoment.WindUp, 16f, -6f, 2.5f, 34f, 3f, -8f, 2f, -0.4f, 0, 8, 0.02f),
-            new HitShot("Kaito", "SA1", ShotMoment.Contact, -26f, 4f, 4.0f, 36f, -4f, 6f, 0f, -0.3f, 0, 14),
+            new HitShot("Kaito", "SA1", ShotMoment.Contact, -22f, 4f, 5.2f, 36f, -4f, 6f, 0f, -0.3f, 0, 14),
             new HitShot("Kaito", "SA1", ShotMoment.Last, 24f, -10f, 3.6f, 40f, 6f, -8f, 3f, 0.4f, 0, 16),
             new HitShot("Ren", "SA1", ShotMoment.WindUp, -14f, -9f, 2.5f, 34f, -4f, 6f, 3f, -0.35f, 0, 10, 0.04f),
             new HitShot("Ren", "SA1", ShotMoment.Contact, 26f, -6f, 3.0f, 37f, 5f, -8f, 0f, -0.2f, 0, 12),
