@@ -98,6 +98,7 @@ namespace ConceptHaus.Fighting.View
                 var table = data.Character(player);
                 string id = s.Slow.Move >= 0 && s.Slow.Move < table.Moves.Length ? table.Moves[s.Slow.Move].Id : "";
                 var kind = s.Slow.Kind;
+                if (kind == SlowKind.Heavy) return null; // a heavy stays in the fight view
                 if (kind == SlowKind.SpecialFar) return null; // whoever threw it can act again and must stay in the picture
                 int shot = -1;
                 if (kind == SlowKind.RoundEnd)

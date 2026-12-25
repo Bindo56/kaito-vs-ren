@@ -98,6 +98,7 @@ namespace ConceptHaus.Fighting.Sim
         public int PauseBlockedPercent;
 
         // Slow motion after a hit: speed in percent, and ticks it lasts
+        public int SlowHeavyPercent, SlowHeavyFrames;
         public int SlowSpecialPercent, SlowSpecialFrames;
         public int SlowSpecialFarPercent, SlowSpecialFarFrames;
         public int SlowDriveImpactPercent, SlowDriveImpactFrames;
@@ -235,6 +236,7 @@ namespace ConceptHaus.Fighting.Sim
             PauseRoundEnd = 36,
             PauseBlockedPercent = 78,
 
+            SlowHeavyPercent = 45, SlowHeavyFrames = 18,
             SlowSpecialPercent = 40, SlowSpecialFrames = 21,
             SlowSpecialFarPercent = 45, SlowSpecialFarFrames = 12,
             SlowDriveImpactPercent = 35, SlowDriveImpactFrames = 30,
