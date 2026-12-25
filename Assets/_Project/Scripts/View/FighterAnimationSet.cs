@@ -128,6 +128,8 @@ namespace ConceptHaus.Fighting.View
             public const string WalkIn = "WalkIn";
             /// <summary>Round 1 entrance, sampled by time while the match intro plays.</summary>
             public const string Intro = "Intro";
+            /// <summary>The second entrance: its shots one after the other, with a pause between them (KicksIntro).</summary>
+            public const string Intro2 = "Intro2";
             /// <summary>Victory pose for the match winner, sampled by time once the deciding round is won.</summary>
             public const string Win = "Win";
 
@@ -141,7 +143,7 @@ namespace ConceptHaus.Fighting.View
                 BlockCrouchLight, BlockCrouchHeavy, BlockLowLight, BlockLowHeavy,
                 AirHit, AirHitBody, AirHitLeg, Knockdown, KnockdownBody, KnockdownLeg, KnockdownLand,
                 Thrown, ThrowHold, BackThrowHold, ThrowVictim, BackThrowVictim, ThrowTech,
-                KO, KOBody, KOLeg, KOLand, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Win,
+                KO, KOBody, KOLeg, KOLand, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Intro2, Win,
             };
 
             /// <summary>Loops by default: everything else plays once over the action.</summary>

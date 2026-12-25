@@ -24,6 +24,12 @@ namespace ConceptHaus.Fighting.Net
             P2Character = Checked(p2Character);
         }
 
+        /// <summary>
+        /// A seed for the host's next match. Its lowest bit goes back and forth from match to match: both machines read out of
+        /// it which entrance plays, so that two in a row differ. The first one is as it comes.
+        /// </summary>
+        public static uint NextSeed(uint random, uint? last) => last is uint before ? (random & ~1u) | (~before & 1u) : random;
+
         /// <summary>The host plays side 1.</summary>
         public static MatchTicket For(LobbyRoom room, uint seed)
         {

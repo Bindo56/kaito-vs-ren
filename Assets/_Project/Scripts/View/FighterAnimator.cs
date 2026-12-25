@@ -284,7 +284,7 @@ namespace ConceptHaus.Fighting.View
             Bind(_to, entry.clip);
             // The fighters carry more weight in their arms than the rig the clips are made on, and Unity balances the body over it:
             // without this the hips and both feet drift back whenever the hands come forward.
-            _slots[_to].SetApplyFootIK(key == FighterAnimationSet.Keys.WalkIn || key == FighterAnimationSet.Keys.Intro);
+            _slots[_to].SetApplyFootIK(key is FighterAnimationSet.Keys.WalkIn or FighterAnimationSet.Keys.Intro or FighterAnimationSet.Keys.Intro2);
             Show(key, entry, time, weight, 0f, 0);
 
             _lastAction = PoseAction;

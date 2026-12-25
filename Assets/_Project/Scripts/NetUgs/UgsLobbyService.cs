@@ -156,11 +156,15 @@ namespace ConceptHaus.Fighting.Net.Ugs
             Refresh();
         });
 
+        uint? _lastSeed;
+
         public Task StartMatchAsync() => Guard(async () =>
         {
             Joined();
             if (!Room.CanStart) throw new LobbyException("Both players must be ready first.");
-            var ticket = MatchTicket.For(Room, (uint)Guid.NewGuid().GetHashCode());
+            uint seed = MatchTicket.NextSeed((uint)Guid.NewGuid().GetHashCode(), _lastSeed);
+            _lastSeed = seed;
+            var ticket = MatchTicket.For(Room, seed);
             if (!_link.IsHosting || !_link.IsConnected) await OpenConnection();
             await SaveMatch(ticket.Encode());
         });

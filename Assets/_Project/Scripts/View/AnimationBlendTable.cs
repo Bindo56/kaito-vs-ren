@@ -295,6 +295,7 @@ namespace ConceptHaus.Fighting.View
                     return BlendCategory.Reaction;
                 case FighterAnimationSet.Keys.WalkIn:
                 case FighterAnimationSet.Keys.Intro:
+                case FighterAnimationSet.Keys.Intro2:
                 case FighterAnimationSet.Keys.Win:
                     return BlendCategory.Pose;
                 default:

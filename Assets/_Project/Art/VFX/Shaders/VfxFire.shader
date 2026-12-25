@@ -55,7 +55,7 @@ Shader "ConceptHaus/VFX/Fire"
     #ifdef _ALONG_PATH
     #define PATH_POINTS 32
     float4 _Path[PATH_POINTS]; // from the limb back, evenly spaced, world; w: the depth the limb was really at
-    float4 _PathHow;           // metres between them, breadth, facing, upright
+    float4 _PathHow;           // metres between them, breadth, facing, and how it stands: 0 across the way, 1 upright, 2 upright whichever way it turns, 3 flat on the floor
 
     // The mesh lies along x, its head at 0 and the rest behind it (x < 0). Its depth stays the depth of the world, so what is
     // modelled at the back is at the back wherever the way goes.
@@ -70,6 +70,13 @@ Shader "ConceptHaus/VFX/Fire"
         back /= max(length(back), 1e-4);
         float3 fore = -back, deep = float3(0, 0, 1);
         float3 up = _PathHow.w > 0.5 ? float3(0, 1, 0) : float3(-fore.y, fore.x, 0) * _PathHow.z;
+        if (_PathHow.w > 1.5)
+        {
+            float3 side = cross(float3(0, 1, 0), fore);
+            side /= max(length(side), 1e-4);
+            up = _PathHow.w > 2.5 ? side : cross(fore, side);
+            deep = _PathHow.w > 2.5 ? float3(0, 0.15, 0) : side;
+        }
         up /= max(length(up), 1e-4);
         float real = lerp(_Path[i].w, _Path[i + 1].w, f);
         float3 on = lerp(a, b, f);

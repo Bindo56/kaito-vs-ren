@@ -1,17 +1,17 @@
-"""Key poses of the second match entrance: Kaito waits on his knees, Ren comes in alone out of the dark, and their kicks cross.
+"""The second match entrance: Kaito waits on his knees, Ren comes in alone out of the dark, and their kicks cross.
 
-These are poses to choose camera shots from, not motion: one clip per fighter ("Intro2"), a pose every STEP frames, in the order of
-KAITO and REN below (Intro2Shots.cs in the Unity editor scripts asks for them by name). The poses stand far apart, so that
-no arm carries its roll over from the one before.
+Built like the first one (clips_entrance.py): every control of the body runs through its keys as one smooth curve, the hips lead and
+the hands and the head arrive last, and breath, a wandering weight and small movements lie over all of it, on the knees as well.
+
+One clock runs through both clips, in frames from the start of the intro (KicksIntro.cs has the same numbers). A clip is made of
+sections, one for each run of shots its fighter is in; GAP frames nobody sees lie between two of them, so that neither the
+sampling nor the roll of the arms carries over a cut. Kaito is on the left; the stage mirrors everything when he is not.
+The poses come first, the movement through them below.
 """
-from clips_entrance import CONTROLS, SIDE_L, SIDE_R, on_head
-from pose_lib import merged
-
-STEP = 60
-ORDER = {
-    "Kaito": ("kneel", "wake", "rise", "breath", "face", "kick", "slide", "versus"),
-    "Ren": ("walk", "neck", "toes", "highkick", "grin", "face", "kick", "slide", "versus"),
-}
+import math
+from clips_basic import STANCE
+from clips_entrance import CONTROLS, OVERLAP, SIDE_L, SIDE_R, add, breath_at, curve, ease, on_chest, on_head
+from pose_lib import blend, merged
 
 FEET = dict(leg_L=dict(ankle=(-0.03, 0.0, 0.0), pole=(0.15, -1, 0.05), foot=(0.22, -1.0), pitch=0),
             leg_R=dict(ankle=(0.03, 0.0, 0.0), pole=(-0.15, -1, 0.05), foot=(-0.22, -1.0), pitch=0))
@@ -91,7 +91,6 @@ SLIDE = pose(
     leg_L=dict(ankle=(0.05, -0.44, 0.0), pole=(0.45, -1, 0.1), foot=(0.2, -1.0)),
     leg_R=dict(ankle=(-0.10, 0.42, 0.0), pole=(-0.9, -0.55, 0.1), foot=(-0.85, -0.5)))
 VERSUS_K = merged(FACE_K, hips_rot=(0, 0, -22), chest=(2, 0, -8), neck=(3, 0, 13), head=(8, 0, 17))
-KAITO = dict(kneel=KNEEL, wake=WAKE, rise=RISE, breath=BREATH, face=FACE_K, kick=KICK_K, slide=SLIDE, versus=VERSUS_K)
 
 # ---------------------------------------------------------------- Ren
 # Hands laced behind the head: the wrists beside it, the fingers meeting at the back, the elbows wide.
@@ -141,9 +140,294 @@ KICK_R = merged(KICK, spine=(-13, 7, -8), chest=(-9, 4, -13), neck=(15, -14, -14
 SLIDE_R = merged(SLIDE, hips=(-0.02, 0.12, -0.25), spine=(8, 0, 0), chest=(2, 0, 0), head=(-8, 4, 20),
                  arm_L=dict(reach=(0.22, -0.52, 1.18), hand=(0.05, -0.75, 0.6)), arm_R=dict(reach=(-0.42, 0.06, 1.02), elbow=(-0.8, 0.8, -0.2), hand=(-0.6, -0.4, -0.3), knuckles=(0.4, -0.5, 0.7)))
 VERSUS_R = merged(FACE_R, hips_rot=(0, 0, -20), chest=(0, 0, -8), neck=(-1, 2, 12), head=(-3, 5, 16))
-REN = dict(walk=WALK, neck=NECK, toes=TOES, highkick=HIGHKICK, grin=GRIN, face=FACE_R, kick=KICK_R, slide=SLIDE_R, versus=VERSUS_R)
+
+# ---------------------------------------------------------------- movement
+# Frames at which the shots end (KicksIntro.cs): alone, behind him, eyes closed, hears him, no hurry, fire kick, eyes open, water rises,
+# from above, face to face, kicks cross, thrown back, versus.
+ENDS = (84, 144, 186, 258, 324, 384, 432, 510, 558, 618, 660, 714, 786)
+CONTACT = 634                                              # the shins meet
+CUT = ENDS[-1]
+GAP, MARGIN = 40, 5                                        # frames between two sections, and how far each runs on past its shots
+PACE = 0.0125                                              # metres Ren walks in a frame, on this rig
 
 
-def clip(who, poses):
-    keys = [(i * STEP, poses[n]) for i, n in enumerate(ORDER[who])]
+def flat(p):
+    """{(control, part): value} of a pose."""
+    out = {}
+    for k, v in p.items():
+        if isinstance(v, dict):
+            for a, b in v.items():
+                out[k, a] = b
+        else:
+            out[k, None] = v
+    return out
+
+
+def through(keys):
+    """{control: value} at any frame, each on its own smooth curve through the keyed poses. A key may leave controls out."""
+    tracks = {}
+    for f, p in keys:
+        for k, v in flat(p).items():
+            tracks.setdefault(k, []).append((f, v))
+    curves = {k: curve(v) if len(v) > 1 else (lambda f, one=v[0][1]: one) for k, v in tracks.items()}
+
+    def at(f):
+        out = {}
+        for (k, part), c in curves.items():
+            v = c(f + OVERLAP.get(part or k, 0))
+            if part is None:
+                out[k] = v
+            else:
+                out.setdefault(k, {})[part] = v
+        return out
+    return at
+
+
+def alive(p, f, life=1.0, sway=0.012, ride=1.0, breath=1.0):
+    """The pose with breath, wandering weight and small movements laid over it. ride: how far the hands go along with the chest."""
+    still, p = p, dict(p)
+    b = breath_at(f) * breath * life
+    drift = (math.sin(2 * math.pi * f / 270 + 0.6) + 0.45 * math.sin(2 * math.pi * f / 163 + 2.0)) * life
+
+    def small(size, a, c, k):
+        return size * life * (0.6 * math.sin(f / a + k) + 0.4 * math.sin(f / c + 2 * k))
+    p["hips"] = add(p["hips"], (sway * drift, 0.3 * sway * math.sin(f / 57.0) * life, 0.0025 * b - 0.25 * sway * abs(drift)))
+    p["hips_rot"] = add(p["hips_rot"], (0, 90 * sway * drift, 1.0 * math.sin(f / 49.0 + 1) * life))
+    p["spine"] = add(p["spine"], (-0.7 * b + small(0.5, 17.0, 29.0, 1), -60 * sway * drift, small(0.7, 21.0, 34.0, 2)))
+    p["chest"] = add(p["chest"], (-1.9 * b, -60 * sway * drift + small(0.5, 19.0, 31.0, 3), small(0.8, 25.0, 39.0, 4)))
+    p["upperchest"] = add(p["upperchest"], (-1.6 * b, 0, 0))
+    lean = [sum(p[c][i] - still[c][i] for c in ("hips_rot", "spine", "chest", "upperchest")) for i in range(3)]
+    p["neck"] = add(p["neck"], tuple(-0.40 * v for v in lean))
+    p["head"] = add(p["head"], (-0.25 * lean[0] + small(0.9, 23.0, 37.0, 5), -0.25 * lean[1] + small(0.9, 31.0, 47.0, 6), -0.30 * lean[2] + small(1.2, 27.0, 43.0, 7)))
+    for s, sign in (("L", 1), ("R", -1)):
+        arm = dict(still["arm_" + s])
+        moved = on_chest(p, still, arm)["reach"]
+        arm["reach"] = tuple(a + (m - a) * ride for a, m in zip(arm["reach"], moved))
+        arm["shrug"] = add(arm.get("shrug", (0, 0, 0)), (0, -2.2 * sign * b, 0))
+        p["arm_" + s] = arm
+        if p["fist_" + s] < 0.95:
+            p["fist_" + s] = max(0.0, p["fist_" + s] + small(0.05, 22.0, 35.0, 8 + sign))
+    p["balance"] = 0.0
+    return p
+
+
+def swell(f, a, top, b):
+    """0 to 1 and back: from a up to top, down again by b."""
+    return ease(f, a, top) * (1 - ease(f, top, b))
+
+
+# ---------------------------------------------------------------- Kaito
+def part(p, *controls, **over):
+    """Only some controls of a pose, for a key that leaves the others on their way."""
+    return {**{c: p[c] for c in controls}, **over}
+
+
+def waiting():
+    """On his knees: a long breath, then the back grows and the head comes up last; he listens over his shoulder without looking."""
+    listen = merged(WAKE, neck=(1, 2, 5), head=(3, 5, 9), chest=(-5, 0, 2))
+    keys = through([(-10, merged(KNEEL, head=(12, 0, 0), neck=(7, 0, 0))), (50, KNEEL), (100, merged(KNEEL, spine=(2, 0, 0))), (158, WAKE), (196, WAKE),
+                    (232, listen), (270, merged(listen, head=(2, 5, 10)))])
+    return lambda f: alive(keys(f), f, sway=0.004, ride=0.35, breath=1.25)
+
+
+# Up on both knees with the toes under him, then the left foot comes forward and takes the weight.
+TUCKED = merged(KNEEL, hips=(0.0, -0.01, -0.455), hips_rot=(9, 0, 0), spine=(8, 0, 0), chest=(2, 0, 0), neck=(-4, 0, 0), head=(-5, 0, 0),
+                arm_L=dict(reach=(0.27, -0.20, 0.56), elbow=(1, 0.5, -0.1), hand=(-0.1, -1, -0.4), knuckles=(-1, 0.1, 0.1)),
+                arm_R=dict(reach=(-0.27, -0.17, 0.55), elbow=(-1, 0.5, -0.1), hand=(0.1, -1, -0.4), knuckles=(1, 0.1, 0.1)),
+                leg_L=dict(ankle=(-0.05, 0.17, 0.10), pole=(0.24, -1, -0.3), foot=(0.18, -1.0), pitch=-70),
+                leg_R=dict(ankle=(0.05, 0.24, 0.09), pole=(-0.24, -1, -0.4), foot=(-0.15, -1.0), pitch=-72))
+UPRIGHT = merged(BREATH, neck=(-2, 0, 5), head=(-3, 0, 7), chest=(-4, 0, 3), leg_L=dict(ankle=(-0.02, -0.16, 0.0), foot=(0.18, -1.0), pole=(0.2, -1, 0)),
+                 leg_R=dict(ankle=(0.01, 0.10, 0.0), foot=(-0.45, -1.0), pole=(-0.3, -1, 0), pitch=0))
+
+
+def rising():
+    a = ENDS[6]
+    keys = through([
+        (a - 60, WAKE), (a - 4, WAKE),
+        (a + 7, part(merged(WAKE, hips=(0, 0.045, -0.655), chest=(-8, 0, 0)), "hips", "spine", "chest", "head", "neck")),   # the breath before it
+        (a + 22, TUCKED),
+        (a + 30, dict(leg_L=dict(ankle=(-0.03, -0.12, 0.13), pole=(0.28, -1, 0.1), foot=(0.18, -1.0), pitch=-16))),
+        (a + 37, dict(leg_L=dict(ankle=(-0.02, -0.29, 0.012), pole=(0.28, -1, 0.1), foot=(0.18, -1.0), pitch=6))),
+        (a + 40, dict(leg_L=RISE["leg_L"] | dict(pitch=0), leg_R=dict(ankle=(0.04, 0.28, 0.11), pole=(-0.25, -1, -0.5), foot=(-0.12, -1.0), pitch=-62))),
+        (a + 46, {**{k: v for k, v in RISE.items() if k != "leg_L"}, "leg_L": RISE["leg_L"] | dict(pitch=0)}),
+        (a + 60, dict(leg_L=RISE["leg_L"] | dict(pitch=0), leg_R=dict(ankle=(0.03, 0.22, 0.13), pole=(-0.25, -1, -0.2), foot=(-0.2, -1.0), pitch=-34),
+                      hips=(0.03, -0.10, -0.17), head=(-8, 0, 7))),
+        (a + 74, dict(leg_L=RISE["leg_L"] | dict(pitch=0), leg_R=UPRIGHT["leg_R"], hips=(0.015, -0.06, -0.065), spine=(5, 0, 3), chest=(1, 0, 2), head=(-6, 0, 6))),
+        (a + 92, merged(UPRIGHT, leg_L=RISE["leg_L"] | dict(pitch=0), hips=(0.01, -0.05, -0.05))),
+    ])
+    return lambda f: alive(keys(f), f, sway=0.004, ride=0.5, life=1 - 0.7 * swell(f, a + 4, a + 34, a + 84))
+
+
+def facing(pose, start, end, first, last):
+    """Standing across from the other: slow, from one held look into the next."""
+    keys = through([(start - 12, merged(pose, **first)), (start + (end - start) * 0.45, pose), (end + 14, merged(pose, **last))])
+    return lambda f: alive(keys(f), f, sway=0.011)
+
+
+# ---------------------------------------------------------------- Ren
+def strolling():
+    """Hands behind his head: steps with the body swinging over them. The stage moves him PACE metres a frame."""
+    every, stand = 40, 0.60                                 # frames from heel to heel, share of a stride a foot is down
+
+    def foot(f, late):
+        u = ((f - late) / (2.0 * every)) % 1.0
+        half = PACE * 2 * every * stand / 2
+        if u < stand:
+            peel = ease(u, stand - 0.17, stand)
+            return half - u * 2 * every * PACE + 0.035 * peel, 0.075 * peel, 14 * (1 - ease(u, 0, 0.09)) - 30 * peel
+        x = (u - stand) / (1 - stand)
+        back, front = -half + 0.035, half
+        return (back + (front - back) * x * x * (3 - 2 * x), 0.075 * (1 - x) ** 1.5 + 0.075 * math.sin(math.pi * x) * (1 - 0.35 * x) + 0.02 * x * (1 - x),
+                -30 * (1 - x) ** 2 + 14 * x * x)
+
+    def at(f):
+        phase = math.pi * f / every                         # 0 when the left heel lands
+        s, c = math.sin(phase), math.cos(phase)
+
+        def late(by, wave=math.cos):
+            return wave(phase - by)
+        p = pose(
+            hips=(0.030 * s, -0.006 * math.sin(2 * phase), -0.046 - 0.017 * math.cos(2 * phase - 0.5)),
+            hips_rot=(-2, 4.2 * s, -6 * c), spine=(-3, -2.0 * late(0.25, math.sin), 2.8 * late(0.3)),
+            chest=(-6 + 0.9 * math.cos(2 * phase - 1.6), -3 * late(0.45, math.sin), 6.5 * late(0.5)), upperchest=(0, -1.2 * late(0.7, math.sin), 3 * late(0.75)),
+            neck=(4, 2.4 * late(0.8, math.sin), -2 * late(0.6)), head=(2 + 0.8 * math.cos(2 * phase - 2.2), 3 + 2.5 * late(1.1, math.sin), -3 - 2 * late(0.9)))
+        for side, sign, wait in (("L", 1, 0), ("R", -1, every)):
+            ahead, up, pitch = foot(f, wait)
+            p["leg_" + side] = dict(ankle=(-0.065 * sign, -ahead, up), pole=(0.14 * sign, -1, 0.05), foot=(0.18 * sign, -1.0), pitch=pitch)
+        return laced(alive(p, f, life=0.5, sway=0.0))
+    return at
+
+
+def loosening():
+    """The head goes over to one side and rolls on, the weight settles into the hip."""
+    a, b = ENDS[3], ENDS[4]
+    bare = {k: v for k, v in NECK.items() if not k.startswith("arm")} | dict(arm_L=dict(SIDE_L), arm_R=dict(SIDE_R))
+    keys = through([
+        (a - 10, merged(bare, hips=(-0.020, 0, -0.012), hips_rot=(-1, -2, 3), chest=(-5, 1, -1), neck=(3, -4, 1), head=(4, -5, 2))),
+        (a + 18, merged(bare, hips=(-0.044, -0.005, -0.018), neck=(5, 4, 2), head=(5, 6, 4))),
+        (a + 42, bare),
+        (b + 12, merged(bare, neck=(-1, 6, 4), head=(-6, 8, 10), chest=(-8, 3, -2)))])
+    return lambda f: laced(alive(keys(f), f, sway=0.007))
+
+
+# Before the kick: side on, the right foot behind, the arms just let down. Then the coil, the knee, the kick, and back onto the floor.
+LOOSE = pose(
+    hips=(0.02, 0.02, -0.04), hips_rot=(0, 2, -14), spine=(2, 0, -4), chest=(0, 0, -6), neck=(0, 0, 6), head=(-2, 0, 8),
+    arm_L=dict(reach=(0.34, -0.20, 1.02), elbow=(0.7, 0.8, -0.2), hand=(0.2, -0.6, -0.6), knuckles=(-0.5, -0.6, 0.6)),
+    arm_R=dict(reach=(-0.36, -0.06, 1.00), elbow=(-0.7, 0.8, -0.2), hand=(-0.2, -0.5, -0.7), knuckles=(0.5, -0.7, 0.5)),
+    leg_L=dict(ankle=(-0.03, -0.08, 0.0), pole=(0.35, -1, 0.0), foot=(0.35, -1.0), pitch=0), leg_R=dict(ankle=(0.0, 0.26, 0.0), pole=(-0.3, -1, 0), foot=(-0.5, -0.9), pitch=0))
+COIL = merged(
+    LOOSE, hips=(0.045, 0.0, -0.095), hips_rot=(6, 4, -30), spine=(6, 0, -8), chest=(4, 0, -12), neck=(-3, 0, 16), head=(-4, 0, 20),
+    arm_L=dict(reach=(0.28, -0.42, 1.18), elbow=(0.9, 0.3, -0.5), hand=(-0.2, -0.8, 0.5), knuckles=(-0.4, 0.4, 0.9)),
+    arm_R=dict(reach=(-0.44, 0.18, 1.02), elbow=(-0.6, 0.9, 0.1), hand=(-0.6, 0.0, -0.6), knuckles=(0.3, -0.8, 0.2)),
+    leg_L=dict(foot=(0.6, -0.8)), leg_R=dict(ankle=(0.02, 0.27, 0.055), foot=(-0.3, -1.0), pitch=-32))
+SETTLED = pose(
+    hips=(-0.005, -0.04, -0.05), hips_rot=(2, 0, 16), spine=(3, 0, 2), chest=(0, 0, 4), neck=(-1, 0, -4), head=(-3, 3, -8),
+    arm_L=dict(reach=(0.36, -0.02, 0.98), elbow=(0.7, 0.8, -0.2), hand=(0.2, -0.4, -0.8), knuckles=(-0.5, -0.7, 0.5)),
+    arm_R=dict(reach=(-0.33, -0.12, 0.97), elbow=(-0.7, 0.8, -0.2), hand=(-0.1, -0.5, -0.8), knuckles=(0.5, -0.7, 0.5)),
+    leg_L=dict(ankle=(-0.05, 0.02, 0.0), pole=(0.75, -0.7, 0), foot=(0.9, -0.3), pitch=0), leg_R=dict(ankle=(0.03, -0.24, 0.0), pole=(-0.2, -1, 0), foot=(-0.1, -1.0), pitch=0))
+
+
+def showing_off():
+    a = ENDS[4]
+    knee = dict(leg_R=dict(ankle=(-0.20, 0.02, 0.62), pole=(-0.8, -0.6, 0.5), foot=(0.1, -1.0), pitch=-20), leg_L=dict(HIGHKICK["leg_L"], foot=(0.85, -0.45), ankle=(-0.06, -0.03, 0.012), pitch=-8),
+                hips=(0.05, -0.01, -0.030), hips_rot=(-6, 16, 8))
+    keys = through([
+        (a - 8, LOOSE), (a + 11, COIL), (a + 20, knee),
+        (a + 29, HIGHKICK),
+        (a + 34, part(merged(HIGHKICK, hips_rot=(-17, 30, 60), chest=(-8, 5, -8), leg_R=dict(ankle=(0.27, -0.52, 1.60))), "hips", "hips_rot", "chest", "leg_R", "leg_L")),
+        (a + 43, dict(leg_R=dict(ankle=(0.20, -0.46, 0.80), pole=(-0.6, -0.6, 0.4), foot=(0.2, -1.0), pitch=2), leg_L=dict(ankle=(-0.07, 0.0, 0.014), pole=(0.85, -0.5, 0), foot=(0.95, 0.0), pitch=-8),
+                      hips=(0.025, -0.02, -0.045), hips_rot=(-3, 10, 42), spine=(0, 2, -4))),
+        (a + 53, dict(leg_R=dict(ankle=(0.05, -0.27, 0.02), pole=(-0.2, -1, 0), foot=(-0.05, -1.0), pitch=6), leg_L=SETTLED["leg_L"] | dict(foot=(0.95, -0.15)), hips=(0.0, -0.05, -0.085))),
+        (a + 58, dict(leg_R=SETTLED["leg_R"])),
+        (a + 68, SETTLED)])
+    return lambda f: alive(keys(f), f, sway=0.004, life=1 - 0.6 * swell(f, a, a + 26, a + 60))
+
+
+# ---------------------------------------------------------------- the two kicks and the slide
+def crossing(kick, slide, ready, side):
+    """Knee up, shin across, a moment of push against push, and both are thrown back into a slide. side: the leg that kicks."""
+    x = 1 if side == "L" else -1                            # the kicking leg's own side
+    lead, post = "leg_" + side, "leg_" + ("R" if side == "L" else "L")
+    c, b = CONTACT, ENDS[10]
+    knee = {**kick, "hips": add(kick["hips"], (0, 0.02, -0.055)), "hips_rot": tuple(v * k for v, k in zip(kick["hips_rot"], (0.2, 0.4, 0.15))),
+            "spine": (2, 0, 0), "chest": (0, 0, 4 * x), "neck": (2, 0, 0), "head": (0, 0, 0),
+            "arm_L": dict(reach=(0.26, -0.34, 1.20), elbow=(0.9, 0.3, -0.6), hand=(-0.1, -0.7, 0.7), knuckles=(-0.3, 0.6, 0.7)),
+            "arm_R": dict(reach=(-0.26, -0.34, 1.20), elbow=(-0.9, 0.3, -0.6), hand=(0.1, -0.7, 0.7), knuckles=(0.3, 0.6, 0.7)),
+            lead: dict(ankle=(0.10 * x, 0.02, 0.55), pole=(0.6 * x, -1, 0.4), foot=(-0.1 * x, -1.0), pitch=-22),
+            post: dict(kick[post], foot=(-0.55 * x, -0.85), ankle=(kick[post]["ankle"][0], kick[post]["ankle"][1], 0.010), pitch=-6)}
+    push = merged(kick, hips=add(kick["hips"], (0, -0.012, -0.012)), chest=add(kick["chest"], (2, 0, 0)))
+    front = slide["leg_L"] | dict(pitch=0)
+    rear = slide["leg_R"] | dict(pitch=0)
+    off = {**{k: slide[k] for k in ("neck", "head")}, "hips": (0, 0.10, -0.10), "hips_rot": (-4, 4 * -x, -14), "spine": (4, 0, 0), "chest": (0, 0, 0),
+           "leg_L": dict(front, ankle=(0.05, -0.34, 0.24 if side == "L" else 0.05), pitch=-6),
+           "leg_R": dict(rear, ankle=(-0.12, 0.18, 0.05 if side == "L" else 0.32), pitch=-24)}
+    low = merged(slide, hips=add(slide["hips"], (0, 0.02, -0.045)), spine=add(slide["spine"], (5, 0, 0)), leg_L=front, leg_R=rear)
+    up = merged(slide, hips=add(slide["hips"], (0, -0.03, 0.06)), spine=add(slide["spine"], (-3, 0, 0)), leg_L=front, leg_R=rear)
+    keys = through([(c - 34, ready), (c - 14, knee), (c, kick), (c + 9, push), (c + 22, off), (b + 7, dict(leg_L=front, leg_R=rear)), (b + 13, low), (b + 36, merged(slide, leg_L=front, leg_R=rear)), (b + 68, up)])
+    # they tremble against each other while neither gives way
+    return lambda f: _shaken(alive(keys(f), f, sway=0.003, life=0.4 + 0.6 * ease(f, b + 12, b + 34)), 0.004 * swell(f, c, c + 5, c + 12) * math.sin(f * 2.1))
+
+
+def _shaken(p, much):
+    return {**p, "hips": add(p["hips"], (0, much, 0.5 * much))}
+
+
+def versus(pose, first, last):
+    """Shoulders and head turn to the other one, slowly; then the guard comes up as the picture is painted over."""
+    a = ENDS[11]
+    keys = through([(a - 14, merged(pose, **first)), (a + 34, pose), (CUT, merged(pose, **last))])
+
+    def at(f):
+        p = alive(keys(f), f, sway=0.006, life=1 - ease(f, CUT - 26, CUT))
+        when = {"hips": (30, 4), "hips_rot": (30, 4), "leg_L": (28, 8), "leg_R": (24, 4), "arm_L": (22, 0), "arm_R": (20, 0), "neck": (26, 4), "head": (24, 0)}
+        out = {}
+        for k in set(p) | set(STANCE):
+            frm, to = when.get(k, (28, 2))
+            t = ease(f, CUT - frm, CUT - to)
+            goal = 1.0 if k.startswith("fist") else STANCE.get(k)
+            if goal is None:
+                out[k] = p[k]
+                continue
+            if isinstance(goal, dict):
+                goal = {**p[k], **goal}
+                goal.update({n: (0, 0, 0) if n == "shrug" else 0.0 for n in ("shrug", "pitch") if n in goal})
+            out[k] = blend({k: p[k]}, {k: goal}, t)[k]
+            if k.startswith("leg"):                         # a step, not a slide
+                x = min(max((f - CUT + frm) / (frm - to), 0.0), 1.0)
+                ax, ay, az = out[k]["ankle"]
+                out[k]["ankle"] = (ax, ay, az + 0.045 * math.sin(math.pi * x))
+        out["balance"] = 0.0
+        return out
+    return at
+
+
+STAND_K = merged(FACE_K, hips_rot=(0, 0, 14), leg_L=dict(ankle=(0, 0.10, 0.0)), leg_R=dict(ankle=(0, -0.10, 0.0)))
+STAND_R = merged(FACE_R, hips_rot=(0, 0, -14), leg_L=dict(ankle=(0, -0.10, 0.0)), leg_R=dict(ankle=(0, 0.14, 0.0)))
+
+# (first frame, last frame, movement); KicksIntro.cs has the first frames.
+KAITO = [
+    (0, ENDS[3], waiting()),
+    (ENDS[5], ENDS[7], rising()),
+    (ENDS[7], ENDS[8], facing(FACE_K, ENDS[7], ENDS[8], dict(head=(10, 0, 5), chest=(1, 0, -6)), dict(head=(4, 0, 9), chest=(-2, 0, -3)))),
+    (ENDS[8], ENDS[9], facing(FACE_K, ENDS[8], ENDS[9], dict(head=(11, 0, 9), neck=(5, 0, 6)), dict(head=(4, 1, 9), neck=(3, 0, 6), spine=(4, -1, -3)))),
+    (ENDS[9], ENDS[11], crossing(KICK_K, SLIDE, STAND_K, "L")),
+    (ENDS[11], CUT, versus(VERSUS_K, dict(head=(11, 0, 6), neck=(4, 0, 8)), dict(head=(6, 0, 18)))),
+]
+REN = [
+    (ENDS[0], ENDS[3], strolling()),
+    (ENDS[3], ENDS[4], loosening()),
+    (ENDS[4], ENDS[5], showing_off()),
+    (ENDS[7], ENDS[8], facing(FACE_R, ENDS[7], ENDS[8], dict(head=(-4, 4, -5), hips=(-0.015, -0.01, -0.02)), dict(head=(-8, 8, -9), hips=(-0.036, -0.01, -0.027)))),
+    (ENDS[8], ENDS[9], facing(FACE_R, ENDS[8], ENDS[9], dict(head=(-5, 4, -9)), dict(head=(-9, 9, -9), spine=(7, 1, 3)))),
+    (ENDS[9], ENDS[11], crossing(KICK_R, SLIDE_R, STAND_R, "R")),
+    (ENDS[11], CUT, versus(VERSUS_R, dict(head=(-1, 2, 6), neck=(0, 1, 7)), dict(head=(-5, 7, 17)))),
+]
+
+
+def clip(sections):
+    keys = []
+    for i, (first, last, move) in enumerate(sections):
+        for f in range(first - (MARGIN if i else 0), last + (MARGIN if i + 1 < len(sections) else 0) + 1):
+            keys.append((f - sections[0][0] + GAP * i, move(f)))
     return {"Intro2": dict(frames=keys[-1][0], loop=False, keys=keys)}

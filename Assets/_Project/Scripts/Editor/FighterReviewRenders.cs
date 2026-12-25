@@ -203,7 +203,7 @@ namespace ConceptHaus.Fighting.Editor
             }
             yield return true;
             _runner.Configure(new MatchSetup { Mode = GameMode.VsCpu, P1Character = 0, P2Character = 1, CpuLevel = 3 });
-            int frames = Mathf.CeilToInt(MatchIntro.Length * Fps) - 1;
+            int frames = Mathf.CeilToInt(MatchIntro.First.Length * Fps) - 1;
             for (int i = 0; i < frames; i++)
             {
                 // the runner adds real time to its clock; pin it to the captured frame instead
@@ -241,7 +241,7 @@ namespace ConceptHaus.Fighting.Editor
                 yield return true;
 
                 // walk-in on the spot, then the entrance clip and a short hold
-                const float walk = MatchIntro.SplitTime;
+                const float walk = WalkInIntro.SplitTime;
                 float length = walk + IntroLength(keys) + 0.6f;
                 for (int i = 0; i < length * Fps; i++)
                 {
