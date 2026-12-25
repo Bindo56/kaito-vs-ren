@@ -12,13 +12,13 @@ import bpy, sys, os, json, shutil
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
-from open_palms import open_palms, pad_palms, tuck_skin, cover_skin, fist_flesh
+from open_palms import open_palms, pad_palms, tuck_skin, cover_skin, round_fingers, fist_flesh
 from proportions import reshape
 
 A = sys.argv[sys.argv.index("--") + 1:]; DST = A[0]; ONLY = A[1].split(",") if len(A) > 1 else None; os.makedirs(os.path.join(DST, "Textures"), exist_ok=True)
 log = logger(os.path.join(HERE, "out", "export_log.txt"))
 rig = bpy.data.objects["FighterRig"]; body = bpy.data.objects["Body"]
-open_palms(bpy.data.objects); pad_palms(body, rig); cover_skin(body, rig); tuck_skin(body, rig); fist_flesh(body, rig)
+open_palms(bpy.data.objects); pad_palms(body, rig); cover_skin(body, rig); tuck_skin(body, rig); round_fingers(body); fist_flesh(body, rig)
 reshape(rig)                                                 # last: the steps above measure the original hands
 HIDE = {"Under_Trousers": 1, "Under_Jacket": 2, "Under_Gloves": 4, "Under_Wraps": 8,
         "Under_Trousers_Ren": 16, "Under_Coat_Ren": 32, "Under_Gauntlets_Ren": 64, "Under_Wraps_Ren": 128, "Under_ArmBand_Ren": 256}

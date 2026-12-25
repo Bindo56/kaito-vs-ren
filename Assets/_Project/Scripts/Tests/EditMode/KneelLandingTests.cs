@@ -88,6 +88,14 @@ namespace ConceptHaus.Fighting.Tests
 
             public Vector3 Bone(HumanBodyBones bone) => _views[0].Model.GetBoneTransform(bone).position;
 
+            /// <summary>How deep the head is in the opponent's trunk or head, in metres.</summary>
+            public float HeadInOther()
+            {
+                Vector3 head = BodyClearance.Shape.Of(_views[0].Model).HeadMiddle;
+                var other = BodyClearance.Shape.Of(_views[1].Model);
+                return Mathf.Max(other.OutOfTrunk(head, 0.11f).magnitude, other.OutOfHead(head, 0.11f).magnitude);
+            }
+
             public Vector3[] Pose() => new[]
             {
                 Bone(HumanBodyBones.Hips), Bone(HumanBodyBones.Head), Bone(HumanBodyBones.RightLowerLeg), Bone(HumanBodyBones.LeftFoot),
@@ -263,6 +271,19 @@ namespace ConceptHaus.Fighting.Tests
             }
         }
 
+        /// <summary>The bowed head stays out of the opponent, from the touchdown until the fighter is up again.</summary>
+        [Test]
+        public void HeadStaysClear_OfTheOpponent([ValueSource(nameof(Fighters))] string fighter, [Values(false, true)] bool fromRight)
+        {
+            using var stage = new Stage(fighter);
+            var h = JumpIn(fighter, InputBits.MP, 190, fromRight: fromRight, stage: stage);
+            for (int i = 0; i < 42; i++)
+            {
+                if (i > 0) { h.Step(1); stage.Draw(h); }
+                Assert.Less(stage.HeadInOther(), 0.03f, $"head in the opponent {i} frames after landing");
+            }
+        }
+
         [Test]
         public void Rising_GoesIntoTheStanceWithoutAJump([ValueSource(nameof(Fighters))] string fighter)
         {
@@ -274,7 +295,7 @@ namespace ConceptHaus.Fighting.Tests
                 h.Step(1);
                 stage.Draw(h);
                 var now = stage.Pose();
-                float limit = i < 3 ? 0.305f : 0.16f; // the drop itself is as fast as the fall it comes out of
+                float limit = i < 3 ? 0.28f : i == 3 ? 0.2f : 0.16f; // the drop is as fast as the fall it comes out of, and throws the head on down
                 for (int p = 0; p < now.Length; p++) Assert.Less(Vector3.Distance(last[p], now[p]), limit, $"point {p} on frame {i}, {stage.Key}");
                 last = now;
             }

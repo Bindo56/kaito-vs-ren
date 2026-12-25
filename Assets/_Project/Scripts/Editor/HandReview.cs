@@ -149,6 +149,14 @@ namespace ConceptHaus.Fighting.Editor
             return shape;
         }
 
+        /// <summary>The way the hips face, in degrees about the vertical, to tell a spin of the body from a roll of the arm.</summary>
+        static float Heading(Animator model, Transform space)
+        {
+            Vector3 across = space.InverseTransformPoint(model.GetBoneTransform(HumanBodyBones.RightUpperLeg).position)
+                           - space.InverseTransformPoint(model.GetBoneTransform(HumanBodyBones.LeftUpperLeg).position);
+            return Mathf.Atan2(-across.z, across.x) * Mathf.Rad2Deg;
+        }
+
         public static Hand Measure(Animator model, Transform space, bool left)
         {
             Vector3 At(HumanBodyBones l, HumanBodyBones r) => space.InverseTransformPoint(model.GetBoneTransform(left ? l : r).position);
@@ -159,6 +167,13 @@ namespace ConceptHaus.Fighting.Editor
             h.Thumb = Vector3.ProjectOnPlane(index - little, h.Knuckles).normalized;
             h.Palm = Vector3.Cross(h.Knuckles, h.Thumb) * (left ? -1f : 1f);
             return h;
+        }
+
+        /// <summary>For batch mode: runs the options in CH_HANDS; with CH_BUILD=1 the fighters are put together again first.</summary>
+        public static void RunBatch()
+        {
+            if (System.Environment.GetEnvironmentVariable("CH_BUILD") == "1") ModularCharacterBuilder.BuildBoth();
+            Debug.Log("review: " + Run(System.Environment.GetEnvironmentVariable("CH_HANDS")));
         }
 
         public static string Run(string options)
@@ -190,7 +205,7 @@ namespace ConceptHaus.Fighting.Editor
             var rt = new RenderTexture(Tile, Tile, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             cam.targetTexture = rt;
 
-            var csv = new StringBuilder("fighter,key,frame,phase,hand,bend,knF,knU,knR,thF,thU,thR,paF,paU,paR,foF,foU,foR,wF,wU,wR\n");
+            var csv = new StringBuilder("fighter,key,frame,phase,hand,bend,knF,knU,knR,thF,thU,thR,paF,paU,paR,foF,foU,foR,wF,wU,wR,heading,kF,kU,kR,hF,hU,hR\n");
             var fists = new StringBuilder("fighter,key,frame,phase,hand,index,middle,ring,little,thumb,thumbOver,hole\n");
             int count = 0;
             try
@@ -215,8 +230,11 @@ namespace ConceptHaus.Fighting.Editor
                             {
                                 var h = Measure(view.Model, view.transform, side == 0);
                                 Vector3 w = view.transform.InverseTransformPoint(view.Model.GetBoneTransform(side == 0 ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand).position);
+                                Vector3 Place(HumanBodyBones bone) => view.transform.InverseTransformPoint(view.Model.GetBoneTransform(bone).position);
+                                Vector3 knuckle = Place(side == 0 ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal), head = Place(HumanBodyBones.Head);
                                 csv.AppendLine(string.Join(",", name, e.key, frame, phase, side == 0 ? "L" : "R", h.Bend.ToString("0", CultureInfo.InvariantCulture),
-                                    Text(h.Knuckles), Text(h.Thumb), Text(h.Palm), Text(h.Forearm), Text(w)));
+                                    Text(h.Knuckles), Text(h.Thumb), Text(h.Palm), Text(h.Forearm), Text(w), Heading(view.Model, view.transform).ToString("0", CultureInfo.InvariantCulture),
+                                    Text(knuckle), Text(head)));
                                 if (shapes)
                                 {
                                     var f = MeasureShape(view.Model, outfit, side == 0);

@@ -14,6 +14,8 @@ from clips_moves import AIR
 
 TOUCHDOWN = 8
 
+# The legs stop first. Back, head and free arm come in after them: still up on HIT, thrown down past the pose on LOW, back on REST.
+
 # rest joints of the shared rig, armature space
 HIPS, HIP_R, ANKLE_R = Vector((0.0, 0.0, 0.87)), Vector((-0.09, 0.0, 0.87)), Vector((-0.172, 0.055, 0.09))
 THIGH, SHIN = 0.4016, 0.3877
@@ -101,11 +103,11 @@ REACH = merged(FALL, hips=(0.0, 0.03, -0.13), hips_rot=(16, 0, 10), spine=(16, 0
 TOUCH = merged(REACH, hips=(0.0, 0.08, -0.27), hips_rot=(22, 0, 14), spine=(20, 0, 6), chest=(10, 0, 6), neck=(-10, 0, -8), head=(-6, 0, -8),
                arm_L=dict(reach=(0.52, 0.10, 0.98)), arm_R=dict(reach=(-0.13, -0.34, 0.37), hand=(0.0, -0.3, -0.95), knuckles=(1, 0, 0)),
                leg_L=FRONT, leg_R=dict(ankle=(0.0, 0.345, 0.115), pole=(-0.1, -1, -0.4), foot=(0.0, -1.0), pitch=-45))
-HIT = merged(TOUCH, hips=(0.0, 0.14, 0.0), hips_rot=(28, -4, 18), spine=(22, -4, 6), chest=(12, -4, 6), neck=(-6, 0, -10), head=(2, 0, -8),
-             arm_R={**FLOOR_FIST, "reach": (-0.10, -0.19, 0.20)}, arm_L=dict(reach=(0.50, 0.20, 0.92)))
-LOW = merged(HIT, hips=(0.0, 0.30, 0.0), hips_rot=(34, -6, 20), spine=(26, -6, 6), chest=(14, -6, 6), neck=(-6, 0, -12), head=(4, 0, -10),
-             arm_R=FLOOR_FIST, arm_L=dict(reach=(0.54, 0.26, 0.90), hand=(0.6, 0.5, 0.0)))
-REST = merged(LOW, hips=(0.0, 0.25, 0.0), hips_rot=(30, -6, 20), spine=(24, -6, 6), neck=(-16, 4, -14), head=(-22, 4, -14),
+HIT = merged(TOUCH, hips=(0.0, 0.14, 0.0), hips_rot=(24, -4, 18), spine=(16, -4, 6), chest=(8, -4, 6), neck=(-14, 0, -10), head=(-10, 0, -8),
+             arm_R={**FLOOR_FIST, "reach": (-0.10, -0.19, 0.20)}, arm_L=dict(reach=(0.52, 0.14, 1.08)))
+LOW = merged(HIT, hips=(0.0, 0.30, 0.0), hips_rot=(36, -6, 20), spine=(31, -6, 6), chest=(18, -6, 6), neck=(4, 0, -12), head=(16, 0, -10),
+             arm_R=FLOOR_FIST, arm_L=dict(reach=(0.54, 0.28, 0.78), hand=(0.6, 0.5, -0.3)))
+REST = merged(LOW, hips=(0.0, 0.25, 0.0), hips_rot=(30, -6, 20), spine=(23, -6, 6), chest=(12, -6, 6), neck=(-16, 4, -14), head=(-22, 4, -14),
               arm_L=dict(reach=(0.53, 0.22, 0.95)))
 LOOK = merged(REST, hips=(0.0, 0.24, 0.0), spine=(22, -6, 6), neck=(-26, 4, -14), head=(-38, 4, -14))
 PUSH = merged(STANCE, hips=(0.0, 0.07, -0.28), hips_rot=(12, 0, 0), spine=(15, 0, 0), chest=(6, 0, 0), neck=(-12, 0, 0), head=(-14, 0, 0),
@@ -122,10 +124,10 @@ SHARED = dict(fall=FALL, reach=REACH, touch=TOUCH, hit=HIT, low=LOW, rest=REST, 
 KAITO = {**SHARED, "beats": (1, 4, 9, 14, 23, 34)}
 
 # Fire: slams in lower and wider, the free arm thrown high, holds it a moment longer.
-_LOW_R = merged(LOW, hips=(0.0, 0.32, 0.0), hips_rot=(38, -9, 24), spine=(28, -8, 8),
-                arm_L=dict(reach=(0.56, 0.24, 1.10), hand=(0.6, 0.5, 0.3)))
-_REST_R = merged(_LOW_R, hips=(0.0, 0.27, 0.0), hips_rot=(33, -8, 24), spine=(26, -8, 8), neck=(-16, 6, -16), head=(-20, 6, -16),
+_LOW_R = merged(LOW, hips=(0.0, 0.32, 0.0), hips_rot=(40, -9, 24), spine=(33, -8, 8),
+                arm_L=dict(reach=(0.58, 0.26, 0.94), hand=(0.6, 0.5, 0.0)))
+_REST_R = merged(_LOW_R, hips=(0.0, 0.27, 0.0), hips_rot=(33, -8, 24), spine=(25, -8, 8), chest=(12, -6, 6), neck=(-16, 6, -16), head=(-20, 6, -16),
                  arm_L=dict(reach=(0.54, 0.20, 1.15)))
 REN = {**SHARED, "low": _LOW_R, "rest": _REST_R, "look": merged(_REST_R, hips=(0.0, 0.26, 0.0), neck=(-26, 6, -16), head=(-38, 6, -16)),
-       "touch": merged(TOUCH, arm_L=dict(reach=(0.54, 0.06, 1.10))), "hit": merged(HIT, arm_L=dict(reach=(0.54, 0.16, 1.06))),
+       "touch": merged(TOUCH, arm_L=dict(reach=(0.54, 0.04, 1.20))), "hit": merged(HIT, arm_L=dict(reach=(0.54, 0.10, 1.24))),
        "beats": (1, 4, 9, 17, 26, 37)}

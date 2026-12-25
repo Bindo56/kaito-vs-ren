@@ -407,7 +407,8 @@ def main(path):
 
         mask = texture("T_Skin_Mask"); mask[..., 1] *= 1 - .55 * np.clip(valley, 0, 1)
         mask[..., 2] = np.clip(.5 + height / .024, 0, 1) * (1 - away) + .5 * away
-        mask[..., 3] = np.clip(mask[..., 3] + .07 * ridge + .05 * blue - .10 * np.clip(valley, 0, 1), .1, .8)
+        matte = np.clip(mask[..., 3] / .1, 0, 1)                # the armpits stay as dull as build_skin.py made them
+        mask[..., 3] = matte * np.clip(mask[..., 3] + .07 * ridge + .05 * blue - .10 * np.clip(valley, 0, 1), .1, .8)
         save(f"T_Skin_{own}Mask_Depth", mask)
 
 

@@ -99,7 +99,7 @@ namespace ConceptHaus.Fighting.Tests
         {
             var h = Hit("Kaito", InputBits.HP, 115);
             Assert.IsTrue(ContactCorrection.Weights(h.P1, h.Data.P1, h.P2, out float first, out _));
-            Assert.AreEqual(0.5f, first, 1e-4f);
+            Assert.AreEqual(0.85f, first, 1e-4f, "nearly there on the first frame, when the body snaps away");
             h.Step(1);
             ContactCorrection.Weights(h.P1, h.Data.P1, h.P2, out float second, out float early);
             Assert.AreEqual(1f, second, 1e-4f, "on the body by the second frame of the freeze");

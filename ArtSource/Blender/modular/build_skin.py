@@ -177,7 +177,10 @@ col *= (1 - .10 * (1 - ao))[..., None]
 sm = .44 + .05 * n2 + .05 * n3 - .10 * np.clip(.5 - pore, 0, .5)
 sm += .14 * blob((0, -.11, 1.70), (.035, .05, .025)) + .15 * blob((0, -.135, 1.62), (.012, .03, .02)) + .20 * L
 sm += .06 * ramp(z, 1.05, 1.25) * ramp(z, 1.56, 1.46) - .20 * cav - .18 * scalp - .08 * beard
-mask = np.stack([np.zeros_like(sm), ao, np.zeros_like(sm), np.clip(sm, .1, .8)], 2)
+# the armpit is matte: with the arm up it is seen edge on, and shiny skin there mirrors the whole bright sky
+A_ = J["LeftUpperArm"]; pit = np.clip(1.7 * blob((A_[0] - .005, A_[1] + .01, A_[2] - .095), (.075, .075, .085)), 0, 1)
+sm *= 1 - pit
+mask = np.stack([np.zeros_like(sm), ao, np.zeros_like(sm), np.clip(sm, .1 * (1 - pit), .8)], 2)
 SIZE = 1024                                                 # final texture size; baked larger and averaged down so it stays clean
 def shrink(a):
     k = N // SIZE; return a.reshape(SIZE, k, SIZE, k, -1).mean((1, 3)) if k > 1 else a

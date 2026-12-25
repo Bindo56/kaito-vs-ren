@@ -27,7 +27,7 @@ THUMB_SCALE = 0.6
 # FIST is closed: every joint folded, the fingertips on the palm, the thumb across the index and middle fingers.
 # LOOSE is a hand that is only partly closed; fist amounts up to FIRM_FROM are a share of it, and from there it tightens into FIST.
 FIST = {
-    "ThumbProximal": (0.9869, -0.1192, -0.0019, 0.1089), "ThumbIntermediate": (0.9346, 0.0230, 0.0787, 0.3462), "ThumbDistal": (0.8421, 0.0440, 0.0741, 0.5324),
+    "ThumbProximal": (0.9257, -0.0185, 0.0702, 0.3714), "ThumbIntermediate": (0.9874, 0.0054, 0.0818, 0.1357), "ThumbDistal": (0.9374, 0.0269, 0.0819, 0.3375),
     "IndexProximal": (0.7346, 0.6279, -0.1377, 0.2173), "IndexIntermediate": (0.5370, 0.8291, -0.0320, 0.1521), "IndexDistal": (0.7585, 0.6407, -0.0382, 0.1130),
     "MiddleProximal": (0.7413, 0.6447, -0.1157, 0.1465), "MiddleIntermediate": (0.5626, 0.7927, -0.0812, 0.2202), "MiddleDistal": (0.7641, 0.6173, -0.0955, 0.1610),
     "RingProximal": (0.7387, 0.6466, -0.0555, 0.1821), "RingIntermediate": (0.5682, 0.7674, -0.0991, 0.2802), "RingDistal": (0.7676, 0.5961, -0.1166, 0.2048),
@@ -42,6 +42,7 @@ LOOSE = {
     "LittleProximal": (0.6422, 0.7610, 0.0416, 0.0823), "LittleIntermediate": (0.7332, 0.5983, -0.1305, 0.2957), "LittleDistal": (0.7948, 0.5328, -0.1361, 0.2568),
 }
 # Furthest the knuckles may point away from the line of the forearm, degrees: a closed fist, and what an open hand adds.
+# A hand on its way to a fist (from FIRM_FROM) already keeps its wrist as straight as one.
 FIST_BEND, OPEN_BEND = 8.0, 45.0
 # Forearm roll over a clip (Poser._rolls): degrees either way the forearm turns freely, how strongly a frame holds on to the roll it
 # asks for, the same for a pose that names no knuckle line, and how strongly neighbouring frames hold together.
@@ -90,6 +91,7 @@ class Poser:
         self.rig = rig
         self.bones = rig.data.bones
         self.rest = {b.name: b.matrix_local.copy() for b in self.bones}
+        self.keyed = {}  # last rotation keyed for each bone, and in which action
 
     def _inherit(self, name, posed):
         """Armature-space matrix a bone would have with an identity basis, given its parent's posed matrix."""
@@ -186,13 +188,14 @@ class Poser:
 
     def _rolls(self, keys):
         """The upper arm and forearm rolls of a whole clip, chosen together: each frame near the roll its pose asks for,
-        without the arm ever flipping from one frame to the next. Strike frames ("firm") keep theirs."""
+        without the arm ever flipping from one frame to the next. Strike frames ("firm") keep theirs.
+        Seen from the body: an arm that kept still while the body spins under it would wind itself up."""
         out = [(f, dict(p)) for f, p in keys]
         frames = [f for f, _ in keys]
         for side in ("Left", "Right"):
             arm = f"arm_{side[0]}"
             for control, wanted_at in (("spin", self._wanted_hinge), ("roll", self._wanted_roll)):
-                path = self._path(frames, [wanted_at(side, p) for _, p in out], [p.get("firm", 1.0) for _, p in keys])
+                path = self._path(frames, [wanted_at(side, {**p, "turn": 0.0}) for _, p in out], [p.get("firm", 1.0) for _, p in keys])
                 for (_, p), value in zip(out, path):
                     if arm in p:
                         p[arm] = {**p[arm], control: value}
@@ -350,7 +353,7 @@ class Poser:
             posed[f"{s}Shoulder"] = m
             self._raise_collar(s, posed, spec)
             claw = _claw_weight(pose, s[0])
-            limit = FIST_BEND + OPEN_BEND * (1.0 - min(max(pose.get(f"fist_{s[0]}", 1.0), 0.0), 1.0))
+            limit = FIST_BEND + OPEN_BEND * max(0.0, 1.0 - max(pose.get(f"fist_{s[0]}", 1.0), 0.0) / FIRM_FROM)
             if "reach" in spec:  # two-bone IK: put the wrist on a point, elbow toward the pole
                 spec = dict(spec)
                 up = self._inherit(f"{s}UpperArm", posed)
@@ -505,11 +508,15 @@ class Poser:
             loc, rot, _ = (inherited.inverted() @ posed[b.name]).decompose()
             rot = rot @ self._curl(b.name, pose)
             pb.rotation_mode = 'QUATERNION'
+            if self.rig.animation_data.action == self.keyed.get("action"):
+                rot.make_compatible(self.keyed.get(b.name, rot))  # the same turn has two signs: a switch between keys spins the bone
+            self.keyed[b.name] = rot
             pb.rotation_quaternion = rot
             pb.keyframe_insert("rotation_quaternion", frame=frame)
             if b.name == "Hips":
                 pb.location = loc
                 pb.keyframe_insert("location", frame=frame)
+        self.keyed["action"] = self.rig.animation_data.action
 
 
 def _finger_parts(name):

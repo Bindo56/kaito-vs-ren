@@ -29,7 +29,7 @@ HR_DIG = merged(RF_HIT, hips=(-0.01, -0.32, -0.26), spine=(16, 0, 10), chest=(6,
                 arm_R=dict(reach=(-0.08, -0.965, 1.10), elbow=(-0.7, 0.0, -0.9), hand=(0.0, -1.0, 0.2), knuckles=(-1, 0, 0.15)),
                 leg_L=dict(ankle=(0.06, -0.56, 0.0), pole=(0.4, -1, 0.0), pitch=0), leg_R=dict(ankle=(-0.10, 0.12, 0.08), pitch=-34))
 HR_LOW = merged(HR_DIG, hips=(-0.01, -0.34, -0.18), spine=(6, 0, 12), chest=(0, 0, 12),
-                arm_R=dict(reach=(-0.08, -0.925, 1.28), elbow=(-0.5, -0.3, -1), hand=(0.0, -0.45, 0.9)))
+                arm_R=dict(reach=(-0.08, -0.925, 1.28), elbow=(-0.5, -0.3, -1), hand=(0.0, -0.45, 0.9), knuckles=(-0.8, -0.5, 0)))
 HR_MID = merged(RF_HIT, hips=(-0.01, -0.36, -0.02), arm_R=dict(reach=(-0.08, -0.895, 1.50)))
 HR_TOP = merged(RF_HIT, hips=(-0.01, -0.36, 0.10), spine=(-6, 0, 14), chest=(-8, 0, 14), arm_R=dict(reach=(-0.07, -0.825, 1.72)),
                 leg_L=dict(ankle=(0.12, -0.44, 0.50)), leg_R=dict(ankle=(-0.12, 0.04, 0.16)))

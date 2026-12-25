@@ -59,6 +59,22 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
+        public void IntoAKnockdown_AHitSnaps_AndALandingFlows()
+        {
+            var shipped = AssetDatabase.LoadAssetAtPath<AnimationBlendTable>("Assets/_Project/ScriptableObjects/Animation/BlendTable.asset");
+            Assert.IsNotNull(shipped, "shipped blend table");
+            foreach (var table in new[] { AnimationBlendTable.Defaults, shipped })
+            {
+                foreach (var from in AllFrom)
+                    foreach (string key in new[] { FighterAnimationSet.Keys.Knockdown, FighterAnimationSet.Keys.KnockdownBody, FighterAnimationSet.Keys.KnockdownLeg })
+                        Assert.AreEqual(0, table.FramesFor(from, "Idle", BlendCategory.Down, key), $"{from} > {key}");
+                Assert.AreEqual(3, table.FramesFor(BlendCategory.Reaction, "AirHit", BlendCategory.Down, FighterAnimationSet.Keys.KnockdownLand), "juggle > floor");
+                Assert.AreEqual(5, table.FramesFor(BlendCategory.Attack, "ThrowHold", BlendCategory.Reaction, FighterAnimationSet.Keys.ThrowTech), "grip > escape");
+                Assert.AreEqual(5, table.FramesFor(BlendCategory.Reaction, "ThrowVictim", BlendCategory.Down, FighterAnimationSet.Keys.KnockdownLand), "throw > floor");
+            }
+        }
+
+        [Test]
         public void Table_StartingValues()
         {
             var t = AnimationBlendTable.Defaults;

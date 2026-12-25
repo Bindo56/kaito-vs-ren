@@ -21,8 +21,8 @@ namespace ConceptHaus.Fighting.View
         public const int BackReleaseFrame = 20;
         /// <summary>A back throw carries the victim past the thrower between these frames.</summary>
         const int TurnFrom = 8, TurnTo = 26;
-        /// <summary>Frames of a tech in which the hands meet.</summary>
-        const int TechFrames = 3;
+        /// <summary>A tech: frames over which the pose of the grab goes over into it, and the frames between which the palms part again.</summary>
+        const int TechEase = 6, PartFrom = 7, PartTo = 13;
         /// <summary>Furthest a palm of a tech moves from where the clip has it, in metres.</summary>
         const float MaxReach = 0.35f;
         /// <summary>Middle of a gripping palm above the cloth, in metres; and of the victim's hand off the middle of the forearm it clings to.</summary>
@@ -62,37 +62,76 @@ namespace ConceptHaus.Fighting.View
             }
 
             float hold = HoldShare(v);
+            if (!back) KeepFeetOut(victim, thrower, f.Facing, facing, hold, frame);
             if (hold > 0f) Grip(thrower, victim, facing, hold);
             KeepOut(thrower, victim, carried);
             float cling = Smooth((frame + 1) / 7f) * (1f - Smooth((frame - (release - ClingFade)) / (float)ClingFade));
             if (cling > 0f) Cling(victim, thrower, cling);
             KeepOut(victim, thrower, carried);
-            if (!back) KeepFeetOut(victim, thrower, f.Facing, 1f - Smooth((frame - ReleaseFrame) / (float)(SettleFrame - ReleaseFrame)));
         }
 
-        /// <summary>Half the thickness of an ankle, and the furthest a leg is moved, in metres.</summary>
-        const float AnkleRound = 0.09f, MaxLegMove = 0.35f;
+        /// <summary>Half the thickness of an ankle, of the ball of the foot and of the toes, and the furthest a leg is moved, in metres.</summary>
+        const float AnkleRound = 0.09f, BallRound = 0.07f, ToeRound = 0.04f, MaxLegMove = 0.35f;
+        /// <summary>Furthest a held body tilts in one step, in radians.</summary>
+        const float MaxTilt = 0.2f;
+        /// <summary>Frames after the release over which the tilt goes over into plain distance.</summary>
+        const int TiltFrames = 8;
 
-        /// <summary>Swings the feet of a victim falling forwards in front of the thrower's hips and thighs instead of through them.</summary>
-        static void KeepFeetOut(FighterView victim, FighterView thrower, int facing, float weight)
+        /// <summary>
+        /// Swings the feet of a victim falling forwards in front of the thrower's hips and thighs instead of through them; what a
+        /// straight leg cannot give, the body does: it tilts about the hands while they <paramref name="hold"/> it and moves away
+        /// once it is free. For as long as the victim is in the air: the feet are clear again before it lands.
+        /// </summary>
+        static void KeepFeetOut(FighterView victim, FighterView thrower, int facing, Vector3 front, float hold, int frame)
         {
-            if (weight <= 0f) return;
+            SwingFeetOut(victim, thrower, facing);
+            var body = BodyClearance.Shape.Of(thrower.Model);
+            float Left() => Mathf.Max(FootInside(victim.Model, body, true, facing), FootInside(victim.Model, body, false, facing));
+            // the tilt outlasts the grip, or the feet would whip back on the frame it opens
+            float tilt = Mathf.Max(hold, 1f - Smooth((float)(frame - ReleaseFrame) / TiltFrames));
+            for (int i = 0; i < 3 && tilt > 0f; i++)
+            {
+                float left = Left();
+                if (left < 0.002f) break;
+                GripPoints(thrower.Model, victim.Model, front, out var a, out var b);
+                Vector3 pivot = (a + b) * 0.5f;
+                Vector3 feet = (victim.Model.GetBoneTransform(HumanBodyBones.LeftFoot).position + victim.Model.GetBoneTransform(HumanBodyBones.RightFoot).position) * 0.5f;
+                // the turn that carries the feet along the facing: up or down does not matter, the sign follows where they are
+                float arm = pivot.y - feet.y;
+                if (Mathf.Abs(arm) < 0.3f) break;
+                float angle = Mathf.Clamp(left / arm, -MaxTilt, MaxTilt) * facing * Mathf.Rad2Deg * tilt;
+                victim.transform.RotateAround(pivot, Vector3.forward, angle);
+            }
+            if (hold < 1f) victim.transform.position += new Vector3(Left() * (1f - hold) * facing, 0f, 0f);
+        }
+
+        /// <summary>How far along the thrower's facing a foot has to go to be out of the thrower's body, in metres.</summary>
+        static float FootInside(Animator victim, in BodyClearance.Shape body, bool left, int facing)
+        {
+            Vector3 ankle = victim.GetBoneTransform(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot).position;
+            var toes = victim.GetBoneTransform(left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes);
+            Vector3 ball = toes.position, tip = BodyClearance.ToeTip(toes, left);
+            float move = 0f;
+            for (int n = 0; n < 16 && move < MaxLegMove; n++)
+            {
+                Vector3 on = new Vector3(move * facing, 0f, 0f);
+                float deep = Mathf.Max(body.Out(ankle + on, AnkleRound).magnitude, body.Out(ball + on, BallRound).magnitude, body.Out(tip + on, ToeRound).magnitude);
+                if (deep < 0.002f) break;
+                move += deep;
+            }
+            return Mathf.Min(move, MaxLegMove);
+        }
+
+        static void SwingFeetOut(FighterView victim, FighterView thrower, int facing)
+        {
             var body = BodyClearance.Shape.Of(thrower.Model);
             for (int i = 0; i < 2; i++)
             {
                 bool left = i == 0;
                 Vector3 ankle = victim.Model.GetBoneTransform(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot).position;
-                Vector3 toes = victim.Model.GetBoneTransform(left ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes).position;
-                float move = 0f;
-                for (int n = 0; n < 12 && move < MaxLegMove; n++)
-                {
-                    Vector3 on = new Vector3(move * facing, 0f, 0f);
-                    float deep = Mathf.Max(body.Out(ankle + on, AnkleRound).magnitude, body.Out(toes + on, AnkleRound).magnitude);
-                    if (deep < 0.002f) break;
-                    move += deep;
-                }
+                float move = FootInside(victim.Model, body, left, facing);
                 if (move <= 0f) continue;
-                var at = Unmirror(victim, out var scale).MultiplyPoint3x4(ankle + new Vector3(Mathf.Min(move, MaxLegMove) * weight * facing, 0f, 0f));
+                var at = Unmirror(victim, out var scale).MultiplyPoint3x4(ankle + new Vector3(move * facing, 0f, 0f));
                 var foot = victim.Model.GetBoneTransform(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
                 var turn = foot.rotation;
                 ContactCorrection.TwoBone(victim.Model.GetBoneTransform(left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg),
@@ -262,19 +301,37 @@ namespace ConceptHaus.Fighting.View
             view.transform.localScale = scale;
         }
 
-        /// <summary>A tech: both fighters' palms meet half way for the first frames, and never cross.</summary>
+        /// <summary>Where a picture showed a fighter: the feet, and both palms.</summary>
+        public struct Shown
+        {
+            public bool Valid;
+            public Vector3 Body, Left, Right;
+        }
+
+        /// <summary>Remembers the picture just drawn, for a tech to start from.</summary>
+        public static Shown Remember(FighterView view) =>
+            new Shown { Valid = true, Body = view.transform.position, Left = PalmOf(view.Model, true), Right = PalmOf(view.Model, false) };
+
+        /// <summary>
+        /// A tech: both fighters come out of the grip as the last picture showed it, over a few frames instead of the one
+        /// the sim pushes them apart in; the palms meet half way and part again.
+        /// </summary>
         static void Slap(FighterView view, in FighterState f, in FighterState other)
         {
             float half = SimSpace.ToMeters(other.X - f.X) * f.Facing * 0.5f;
             if (half <= 0f) return;
-            float meet = f.ActionFrame <= TechFrames ? 1f : 0f;
+            Vector3 at = SimSpace.ToWorld(f.X, f.Y);
+            float into = view.BeforeTech.Valid ? Smooth(f.ActionFrame / (float)TechEase) : 1f;
+            view.transform.position = Vector3.Lerp(view.BeforeTech.Body, view.transform.position, into);
+            float meet = 1f - Smooth((f.ActionFrame - PartFrom) / (float)(PartTo - PartFrom));
             for (int i = 0; i < 2; i++)
             {
                 var knuckles = view.Model.GetBoneTransform(i == 0 ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal);
-                float ahead = (knuckles.position.x - view.transform.position.x) * f.Facing;
+                float ahead = (knuckles.position.x - at.x) * f.Facing;
                 float move = half - ahead;
-                if (move > 0f) move = move <= MaxReach ? move * meet : 0f;
-                Take(view, i == 0, PalmOf(view.Model, i == 0) + new Vector3(move * f.Facing, 0f, 0f), 1f, MaxReach);
+                if (move > 0f) move = Mathf.Min(move, MaxReach) * meet * (1f - Smooth((move - MaxReach) / MaxReach));
+                Vector3 palm = PalmOf(view.Model, i == 0) + new Vector3(Mathf.Max(move, -MaxReach) * f.Facing, 0f, 0f);
+                Take(view, i == 0, Vector3.Lerp(i == 0 ? view.BeforeTech.Left : view.BeforeTech.Right, palm, into), 1f, 1f);
             }
         }
 

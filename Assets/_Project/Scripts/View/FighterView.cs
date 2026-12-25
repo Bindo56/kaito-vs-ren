@@ -172,6 +172,10 @@ namespace ConceptHaus.Fighting.View
             p2.ApplyKnock(s.P2, s.P1);
             p1.ApplyStepBack(s.P1, data.P1, s.P2);
             p2.ApplyStepBack(s.P2, data.P2, s.P1);
+            p1.MeasureRoom(s.P1, data.P1, p2, s.P2, s);
+            p2.MeasureRoom(s.P2, data.P2, p1, s.P1, s);
+            p1.DrawInLimbs(s.P1);
+            p2.DrawInLimbs(s.P2);
             p1.ClearArms(s.P1);
             p2.ClearArms(s.P2);
             p1.ApplyContact(s.P1, data.P1, s.P2, p2);
@@ -180,6 +184,16 @@ namespace ConceptHaus.Fighting.View
             ThrowPose.Apply(p2, s.P2, p1, s.P1);
             p1.StandOnFloor(s.P1);
             p2.StandOnFloor(s.P2);
+            p1.RememberPicture(s.P1);
+            p2.RememberPicture(s.P2);
+        }
+
+        /// <summary>The last picture before a throw escape, which it starts from.</summary>
+        internal ThrowPose.Shown BeforeTech { get; private set; }
+
+        void RememberPicture(in FighterState f)
+        {
+            if (f.ActionId != ActionId.ThrowTech && model != null) BeforeTech = ThrowPose.Remember(this);
         }
 
         /// <summary>Up on its feet or in the air on its own: not lying, falling or in somebody's hands.</summary>
@@ -188,6 +202,29 @@ namespace ConceptHaus.Fighting.View
             var id = f.ActionId;
             return !(id == ActionId.Knockdown || id == ActionId.KO || id == ActionId.Thrown || id == ActionId.ThrowHold ||
                      id == ActionId.AirHit || id == ActionId.Crumple || id == ActionId.WallSplat);
+        }
+
+        readonly CloseQuarters _room = new CloseQuarters();
+
+        /// <summary>The limb the move on screen strikes with.</summary>
+        internal FighterAnimationSet.ContactLimb ContactLimb => _animator != null ? _animator.CurrentContactLimb : FighterAnimationSet.ContactLimb.None;
+
+        /// <summary>How far the left and right hand and the left and right foot are drawn in because the other fighter is close, in metres.</summary>
+        internal float DrawnIn(int limb) => _room.Shown(limb);
+
+        void MeasureRoom(in FighterState f, CharacterTable table, FighterView other, in FighterState o, in GameState s)
+        {
+            if (_animator != null && other._animator != null) _room.Measure(this, f, table, other, o, s);
+        }
+
+        /// <summary>Draws free arms and legs in that would cross the other fighter's. See <see cref="CloseQuarters"/>.</summary>
+        void DrawInLimbs(in FighterState f)
+        {
+            if (_animator == null) return;
+            var scale = transform.localScale;
+            transform.localScale = PoseScale(_baseScale, false); // solved unmirrored, like the contact
+            _room.Apply(model, f.Facing);
+            transform.localScale = scale;
         }
 
         /// <summary>Keeps the hands and forearms out of the fighter's own body. See <see cref="BodyClearance"/>.</summary>
@@ -273,7 +310,8 @@ namespace ConceptHaus.Fighting.View
                 left = ContactCorrection.KneelStep(_kneelFrom, ContactCorrection.KneelRoomShort(f), landed, _animator.LandingFrames);
             }
             else _kneelLast = -1;
-            _step = striking ? Mathf.Max(left, ContactCorrection.StepBack(f, character, victim, limb, _animator.CurrentContactRoom)) : left;
+            float step = striking ? ContactCorrection.StepBack(f, character, victim, limb, _animator.CurrentContactRoom) : left;
+            _step = step < 0f && left < 0.01f ? step : Mathf.Max(left, step); // below zero it drives in
             transform.position += new Vector3(-f.Facing * _step, 0f, 0f);
         }
 
@@ -302,11 +340,14 @@ namespace ConceptHaus.Fighting.View
             Vector3 shake = HitstopShake(victim, victimView.hitstopShake);
             // The victim's body line in this fighter's own space, then solved with the mirroring off.
             bool guard = victim.ActionId.IsBlockstun();
-            if (guard && weight > 0f && victim.HitZone != HitZone.Leg) ContactCorrection.LiftGuard(victimView.model, model, limb, weight);
+            if (guard && weight > 0f && (victim.HitZone != HitZone.Leg || !ContactCorrection.IsKick(limb))) ContactCorrection.LiftGuard(victimView.model, model, limb, weight);
             ContactCorrection.BodyLine(victimView.model, transform, shake, _bodyLine);
             transform.localScale = PoseScale(_baseScale, false);
             Vector3 tip = ContactCorrection.Solve(model, transform, limb, weight > 0f ? victim.HitZone : HitZone.Body, _bodyLine,
                 weight, creep, ContactCorrection.FollowThrough(f, character, victim, ContactCorrection.IsKick(limb)) + _step, guard, f.Airborne);
+            // the hips may have moved under the free arm, and a close opponent folds the striking one
+            bool both = limb == FighterAnimationSet.ContactLimb.BothHands;
+            BodyClearance.KeepArmsOutside(model, BodyClearance.Shape.Of(model), 1f, both || limb == FighterAnimationSet.ContactLimb.LeftHand, both || limb == FighterAnimationSet.ContactLimb.RightHand);
             transform.localScale = scale;
             if (victim.Hitstop > 0 && weight > 0f && weight < 1f) ContactPoint = transform.TransformPoint(tip);
         }

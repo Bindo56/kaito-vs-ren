@@ -144,6 +144,7 @@ namespace ConceptHaus.Fighting.View.Outfit
             var hidden = new bool[uv.Count];
             for (int i = 0; i < uv.Count; i++)
                 hidden[i] = ((int)Mathf.Round(uv[i].x) & mask) != 0;
+            var tucked = KeepARim(hidden);
 
             if (_maskedMesh == null)
             {
@@ -151,6 +152,7 @@ namespace ConceptHaus.Fighting.View.Outfit
                 _maskedMesh.name = _sourceMesh.name + " (outfit mask)";
                 _maskedMesh.hideFlags = HideFlags.DontSave;
             }
+            _maskedMesh.vertices = tucked;
             for (int s = 0; s < _sourceMesh.subMeshCount; s++)
             {
                 var tris = _sourceMesh.GetTriangles(s);
@@ -164,6 +166,50 @@ namespace ConceptHaus.Fighting.View.Outfit
                 _maskedMesh.SetTriangles(keep, s, false);
             }
             body.sharedMesh = _maskedMesh;
+        }
+
+        /// <summary>Rows of covered skin that stay past the edge of the cut, and how far each is tucked in further than the one before, in metres.</summary>
+        const int Rim = 2;
+        const float Tuck = 0.006f;
+
+        /// <summary>
+        /// A cuff or a hem stands off the skin, and a look in under it met the ragged edge of the cut. Takes a few rows of
+        /// covered skin off <paramref name="hidden"/> and returns the vertices with those rows drawn in, clear of the cloth.
+        /// </summary>
+        Vector3[] KeepARim(bool[] hidden)
+        {
+            var at = _sourceMesh.vertices;
+            var normals = _sourceMesh.normals;
+            // corners that share a spot are split along the texture seams: they go together
+            var spots = new Dictionary<Vector3Int, int>();
+            var spot = new int[at.Length];
+            for (int i = 0; i < at.Length; i++)
+            {
+                var key = Vector3Int.RoundToInt(at[i] * 20000f);
+                if (!spots.TryGetValue(key, out spot[i])) spots[key] = spot[i] = spots.Count;
+            }
+            var row = new int[spots.Count]; // 0 on show, then the rows under the cloth, counted from the edge
+            for (int i = 0; i < at.Length; i++) row[spot[i]] = hidden[i] ? int.MaxValue : row[spot[i]];
+            for (int i = 0; i < at.Length; i++) if (!hidden[i]) row[spot[i]] = 0;
+
+            var triangles = _sourceMesh.triangles;
+            for (int r = 1; r <= Rim; r++)
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    int a = spot[triangles[i]], b = spot[triangles[i + 1]], c = spot[triangles[i + 2]];
+                    if (Mathf.Min(row[a], row[b], row[c]) != r - 1) continue;
+                    if (row[a] > r) row[a] = r;
+                    if (row[b] > r) row[b] = r;
+                    if (row[c] > r) row[c] = r;
+                }
+            for (int i = 0; i < at.Length; i++)
+            {
+                int r = row[spot[i]];
+                if (!hidden[i] || r > Rim) continue;
+                hidden[i] = false;
+                if (r > 0 && i < normals.Length) at[i] -= normals[i] * (Tuck * r);
+            }
+            return at;
         }
 
         // ------------------------------------------------------------------ closed fists

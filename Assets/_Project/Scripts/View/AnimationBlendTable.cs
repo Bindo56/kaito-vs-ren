@@ -102,6 +102,8 @@ namespace ConceptHaus.Fighting.View
             {
                 // Impact reads on the contact frame: never fade into a reaction.
                 new CategoryRule(BlendCategory.Any, BlendCategory.Reaction, 0),
+                // The same for a hit that knocks down: the hit freeze would hold a fade half way, still in the stance.
+                new CategoryRule(BlendCategory.Any, BlendCategory.Down, 0),
                 // Guard goes up fast and comes down softly.
                 new CategoryRule(BlendCategory.Any, BlendCategory.Guard, 2),
                 new CategoryRule(BlendCategory.Guard, BlendCategory.Neutral, 4),
@@ -130,6 +132,9 @@ namespace ConceptHaus.Fighting.View
                 new CategoryRule(BlendCategory.Dash, BlendCategory.Neutral, 3),
                 new CategoryRule(BlendCategory.Down, BlendCategory.Neutral, 4),
                 new CategoryRule(BlendCategory.Down, BlendCategory.Attack, 2),
+                // One staged pose after another shows each as it is made. The entrance goes on in the very pose the walk-in
+                // ends in, with the hands on their way: a blend would hold them still for a moment.
+                new CategoryRule(BlendCategory.Pose, BlendCategory.Pose, 0),
                 // Out of the walk-in, entrance or victory pose into the fight.
                 new CategoryRule(BlendCategory.Pose, BlendCategory.Any, 4),
             };
@@ -138,14 +143,23 @@ namespace ConceptHaus.Fighting.View
                 // The stride can be anywhere when the walk stops.
                 new KeyRule(FighterAnimationSet.Keys.WalkForward, FighterAnimationSet.Keys.Idle, 5),
                 new KeyRule(FighterAnimationSet.Keys.WalkBack, FighterAnimationSet.Keys.Idle, 5),
+                // Out of the hands and onto the floor: the arms and legs are still flying.
+                new KeyRule(FighterAnimationSet.Keys.ThrowVictim, FighterAnimationSet.Keys.KnockdownLand, 5),
+                new KeyRule(FighterAnimationSet.Keys.BackThrowVictim, FighterAnimationSet.Keys.KnockdownLand, 5),
+                // An escape is no hit: the hands leave the grip and push off.
+                new KeyRule("", FighterAnimationSet.Keys.ThrowTech, 5),
+                // Out of a juggle onto the floor: no new hit, so it flows.
+                new KeyRule("", FighterAnimationSet.Keys.KnockdownLand, 3),
             };
         }
 
-        /// <summary>Adds the built-in rules for category pairs this table says nothing about; tuned ones stay.</summary>
+        /// <summary>Adds the built-in rules for category and key pairs this table says nothing about; tuned ones stay.</summary>
         public void AddMissingRules()
         {
             foreach (var rule in Defaults.rules)
                 if (!rules.Exists(r => r.from == rule.from && r.to == rule.to)) rules.Add(rule);
+            foreach (var key in Defaults.keys)
+                if (!keys.Exists(k => k.from == key.from && k.to == key.to)) keys.Add(key);
         }
 
         /// <summary>Crossfade frames from one state to the next, before any per-move clamp.</summary>
