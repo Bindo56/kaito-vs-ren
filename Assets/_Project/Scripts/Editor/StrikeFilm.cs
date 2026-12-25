@@ -35,6 +35,7 @@ namespace ConceptHaus.Fighting.Editor
     /// "match" films a whole match between two CPU players, from the walk-in to the winner: name|||level level|seconds at most.
     /// With a file after the name, "match" plays the exchanges written there instead: name|file|||seconds at most, see <see cref="MatchDirector"/>.
     /// "intro" films the end of the walk-in and the start of round 1 instead.
+    /// Names with "rise" go on until the defender is back on their feet.
     /// Names with "cut34" stop at that tick, in the middle of whatever goes on, for a "reset" to follow.
     /// CH_HUD=1 films from the fight camera with the HUD and the screen effects; CH_SIZE=1728x1080 is another picture size.
     ///   film.csv                             name, tick, in a move, hitstop, hits so far, clips on both fighters
@@ -239,7 +240,8 @@ namespace ConceptHaus.Fighting.Editor
                     OneTick();
                     _shot = part[0];
                     yield return true;
-                    bool busy = round && _runner.State.Round.Round < 2 && _runner.State.Round.Phase != RoundPhase.MatchOver || InTheAir() || _runner.State.P1.InMove || _runner.State.P1.Airborne || hands.Active || _runner.State.P1.ActionId == ActionId.ThrowHold;
+                    bool busy = round && _runner.State.Round.Round < 2 && _runner.State.Round.Phase != RoundPhase.MatchOver || InTheAir() || _runner.State.P1.InMove || _runner.State.P1.Airborne || hands.Active || _runner.State.P1.ActionId == ActionId.ThrowHold
+                        || part[0].Contains("rise") && (_runner.State.P2.Airborne || _runner.State.P2.ActionId is ActionId.Knockdown or ActionId.Crumple or ActionId.WallSplat or ActionId.Thrown);
                     quiet = i > LeadIn + 4 && !busy ? quiet + 1 : 0;
                 }
                 if (hands.Aborted) Debug.LogWarning($"Strike film: {part[0]} was cut short");

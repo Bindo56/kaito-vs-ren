@@ -33,6 +33,11 @@ namespace ConceptHaus.Fighting.Editor
         public static void RunTimingBatch()
         {
             string dir = System.Environment.GetEnvironmentVariable("CH_OUT") ?? "Temp/TimingSweep";
+            if ((System.Environment.GetEnvironmentVariable("CH_SWEEP") ?? "").Contains("generate")) // writes the moves from code first
+            {
+                MoveSets.MoveSetGenerator.GenerateKaito(overwrite: true);
+                MoveSets.MoveSetGenerator.GenerateRen(overwrite: true);
+            }
             Directory.CreateDirectory(dir);
             var csv = new StringBuilder("fighter,move,windUp,freeze,limbOut,contactToGuard,all,victim\n");
             foreach (var t in Timings(System.Environment.GetEnvironmentVariable("CH_SWEEP") ?? ""))

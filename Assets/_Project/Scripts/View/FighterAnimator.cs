@@ -507,7 +507,7 @@ namespace ConceptHaus.Fighting.View
             {
                 var m = t.MoveFor(f.Action);
                 if (e.holdStrike && f.Hitstop > 0 && f.HitsLanded != 0) elapsed = m.Startup - 1;
-                frame = StrikePhaseFrame(elapsed, m.Startup, m.Active, m.Total, e.strikeStart, e.strikeEnd, clipFrames);
+                frame = StrikePhaseFrame(elapsed, m.Startup, m.Active, m.Total, e.strikeStart, e.strikeEnd, clipFrames, !e.holdStrike);
             }
             else
             {
@@ -520,24 +520,42 @@ namespace ConceptHaus.Fighting.View
             return time < length ? time : length - 1e-4;
         }
 
+        /// <summary>Clip frames of the blow itself, from the wound up pose to contact, which are never stretched.</summary>
+        const int SwingFrames = 4;
+        /// <summary>Share of the extra recovery frames the struck pose is held for, and the clip frames it still drifts meanwhile.</summary>
+        const double HeldShare = 0.7, HeldDrift = 0.5;
+
         /// <summary>
         /// Piecewise retiming: startup frames map onto clip [0, strikeStart], active frames onto
         /// [strikeStart, strikeEnd] and recovery onto [strikeEnd, clip end], so the strike pose is on screen on
-        /// the first active frame whatever the move's frame data. <paramref name="elapsed"/> is ActionFrame - 1.
+        /// the first active frame whatever the move's frame data. A move that takes longer than its clip spends the
+        /// extra frames where they can be seen, wound up and at full stretch, while the strike itself keeps its speed.
+        /// <paramref name="elapsed"/> is ActionFrame - 1; without <paramref name="holdPose"/> (spinning kicks) the
+        /// recovery turns on evenly.
         /// </summary>
         public static double StrikePhaseFrame(int elapsed, int startup, int active, int total,
-                                              double strikeStart, double strikeEnd, double clipEnd)
+                                              double strikeStart, double strikeEnd, double clipEnd, bool holdPose = true)
         {
             strikeEnd = System.Math.Min(strikeEnd, clipEnd);
             strikeStart = System.Math.Min(strikeStart, strikeEnd);
             int firstActive = Mathf.Max(0, startup - 1);         // elapsed on the first active frame
             int lastActive = firstActive + Mathf.Max(0, active - 1);
+            if (firstActive > strikeStart && strikeStart > SwingFrames)
+            {
+                if (elapsed < firstActive - SwingFrames)
+                    return elapsed / (double)(firstActive - SwingFrames) * (strikeStart - SwingFrames);
+                if (elapsed <= firstActive) return strikeStart - (firstActive - elapsed);
+            }
             if (elapsed <= firstActive)
                 return firstActive == 0 ? strikeStart : elapsed / (double)firstActive * strikeStart;
             if (elapsed <= lastActive)
                 return strikeStart + (elapsed - firstActive) / (double)(lastActive - firstActive) * (strikeEnd - strikeStart);
-            int span = Mathf.Max(1, total - lastActive);
-            return strikeEnd + System.Math.Min(1.0, (elapsed - lastActive) / (double)span) * (clipEnd - strikeEnd);
+            int span = Mathf.Max(1, total - lastActive), into = elapsed - lastActive;
+            double clipSpan = clipEnd - strikeEnd;
+            double held = holdPose ? System.Math.Floor(System.Math.Max(0.0, span - clipSpan) * HeldShare) : 0.0;
+            if (held < 1.0) return strikeEnd + System.Math.Min(1.0, into / (double)span) * clipSpan;
+            if (into <= held) return strikeEnd + into / held * HeldDrift;
+            return strikeEnd + HeldDrift + System.Math.Min(1.0, (into - held) / (span - held)) * (clipSpan - HeldDrift);
         }
 
         /// <summary>How long the current action lasts in sim frames, for clips retimed to frame data.</summary>

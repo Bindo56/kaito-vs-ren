@@ -48,6 +48,7 @@ MonoBehaviour:
     driveDamage: 5000
     minDamagePercent: 0
     effects: 7
+  hitsInSequence: 0
   hurtboxes: []
   cancels: []
   invulnerable: []

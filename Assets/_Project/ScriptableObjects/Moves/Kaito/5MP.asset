@@ -19,7 +19,7 @@ MonoBehaviour:
   isLight: 0
   startup: 6
   active: 4
-  recovery: 11
+  recovery: 16
   onHit: 7
   onBlock: -1
   hits:
@@ -48,6 +48,7 @@ MonoBehaviour:
     driveDamage: 0
     minDamagePercent: 0
     effects: 0
+  hitsInSequence: 0
   hurtboxes:
   - from: 6
     to: 11

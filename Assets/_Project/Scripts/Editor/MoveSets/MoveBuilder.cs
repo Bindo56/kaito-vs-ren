@@ -157,7 +157,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
 
         public static MoveData KiBlast(string id, string displayName, InputBits buttons, int startup, int onBlock, int damage, float speedCm)
         {
-            const int recovery = 30;
+            int recovery = buttons == InputBits.Punches ? 30 : 36; // Overdrive stays short enough to follow up on its launch
             var m = Create(id, displayName, MoveKind.Special, Posture.Standing, startup, 1, recovery, onBlock + 4, onBlock);
             var hit = Hit(0, 0, new RectCm(-30, 30, -25, 25), damage, HitHeight.Mid, 12, 30);
             m.projectile = new ProjectileData

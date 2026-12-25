@@ -19,31 +19,31 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             var moves = new List<MoveData>();
 
             // Standing normals
-            moves.Add(Normal("5LP", "Standing Light Punch", Posture.Standing, 4, 3, 7, +4, -1, 300, InputBits.LP,
+            moves.Add(Normal("5LP", "Standing Light Punch", Posture.Standing, 4, 3, 10, +4, -1, 300, InputBits.LP,
                 new RectCm(20, 75, 120, 150), HitHeight.Mid, 8, 20, CancelKinds.Chain | CancelKinds.Special, light: true));
-            moves.Add(Normal("5LK", "Standing Light Kick", Posture.Standing, 5, 2, 12, 0, -2, 300, InputBits.LK,
+            moves.Add(Normal("5LK", "Standing Light Kick", Posture.Standing, 5, 2, 15, 0, -2, 300, InputBits.LK,
                 new RectCm(20, 85, 40, 80), HitHeight.Mid, 8, 20, CancelKinds.Special));
-            moves.Add(Normal("5MP", "Standing Medium Punch", Posture.Standing, 5, 4, 14, +4, -2, 600, InputBits.MP,
+            moves.Add(Normal("5MP", "Standing Medium Punch", Posture.Standing, 6, 4, 18, +4, -2, 600, InputBits.MP,
                 new RectCm(25, 90, 110, 136), HitHeight.Mid, 11, 25, CancelKinds.Special));
-            moves.Add(Normal("5MK", "Standing Medium Kick", Posture.Standing, 8, 3, 20, +3, -5, 600, InputBits.MK,
+            moves.Add(Normal("5MK", "Standing Medium Kick", Posture.Standing, 10, 3, 27, +3, -5, 600, InputBits.MK,
                 new RectCm(25, 110, 50, 100), HitHeight.Mid, 11, 30, CancelKinds.None));
-            moves.Add(Normal("5HP", "Standing Heavy Punch", Posture.Standing, 10, 5, 17, +3, -2, 800, InputBits.HP,
+            moves.Add(Normal("5HP", "Standing Heavy Punch", Posture.Standing, 12, 5, 23, +3, -2, 800, InputBits.HP,
                 new RectCm(25, 95, 130, 162), HitHeight.Mid, 14, 35, CancelKinds.Special));
-            moves.Add(Normal("5HK", "Standing Heavy Kick", Posture.Standing, 12, 2, 23, +1, -5, 800, InputBits.HK,
+            moves.Add(Normal("5HK", "Standing Heavy Kick", Posture.Standing, 14, 2, 31, +1, -5, 800, InputBits.HK,
                 new RectCm(30, 110, 88, 124), HitHeight.Mid, 14, 40, CancelKinds.None));
 
             // Crouching normals
-            moves.Add(Normal("2LP", "Crouching Light Punch", Posture.Crouching, 4, 2, 9, +5, -1, 300, InputBits.LP,
+            moves.Add(Normal("2LP", "Crouching Light Punch", Posture.Crouching, 4, 2, 12, +5, -1, 300, InputBits.LP,
                 new RectCm(20, 75, 60, 90), HitHeight.Mid, 8, 20, CancelKinds.Chain | CancelKinds.Special, light: true));
-            moves.Add(Normal("2LK", "Crouching Light Kick", Posture.Crouching, 5, 3, 10, +1, -3, 200, InputBits.LK,
+            moves.Add(Normal("2LK", "Crouching Light Kick", Posture.Crouching, 5, 3, 13, +1, -3, 200, InputBits.LK,
                 new RectCm(20, 85, 0, 30), HitHeight.Low, 8, 20, CancelKinds.Chain | CancelKinds.Special, light: true));
-            moves.Add(Normal("2MP", "Crouching Medium Punch", Posture.Crouching, 6, 3, 14, +5, 0, 600, InputBits.MP,
+            moves.Add(Normal("2MP", "Crouching Medium Punch", Posture.Crouching, 6, 3, 19, +5, 0, 600, InputBits.MP,
                 new RectCm(25, 85, 60, 100), HitHeight.Mid, 11, 25, CancelKinds.Special));
-            moves.Add(Normal("2MK", "Crouching Medium Kick", Posture.Crouching, 7, 3, 19, -2, -6, 500, InputBits.MK,
+            moves.Add(Normal("2MK", "Crouching Medium Kick", Posture.Crouching, 9, 3, 24, -2, -6, 500, InputBits.MK,
                 new RectCm(25, 110, 0, 30), HitHeight.Low, 11, 30, CancelKinds.Special));
-            moves.Add(Normal("2HP", "Crouching Heavy Punch", Posture.Crouching, 8, 4, 24, +3, -7, 800, InputBits.HP,
+            moves.Add(Normal("2HP", "Crouching Heavy Punch", Posture.Crouching, 8, 4, 27, +3, -7, 800, InputBits.HP,
                 new RectCm(15, 68, 90, 190), HitHeight.Mid, 14, 35, CancelKinds.Special));
-            var sweep = Normal("2HK", "Sweep", Posture.Crouching, 8, 3, 24, 30, -10, 900, InputBits.HK,
+            var sweep = Normal("2HK", "Sweep", Posture.Crouching, 11, 3, 27, 30, -10, 900, InputBits.HK,
                 new RectCm(25, 120, 0, 25), HitHeight.Low, 14, 30, CancelKinds.None);
             sweep.hits[0].reaction = HitReaction.Knockdown;
             moves.Add(sweep);
@@ -80,14 +80,14 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
 
             // Cyclone Kick (214K): the light version is a fast launcher for Rising Fist juggles.
             moves.Add(Launcher(Cyclone("214LK", "Cyclone Kick (L)", InputBits.LK, 4, 6, 18, -14, 700), 1f, 11f, juggleStart: 1));
-            moves.Add(Cyclone("214MK", "Cyclone Kick (M)", InputBits.MK, 14, 6, 20, -12, 900));
-            moves.Add(Cyclone("214HK", "Cyclone Kick (H)", InputBits.HK, 16, 8, 22, -12, 1000));
+            moves.Add(Cyclone("214MK", "Cyclone Kick (M)", InputBits.MK, 14, 6, 30, -12, 900));
+            moves.Add(Cyclone("214HK", "Cyclone Kick (H)", InputBits.HK, 16, 8, 32, -12, 1000));
             moves.Add(Launcher(Overdrive(Cyclone("214KK", "Cyclone Kick (OD)", InputBits.Kicks, 9, 8, 20, -14, 1700)), 1f, 11f, juggleStart: 1));
 
             // Thunder Step (236K): forward step kick that leaves Ren close; no knockdown.
-            moves.Add(Lunge("236LK", "Thunder Step (L)", InputBits.LK, 12, 20, -11, 900, 6f, knockdown: false));
-            moves.Add(Lunge("236MK", "Thunder Step (M)", InputBits.MK, 16, 18, -7, 1000, 6f, knockdown: false));
-            moves.Add(Lunge("236HK", "Thunder Step (H)", InputBits.HK, 25, 16, -2, 1100, 6f, knockdown: false));
+            moves.Add(Lunge("236LK", "Thunder Step (L)", InputBits.LK, 12, 26, -11, 900, 6f, knockdown: false));
+            moves.Add(Lunge("236MK", "Thunder Step (M)", InputBits.MK, 16, 24, -7, 1000, 6f, knockdown: false));
+            moves.Add(Lunge("236HK", "Thunder Step (H)", InputBits.HK, 25, 22, -2, 1100, 6f, knockdown: false));
             moves.Add(Overdrive(Lunge("236KK", "Thunder Step (OD)", InputBits.Kicks, 13, 20, -7, 1000, 7f, knockdown: false)));
 
             // Drive Impact and supers

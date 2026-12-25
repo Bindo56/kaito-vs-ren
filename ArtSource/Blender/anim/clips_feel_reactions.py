@@ -116,7 +116,7 @@ SLAM = merged(LYING, hips=(0.0, 0.42, -0.76), hips_rot=(-88, 0, -5), neck=(-4, 0
 BOUNCE = merged(LYING, hips=(0.0, 0.44, -0.69), hips_rot=(-78, 0, -5), leg_L=dict(ankle=(0.12, -0.38, 0.18)), leg_R=dict(ankle=(-0.16, -0.28, 0.14)))
 # from the knees on to the hands, and down on the chest
 TOPPLE = merged(CRUMPLE_SLUMP, hips=(0.0, 0.14, -0.58), hips_rot=(40, 0, -6), spine=(30, 0, 0), chest=(8, 0, 0), head=(-6, 0, 10),
-                arm_L=dict(reach=(0.34, -0.42, 0.10), elbow=(1, 0.5, 0.2), hand=(0.1, -0.9, -0.4)), arm_R=dict(reach=(-0.34, -0.36, 0.10), elbow=(-1, 0.5, 0.2), hand=(-0.1, -0.9, -0.4)),
+                arm_L=dict(reach=(0.34, -0.42, 0.10), elbow=(1, 0.5, 0.2), hand=(0.1, -0.9, -0.4), knuckles=(-0.7, 0.6, 0)), arm_R=dict(reach=(-0.34, -0.36, 0.10), elbow=(-1, 0.5, 0.2), hand=(-0.1, -0.9, -0.4), knuckles=(0.7, 0.6, 0)),
                 leg_L=dict(ankle=(0.06, 0.56, 0.11), pole=(0.2, -1, -0.6), pitch=-50, toe=1.0), leg_R=dict(ankle=(-0.08, 0.56, 0.11), pole=(-0.2, -1, -0.6), pitch=-50, toe=1.0))
 
 

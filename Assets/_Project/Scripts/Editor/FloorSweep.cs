@@ -42,6 +42,24 @@ namespace ConceptHaus.Fighting.Editor
             foreach (var p in Floors(options, dir))
                 csv.AppendLine($"{p.Fighter},{p.Clip},{p.Frame},{N(p.Lowest)},{N(p.OffBalance)},{V(p.LeftFoot)},{V(p.RightFoot)},{V(p.LeftHand)},{V(p.RightHand)},{V(p.Hips)},{p.LowestPart}");
             File.WriteAllText(Path.Combine(dir, "floor.csv"), csv.ToString());
+
+            // how far each arm is wound up against the stance at the end of a fall: 4 is a whole turn
+            var turns = new StringBuilder("fighter,clip,arm,turn,jumps\n");
+            foreach (string fighter in new[] { "Kaito", "Ren" })
+            {
+                var set = AssetDatabase.LoadAssetAtPath<FighterAnimationSet>(AnimationSetGenerator.PathFor(fighter));
+                set.TryGet(FighterAnimationSet.Keys.Idle, out var idle);
+                foreach (var e in set.entries.Where(e => e.clip != null && e.key.StartsWith("Knockdown")))
+                foreach (string arm in new[] { "Left Arm", "Left Forearm", "Right Arm", "Right Forearm" })
+                {
+                    var binding = EditorCurveBinding.FloatCurve("", typeof(Animator), arm + " Twist In-Out");
+                    var curve = AnimationUtility.GetEditorCurve(e.clip, binding);
+                    float from = AnimationUtility.GetEditorCurve(idle.clip, binding).Evaluate(0f);
+                    var jumps = Enumerable.Range(1, Mathf.RoundToInt(e.clip.length * 60f)).Where(f => Mathf.Abs(curve.Evaluate(f / 60f) - curve.Evaluate((f - 1) / 60f)) > 0.5f);
+                    turns.AppendLine($"{fighter},{e.key},{arm},{N(curve.Evaluate(e.clip.length) - from)},{string.Join(" ", jumps)}");
+                }
+            }
+            File.WriteAllText(Path.Combine(dir, "turns.csv"), turns.ToString());
         }
 
         public static List<FloorPicture> Floors(string options, string pictures = null)

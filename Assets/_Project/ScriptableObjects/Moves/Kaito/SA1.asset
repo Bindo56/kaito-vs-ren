@@ -23,6 +23,7 @@ MonoBehaviour:
   onHit: 0
   onBlock: -10
   hits: []
+  hitsInSequence: 0
   hurtboxes: []
   cancels: []
   invulnerable:

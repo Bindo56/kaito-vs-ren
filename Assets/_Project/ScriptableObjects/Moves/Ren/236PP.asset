@@ -23,6 +23,7 @@ MonoBehaviour:
   onHit: 2
   onBlock: -2
   hits: []
+  hitsInSequence: 0
   hurtboxes:
   - from: 10
     to: 20

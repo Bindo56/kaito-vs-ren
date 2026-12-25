@@ -19,10 +19,11 @@ MonoBehaviour:
   isLight: 0
   startup: 14
   active: 1
-  recovery: 30
+  recovery: 36
   onHit: -5
   onBlock: -9
   hits: []
+  hitsInSequence: 0
   hurtboxes:
   - from: 12
     to: 22

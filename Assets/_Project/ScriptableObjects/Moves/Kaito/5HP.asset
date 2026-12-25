@@ -17,14 +17,14 @@ MonoBehaviour:
   kind: 0
   posture: 0
   isLight: 0
-  startup: 10
+  startup: 12
   active: 5
-  recovery: 18
+  recovery: 24
   onHit: 4
   onBlock: -2
   hits:
-  - from: 10
-    to: 14
+  - from: 12
+    to: 16
     box:
       left: 25
       right: 95
@@ -48,17 +48,18 @@ MonoBehaviour:
     driveDamage: 0
     minDamagePercent: 0
     effects: 0
+  hitsInSequence: 0
   hurtboxes:
-  - from: 10
-    to: 16
+  - from: 12
+    to: 18
     box:
       left: 25
       right: 85
       bottom: 130
       top: 162
   cancels:
-  - from: 10
-    to: 17
+  - from: 12
+    to: 19
     kinds: 2
   invulnerable: []
   motion: []
