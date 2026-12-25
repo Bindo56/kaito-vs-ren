@@ -31,6 +31,10 @@ namespace ConceptHaus.Fighting.View
         [Tooltip("Fixed simulation step; frames are sub-stepped so behaviour does not depend on frame rate.")]
         public float step = 1f / 120f;
 
+        [Tooltip("The ropes lie on the floor instead of falling through it: its height, and how thick a rope is, in metres.")]
+        public float floor = 0f;
+        public float thickness = 0.02f;
+
         [System.Serializable]
         public struct BodySphere
         {
@@ -165,6 +169,7 @@ namespace ConceptHaus.Fighting.View
                         float r = c.radius;
                         if (off.sqrMagnitude < r * r && off.sqrMagnitude > 1e-8f) p = center + off.normalized * r;
                     }
+                    if (p.y < floor + thickness) p.y = floor + thickness;
                     ch.pos[i] = p;
                 }
             }

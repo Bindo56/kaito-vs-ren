@@ -167,6 +167,9 @@ namespace ConceptHaus.Fighting.View
         [Tooltip("Crossfade lengths between states. Empty: the built-in defaults.")]
         public AnimationBlendTable blendTable;
 
+        [HideInInspector, Tooltip("Outermost points of skin and clothes, so that a lying body rests on the floor. Written by Concept Haus > Animation > Refresh Skin Points.")]
+        public FloorContact.SkinPoint[] skin = new FloorContact.SkinPoint[0];
+
         Dictionary<string, int> _lookup;
 
         public bool TryGet(string key, out Entry entry)
