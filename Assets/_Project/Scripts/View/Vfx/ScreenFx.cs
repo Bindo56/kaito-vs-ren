@@ -154,7 +154,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// <summary>Editor previews: evaluate at a fixed clock instead of game time.</summary>
         public void SetClock(float? seconds) { _clock = seconds; Evaluate(); }
 
-        float Now => _clock ?? Time.time;
+        float Now => _clock ?? FightClock.Now;
 
         // ------------------------------------------------------------------ evaluation
 

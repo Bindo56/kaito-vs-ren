@@ -88,6 +88,7 @@ MonoBehaviour:
   least: 0.95
   near: 0.5
   oneWay: 1
+  upOnly: 0
   fitted: 1
   lead: 0.1
   from: 3

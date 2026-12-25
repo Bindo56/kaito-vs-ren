@@ -1,6 +1,30 @@
 #ifndef CH_VFX_PATH
 #define CH_VFX_PATH
 // Paint laid along the way of a fist or foot (VfxTrail), for the paint and the fire shader.
+
+float _PaintTurns; // 1 in a fight: paint that hangs on a point turns with the camera (EventPlayer sets it)
+
+// The way the picture looks, without its roll. In the fight view these are the axes of the world.
+void Picture(out float3 right, out float3 up, out float3 fore)
+{
+    fore = lerp(float3(0, 0, 1), -UNITY_MATRIX_V[2].xyz, _PaintTurns);
+    right = normalize(cross(float3(0, 1, 0), fore));
+    up = cross(fore, right);
+}
+
+// Paint deeper than the fighter would slide off them as they move away from the middle of the picture, and from a turned
+// camera it would be seen from the side. Pinned paint faces the picture and hangs on the line of sight through its pin, so
+// it meets the fighter at the same point from everywhere, and what is modelled behind them stays behind them.
+void Hang(float3 pin, inout float3 w, inout float3 n)
+{
+    float3 right, up, fore, d = w - pin, sight = pin - _WorldSpaceCameraPos;
+    Picture(right, up, fore);
+    // from the side the two bodies reach deeper into the picture
+    float deep = d.z * (d.z > 0 ? 1 + 0.6 * abs(fore.x) : 1);
+    w = pin + right * d.x + up * d.y + sight * (deep / max(0.5, dot(sight, fore)));
+    n = right * n.x + up * n.y + fore * n.z;
+}
+
 #ifdef _ALONG_PATH
 #define PATH_POINTS 32
 float4 _Path[PATH_POINTS]; // from the limb back, evenly spaced, world; w: the depth the limb was really at

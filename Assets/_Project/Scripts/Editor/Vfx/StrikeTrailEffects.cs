@@ -51,6 +51,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             trail.tilt = s.Tilt;
             trail.lead = s.Lead;
             trail.keepBehind = s.KeepBehind;
+            trail.upOnly = !s.Kick;
             trail.broad = s.Broad;
             trail.from = s.From;
             trail.to = s.To;

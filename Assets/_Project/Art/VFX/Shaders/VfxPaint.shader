@@ -99,9 +99,7 @@ Shader "ConceptHaus/VFX/Paint"
         Bend(w, n);
         w += n * grow;
         #endif
-        // Paint deeper than the fighter would slide off them as they move away from the middle of the picture. Pinned
-        // paint is moved along with that, so it meets the fighter at the same point of the picture from everywhere.
-        if (_Pin.w > 0.5) w.xy += (_Pin.xy - _WorldSpaceCameraPos.xy) * (w.z - _Pin.z) / max(0.5, _Pin.z - _WorldSpaceCameraPos.z);
+        if (_Pin.w > 0.5) Hang(_Pin.xyz, w, n);
         o.positionCS = TransformWorldToHClip(w);
         o.posWS = w;
         o.normalWS = n;
@@ -134,9 +132,10 @@ Shader "ConceptHaus/VFX/Paint"
         if (_Clear.z > 0)
         {
             // a gap around the fighter's silhouette, measured where the fighter stands
-            float2 eye = _WorldSpaceCameraPos.xy;
-            float2 seen = eye + (i.posWS.xy - eye) * (_Pin.z - _WorldSpaceCameraPos.z) / max(0.1, i.posWS.z - _WorldSpaceCameraPos.z);
-            float2 d = (seen - _Clear.xy) / _Clear.zw;
+            float3 eye = _WorldSpaceCameraPos, right, up, fore, middle = float3(_Clear.xy, _Pin.z);
+            Picture(right, up, fore);
+            float3 seen = eye + (i.posWS - eye) * dot(middle - eye, fore) / max(0.1, dot(i.posWS - eye, fore)) - middle;
+            float2 d = float2(dot(seen, right), dot(seen, up)) / _Clear.zw;
             cover = min(cover, (length(d) - 1) * 1.5 + (mask.g - 0.5h) * 0.25h);
         }
         return cover;

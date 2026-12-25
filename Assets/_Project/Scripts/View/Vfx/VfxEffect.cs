@@ -28,7 +28,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         VfxPaintPart[] _paint;
         Light[] _lights;
         bool _held;
-        float _time, _running, _pace = 1f, _speed = 1f;
+        float _time, _running, _alive, _pace = 1f, _speed = 1f;
         bool _driven;
         float _stopTime = float.PositiveInfinity;
         bool _playing;
@@ -39,6 +39,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         public bool IsPlaying => _playing;
         /// <summary>Seconds since Play, counting on while the effect is held by <see cref="SetTime"/>.</summary>
         public float Running => _running;
+        /// <summary>The same for what goes on by itself, such as burning and boiling edges: in slow motion it keeps moving (<see cref="PaintPace"/>).</summary>
+        public float Alive => _alive;
         public bool Mirror { get => mirror; set => mirror = value; }
 
         /// <summary>Raised once when the effect has finished (pools subscribe to this).</summary>
@@ -168,7 +170,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             Cache();
             _held = false;
             SetPace(1f);
-            _time = _running = 0f;
+            _time = _running = _alive = 0f;
             _driven = false;
             _stopTime = float.PositiveInfinity;
             _playing = true;
@@ -225,7 +227,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (!_playing) return;
             SetPace(_pace); // slows down with the fight
-            if (!_held) _running += FightClock.Delta;
+            if (!_held) { _running += FightClock.Delta; _alive += PaintPace.Delta; }
             if (_driven) return;
             _time += FightClock.Delta * _pace;
             foreach (var p in _parts) p.Evaluate(_time, _stopTime);
@@ -253,7 +255,7 @@ namespace ConceptHaus.Fighting.View.Vfx
                 main.useUnscaledTime = false;
                 ps.Simulate(time, false, true, false);
             }
-            _running = time;
+            _running = _alive = time;
             foreach (var p in _parts) p.Evaluate(time, float.PositiveInfinity);
         }
     }

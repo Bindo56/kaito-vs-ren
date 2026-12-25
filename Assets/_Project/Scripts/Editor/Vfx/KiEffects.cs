@@ -199,7 +199,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             const float Hold = 4f;
             var root = New(VfxIds.KaitoKiHit, 60f);
-            root.GetComponent<VfxEffect>().OpenBetween(9f, 18f);
+            root.GetComponent<VfxEffect>().OpenBetween(9f, 12.9f); // the pause holds the wave while it is whole
             HitSparkEffects.Accent(root, 0.3f, 6f, 0.42f);
             var wave = Moments(root, "KI_Splash", Body, new Vector3(0.05f, 0f, 0.8f), new Vector3(1f, 1f, 0.7f), 18f, 30f, Hold - 1f, Hold + 1f, Hold + 4f, Hold + 9f, Hold + 15f, Hold + 21f);
             wave.hold = 1;
@@ -220,6 +220,36 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             curls.ShapeConeX(50f, 0.2f);
             curls.Speed(1.5f, 4f);
             Glow(root, new Vector3(0.2f, 0.2f, 0f), 4.2f, 3f, 0.2f);
+            return root;
+        }
+
+        /// <summary>
+        /// The last hit of a super. While it stops the fight there is only a star and a ring pressed round the contact; the wave
+        /// breaks as the fighters are let go, and has the slow motion to itself.
+        /// </summary>
+        public static GameObject SuperHit()
+        {
+            const float Go = EventPlayer.SuperReleaseFrame;
+            var root = New(VfxIds.KaitoSuperHit, Go + 58f);
+            root.GetComponent<VfxEffect>().OpenBetween(Go - 2f, Go);
+            HitSparkEffects.Accent(root, 0.36f, Go + 1f, 0.5f);
+            var ring = Moments(root, "KI_Guard", Body, new Vector3(-0.03f, 0f, 0.5f), new Vector3(1.25f, 1.25f, 0.6f), Go + 5f, Go + 13f, 3f, 5f, Go, Go + 3f, Go + 7f);
+            ring.hold = 1;
+            Pin(ring, Vector2.zero);
+            var wave = Moments(root, "KI_Splash", Body, new Vector3(0.05f, 0f, 0.95f), new Vector3(1.55f, 1.5f, 0.8f), Go + 14f, Go + 28f, Go, Go + 2f, Go + 5f, Go + 11f, Go + 16f, Go + 22f);
+            wave.hold = 1;
+            wave.aimed = true;
+            Pin(Fit(wave, VfxPaintPart.FitTo.Swing, 0.78f, Vector2.zero, 100f, 0.8f), Vector2.zero);
+
+            var drops = Drops(root, new Vector3(0.3f, 0.1f, 0.5f), 1.4f, 0.45f, 0.9f, 0.9f);
+            drops.AddBurst(34, Go / 60f);
+            drops.ShapeConeX(50f, 0.2f);
+            drops.Speed(2.5f, 8.5f);
+            var curls = Curls(root, new Vector3(0.35f, 0.1f, 0.6f), 1.3f);
+            curls.AddBurst(7, (Go + 2f) / 60f);
+            curls.ShapeConeX(55f, 0.2f);
+            curls.Speed(1.5f, 4.5f);
+            Glow(root, new Vector3(0.2f, 0.2f, 0f), 5.4f, 4.4f, 0.26f, delay: Go / 60f);
             return root;
         }
 

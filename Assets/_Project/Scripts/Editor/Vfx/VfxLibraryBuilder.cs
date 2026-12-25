@@ -48,7 +48,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         /// <summary>Rebuilds only what the supers show and puts it in the existing library.</summary>
         [MenuItem("Concept Haus/VFX/Build Supers")]
         public static void BuildSupers() => Rebuild(VfxIds.KaitoSpearKick, StrikeTrailEffects.KaitoHeavenlyFist, StrikeTrailEffects.RenInfernoDragon, StrikeTrailEffects.RenBlazingHeel,
-            SuperEffects.KaitoStorm, SuperEffects.KaitoAura, SuperEffects.RenStorm, SuperEffects.RenAura);
+            KiEffects.SuperHit, FireEffects.SuperHit, SuperEffects.KaitoStorm, SuperEffects.KaitoAura, SuperEffects.RenStorm, SuperEffects.RenAura);
 
         /// <summary>Rebuilds only the parry, Burnout, dust, the K.O. and the match scenes and puts them in the existing library.</summary>
         [MenuItem("Concept Haus/VFX/Build Shared Moves and Scenes")]

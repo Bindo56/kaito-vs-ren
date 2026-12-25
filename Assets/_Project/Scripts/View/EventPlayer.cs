@@ -91,7 +91,7 @@ namespace ConceptHaus.Fighting.View
                 _before[0] = _before[1] = default;
             }
             else if (RoundLeaves() && Cine != null) Cine.PaintCut(2f * CoverFrames / 60f);
-            if (vfx != null) WarmUp();
+            if (vfx != null) { LookFrom(); WarmUp(); }
             for (int i = 0; i < _source.FrameEventCount; i++)
             {
                 var e = _source.FrameEvent(i);
@@ -102,6 +102,22 @@ namespace ConceptHaus.Fighting.View
             if (vfx != null) { UpdateOrbs(); UpdateStances(); UpdateAuras(); UpdateBurning(); UpdateTints(fresh); UpdateLanded(); }
             if (_state != null) { _before[0] = _state.State.P1; _before[1] = _state.State.P2; }
         }
+
+        static readonly int PaintTurns = Shader.PropertyToID("_PaintTurns");
+        Vector3 _look = Vector3.forward;
+
+        /// <summary>In a fight the paint faces the camera, which a shot of a hit turns. The walk-in is staged for its own angles.</summary>
+        void LookFrom()
+        {
+            bool turns = _state != null && _state.State.Round.Phase != RoundPhase.Ready && fightCamera != null;
+            Shader.SetGlobalFloat(PaintTurns, turns ? 1f : 0f);
+            _look = turns ? fightCamera.transform.forward : Vector3.forward;
+        }
+
+        void OnDisable() => Shader.SetGlobalFloat(PaintTurns, 0f);
+
+        /// <summary>The picture has just been cut to a shot of a hit: what belonged to the shot before may go in that moment.</summary>
+        bool CutToHit() => _state?.Data != null && HitShots.For(_state.State, _state.Data) is HitShots.Request r && HitShots.Table[r.Shot].In <= 0 && HitShots.Table[r.Shot].Moment != ShotMoment.WindUp;
 
         /// <summary>The impacts on the screen, each with the fighter whose pause it waits for.</summary>
         readonly System.Collections.Generic.List<(VfxEffect fx, int victim)> _landed = new System.Collections.Generic.List<(VfxEffect, int)>();
@@ -231,6 +247,7 @@ namespace ConceptHaus.Fighting.View
                     bool ball = BallLands(e.Player);
                     Vector3 on = ball ? Surface(other, at, BodyFront) : HitPoint(who, other, at, BodyFront);
                     bool painted = ball || TrailOf(Character(e.Player) == "Kaito", CurrentMove(e.Player)) != null; // specials land with their own fire or ki
+                    if (CutToHit() && _storm[e.Player] != null) { _storm[e.Player].Cut(); _storm[e.Player] = null; } // it would fill the picture behind the blows
                     HitSpark(e, on, painted, ball, ball ? BallAngle : StrikeAngle(e.Player));
                     TrailLands(e.Player);
                     if (Character(e.Player) == "Ren" && (painted || IsFireMove(CurrentMove(e.Player)))) SetAlight(1 - e.Player, Colors(e.Player));
@@ -325,7 +342,7 @@ namespace ConceptHaus.Fighting.View
         static readonly string[] TrailIds = { VfxIds.KaitoRisingFist, VfxIds.KaitoCycloneKick, VfxIds.KaitoSpearKick, VfxIds.RenRisingFlame, VfxIds.RenCycloneKick, VfxIds.RenDragonHeel };
 
         static readonly string[] DustIds = { VfxIds.DustLand, VfxIds.DustKnockdown, VfxIds.DriveParry, VfxIds.DriveParryHit, VfxIds.Burnout, VfxIds.KoBurst },
-            SuperIds = { VfxIds.KaitoHeavenlyFist, VfxIds.KaitoStormFocus, VfxIds.KaitoSuperAura, VfxIds.RenInfernoDragon, VfxIds.RenBlazingHeel, VfxIds.RenGroundFire, VfxIds.RenSuperAura },
+            SuperIds = { VfxIds.KaitoSuperHit, VfxIds.RenSuperHit, VfxIds.KaitoHeavenlyFist, VfxIds.KaitoStormFocus, VfxIds.KaitoSuperAura, VfxIds.RenInfernoDragon, VfxIds.RenBlazingHeel, VfxIds.RenGroundFire, VfxIds.RenSuperAura },
             WinIds = { VfxIds.WinKaito, VfxIds.WinRen };
 
         const int WarmPictures = 12;
@@ -399,8 +416,10 @@ namespace ConceptHaus.Fighting.View
                 : strength == 2 ? VfxIds.HitHeavy : strength == 1 ? VfxIds.HitMedium : VfxIds.HitLight;
             if (painted)
             {
-                var splash = Spark(BallOf(e.Player).Hit, at, e.Player, angle);
-                if (splash != null && !ball) splash.transform.localScale *= IsSuper(CurrentMove(e.Player)) ? SuperSplash : StrikeSplash;
+                bool last = LastOfSuper();
+                var splash = Spark(last ? BallOf(e.Player).Finish : BallOf(e.Player).Hit, at, e.Player, angle);
+                if (splash != null && last) splash.transform.localScale *= CurrentMove(e.Player) == "CA" ? CriticalSplash : 1f;
+                else if (splash != null && !ball) splash.transform.localScale *= !IsSuper(CurrentMove(e.Player)) ? StrikeSplash : CutToHit() ? 1f : SuperSplash;
                 // its paint takes the place of the plain sparks; a counter or a punish still shows as one
                 if (caught != HitResolver.CounterKind.None) Spark(id, at, e.Player, angle);
                 return;
@@ -463,16 +482,18 @@ namespace ConceptHaus.Fighting.View
         // ------------------------------------------------------------------ fire and ki
 
         /// <summary>The effects of one fighter's projectile. Charge is null where the muzzle shows the wind-up as well.</summary>
-        sealed class Ball { public string Charge, Muzzle, Orb, End, Hit, Block, Clash; }
+        sealed class Ball { public string Charge, Muzzle, Orb, End, Hit, Finish, Block, Clash; }
         static readonly Ball Ki = new Ball { Charge = VfxIds.KaitoKiCharge, Muzzle = VfxIds.KaitoKiMuzzle, Orb = VfxIds.KaitoKiOrb, End = VfxIds.KaitoKiDissipate,
-            Hit = VfxIds.KaitoKiHit, Block = VfxIds.KaitoKiBlock, Clash = VfxIds.KaitoKiClash };
+            Hit = VfxIds.KaitoKiHit, Finish = VfxIds.KaitoSuperHit, Block = VfxIds.KaitoKiBlock, Clash = VfxIds.KaitoKiClash };
         static readonly Ball Flame = new Ball { Muzzle = VfxIds.RenFlameMuzzle, Orb = VfxIds.RenFlameOrb, End = VfxIds.RenFlameDissipate,
-            Hit = VfxIds.RenFlameHit, Block = VfxIds.RenFlameBlock, Clash = VfxIds.RenFlameClash };
+            Hit = VfxIds.RenFlameHit, Finish = VfxIds.RenSuperHit, Block = VfxIds.RenFlameBlock, Clash = VfxIds.RenFlameClash };
         Ball BallOf(int player) => Character(player) == "Ren" ? Flame : Ki;
 
         const float BallAngle = 6f;
         /// <summary>Size of the splash where a special lands, against that of a ball: the trail is the main thing to see there.</summary>
-        const float StrikeSplash = 0.72f, SuperSplash = 0.78f;
+        const float StrikeSplash = 0.72f, SuperSplash = 0.78f, CriticalSplash = 1.15f;
+        /// <summary>The frame of a super's last hit at which its paint breaks out: the pause of the hit lies before it.</summary>
+        public const int SuperReleaseFrame = 9;
 
         // ------------------------------------------------------------------ rising punches and special kicks
 
@@ -670,7 +691,7 @@ namespace ConceptHaus.Fighting.View
                 if (!fx.IsPlaying) { _burning[p] = default; continue; } // burnt out
                 Transform who = p == 0 ? p1 : p2;
                 if (who != null) fx.transform.position = who.position;
-                if (fx.TryGetComponent<VfxBoneFire>(out var fire)) fire.Follow(FightClock.Delta);
+                if (fx.TryGetComponent<VfxBoneFire>(out var fire)) fire.Follow(FightClock.Delta, _look);
                 if (FightClock.Now >= _burning[p].Until) fx.Stop();
             }
         }
@@ -759,26 +780,29 @@ namespace ConceptHaus.Fighting.View
         /// <summary>How long the whirl of ki or the wall of fire stands: the breath the match takes, and the first frames of the move.</summary>
         static float StormSeconds(string id) => ((id == "CA" ? 45 : 30) + 5) / 60f;
 
+        readonly VfxEffect[] _storm = new VfxEffect[2];
+
         void SuperStarts(bool kaito, int player, string id, short action)
         {
             // body aura and glow for as long as the super's action runs (capped, in case the action id is reused)
             _superAction[player] = action;
             _superUntil[player] = FightClock.Now + 4f;
             Stand(kaito ? VfxIds.KaitoSuperAura : VfxIds.RenSuperAura, player, f => f.Action == action, true, 4f);
-            Stand(kaito ? VfxIds.KaitoStormFocus : VfxIds.RenGroundFire, player, f => f.Action == action, true, StormSeconds(id));
+            _storm[player] = Stand(kaito ? VfxIds.KaitoStormFocus : VfxIds.RenGroundFire, player, f => f.Action == action, true, StormSeconds(id));
         }
 
         /// <summary>An effect that stands under a fighter, or hangs on the limbs, for as long as a condition holds or some seconds.</summary>
-        void Stand(string id, int player, System.Func<FighterState, bool> keep, bool inColors, float seconds = 0f)
+        VfxEffect Stand(string id, int player, System.Func<FighterState, bool> keep, bool inColors, float seconds = 0f)
         {
             Transform who = player == 0 ? p1 : p2;
-            if (who == null) return;
+            if (who == null) return null;
             var fx = vfx.Spawn(id, UnderHips(who), Forward(player).x < 0f);
-            if (fx == null) return;
+            if (fx == null) return null;
             if (inColors) fx.SetColors(Colors(player));
             var model = who.TryGetComponent<FighterView>(out var view) ? view.Model : null;
             if (fx.TryGetComponent<VfxBoneFire>(out var bones) && model != null) bones.Attach(model, Forward(player).x);
             _auras.Add(new Aura { Fx = fx, Player = player, Keep = keep, OnFloor = true, Bones = bones, Until = seconds > 0f ? FightClock.Now + seconds : float.MaxValue });
+            return fx;
         }
 
         /// <summary>What has no event of its own: a parry is held up, and a dash sets off.</summary>
@@ -868,7 +892,7 @@ namespace ConceptHaus.Fighting.View
                 if (a.OnPath > 0) { FollowPath(a, who, f); continue; }
                 if (a.InHands > 0) { FollowHands(a, who, f); continue; }
                 a.Fx.transform.position = a.OnMoveClock || a.OnFloor ? UnderHips(who) : a.Feet ? Feet(who) : Body(who);
-                if (a.Bones != null) a.Bones.Follow(FightClock.Delta);
+                if (a.Bones != null) a.Bones.Follow(FightClock.Delta, _look);
                 if (a.OnMoveClock) a.Fx.SetTime(Shown(f) / Simulation.TicksPerSecond);
             }
         }
