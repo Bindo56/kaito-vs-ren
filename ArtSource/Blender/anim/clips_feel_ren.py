@@ -1,4 +1,6 @@
 """Ren's own strikes: Thunder Step (236K), Blazing Heel (SA1) and Inferno Dragon (SA3, CA)."""
+from clips_feel_reactions import knockdowns
+from clips_getup import over_the_hand
 from pose_lib import merged
 from clips_basic import STANCE
 from clips_air import DIP
@@ -30,6 +32,7 @@ def spun(pose, turn):
 
 
 CLIPS = {
+    **knockdowns(over_the_hand),  # quicker on his feet than Kaito, who rolls over his side
     "236LK": strike(TS_LOAD, TS_HIT, TS_SETTLE, TS_FOLLOW, 12, 3, 20, "leg_R", swing=3),
     "236MK": strike(TS_LOAD, TS_HIT, TS_SETTLE, TS_FOLLOW, 16, 3, 18, "leg_R", swing=4),
     "236HK": strike(TS_LOAD, TS_HIT, TS_SETTLE, TS_FOLLOW, 25, 3, 16, "leg_R", swing=4),

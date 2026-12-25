@@ -262,6 +262,7 @@ namespace ConceptHaus.Fighting.View
                 case FighterAnimationSet.Keys.KnockdownBody:
                 case FighterAnimationSet.Keys.KnockdownLeg:
                 case FighterAnimationSet.Keys.KnockdownLand:
+                case FighterAnimationSet.Keys.KnockdownSlump:
                     return BlendCategory.Down;
                 case FighterAnimationSet.Keys.BackThrowHold:
                 case FighterAnimationSet.Keys.ThrowHold:

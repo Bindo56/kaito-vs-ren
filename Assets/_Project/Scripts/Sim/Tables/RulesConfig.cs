@@ -193,7 +193,7 @@ namespace ConceptHaus.Fighting.Sim
             PerfectParryScalingPercent = 50,
 
             JuggleGravity = 600,
-            KnockdownFrames = 40,
+            KnockdownFrames = 72,           // the falls and the ways up are keyed over this many frames
             ThrowTechFrames = 20,
             ThrowTechPushback = Units.Cm(60),
             ThrowHoldFrames = 30,

@@ -71,6 +71,7 @@ namespace ConceptHaus.Fighting.Sim
                     if (--f.Stun <= 0)
                     {
                         f.Start(ActionId.Knockdown);
+                        f.HitZone = HitZone.Slumped;
                         f.Stun = (short)c.KnockdownFrames;
                         events.Add(SimEventType.Knockdown, player, frame);
                     }

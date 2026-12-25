@@ -6,6 +6,8 @@ namespace ConceptHaus.Fighting.Sim
         None, Head, Body, Leg,
         /// <summary>Not struck where they stand: came down from the air or out of a throw.</summary>
         Falling,
+        /// <summary>Folded up on the knees by a crumple, and falls forward.</summary>
+        Slumped,
     }
 
     public static class HitZones

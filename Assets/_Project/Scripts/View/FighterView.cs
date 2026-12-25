@@ -237,10 +237,10 @@ namespace ConceptHaus.Fighting.View
             transform.localScale = scale;
         }
 
-        /// <summary>Keeps the feet of a grounded fighter on top of the floor, in a throw as well.</summary>
+        /// <summary>Keeps the feet of a grounded fighter on top of the floor, in a throw and while getting up as well.</summary>
         void StandOnFloor(in FighterState f)
         {
-            if (_animator == null || !HoldsItself(f) && f.ActionId != ActionId.ThrowHold && f.ActionId != ActionId.Thrown || f.Airborne || f.Y != 0) return;
+            if (_animator == null || !HoldsItself(f) && f.ActionId != ActionId.ThrowHold && f.ActionId != ActionId.Thrown && f.ActionId != ActionId.Knockdown || f.Airborne || f.Y != 0) return;
             var scale = transform.localScale;
             transform.localScale = PoseScale(_baseScale, false);
             if (_animator.LandingOffset is int landed) BodyClearance.SettleKneel(model, ContactCorrection.KneelStep(0f, 1f, landed, _animator.LandingFrames));

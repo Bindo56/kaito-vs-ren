@@ -81,7 +81,7 @@ namespace ConceptHaus.Fighting.Data
         [Header("Hit reactions")]
         [Tooltip("Gravity for juggled fighters, sim units per frame squared.")]
         public int juggleGravity = 600;
-        public int knockdownFrames = 40;
+        public int knockdownFrames = 72;
         public int throwTechFrames = 20;
         public float throwTechPushbackCm = 60f;
         [Tooltip("Extra frames the thrower is held after the victim lands.")]

@@ -637,7 +637,8 @@ namespace ConceptHaus.Fighting.View
                 case ActionId.Knockdown:
                     return f.HitZone == HitZone.Body ? FighterAnimationSet.Keys.KnockdownBody
                          : f.HitZone == HitZone.Leg ? FighterAnimationSet.Keys.KnockdownLeg
-                         : f.HitZone == HitZone.Falling ? FighterAnimationSet.Keys.KnockdownLand : FighterAnimationSet.Keys.Knockdown;
+                         : f.HitZone == HitZone.Falling ? FighterAnimationSet.Keys.KnockdownLand
+                         : f.HitZone == HitZone.Slumped ? FighterAnimationSet.Keys.KnockdownSlump : FighterAnimationSet.Keys.Knockdown;
                 case ActionId.Thrown: return FighterAnimationSet.Keys.Thrown;
                 case ActionId.ThrowHold: return FighterAnimationSet.Keys.ThrowHold;
                 case ActionId.ThrowTech: return FighterAnimationSet.Keys.ThrowTech;
