@@ -98,6 +98,7 @@ namespace ConceptHaus.Fighting.View
                 }
             }
             if (animations != null) _animator = new FighterAnimator(model, animations);
+            _floor = null;
         }
 
         public void Render(in FighterState f, CharacterTable character, in RulesConfig rules) =>
@@ -258,18 +259,28 @@ namespace ConceptHaus.Fighting.View
             transform.localScale = scale;
         }
 
-        /// <summary>Keeps a grounded fighter on top of the floor: the feet of one who stands, all of one who lies, kneels or gets up.</summary>
+        FloorContact _floor;
+
+        /// <summary>Keeps a fighter on top of the floor: the feet of one who stands, all of one who falls, lies, kneels or gets up.</summary>
         void StandOnFloor(in FighterState f)
         {
+            if (_animator == null) return;
             var id = f.ActionId;
-            bool lies = id == ActionId.Knockdown || id == ActionId.KO || id == ActionId.Crumple;
-            if (_animator == null || !HoldsItself(f) && id != ActionId.ThrowHold && id != ActionId.Thrown && !lies || f.Airborne || f.Y != 0) return;
+            // a fall ends and a launch begins in the air, a hand's breadth above the floor, and reaches down to it
+            bool falls = id == ActionId.Knockdown || id == ActionId.KO || id == ActionId.Crumple || id == ActionId.AirHit || id == ActionId.WallSplat;
+            if (!falls && (!HoldsItself(f) && id != ActionId.ThrowHold && id != ActionId.Thrown || f.Airborne || f.Y != 0)) return;
+            float floor = transform.position.y - SimSpace.ToMeters(f.Y);
             var scale = transform.localScale;
             transform.localScale = PoseScale(_baseScale, false);
             if (_animator.LandingOffset is int landed) BodyClearance.SettleKneel(model, ContactCorrection.KneelStep(0f, 1f, landed, _animator.LandingFrames));
-            else if (f.InMove) BodyClearance.SetOnFloor(model, transform.position.y);
-            if (lies) BodyClearance.KeepBodyOnFloor(model, transform.position.y);
-            BodyClearance.KeepFeetOnFloor(model, transform.position.y);
+            else if (f.InMove) BodyClearance.SetOnFloor(model, floor);
+            if (falls)
+            {
+                if (_floor == null) _floor = new FloorContact(model, animations.skin);
+                BodyClearance.KeepFeetOnFloor(model, floor); // first, since a lifted foot takes the knee along
+                _floor.Apply(floor);
+            }
+            BodyClearance.KeepFeetOnFloor(model, floor);
             transform.localScale = scale;
         }
 
