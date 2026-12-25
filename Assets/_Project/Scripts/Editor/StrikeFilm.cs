@@ -104,12 +104,14 @@ namespace ConceptHaus.Fighting.Editor
         MatchRunner _runner;
         FieldInfo _state, _accumulator;
         FighterView _view1, _view2;
-        Camera _cam;
+        Camera _cam, _over;
+        RenderTexture _hud;
+        Texture2D _hudTex;
         RenderTexture _rt;
         Texture2D _tex;
         IEnumerator<bool> _steps;
         string _shot;
-        int _tick, _hits, _settling = -1, _drawn;
+        int _tick, _hits, _settling = -1, _drawn, _sinceIntro = -1;
         float _middle, _tall;
         /// <summary>The first pictures a fresh editor draws lack textures and colours, so they are drawn and thrown away.</summary>
         const int Discarded = 10;
@@ -185,7 +187,12 @@ namespace ConceptHaus.Fighting.Editor
                     attacker = round ? null : part[1];
                     int me = part[1] == "Ren" ? 1 : 0;
                     _runner.Configure(new MatchSetup { Mode = round ? GameMode.Versus : GameMode.Training, P1Character = me, P2Character = 1 - me });
-                    if (Hud) Object.FindFirstObjectByType<FightHud>().SetNames(me == 0 ? "KAITO" : "REN", me == 0 ? "REN" : "KAITO");
+                    if (Hud)
+                    {
+                        var flow = Object.FindFirstObjectByType<GameFlow>(FindObjectsInactive.Include);
+                        typeof(GameFlow).GetField("_setup", Private).SetValue(flow, _runner.Setup);
+                        typeof(GameFlow).GetMethod("SetHudNames", Private).Invoke(flow, null);
+                    }
                     _runner.SetInputSources(_p1, _p2);
                     moves = new ActionLibrary(_runner.Data.P1, _runner.Rules.Config);
                     theirs = new ActionLibrary(_runner.Data.P2, _runner.Rules.Config);
@@ -197,13 +204,18 @@ namespace ConceptHaus.Fighting.Editor
                 {
                     var clock = typeof(MatchRunner).GetField("_introElapsed", Private);
                     _tick = 0;
-                    for (int i = 0; i < (part[0].Contains("whole") ? 560 : 220); i++)
+                    for (int i = 0; i < (part[0].Contains("whole") ? 870 : 220); i++)
                     {
-                        if (_runner.InIntro) clock.SetValue(_runner, Mathf.Max(0f, (part[0].Contains("whole") ? 0f : 6.2f) + i / 60f - Time.unscaledDeltaTime));
+                        // held, so that the clock is exactly the picture's however long the last one took: a slow start would skip the first splashes
+                        float at = (part[0].Contains("whole") ? 0f : MatchIntro.CutTime - 0.8f) + i / 60f;
+                        _runner.Paused = _runner.InIntro && at < MatchIntro.Length;
+                        if (_runner.InIntro) clock.SetValue(_runner, at);
+                        else _sinceIntro++;
                         OneTick();
                         _shot = part[0];
                         yield return true;
                     }
+                    _sinceIntro = -1;
                     attacker = null;
                     continue;
                 }
@@ -428,6 +440,9 @@ namespace ConceptHaus.Fighting.Editor
             if (_shot == null) return;
             string name = _shot;
             _shot = null;
+            // the HUD fades in on real time: pinned to the pictures
+            if (Hud && _sinceIntro >= 0)
+                ((CanvasGroup)typeof(FightHud).GetField("_group", Private).GetValue(Object.FindFirstObjectByType<FightHud>())).alpha = Mathf.Clamp01(_sinceIntro / 20f);
             if (_settling >= 0) { Shoot($"{name}/s{_settling:0000}.jpg"); return; }
             ref readonly var g = ref _runner.State;
             _hits = Mathf.Max(_hits, g.P2.ComboHits);
@@ -487,6 +502,39 @@ namespace ConceptHaus.Fighting.Editor
             _cam.fieldOfView = wide;
         }
 
+        /// <summary>The HUD has a camera and a picture of its own, laid over the finished one as in the game: a blurred background must not blur the HUD.</summary>
+        Camera Over(Canvas canvas)
+        {
+            const int Layer = 5;
+            foreach (var t in canvas.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
+            if (_over != null) return _over;
+            _over = new GameObject("HUD Eye").AddComponent<Camera>();
+            _over.enabled = false;
+            _over.cullingMask = 1 << Layer;
+            _cam.cullingMask &= ~(1 << Layer);
+            _over.nearClipPlane = 0.1f;
+            _over.clearFlags = CameraClearFlags.SolidColor;
+            _over.backgroundColor = Color.clear;
+            _over.allowHDR = false;
+            _over.targetTexture = _hud = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            _hudTex = new Texture2D(Width, Height, TextureFormat.RGBA32, false);
+            return _over;
+        }
+
+        static readonly float[] Linear = Enumerable.Range(0, 256).Select(i => Mathf.GammaToLinearSpace(i / 255f)).ToArray();
+        static readonly byte[] Gamma = Enumerable.Range(0, 4097).Select(i => (byte)Mathf.RoundToInt(255f * Mathf.LinearToGammaSpace(i / 4096f))).ToArray();
+
+        /// <summary>Lays the HUD, whose colours carry their own cover, over a picture.</summary>
+        static void Lay(byte[] hud, byte[] picture)
+        {
+            for (int i = 0, n = 0; i < picture.Length; i += 3, n += 4)
+            {
+                if (hud[n + 3] == 0) continue;
+                float left = 1f - hud[n + 3] / 255f;
+                for (int c = 0; c < 3; c++) picture[i + c] = Gamma[(int)(Mathf.Min(1f, Linear[hud[n + c]] + Linear[picture[i + c]] * left) * 4096f)];
+            }
+        }
+
         void Shoot(string file)
         {
             if (Hud)
@@ -494,20 +542,31 @@ namespace ConceptHaus.Fighting.Editor
                     if (c.renderMode == RenderMode.ScreenSpaceOverlay)
                     {
                         c.renderMode = RenderMode.ScreenSpaceCamera;
-                        c.worldCamera = _cam;
+                        c.worldCamera = Over(c);
                         c.planeDistance = 0.12f;
                     }
             _cam.Render();
             RenderTexture.active = _rt;
             _tex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+            byte[] raw = _tex.GetRawTextureData(), hud = null;
+            if (_over != null)
+            {
+                _over.Render();
+                RenderTexture.active = _hud;
+                _hudTex.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+                hud = _hudTex.GetRawTextureData();
+            }
             RenderTexture.active = null;
-            byte[] raw = _tex.GetRawTextureData();
             var format = _tex.graphicsFormat;
             string path = Path.Combine(_dir, file);
             _writers.Wait();
             Task.Run(() =>
             {
-                try { File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(raw, format, (uint)Width, (uint)Height, 0, 92)); }
+                try
+                {
+                    if (hud != null) Lay(hud, raw);
+                    File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(raw, format, (uint)Width, (uint)Height, 0, 92));
+                }
                 finally { _writers.Release(); }
             });
         }

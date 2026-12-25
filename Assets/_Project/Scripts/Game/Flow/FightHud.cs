@@ -30,6 +30,8 @@ namespace ConceptHaus.Fighting.Game
         const int DriveSegments = 6;
         /// <summary>How long FIGHT! still stands once the fighters can move.</summary>
         const int FightCallFrames = 12;
+        /// <summary>From the picture's edge to a profile card, and from the card's edge to its text.</summary>
+        const float CardMargin = 28f, CardPadding = 40f;
 
         [SerializeField] MatchRunner runner;
 
@@ -244,9 +246,9 @@ namespace ConceptHaus.Fighting.Game
             var rt = t.rectTransform;
             rt.anchorMin = new Vector2(0f, yMin);
             rt.anchorMax = new Vector2(1f, yMax);
-            rt.offsetMin = new Vector2(40f, 0f);
-            rt.offsetMax = new Vector2(-40f, 0f);
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            rt.offsetMin = new Vector2(CardPadding, 0f);
+            rt.offsetMax = new Vector2(-CardPadding, 0f);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
             return t;
         }
 
@@ -260,7 +262,7 @@ namespace ConceptHaus.Fighting.Game
                 return;
             }
             float t = runner.IntroTime;
-            var shot = ConceptHaus.Fighting.View.MatchIntro.ShotAt(t);
+            var shot = ConceptHaus.Fighting.View.MatchIntro.ShotAt(t, runner.IntroP2First);
             float k = ConceptHaus.Fighting.View.MatchIntro.ShotProgress(t);
             float cut = ConceptHaus.Fighting.View.MatchIntro.CutTime;
 
@@ -271,25 +273,32 @@ namespace ConceptHaus.Fighting.Game
 
             bool card = shot == ConceptHaus.Fighting.View.MatchIntro.Shot.P1Close || shot == ConceptHaus.Fighting.View.MatchIntro.Shot.P2Close;
             _introCard.gameObject.SetActive(card);
-            if (card)
-            {
-                bool first = shot == ConceptHaus.Fighting.View.MatchIntro.Shot.P1Close;
-                // Each card sits on the side away from its fighter's face and slides in from that edge.
-                var anchor = new Vector2(first ? 1f : 0f, 0.5f);
-                _introCard.anchorMin = _introCard.anchorMax = _introCard.pivot = anchor;
-                float slide = 1f - Smooth01(k / 0.18f);
-                _introCard.anchoredPosition = new Vector2((first ? -80f : 80f) + (first ? 1f : -1f) * slide * 900f, -40f);
-                var align = first ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
-                foreach (var text in new[] { _introHeader, _introName, _introTag, _introProfile }) text.alignment = align;
-                _introHeader.text = first ? "PLAYER 1" : "PLAYER 2";
-                _introName.text = first ? _p1Name : _p2Name;
-                _introName.color = first ? P1Color : P2Color;
-                _introTag.text = (first ? _p1Tag : _p2Tag).ToUpperInvariant();
-                _introProfile.text = first ? _p1Profile : _p2Profile;
-            }
+            if (card) ShowCard(shot == ConceptHaus.Fighting.View.MatchIntro.Shot.P1Close, k);
 
             // VS slams in at the two-shot's end; the match wipes paint over the cut.
             if (_text != null) _text.Versus(shot == ConceptHaus.Fighting.View.MatchIntro.Shot.Versus && t < cut);
+        }
+
+        /// <summary>The card of a fighter, a share of the way through their close-up.</summary>
+        void ShowCard(bool first, float k)
+        {
+            var lines = new[] { _introHeader, _introName, _introTag, _introProfile };
+            foreach (var text in lines) text.alignment = first ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
+            _introHeader.text = first ? "PLAYER 1" : "PLAYER 2";
+            _introName.text = first ? _p1Name : _p2Name;
+            _introName.color = first ? P1Color : P2Color;
+            _introTag.text = (first ? _p1Tag : _p2Tag).ToUpperInvariant();
+            _introProfile.text = first ? _p1Profile : _p2Profile;
+
+            // No wider than its text, so that it stays off the hands of the fighter it is about.
+            float width = 0f;
+            foreach (var text in lines) width = Mathf.Max(width, text.preferredWidth);
+            _introCard.sizeDelta = new Vector2(width + 2f * CardPadding, _introCard.sizeDelta.y);
+
+            // Each card sits on the side away from its fighter's face and slides in from that edge.
+            _introCard.anchorMin = _introCard.anchorMax = _introCard.pivot = new Vector2(first ? 1f : 0f, 0.5f);
+            float slide = 1f - Smooth01(k / 0.18f);
+            _introCard.anchoredPosition = new Vector2((first ? 1f : -1f) * (slide * 900f - CardMargin), -40f);
         }
 
         static float Smooth01(float x)

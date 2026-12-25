@@ -967,7 +967,7 @@ MonoBehaviour:
     landing: 
   - key: WalkIn
     clip: {fileID: -623603649343465320, guid: 4d96e52b051916b49b7de065378185a1, type: 3}
-    loop: 1
+    loop: 0
     timing: 1
     strikeMarkers: 0
     strikeStart: 0

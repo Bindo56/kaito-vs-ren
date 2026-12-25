@@ -132,6 +132,9 @@ namespace ConceptHaus.Fighting.View
                 new CategoryRule(BlendCategory.Dash, BlendCategory.Neutral, 3),
                 new CategoryRule(BlendCategory.Down, BlendCategory.Neutral, 4),
                 new CategoryRule(BlendCategory.Down, BlendCategory.Attack, 2),
+                // One staged pose after another shows each as it is made. The entrance goes on in the very pose the walk-in
+                // ends in, with the hands on their way: a blend would hold them still for a moment.
+                new CategoryRule(BlendCategory.Pose, BlendCategory.Pose, 0),
                 // Out of the walk-in, entrance or victory pose into the fight.
                 new CategoryRule(BlendCategory.Pose, BlendCategory.Any, 4),
             };

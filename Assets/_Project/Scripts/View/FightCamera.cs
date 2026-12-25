@@ -42,12 +42,16 @@ namespace ConceptHaus.Fighting.View
         bool hasOverride;
         Vector3 overridePosition;
         Quaternion overrideRotation;
+        float fightLens;
 
         public void SetTargets(Transform a, Transform b) { fighterA = a; fighterB = b; }
 
-        /// <summary>Holds the camera on a staged shot (the walk-in) until <see cref="ClearOverride"/>.</summary>
-        public void SetOverride(Vector3 position, Quaternion rotation)
+        /// <summary>Holds the camera on a staged shot (the walk-in) with its own lens until <see cref="ClearOverride"/>.</summary>
+        public void SetOverride(Vector3 position, Quaternion rotation, float fieldOfView)
         {
+            if (cam == null) cam = GetComponent<Camera>();
+            if (!hasOverride) fightLens = cam.fieldOfView;
+            cam.fieldOfView = fieldOfView;
             hasOverride = true;
             overridePosition = position;
             overrideRotation = rotation;
@@ -58,6 +62,7 @@ namespace ConceptHaus.Fighting.View
         {
             if (!hasOverride) return;
             hasOverride = false;
+            cam.fieldOfView = fightLens;
             hasBase = false;
             snapNext = true;
         }

@@ -365,8 +365,8 @@ namespace ConceptHaus.Fighting.Game
             if (!on) { _versus.Cut(); return; } // the wipe covers the picture when it goes
             if (_versus.Holding) return;
             _versus.Clear().Line("VS").Build(_style.calls);
-            _versus.Place = new Vector2(0.49f, 0.61f);
-            _versus.Height = 0.22f;
+            _versus.Place = new Vector2(0.5f, 0.71f); // between their heads, clear of the fists
+            _versus.Height = 0.24f;
             _versus.Tilt = 4f;
             _versus.Show();
         }

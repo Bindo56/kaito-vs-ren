@@ -205,7 +205,7 @@ namespace ConceptHaus.Fighting.Editor
             var rt = new RenderTexture(Tile, Tile, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
             cam.targetTexture = rt;
 
-            var csv = new StringBuilder("fighter,key,frame,phase,hand,bend,knF,knU,knR,thF,thU,thR,paF,paU,paR,foF,foU,foR,wF,wU,wR,heading\n");
+            var csv = new StringBuilder("fighter,key,frame,phase,hand,bend,knF,knU,knR,thF,thU,thR,paF,paU,paR,foF,foU,foR,wF,wU,wR,heading,kF,kU,kR,hF,hU,hR\n");
             var fists = new StringBuilder("fighter,key,frame,phase,hand,index,middle,ring,little,thumb,thumbOver,hole\n");
             int count = 0;
             try
@@ -230,8 +230,11 @@ namespace ConceptHaus.Fighting.Editor
                             {
                                 var h = Measure(view.Model, view.transform, side == 0);
                                 Vector3 w = view.transform.InverseTransformPoint(view.Model.GetBoneTransform(side == 0 ? HumanBodyBones.LeftHand : HumanBodyBones.RightHand).position);
+                                Vector3 Place(HumanBodyBones bone) => view.transform.InverseTransformPoint(view.Model.GetBoneTransform(bone).position);
+                                Vector3 knuckle = Place(side == 0 ? HumanBodyBones.LeftMiddleProximal : HumanBodyBones.RightMiddleProximal), head = Place(HumanBodyBones.Head);
                                 csv.AppendLine(string.Join(",", name, e.key, frame, phase, side == 0 ? "L" : "R", h.Bend.ToString("0", CultureInfo.InvariantCulture),
-                                    Text(h.Knuckles), Text(h.Thumb), Text(h.Palm), Text(h.Forearm), Text(w), Heading(view.Model, view.transform).ToString("0", CultureInfo.InvariantCulture)));
+                                    Text(h.Knuckles), Text(h.Thumb), Text(h.Palm), Text(h.Forearm), Text(w), Heading(view.Model, view.transform).ToString("0", CultureInfo.InvariantCulture),
+                                    Text(knuckle), Text(head)));
                                 if (shapes)
                                 {
                                     var f = MeasureShape(view.Model, outfit, side == 0);

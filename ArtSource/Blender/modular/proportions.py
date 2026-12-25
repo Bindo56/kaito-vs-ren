@@ -53,6 +53,7 @@ FITS = (("Wraps_Kaito", ("Body",), .003), ("Trousers_Kaito", ("Body", "Wraps_Kai
 TAIL_GAP = ((.80, .030), (.92, .009))                        # how far the coat's tails stand off the trousers, by height: room for a bent leg
 TAIL_LOOSE = .045                                            # and how far at most: a front tail further off stands up like a board on a raised thigh
 TAIL_HOLD, TAIL_SWING = .92, .35                             # how far the coat's tails follow the thighs, and how much of that the hem gives up
+COAT_COLLAR = .17, 1.50, .5                                  # Ren's shoulder beside the collar: half width, from this height up, and how much it faces up; the neck does not
 HIDES = {"Under_Jacket": "Jacket_Kaito", "Under_Coat_Ren": "Coat_Ren"}
 
 
@@ -249,15 +250,34 @@ def draw_in(garment, cover, most, top):
     garment.data.update()
 
 
-def hide_covered(body, group, garment, reach=.045, clear=.028):
-    """Adds the skin that lies under a garment, away from its openings, to the skin hidden while it is worn."""
+def hide_covered(body, group, garment, reach=.045, clear=.028, collar=None):
+    """Adds the skin that lies under a garment, away from its openings, to the skin hidden while it is worn. The shoulder beside
+    a stand collar (half width, height, how much the skin faces up) is hidden right up to it: it rises into the cloth."""
     cloth = surface([garment]); points = body.data.vertices
     covered = {v.index for v in points if cloth.ray_cast(v.co - v.normal * .004, v.normal, reach)[0] is not None}
     bare = [v for v in points if v.index not in covered]
     tree = KDTree(len(bare))
     for i, v in enumerate(bare): tree.insert(v.co, i)
     tree.balance()
-    body.vertex_groups[group].add([i for i in covered if tree.find(points[i].co)[2] > clear], 1, 'REPLACE')
+    def beside(v): return collar and abs(v.co.x) < collar[0] and v.co.z > collar[1] and v.normal.z > collar[2]
+    skin = body.vertex_groups[group]
+    skin.add([i for i in covered if beside(points[i]) or tree.find(points[i].co)[2] > clear], 1, 'REPLACE')
+    if not collar: return
+    level = {v.index for v in points if beside(v) and v.normal.z > .9}
+    def outside(co): near, normal, _, _ = cloth.find_nearest(co); return (co - near).dot(normal) < 0
+    out = {i for i in level if outside(points[i].co)}                         # level skin that already stands out of the cloth
+    skin.add(list(out | {i for e in body.data.edges if out & set(e.vertices) for i in e.vertices if i in level}), 1, 'REPLACE')
+
+
+def hide_sleeves(body, group, rig, upto=.72):
+    """The upper arm inside the jacket's short sleeve, down to a hand's width from the hem. A folded arm bulges through the cloth."""
+    sleeve = body.vertex_groups[group]
+    for side in ("Left", "Right"):
+        arm, own = rig.data.bones[side + "UpperArm"], body.vertex_groups[side + "UpperArm"].index
+        along = arm.tail_local - arm.head_local
+        for v in body.data.vertices:
+            held = sum(g.weight for g in v.groups if g.group == own)
+            if held > .5 and -.2 < (v.co - arm.head_local).dot(along) / along.length_squared < upto: sleeve.add([v.index], 1, 'REPLACE')
 
 
 def anchor_loose(o, bone="Head"):
@@ -320,4 +340,5 @@ def reshape(rig):
     draw_in(objects["Coat_Ren"], objects["Trousers_Ren"], TAIL_LOOSE, .90)
     heights, gaps = zip(*TAIL_GAP)
     fit(objects["Coat_Ren"], [objects["Trousers_Ren"]], lambda z: np.interp(z, heights, gaps) if z < heights[-1] else -1)
-    for group, name in HIDES.items(): hide_covered(objects["Body"], group, objects[name])
+    for group, name in HIDES.items(): hide_covered(objects["Body"], group, objects[name], collar=COAT_COLLAR if name == "Coat_Ren" else None)
+    hide_sleeves(objects["Body"], "Under_Jacket", rig)
