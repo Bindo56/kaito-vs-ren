@@ -71,7 +71,7 @@ ARCHED = merged(ALL_FOURS, hips=(0.0, 0.21, -0.61), hips_rot=(75, 0, -2), spine=
 STEP = merged(ALL_FOURS, hips=(0.0, 0.20, -0.42), hips_rot=(61, -4, -14), leg_L=dict(ankle=(0.06, 0.08, 0.10), pole=(0.5, -1, 0.2), foot=(0.2, -1.0), pitch=-30, toe=0.0),
              leg_R=dict(ankle=(-0.07, 0.52, 0.11)))
 PUSH = merged(ALL_FOURS, hips=(0.0, 0.18, -0.45), hips_rot=(55, 0, -24), spine=(20, 0, -2), chest=(10, 0, 0),
-              arm_L=dict(reach=(0.30, -0.36, 0.30), hand=(0.0, -0.8, -0.6)), arm_R=dict(reach=(-0.24, -0.32, 0.09)),
+              arm_L=dict(reach=(0.30, -0.36, 0.30), hand=(0.0, -0.8, -0.6)), arm_R=dict(reach=(-0.24, -0.32, 0.10), hand=(-0.1, -0.85, -0.5)),
               leg_L=dict(ankle=LEAD, pole=(0.5, -1, 0.2), foot=STANCE["leg_L"]["foot"], pitch=0, toe=0.0),
               leg_R=dict(ankle=(REAR[0], REAR[1] + 0.02, 0.086), pole=(-0.5, -1, -0.3), foot=(-0.6, -0.8), pitch=-40), claw_mix_L=0.4)
 
@@ -142,11 +142,11 @@ SEATED = merged(FLOORED, hips=(0.0, 0.12, -0.72), hips_rot=(-8, 0, -8), spine=(1
                 arm_R=dict(reach=(-0.36, 0.14, 0.18), elbow=(-1, 0.6, 0.2), hand=(-0.42, -0.55, -0.72), knuckles=(0.8, -0.6, 0)),
                 leg_L=dict(ankle=LEAD, pole=(0.4, -0.6, 1.0), foot=STANCE["leg_L"]["foot"]),
                 leg_R=dict(ankle=(-0.08, -0.36, 0.0), pole=(-0.5, -0.6, 1.0), foot=(-0.5, -1.0)), claw_mix_L=1.0, claw_mix_R=1.0)
-GATHER = merged(SEATED, arm_L=dict(hand=(0.25, -0.4, -0.88)), arm_R=dict(reach=(-0.34, 0.08, 0.18), hand=(-0.2, -0.3, -0.93)), hips=(0.0, 0.11, -0.68), hips_rot=(4, 0, -14), spine=(18, 0, 0), neck=(2, 0, 6), head=(0, 0, 8),
+GATHER = merged(SEATED, arm_L=dict(reach=(0.34, 0.06, 0.21), hand=(0.2, -0.25, -0.95)), arm_R=dict(reach=(-0.34, 0.05, 0.21), hand=(-0.2, -0.2, -0.96)), hips=(0.0, 0.11, -0.68), hips_rot=(4, 0, -14), spine=(18, 0, 0), neck=(2, 0, 6), head=(0, 0, 8),
                 leg_R=dict(ankle=(-0.09, -0.02, 0.0), pole=(-0.8, -0.8, 0.6), foot=(-0.8, -0.8)))
 PRESS = merged(GATHER, hips=(0.0, 0.11, -0.55), hips_rot=(10, 0, -22), spine=(22, 0, 0), chest=(10, 0, 0), neck=(-6, 0, 8), head=(-6, 0, 12),
                arm_L=dict(reach=(0.30, -0.24, 0.52), elbow=(1, 0.3, 0.2), hand=(0.0, -0.8, -0.6), knuckles=(-0.5, 0, 0.9)),
-               arm_R=dict(hand=(-0.2, -0.4, -0.9)),
+               arm_R=dict(hand=(-0.15, -0.2, -0.96)),
                leg_R=dict(ankle=(REAR[0], REAR[1] - 0.08, 0.05), pole=(-0.7, -1, 0.1), foot=STANCE["leg_R"]["foot"], pitch=-20, toe=1.0), claw_mix_L=0.0)
 
 

@@ -9,8 +9,8 @@ namespace ConceptHaus.Fighting.Tests
     /// </summary>
     public class GoldenHashTests
     {
-        [TestCase("Kaito", "Ren", 7u, 4068344629u)]
-        [TestCase("Ren", "Kaito", 8u, 3928611452u)]
+        [TestCase("Kaito", "Ren", 7u, 2080709491u)]
+        [TestCase("Ren", "Kaito", 8u, 984608938u)]
         [TestCase("Kaito", "Ren", 9u, 2030411489u)]
         public void RandomFight_KeepsItsHash(string p1, string p2, uint seed, uint expected)
         {
