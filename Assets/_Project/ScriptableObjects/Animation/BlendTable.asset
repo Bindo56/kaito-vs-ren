@@ -117,3 +117,21 @@ MonoBehaviour:
   - from: 
     to: KnockdownLand
     frames: 3
+  - from: Knockdown
+    to: Idle
+    frames: 0
+  - from: KnockdownBody
+    to: Idle
+    frames: 0
+  - from: KnockdownLeg
+    to: Idle
+    frames: 0
+  - from: KnockdownLand
+    to: Idle
+    frames: 0
+  - from: KnockdownSlump
+    to: Idle
+    frames: 0
+  - from: KnockdownWall
+    to: Idle
+    frames: 0

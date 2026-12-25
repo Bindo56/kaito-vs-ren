@@ -148,6 +148,13 @@ namespace ConceptHaus.Fighting.View
                 new KeyRule(FighterAnimationSet.Keys.BackThrowVictim, FighterAnimationSet.Keys.KnockdownTurn, 5),
                 // The body has turned round, and the model is mirrored on the next frame: nothing in between.
                 new KeyRule(FighterAnimationSet.Keys.KnockdownTurn, "", 0),
+                // Every other way up ends in the very stance the idle begins with, and the feet stay where they are.
+                new KeyRule(FighterAnimationSet.Keys.Knockdown, FighterAnimationSet.Keys.Idle, 0),
+                new KeyRule(FighterAnimationSet.Keys.KnockdownBody, FighterAnimationSet.Keys.Idle, 0),
+                new KeyRule(FighterAnimationSet.Keys.KnockdownLeg, FighterAnimationSet.Keys.Idle, 0),
+                new KeyRule(FighterAnimationSet.Keys.KnockdownLand, FighterAnimationSet.Keys.Idle, 0),
+                new KeyRule(FighterAnimationSet.Keys.KnockdownSlump, FighterAnimationSet.Keys.Idle, 0),
+                new KeyRule(FighterAnimationSet.Keys.KnockdownWall, FighterAnimationSet.Keys.Idle, 0),
                 // An escape is no hit: the hands leave the grip and push off.
                 new KeyRule("", FighterAnimationSet.Keys.ThrowTech, 5),
                 // Out of a juggle onto the floor: no new hit, so it flows.

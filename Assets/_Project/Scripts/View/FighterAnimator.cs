@@ -281,10 +281,6 @@ namespace ConceptHaus.Fighting.View
             time = entry.loop ? time % length : System.Math.Min(time, length - 1e-4);
             _joltSide = -1;
             ShowRehit(0);
-            Bind(_to, entry.clip);
-            // The fighters carry more weight in their arms than the rig the clips are made on, and Unity balances the body over it:
-            // without this the hips and both feet drift back whenever the hands come forward.
-            _slots[_to].SetApplyFootIK(key == FighterAnimationSet.Keys.WalkIn || key == FighterAnimationSet.Keys.Intro);
             Show(key, entry, time, weight, 0f, 0);
 
             _lastAction = PoseAction;
@@ -322,6 +318,7 @@ namespace ConceptHaus.Fighting.View
             CurrentContactRoom = entry.contactRoom;
             CurrentTime = time;
             _slots[_to].SetTime(time);
+            _slots[_to].SetApplyFootIK(FeetHold(key));
 
             if (weight >= 1f) FromKey = null;
             BlendWeight = FromKey == null ? 1f : weight;
@@ -341,6 +338,14 @@ namespace ConceptHaus.Fighting.View
             _graph.Evaluate(0f);
             if (_outfit != null) _outfit.ShapeFists(_animator);
         }
+
+        /// <summary>
+        /// Clips whose feet stay exactly where the clip has them. The fighters carry more weight in their arms than the rig the
+        /// clips are made on, and Unity balances the body over it: without this the hips and both feet drift back whenever the
+        /// hands come forward.
+        /// </summary>
+        static bool FeetHold(string key) => key == FighterAnimationSet.Keys.WalkIn || key == FighterAnimationSet.Keys.Intro ||
+            key == FighterAnimationSet.Keys.Crumple || key.StartsWith(FighterAnimationSet.Keys.Knockdown, System.StringComparison.Ordinal);
 
         void Bind(int slot, AnimationClip clip)
         {

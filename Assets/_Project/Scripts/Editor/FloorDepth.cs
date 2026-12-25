@@ -22,6 +22,10 @@ namespace ConceptHaus.Fighting.Editor
 
         const int TailPart = 14;
 
+        /// <summary>The parts <see cref="DepthPicture.Slid"/> is about, and how close to the floor counts as touching it, in metres.</summary>
+        static readonly int[] EndParts = { 12, 13, 6, 7 };
+        const float Touching = 0.01f;
+
         public struct DepthPicture
         {
             public string Fighter, Fall, Clip;
@@ -35,6 +39,12 @@ namespace ConceptHaus.Fighting.Editor
             public string[] Mesh;
             /// <summary>Both feet, both hands.</summary>
             public Vector3[] Ends;
+            /// <summary>
+            /// How far each of <see cref="Ends"/> slid over the floor since the picture before, in metres: the way of the
+            /// stillest point that touched the floor in both. Rolling over the toes or turning on the ball of the foot is not
+            /// sliding. Below zero: not on the floor.
+            /// </summary>
+            public float[] Slid;
 
             /// <summary>The lowest point of all, without the loose tails of belt, coat and headband.</summary>
             public float Lowest => Low.Take(TailPart).Min();
@@ -77,10 +87,10 @@ namespace ConceptHaus.Fighting.Editor
             if (options.Contains("refresh")) AnimationPhaseMarkers.RefreshSets();
             if (options.Contains("skin")) SkinPoints.Refresh();
             string N(float f) => (f * 100f).ToString("0.0", CultureInfo.InvariantCulture);
-            var csv = new StringBuilder("fighter,fall,tick,action,frame,clip,airborne,paused,lowest,part," + string.Join(",", BodyParts) + "," + string.Join(",", BodyParts.Select(p => p + "Mesh")) + ",lfx,lfy,lfz,rfx,rfy,rfz,lhx,lhy,lhz,rhx,rhy,rhz\n");
+            var csv = new StringBuilder("fighter,fall,tick,action,frame,clip,airborne,paused,lowest,part," + string.Join(",", BodyParts) + "," + string.Join(",", BodyParts.Select(p => p + "Mesh")) + ",lfx,lfy,lfz,rfx,rfy,rfz,lhx,lhy,lhz,rhx,rhy,rhz,lfs,rfs,lhs,rhs\n");
             foreach (var p in Depths(options, options.Contains("shots") ? dir : null))
                 csv.AppendLine(string.Join(",", p.Fighter, p.Fall, p.Tick, p.Action, p.Frame, p.Clip, p.Airborne ? 1 : 0, p.Paused ? 1 : 0, N(p.Lowest), p.LowestPart,
-                    string.Join(",", p.Low.Select(N)), string.Join(",", p.Mesh), string.Join(",", p.Ends.Select(e => $"{N(e.x)},{N(e.y)},{N(e.z)}"))));
+                    string.Join(",", p.Low.Select(N)), string.Join(",", p.Mesh), string.Join(",", p.Ends.Select(e => $"{N(e.x)},{N(e.y)},{N(e.z)}")), string.Join(",", p.Slid.Select(N))));
             File.WriteAllText(Path.Combine(dir, "depth.csv"), csv.ToString());
         }
 
@@ -102,6 +112,8 @@ namespace ConceptHaus.Fighting.Editor
         sealed partial class Stage
         {
             readonly Dictionary<SkinnedMeshRenderer, (int[] Drawn, int[] Part)> _drawn = new Dictionary<SkinnedMeshRenderer, (int[], int[])>();
+            /// <summary>The points of hands and feet that touched the floor in the picture before.</summary>
+            Dictionary<(SkinnedMeshRenderer, int), Vector3> _touched = new Dictionary<(SkinnedMeshRenderer, int), Vector3>();
 
             public void GoDown(string fighter, (string Name, string Move, ActionId Action, HitZone Zone, int Cm, bool Corner, bool Out) way,
                                List<DepthPicture> all, string pictures, int from, int to, int every)
@@ -128,6 +140,8 @@ namespace ConceptHaus.Fighting.Editor
                     _s.P2.Stun = (short)(way.Action == ActionId.Crumple ? _data.Rules.Config.CrumpleFrames : _data.Rules.Config.KnockdownFrames);
                 }
                 bool struck = false, down = false;
+                int facing = _s.P2.Facing;
+                _touched.Clear();
                 int up = 0, lying = 0;
                 for (int tick = 0; tick < 420 && up < 12 && lying < 70; tick++)
                 {
@@ -141,6 +155,8 @@ namespace ConceptHaus.Fighting.Editor
                     if (!struck) { if (tick > 120) break; continue; }
                     if (down && !falls) up++;
                     if (id == ActionId.KO && !_s.P2.Airborne) lying++;
+                    if (_s.P2.Facing != facing) _touched.Clear(); // the model is mirrored: left and right change places
+                    facing = _s.P2.Facing;
                     var p = Deep(view);
                     p.Fighter = fighter; p.Fall = way.Name; p.Clip = view.CurrentClipKey; p.Action = id;
                     p.Tick = tick; p.Frame = _s.P2.ActionFrame; p.Airborne = _s.P2.Airborne || _s.P2.Y != 0; p.Paused = _s.P2.Hitstop > 0;
@@ -199,6 +215,8 @@ namespace ConceptHaus.Fighting.Editor
             {
                 var low = Enumerable.Repeat(9f, BodyParts.Length).ToArray();
                 var mesh = new string[BodyParts.Length];
+                var touching = new Dictionary<(SkinnedMeshRenderer, int), Vector3>();
+                var slid = Enumerable.Repeat(-1f, EndParts.Length).ToArray();
                 foreach (var smr in view.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
                     if (!smr.enabled || smr.sharedMesh == null) continue;
@@ -214,15 +232,26 @@ namespace ConceptHaus.Fighting.Editor
                     var m = smr.transform.localToWorldMatrix;
                     for (int i = 0; i < points.Drawn.Length; i++)
                     {
-                        float y = m.MultiplyPoint3x4(_verts[points.Drawn[i]]).y;
-                        int part = points.Part[i];
+                        Vector3 at = m.MultiplyPoint3x4(_verts[points.Drawn[i]]);
+                        float y = at.y;
+                        int part = points.Part[i], end = y < Touching ? System.Array.IndexOf(EndParts, part) : -1;
+                        if (end >= 0)
+                        {
+                            touching[(smr, i)] = at;
+                            if (_touched.TryGetValue((smr, i), out var was))
+                            {
+                                float way = new Vector2(at.x - was.x, at.z - was.z).magnitude;
+                                if (slid[end] < 0f || way < slid[end]) slid[end] = way;
+                            }
+                        }
                         if (y >= low[part]) continue;
                         low[part] = y;
                         mesh[part] = smr.name;
                     }
                 }
+                _touched = touching;
                 Vector3 At(HumanBodyBones b) => view.Model.GetBoneTransform(b).position;
-                return new DepthPicture { Low = low, Mesh = mesh, Ends = new[] { At(HumanBodyBones.LeftFoot), At(HumanBodyBones.RightFoot), At(HumanBodyBones.LeftHand), At(HumanBodyBones.RightHand) } };
+                return new DepthPicture { Low = low, Mesh = mesh, Slid = slid, Ends = new[] { At(HumanBodyBones.LeftFoot), At(HumanBodyBones.RightFoot), At(HumanBodyBones.LeftHand), At(HumanBodyBones.RightHand) } };
             }
         }
     }

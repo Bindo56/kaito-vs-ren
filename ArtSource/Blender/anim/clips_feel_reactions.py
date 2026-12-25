@@ -5,10 +5,32 @@ from pose_lib import blend, merged
 from clips_basic import STANCE
 from clips_core import CROUCH, BLOCK, BLOCK_CROUCH
 from clips_air import FALLING, LYING, LYING_SETTLE
-from clips_getup import ON_BACK, ON_FRONT, PALMS, SEATED, over_the_side, over_the_hand, off_the_front, off_the_wall, turning_round
+from footsteps import down, flat, steps, tipped
+from clips_getup import LEAD_DOWN, ON_BACK, ON_FRONT, PALMS, SEATED, SPREAD, TOES_L, TOES_R, over_the_side, over_the_hand, off_the_front, off_the_wall, turning_round
 from clips_moves import AIR_HIT_A, AIR_HIT_B, CRUMPLE_CLUTCH, CRUMPLE_BUCKLE, CRUMPLE_KNEEL, CRUMPLE_SLUMP, SPLAT_HIT, SPLAT_SAG
 from clips_feel import _sample, _ease, _ease_out, HEAD_H, BODY_H, BODY_H_PEAK, LEG_H, LEG_H_PEAK, IMPACT
 
+
+# Every pose of a fall says where the wrists are. A pose that gives the direction of upper arm and forearm instead cannot be
+# mixed with one that gives the wrist: the wrist wins until the last frame, and the arms jump there.
+def arms(pose, left, right):
+    """left, right: (wrist, elbow, direction of the hand, thumb side)."""
+    part = lambda a: dict(zip(("reach", "elbow", "hand", "knuckles"), a))
+    return {**pose, "arm_L": part(left), "arm_R": part(right)}
+
+
+FALLING = arms(FALLING, ((0.63, 0.66, 1.24), (0.4, 0.79, -0.46), (0.6, 0.0, 0.8), (-0.4, -0.27, 0.86)),
+               ((-0.45, 0.80, 1.21), (-0.37, 0.75, -0.55), (-0.6, 0.1, 0.79), (0.25, -0.3, 0.92)))
+AIR_HIT_A = arms(AIR_HIT_A, ((0.61, 0.66, 1.34), (0.6, 0.45, -0.66), (0.5, 0.1, 0.86), (-0.69, -0.17, 0.7)),
+                 ((-0.61, 0.68, 1.33), (-0.6, 0.45, -0.66), (-0.5, 0.1, 0.86), (0.69, -0.17, 0.7)))
+AIR_HIT_B = arms(AIR_HIT_B, ((0.63, 0.76, 1.23), (0.46, 0.46, -0.76), (0.6, 0.2, 0.77), (-0.58, -0.17, 0.8)),
+                 ((-0.48, 0.72, 1.31), (-0.63, 0.48, -0.61), (-0.45, 0.1, 0.89), (0.6, 0.0, 0.8)))
+SPLAT_HIT = arms(SPLAT_HIT, ((0.65, 0.65, 1.52), (0.45, 0.0, -0.9), (0.7, 0.4, 0.6), (0.03, -0.63, 0.78)),
+                 ((-0.61, 0.69, 1.50), (-0.45, 0.0, -0.9), (-0.7, 0.4, 0.6), (0.03, -0.58, 0.81)))
+SPLAT_SAG = arms(SPLAT_SAG, ((0.50, 0.28, 0.64), (0.3, 1, 0.0), (0.35, 0.2, -0.92), (0.19, -0.9, -0.38)),
+                 ((-0.48, 0.33, 0.64), (-0.3, 1, 0.0), (-0.35, 0.2, -0.92), (-0.19, -0.9, -0.38)))
+# the arms of a body on its back lie where the get-up takes them from
+LYING, LYING_SETTLE = ({**p, "arm_L": ON_BACK["arm_L"], "arm_R": ON_BACK["arm_R"]} for p in (LYING, LYING_SETTLE))
 
 # The freeze holds a block half faded in from the stance, whose elbows are tucked back and whose rear fist is up beside the
 # chin. On the impact the arms reach past the block pose by as much, so that what is seen is forearms out at the blow:
@@ -113,10 +135,10 @@ SWEPT_UP = merged(SWEPT, hips=(0.0, 0.14, -0.40), hips_rot=(-46, 0, -14), spine=
 SLAM = merged(LYING, hips=(0.0, 0.42, -0.74), hips_rot=(-80, 0, -5), neck=(8, 0, 4), head=(8, 0, 6),
               leg_L=dict(ankle=(0.12, -0.40, 0.34), pole=(0.3, 0.0, 1.0), foot=(0.3, -1.0), pitch=40),
               leg_R=dict(ankle=(-0.16, -0.30, 0.26), pole=(-0.3, 0.0, 1.0), foot=(-0.3, -1.0), pitch=40))
-BOUNCE = merged(LYING, hips=(0.0, 0.44, -0.69), hips_rot=(-77, 0, -5), leg_L=dict(ankle=(0.12, -0.38, 0.18)), leg_R=dict(ankle=(-0.16, -0.28, 0.14)))
+BOUNCE = merged(LYING, hips=(0.0, 0.44, -0.69), hips_rot=(-77, 0, -5), arm_L=dict(reach=(0.74, 1.19, 0.14)), arm_R=dict(reach=(-0.64, 1.26, 0.14)), leg_L=dict(ankle=(0.12, -0.38, 0.18)), leg_R=dict(ankle=(-0.16, -0.28, 0.14)))
 # from the knees on to the hands, and down on the chest
 TOPPLE = merged(CRUMPLE_SLUMP, hips=(0.0, 0.14, -0.58), hips_rot=(40, 0, -6), spine=(30, 0, 0), chest=(8, 0, 0), head=(-6, 0, 10),
-                arm_L=dict(reach=(0.34, -0.42, 0.10), elbow=(1, 0.5, 0.2), hand=(0.1, -0.9, -0.4), knuckles=(-0.7, 0.6, 0)), arm_R=dict(reach=(-0.34, -0.36, 0.10), elbow=(-1, 0.5, 0.2), hand=(-0.1, -0.9, -0.4), knuckles=(0.7, 0.6, 0)),
+                arm_L={**ON_FRONT["arm_L"], "elbow": (1, 0.5, 0.2)}, arm_R={**ON_FRONT["arm_R"], "elbow": (-1, 0.5, 0.2)}, fist_L=0.1, fist_R=0.1, claw_mix_L=1.0, claw_mix_R=1.0,
                 leg_L=dict(ankle=(0.06, 0.56, 0.11), pole=(0.2, -1, -0.6), pitch=-50, toe=1.0), leg_R=dict(ankle=(-0.08, 0.56, 0.11), pole=(-0.2, -1, -0.6), pitch=-50, toe=1.0))
 
 
@@ -125,6 +147,26 @@ def floored(clip, rise):
     lies = clip["frames"]
     up = rise(lies)
     return {**clip, "frames": up[-1][0], "keys": clip["keys"][:-1] + up}
+
+
+def crumpled(clip):
+    """Knocked back on to the rear foot, then the lead one steps back beside it and both knees go down over the toes."""
+    knee_l, knee_r = CRUMPLE_KNEEL["leg_L"], CRUMPLE_KNEEL["leg_R"]
+    end = clip["frames"]
+    keys = steps(clip["keys"], "leg_R", [down(0, 1, BODY_H["leg_R"]), down(8, 32, tipped(knee_r, -25), knee_r), down(32, end, knee_r)], 0.05)
+    return {**clip, "keys": steps(keys, "leg_L", [down(0, 10, LEAD_DOWN), down(24, 32, tipped(knee_l, -50), knee_l), down(32, end, knee_l)], 0.07)}
+
+
+def toppled(clip):
+    """The hands catch the weight, the legs come off the floor and stretch out behind."""
+    keys = steps(clip["keys"], "leg_L", [down(0, 4, CRUMPLE_KNEEL["leg_L"]), down(13, clip["frames"], TOES_L)], 0.12)
+    return {**clip, "keys": steps(keys, "leg_R", [down(0, 5, CRUMPLE_KNEEL["leg_R"]), down(14, clip["frames"], TOES_R)], 0.12)}
+
+
+def slid_down(clip):
+    """Down the wall: the feet give way one after the other."""
+    keys = steps(clip["keys"], "leg_L", [down(0, 1, flat(SPLAT_SAG["leg_L"])), down(8, clip["frames"], LEAD_DOWN)], 0.05)
+    return {**clip, "keys": steps(keys, "leg_R", [down(0, 3, flat(SPLAT_SAG["leg_R"])), down(13, clip["frames"], SPREAD)], 0.07)}
 
 
 def knockdowns(rise):
@@ -150,13 +192,13 @@ CLIPS = {
     "AirHitLeg": fall((0, SWEPT), (7, SWEPT_UP), (20, AIR_HIT_A), (40, AIR_HIT_B), (60, AIR_HIT_A)),
     **knockdowns(over_the_side),
     "KnockdownLeg": floored(fall((0, SWEPT), (5, SWEPT_UP), (9, SLAM), (12, BOUNCE), (16, LYING), (20, ON_BACK)), over_the_hand),
-    "KnockdownWall": floored(fall((0, SPLAT_SAG), (12, SEATED), (16, SEATED)), off_the_wall),
+    "KnockdownWall": floored(slid_down(fall((0, SPLAT_SAG), (12, {**SEATED, **PALMS}), (16, {**SEATED, **PALMS}))), off_the_wall),
     "KnockdownTurn": floored(heavy(fall((0, AIR_HIT_A), (5, SLAM), (9, BOUNCE), (13, LYING), (17, ON_BACK)), 0, 10), turning_round),
-    "KnockdownSlump": floored(fall((0, CRUMPLE_SLUMP), (7, TOPPLE), (14, {**ON_FRONT, **PALMS})), off_the_front),
+    "KnockdownSlump": floored(toppled(fall((0, CRUMPLE_SLUMP), (7, {**TOPPLE, **PALMS}), (14, {**ON_FRONT, **PALMS}))), off_the_front),
     "KO": heavy(fall((0, HEAD_H), (8, FALLING), (14, SLAM), (18, BOUNCE), (23, LYING), (60, LYING_SETTLE)), 8, 18),
     "KOBody": heavy(fall((0, BODY_H), (6, FOLD_FLY), (11, FALLING), (15, SLAM), (19, BOUNCE), (24, LYING), (60, LYING_SETTLE)), 11, 20),
     "KOLeg": fall((0, SWEPT), (7, SWEPT_UP), (13, SLAM), (17, BOUNCE), (22, LYING), (60, LYING_SETTLE)),
     "KOLand": fall((0, SLAM), (4, BOUNCE), (9, LYING), (60, LYING_SETTLE)),
-    "Crumple": fall((0, BODY_H), (5, BODY_H_PEAK), (12, CRUMPLE_CLUTCH), (22, CRUMPLE_BUCKLE), (32, CRUMPLE_KNEEL), (60, CRUMPLE_SLUMP)),
+    "Crumple": crumpled(fall((0, BODY_H), (5, BODY_H_PEAK), (12, CRUMPLE_CLUTCH), (22, CRUMPLE_BUCKLE), (32, CRUMPLE_KNEEL), (60, CRUMPLE_SLUMP))),
     "WallSplat": fall((0, BODY_H), (3, SPLAT_HIT), (24, SPLAT_HIT), (60, SPLAT_SAG)),
 }
