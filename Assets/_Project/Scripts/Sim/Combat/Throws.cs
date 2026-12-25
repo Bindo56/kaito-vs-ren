@@ -93,8 +93,16 @@ namespace ConceptHaus.Fighting.Sim
                 victim.Stun = (short)c.KnockdownFrames;
                 events.Add(SimEventType.Knockdown, victimPlayer, frame);
             }
+        }
 
-            // The body hits the floor: both hold still for a moment.
+        /// <summary>Frame of the fall after a throw on which the back hits the floor, as the clips have it.</summary>
+        public const int SlamFrame = 6;
+
+        /// <summary>The thrown body hits the floor: both hold still for a moment.</summary>
+        public static void Slam(ref FighterState victim, ref FighterState thrower, bool frozen, in RulesConfig c)
+        {
+            if (frozen || thrower.ActionId != ActionId.ThrowHold || victim.ActionFrame != SlamFrame) return;
+            if (victim.ActionId != ActionId.Knockdown && victim.ActionId != ActionId.KO) return;
             victim.Hitstop = thrower.Hitstop = (byte)(victim.Health <= 0 ? c.PauseRoundEnd : c.PauseThrow);
         }
     }

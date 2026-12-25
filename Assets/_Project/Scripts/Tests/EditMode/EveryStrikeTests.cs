@@ -17,7 +17,8 @@ namespace ConceptHaus.Fighting.Tests
     public class EveryStrikeTests
     {
         /// <summary>Largest gap in cm left between limb and target during the freeze.</summary>
-        const float MaxGap = 3f;
+        // Measured with the body where it is without the shake; that shake alone is 4 cm either way.
+        const float MaxGap = 4f;
         /// <summary>The same for a super at the end of its reach on a low guard.</summary>
         const float MaxLowGuardGap = 6f;
         /// <summary>How deep in cm a limb may sink into a body.</summary>

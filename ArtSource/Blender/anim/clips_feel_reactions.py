@@ -132,7 +132,7 @@ def knockdowns(rise):
     return {
         "Knockdown": floored(heavy(fall((0, HEAD_H), (6, FALLING), (10, SLAM), (13, BOUNCE), (17, LYING), (21, ON_BACK)), 6, 14), rise),
         "KnockdownBody": floored(heavy(fall((0, BODY_H), (4, FOLD_FLY), (8, FALLING), (12, SLAM), (15, BOUNCE), (19, LYING), (23, ON_BACK)), 8, 16), rise),
-        "KnockdownLand": floored(heavy(fall((0, AIR_HIT_A), (4, SLAM), (8, BOUNCE), (12, LYING), (16, ON_BACK)), 0, 9), rise),
+        "KnockdownLand": floored(heavy(fall((0, AIR_HIT_A), (5, SLAM), (9, BOUNCE), (13, LYING), (17, ON_BACK)), 0, 10), rise),
     }
 
 
@@ -151,7 +151,7 @@ CLIPS = {
     **knockdowns(over_the_side),
     "KnockdownLeg": floored(fall((0, SWEPT), (5, SWEPT_UP), (9, SLAM), (12, BOUNCE), (16, LYING), (20, ON_BACK)), over_the_hand),
     "KnockdownWall": floored(fall((0, SPLAT_SAG), (12, SEATED), (16, SEATED)), off_the_wall),
-    "KnockdownTurn": floored(heavy(fall((0, AIR_HIT_A), (4, SLAM), (8, BOUNCE), (12, LYING), (16, ON_BACK)), 0, 9), turning_round),
+    "KnockdownTurn": floored(heavy(fall((0, AIR_HIT_A), (5, SLAM), (9, BOUNCE), (13, LYING), (17, ON_BACK)), 0, 10), turning_round),
     "KnockdownSlump": floored(fall((0, CRUMPLE_SLUMP), (7, TOPPLE), (14, {**ON_FRONT, **PALMS})), off_the_front),
     "KO": heavy(fall((0, HEAD_H), (8, FALLING), (14, SLAM), (18, BOUNCE), (23, LYING), (60, LYING_SETTLE)), 8, 18),
     "KOBody": heavy(fall((0, BODY_H), (6, FOLD_FLY), (11, FALLING), (15, SLAM), (19, BOUNCE), (24, LYING), (60, LYING_SETTLE)), 11, 20),

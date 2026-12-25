@@ -117,7 +117,7 @@ namespace ConceptHaus.Fighting.Tests
             foreach (var fighter in Fighters)
             {
                 var h = Start(fighter, id, 70, out _);
-                Assert.IsTrue(h.StepUntil(x => x.P2.ActionId == ActionId.Knockdown, 80));
+                Assert.IsTrue(h.StepUntil(x => x.P2.ActionId == ActionId.Knockdown && x.P2.ActionFrame == Sim.Throws.SlamFrame, 80));
                 Assert.AreEqual(h.Rules.Config.PauseThrow, h.P2.Hitstop);
                 Assert.AreEqual(h.Rules.Config.PauseThrow, h.P1.Hitstop);
                 var one = Pose(h.P1);
@@ -142,11 +142,14 @@ namespace ConceptHaus.Fighting.Tests
             var c = h.Rules.Config;
             h.P2.Health = 100;
             Assert.IsTrue(h.StepUntil(x => x.State.Round.Phase == RoundPhase.KO, 120));
+            int falling = 0;
+            if (id == "Throw") // the round is over in the hands, the pause comes when the back hits the floor
+                for (; h.P2.ActionFrame < Sim.Throws.SlamFrame; falling++) h.Step(1);
             Assert.AreEqual(c.PauseRoundEnd, h.P1.Hitstop);
             Assert.AreEqual(c.PauseRoundEnd, h.P2.Hitstop);
             h.Step(c.PauseRoundEnd);
             Assert.AreEqual(0, h.P2.Hitstop);
-            Assert.LessOrEqual(h.State.Round.PhaseFrame, 1);
+            Assert.LessOrEqual(h.State.Round.PhaseFrame, 1 + falling);
         }
 
         /// <summary>A hit with a length of its own, set in the Move Editor, uses that one.</summary>
