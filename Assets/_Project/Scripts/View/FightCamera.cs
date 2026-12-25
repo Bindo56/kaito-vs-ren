@@ -120,6 +120,12 @@ namespace ConceptHaus.Fighting.View
             shakeTime = 0f;
         }
 
+        /// <summary>
+        /// A hit has stopped the fight: the view stands still with it, and a shake waits for the moment they are let go.
+        /// A push-in on a fighter goes on.
+        /// </summary>
+        public bool Held { get; set; }
+
         bool Focusing => (focus != null || focusX.HasValue) && Time.time < focusUntil;
 
         /// <summary>Where the camera wants to stand to frame both fighters.</summary>
@@ -195,10 +201,10 @@ namespace ConceptHaus.Fighting.View
             }
             if (Focusing) target = FocusShot();
             if (!hasBase) { basePosition = transform.position; hasBase = true; }
-            basePosition = Vector3.SmoothDamp(basePosition, target, ref velocity, smoothTime);
+            if (!Held || Focusing) basePosition = Vector3.SmoothDamp(basePosition, target, ref velocity, smoothTime);
 
             Vector3 offset = Vector3.zero;
-            if (shakeTime < shakeDuration)
+            if (shakeTime < shakeDuration && !Held)
             {
                 shakeTime += Time.deltaTime;
                 float strength = shakeAmplitude * (1f - Mathf.Clamp01(shakeTime / shakeDuration));

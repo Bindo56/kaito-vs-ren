@@ -218,8 +218,8 @@ namespace ConceptHaus.Fighting.Tests
             h.Step(new InputFrame(InputBits.LP | InputBits.LK | InputBits.Left), default);
             Assert.IsTrue(h.StepUntil(x => x.P2.ActionId == ActionId.Thrown, 15));
             Assert.IsTrue(h.StepUntil(x => x.P2.ActionId == ActionId.Knockdown, 60));
-            h.Step(20);
-            Assert.AreEqual(155, (h.P1.X - h.P2.X) / (double)Units.Cm(1), 1.0, "behind the thrower, past the back foot");
+            h.Step(40);
+            Assert.AreEqual(175, (h.P1.X - h.P2.X) / (double)Units.Cm(1), 1.0, "behind the thrower, the head past the back foot");
         }
     }
 }

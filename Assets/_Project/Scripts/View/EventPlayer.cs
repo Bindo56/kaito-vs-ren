@@ -476,7 +476,7 @@ namespace ConceptHaus.Fighting.View
             if (frame <= a.ContactAt) a.Fx.transform.position = UnderHips(who); // the take-off stays where it was
             Transform other = a.Player == 0 ? p2 : p1;
             if (who.TryGetComponent<FighterView>(out var view) && view.StrikingLimb(out var joint, out var middle, out var tip))
-                a.Trail.Follow(joint, middle, tip, frame, other != null ? other.position.x : float.MaxValue, Time.deltaTime);
+                a.Trail.Follow(joint, middle, tip, frame, other != null ? other.position.x : float.MaxValue, f.Hitstop > 0 ? 0f : Time.deltaTime);
             a.Fx.SetTime(frame / (float)Simulation.TicksPerSecond);
         }
 
@@ -793,6 +793,7 @@ namespace ConceptHaus.Fighting.View
                     _auras.RemoveAt(i);
                     continue;
                 }
+                if (a.OnPath > 0 || a.OnMoveClock) a.Fx.Hold(f.Hitstop > 0); // the paint of a strike waits with it
                 if (a.OnPath > 0) { FollowPath(a, who, f); continue; }
                 if (a.InHands > 0) { FollowHands(a, who, f); continue; }
                 a.Fx.transform.position = a.OnMoveClock || a.OnFloor ? UnderHips(who) : a.Feet ? Feet(who) : Body(who);

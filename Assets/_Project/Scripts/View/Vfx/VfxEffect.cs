@@ -25,6 +25,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         VfxAnimated[] _parts;
         VfxPaintPart[] _paint;
         Light[] _lights;
+        bool _held;
         float _time, _running;
         bool _driven;
         float _stopTime = float.PositiveInfinity;
@@ -114,9 +115,20 @@ namespace ConceptHaus.Fighting.View.Vfx
             foreach (var p in _parts) p.Evaluate(_time, _stopTime);
         }
 
+        /// <summary>Stops everything about it where it is, drawings, edges and particles, while a hit stops its fighter.</summary>
+        public void Hold(bool on)
+        {
+            if (_held == on) return;
+            _held = on;
+            foreach (var ps in _systems)
+                if (on) ps.Pause(false);
+                else if (_playing) ps.Play(false);
+        }
+
         public void Play()
         {
             Cache();
+            _held = false;
             _time = _running = 0f;
             _driven = false;
             _stopTime = float.PositiveInfinity;
@@ -163,6 +175,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (!_playing || !float.IsPositiveInfinity(_stopTime)) return;
             Cache();
+            Hold(false);
             _stopTime = _time;
             _driven = false;
             foreach (var ps in _systems) ps.Stop(false, ParticleSystemStopBehavior.StopEmitting);
@@ -171,7 +184,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         void Update()
         {
             if (!_playing) return;
-            _running += Time.deltaTime;
+            if (!_held) _running += Time.deltaTime;
             if (_driven) return;
             _time += Time.deltaTime;
             foreach (var p in _parts) p.Evaluate(_time, _stopTime);

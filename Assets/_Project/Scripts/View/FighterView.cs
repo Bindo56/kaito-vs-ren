@@ -44,9 +44,12 @@ namespace ConceptHaus.Fighting.View
         {
             _baseScale = transform.localScale;
             if (model != null && animations != null) _animator = new FighterAnimator(model, animations);
+            if (model != null) _ropes = model.GetComponentInChildren<SpringBoneChain>();
         }
 
         void OnDestroy() => _animator?.Dispose();
+
+        SpringBoneChain _ropes; // belt and headband tails: they stop with the body when a hit lands
 
         /// <summary>
         /// Swaps in another fighter at runtime (character select): replaces the model with an instance of
@@ -58,6 +61,7 @@ namespace ConceptHaus.Fighting.View
             _animator = null;
             if (model != null) Destroy(model.gameObject);
             model = null;
+            _ropes = null;
             animations = set;
             transform.localScale = _baseScale == Vector3.zero ? Vector3.one : _baseScale;
 
@@ -77,6 +81,7 @@ namespace ConceptHaus.Fighting.View
             model = instance.GetComponent<Animator>() ?? instance.AddComponent<Animator>();
             model.applyRootMotion = false;
             model.runtimeAnimatorController = null;
+            _ropes = instance.GetComponentInChildren<SpringBoneChain>();
             if (tint != Color.white)
             {
                 var block = new MaterialPropertyBlock();
@@ -104,12 +109,20 @@ namespace ConceptHaus.Fighting.View
         /// </summary>
         public void Render(in FighterState f, CharacterTable character, in RulesConfig rules, string poseKey, float poseSeconds)
         {
-            Vector3 feet = SimSpace.ToWorld(f.X, f.Y) + HitstopShake(f, hitstopShake);
+            _still = SimSpace.ToWorld(f.X, f.Y);
+            _shake = HitstopShake(f, hitstopShake);
+            Vector3 feet = _still + _shake;
+            if (_ropes != null) _ropes.Held = f.Hitstop > 0;
             float yaw = f.Facing > 0 ? 90f : -90f;
 
             // Posed at positive scale and mirrored afterwards: evaluating a humanoid under a negative scale places
             // the body differently, so the two sides would not be exact mirror images.
-            if (_animator != null) transform.localScale = PoseScale(_baseScale, false);
+            // Always from the same spot, so that rounding does not differ between the pictures of a hit pause.
+            if (_animator != null)
+            {
+                transform.localScale = PoseScale(_baseScale, false);
+                transform.SetPositionAndRotation(_still, Quaternion.Euler(0f, yaw, 0f));
+            }
             bool posed = _animator != null &&
                          (poseKey != null && _animator.PoseAt(poseKey, poseSeconds) || _animator.Pose(f, character, rules));
             if (model != null && greybox != null && greybox.gameObject.activeSelf) greybox.gameObject.SetActive(false);
@@ -168,6 +181,9 @@ namespace ConceptHaus.Fighting.View
         /// </summary>
         public static void Interact(FighterView p1, FighterView p2, in GameState s, SimData data)
         {
+            // posed against each other where they really are: the same in every picture of a hit pause
+            p1.transform.position = p1._still;
+            p2.transform.position = p2._still;
             p1.ApplyKnock(s.P1, s.P2);
             p2.ApplyKnock(s.P2, s.P1);
             p1.ApplyStepBack(s.P1, data.P1, s.P2);
@@ -186,7 +202,12 @@ namespace ConceptHaus.Fighting.View
             p2.StandOnFloor(s.P2);
             p1.RememberPicture(s.P1);
             p2.RememberPicture(s.P2);
+            p1.transform.position += p1._shake;
+            p2.transform.position += p2._shake;
         }
+
+        /// <summary>Where the last <see cref="Render(in FighterState, CharacterTable, in RulesConfig)"/> put the fighter without the shake of a hit, and that shake.</summary>
+        Vector3 _still, _shake;
 
         /// <summary>The last picture before a throw escape, which it starts from.</summary>
         internal ThrowPose.Shown BeforeTech { get; private set; }
@@ -237,14 +258,17 @@ namespace ConceptHaus.Fighting.View
             transform.localScale = scale;
         }
 
-        /// <summary>Keeps the feet of a grounded fighter on top of the floor, in a throw and while getting up as well.</summary>
+        /// <summary>Keeps a grounded fighter on top of the floor: the feet of one who stands, all of one who lies, kneels or gets up.</summary>
         void StandOnFloor(in FighterState f)
         {
-            if (_animator == null || !HoldsItself(f) && f.ActionId != ActionId.ThrowHold && f.ActionId != ActionId.Thrown && f.ActionId != ActionId.Knockdown || f.Airborne || f.Y != 0) return;
+            var id = f.ActionId;
+            bool lies = id == ActionId.Knockdown || id == ActionId.KO || id == ActionId.Crumple;
+            if (_animator == null || !HoldsItself(f) && id != ActionId.ThrowHold && id != ActionId.Thrown && !lies || f.Airborne || f.Y != 0) return;
             var scale = transform.localScale;
             transform.localScale = PoseScale(_baseScale, false);
             if (_animator.LandingOffset is int landed) BodyClearance.SettleKneel(model, ContactCorrection.KneelStep(0f, 1f, landed, _animator.LandingFrames));
             else if (f.InMove) BodyClearance.SetOnFloor(model, transform.position.y);
+            if (lies) BodyClearance.KeepBodyOnFloor(model, transform.position.y);
             BodyClearance.KeepFeetOnFloor(model, transform.position.y);
             transform.localScale = scale;
         }
@@ -265,7 +289,7 @@ namespace ConceptHaus.Fighting.View
                 (o.ActionId == ActionId.Thrown ? (o.Flags & FighterFlags.ThrowIsBack) != 0 : (o.X - f.X) * f.Facing < 0);
         }
 
-        /// <summary>Where the striking limb meets the victim, on the first frame of a corrected contact; otherwise null.</summary>
+        /// <summary>Where the striking limb meets the victim, for as long as the hit pause lasts; otherwise null.</summary>
         public Vector3? ContactPoint { get; private set; }
 
         static readonly HumanBodyBones[] Ends = { HumanBodyBones.Head, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot,
@@ -304,10 +328,10 @@ namespace ConceptHaus.Fighting.View
             return true;
         }
 
-        /// <summary>Draws a struck or blocking fighter into the first part of its slide. See <see cref="ContactCorrection.Knock"/>.</summary>
+        /// <summary>Draws a struck or blocking fighter into the first part of its slide, and one who falls on the face clear of the attacker's feet.</summary>
         void ApplyKnock(in FighterState f, in FighterState attacker)
         {
-            if (_animator != null) transform.position += new Vector3(f.PushDir * ContactCorrection.Knock(f, attacker), 0f, 0f);
+            if (_animator != null) transform.position += new Vector3(f.PushDir * ContactCorrection.Knock(f, attacker) - f.Facing * ContactCorrection.Slump(f, attacker), 0f, 0f);
         }
 
         /// <summary>
@@ -360,11 +384,10 @@ namespace ConceptHaus.Fighting.View
             if (limb == FighterAnimationSet.ContactLimb.None || (victim.X - f.X) * f.Facing <= 0) return;
 
             var scale = transform.localScale;
-            Vector3 shake = HitstopShake(victim, victimView.hitstopShake);
             // The victim's body line in this fighter's own space, then solved with the mirroring off.
             bool guard = victim.ActionId.IsBlockstun();
             if (guard && weight > 0f && (victim.HitZone != HitZone.Leg || !ContactCorrection.IsKick(limb))) ContactCorrection.LiftGuard(victimView.model, model, limb, weight);
-            ContactCorrection.BodyLine(victimView.model, transform, shake, _bodyLine);
+            ContactCorrection.BodyLine(victimView.model, transform, Vector3.zero, _bodyLine);
             transform.localScale = PoseScale(_baseScale, false);
             Vector3 tip = ContactCorrection.Solve(model, transform, limb, weight > 0f ? victim.HitZone : HitZone.Body, _bodyLine,
                 weight, creep, ContactCorrection.FollowThrough(f, character, victim, ContactCorrection.IsKick(limb)) + _step, guard, f.Airborne);
@@ -372,7 +395,7 @@ namespace ConceptHaus.Fighting.View
             bool both = limb == FighterAnimationSet.ContactLimb.BothHands;
             BodyClearance.KeepArmsOutside(model, BodyClearance.Shape.Of(model), 1f, both || limb == FighterAnimationSet.ContactLimb.LeftHand, both || limb == FighterAnimationSet.ContactLimb.RightHand);
             transform.localScale = scale;
-            if (victim.Hitstop > 0 && weight > 0f && weight < 1f) ContactPoint = transform.TransformPoint(tip);
+            if (victim.Hitstop > 0 && weight > 0f) ContactPoint = transform.TransformPoint(tip);
         }
 
         readonly Vector3[] _bodyLine = new Vector3[ContactCorrection.BodyPoints];

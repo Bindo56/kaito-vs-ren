@@ -42,7 +42,7 @@ namespace ConceptHaus.Fighting.Sim
         }
 
         /// <summary>Extra distance behind the thrower at which a back throw puts the victim down.</summary>
-        public static readonly int BackThrowClearance = Units.Cm(75);
+        public static readonly int BackThrowClearance = Units.Cm(105);
 
         static void StartTech(ref FighterState f, int dir, in RulesConfig c)
         {
@@ -80,7 +80,7 @@ namespace ConceptHaus.Fighting.Sim
             victim.PendingDamage = 0;
             victim.HitZone = back ? HitZone.Turned : HitZone.Falling;
             victim.Flags &= ~FighterFlags.ThrowIsBack;
-            victim.Pushback = Units.Cm(back ? 20 : 60);
+            victim.Pushback = Units.Cm(back ? 10 : 60);
             victim.PushDir = (sbyte)(Units.Sign(victim.X - thrower.X) == 0 ? thrower.Facing : Units.Sign(victim.X - thrower.X));
 
             if (victim.Health <= 0)

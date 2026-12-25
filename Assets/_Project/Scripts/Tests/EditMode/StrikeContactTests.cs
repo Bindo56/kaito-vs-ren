@@ -27,12 +27,12 @@ namespace ConceptHaus.Fighting.Tests
             return h;
         }
 
-        [TestCase("Kaito", InputBits.MP, 110, HitZone.Body, false, 11, "HitBodyLight")]
-        [TestCase("Kaito", InputBits.HP, 115, HitZone.Head, true, 14, "HitHeadHeavy")]
-        [TestCase("Kaito", InputBits.HK, 125, HitZone.Body, true, 14, "HitBodyHeavy")]
-        [TestCase("Ren", InputBits.MP, 110, HitZone.Body, false, 11, "HitBodyLight")]
-        [TestCase("Ren", InputBits.HP, 115, HitZone.Head, true, 14, "HitHeadHeavy")]
-        [TestCase("Ren", InputBits.HK, 125, HitZone.Body, true, 14, "HitBodyHeavy")]
+        [TestCase("Kaito", InputBits.MP, 110, HitZone.Body, false, 13, "HitBodyLight")]
+        [TestCase("Kaito", InputBits.HP, 115, HitZone.Head, true, 18, "HitHeadHeavy")]
+        [TestCase("Kaito", InputBits.HK, 125, HitZone.Body, true, 18, "HitBodyHeavy")]
+        [TestCase("Ren", InputBits.MP, 110, HitZone.Body, false, 13, "HitBodyLight")]
+        [TestCase("Ren", InputBits.HP, 115, HitZone.Head, true, 18, "HitHeadHeavy")]
+        [TestCase("Ren", InputBits.HK, 125, HitZone.Body, true, 18, "HitBodyHeavy")]
         public void Strike_RecordsWhereAndHowHardItLanded(string attacker, InputBits button, int distance, HitZone zone, bool heavy, int hitstop, string reaction)
         {
             var h = Hit(attacker, button, distance);
@@ -95,23 +95,18 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
-        public void Correction_RampsInDuringHitstop_ReleasesAfter_AndNeverMoreThanTheCap()
+        public void Correction_IsWholeAndStillThroughHitstop_ThenReleases()
         {
             var h = Hit("Kaito", InputBits.HP, 115);
-            Assert.IsTrue(ContactCorrection.Weights(h.P1, h.Data.P1, h.P2, out float first, out _));
-            Assert.AreEqual(0.85f, first, 1e-4f, "nearly there on the first frame, when the body snaps away");
-            h.Step(1);
-            ContactCorrection.Weights(h.P1, h.Data.P1, h.P2, out float second, out float early);
-            Assert.AreEqual(1f, second, 1e-4f, "on the body by the second frame of the freeze");
+            while (h.P2.Hitstop > 0)
+            {
+                Assert.IsTrue(ContactCorrection.Weights(h.P1, h.Data.P1, h.P2, out float held, out float lean));
+                Assert.AreEqual(1f, held, "on the body from the first frame of the freeze to the last");
+                Assert.AreEqual(ContactCorrection.Creep, lean, "and it does not move in further");
+                h.Step(1);
+            }
 
-            Assert.IsTrue(h.StepUntil(x => x.P2.Hitstop == 1, 20));
-            ContactCorrection.Weights(h.P1, h.Data.P1, h.P2, out float held, out float late);
-            Assert.AreEqual(1f, held, 1e-4f);
-            Assert.Greater(late, early, "the attacker keeps leaning in");
-            Assert.LessOrEqual(late, ContactCorrection.Creep);
-
-            float before = held;
-            Assert.IsTrue(h.StepUntil(x => x.P2.Hitstop == 0, 5));
+            float before = 1f;
             for (int i = 0; i < ContactCorrection.ReleaseFrames; i++)
             {
                 ContactCorrection.Weights(h.P1, h.Data.P1, h.P2, out float w, out _);
@@ -222,7 +217,7 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         /// <summary>Both fighters drawn from the sim with their real models, as the match runner does.</summary>
-        sealed class Stage : System.IDisposable
+        internal sealed class Stage : System.IDisposable
         {
             readonly FighterView[] _views = new FighterView[2];
             readonly Vector3[] _line = new Vector3[ContactCorrection.BodyPoints];
@@ -242,6 +237,8 @@ namespace ConceptHaus.Fighting.Tests
                 view.Model.cullingMode = AnimatorCullingMode.AlwaysAnimate; // nothing renders here, or the pose is not written
                 return view;
             }
+
+            public FighterView View(int player) => _views[player];
 
             public void Draw(SimHarness h)
             {

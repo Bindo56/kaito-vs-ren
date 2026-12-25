@@ -599,6 +599,7 @@ namespace ConceptHaus.Fighting.Game
             RenderFighter(p1View, 1, s.P1, _data.P1);
             RenderFighter(p2View, 2, s.P2, _data.P2);
             if (pair) FighterView.Interact(p1View, p2View, s, _data);
+            if (fightCamera != null) fightCamera.Held = s.P1.Hitstop > 0 || s.P2.Hitstop > 0;
         }
 
         void RenderFighter(FighterView view, int player, in FighterState f, CharacterTable table)
