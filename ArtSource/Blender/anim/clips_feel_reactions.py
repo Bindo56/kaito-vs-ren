@@ -110,10 +110,10 @@ SWEPT_UP = merged(SWEPT, hips=(0.0, 0.14, -0.40), hips_rot=(-46, 0, -14), spine=
                   leg_L=dict(ankle=(0.04, -0.62, 0.46), pole=(0.1, -0.3, 1.0), pitch=20), leg_R=dict(ankle=(-0.10, -0.42, 0.34), pole=(-0.1, -0.3, 1.0), pitch=10))
 
 # ---------------------------------------------------------------- on the floor
-SLAM = merged(LYING, hips=(0.0, 0.42, -0.76), hips_rot=(-88, 0, -5), neck=(-4, 0, 4), head=(-8, 0, 6),
+SLAM = merged(LYING, hips=(0.0, 0.42, -0.74), hips_rot=(-80, 0, -5), neck=(8, 0, 4), head=(8, 0, 6),
               leg_L=dict(ankle=(0.12, -0.40, 0.34), pole=(0.3, 0.0, 1.0), foot=(0.3, -1.0), pitch=40),
               leg_R=dict(ankle=(-0.16, -0.30, 0.26), pole=(-0.3, 0.0, 1.0), foot=(-0.3, -1.0), pitch=40))
-BOUNCE = merged(LYING, hips=(0.0, 0.44, -0.69), hips_rot=(-78, 0, -5), leg_L=dict(ankle=(0.12, -0.38, 0.18)), leg_R=dict(ankle=(-0.16, -0.28, 0.14)))
+BOUNCE = merged(LYING, hips=(0.0, 0.44, -0.69), hips_rot=(-77, 0, -5), leg_L=dict(ankle=(0.12, -0.38, 0.18)), leg_R=dict(ankle=(-0.16, -0.28, 0.14)))
 # from the knees on to the hands, and down on the chest
 TOPPLE = merged(CRUMPLE_SLUMP, hips=(0.0, 0.14, -0.58), hips_rot=(40, 0, -6), spine=(30, 0, 0), chest=(8, 0, 0), head=(-6, 0, 10),
                 arm_L=dict(reach=(0.34, -0.42, 0.10), elbow=(1, 0.5, 0.2), hand=(0.1, -0.9, -0.4), knuckles=(-0.7, 0.6, 0)), arm_R=dict(reach=(-0.34, -0.36, 0.10), elbow=(-1, 0.5, 0.2), hand=(-0.1, -0.9, -0.4), knuckles=(0.7, 0.6, 0)),
