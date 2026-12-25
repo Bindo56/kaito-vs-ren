@@ -20,13 +20,15 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Facing left mirrors the effect across the screen, so its back layers stay behind the fighter. " +
                  "Off, it is turned half round instead, which swaps front and back.")]
         [SerializeField] bool mirror;
+        [Tooltip("For an impact: the frame at which its paint has opened, and the one at which it begins to go. The pause of a hit is spent between the two.")]
+        [SerializeField] float opened, leaves;
 
         ParticleSystem[] _systems;
         VfxAnimated[] _parts;
         VfxPaintPart[] _paint;
         Light[] _lights;
         bool _held;
-        float _time, _running;
+        float _time, _running, _pace = 1f;
         bool _driven;
         float _stopTime = float.PositiveInfinity;
         bool _playing;
@@ -50,6 +52,41 @@ namespace ConceptHaus.Fighting.View.Vfx
             loop = looping;
             linger = lingerSeconds;
             previewOffset = preview;
+        }
+
+        /// <summary>The paint is open from one 60 fps frame to the other, and waits there while a hit stops the fight.</summary>
+        public void OpenBetween(float openedFrame, float leavesFrame)
+        {
+            opened = openedFrame;
+            leaves = leavesFrame;
+        }
+
+        /// <summary>The frames between which an impact stays open; (0, 0) for effects that do not wait for a hit.</summary>
+        public Vector2 Open => new Vector2(opened, leaves);
+
+        /// <summary>
+        /// Told in every picture how many frames the hit still stops the fight for. The paint opens at its own speed, then goes
+        /// just fast enough to begin to leave when the fighters are let go, however long the pause is.
+        /// </summary>
+        public void Wait(int framesLeft)
+        {
+            if (!_playing || !float.IsPositiveInfinity(_stopTime)) return;
+            SetPace(PaceFor(_time * 60f, opened, leaves, framesLeft));
+        }
+
+        /// <summary>Share of its own speed at which an impact goes on, <paramref name="frame"/> frames after it began.</summary>
+        public static float PaceFor(float frame, float opened, float leaves, int framesLeft) =>
+            framesLeft <= 0 || leaves <= opened || frame < opened ? 1f : Mathf.Clamp01((leaves - frame) / framesLeft);
+
+        void SetPace(float pace)
+        {
+            if (Mathf.Approximately(pace, _pace)) return;
+            _pace = pace;
+            foreach (var ps in _systems)
+            {
+                var main = ps.main;
+                main.simulationSpeed = pace; // what flies hangs in the air as well
+            }
         }
 
         void Cache()
@@ -129,6 +166,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             Cache();
             _held = false;
+            SetPace(1f);
             _time = _running = 0f;
             _driven = false;
             _stopTime = float.PositiveInfinity;
@@ -176,6 +214,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (!_playing || !float.IsPositiveInfinity(_stopTime)) return;
             Cache();
             Hold(false);
+            SetPace(1f);
             _stopTime = _time;
             _driven = false;
             foreach (var ps in _systems) ps.Stop(false, ParticleSystemStopBehavior.StopEmitting);
@@ -186,7 +225,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (!_playing) return;
             if (!_held) _running += Time.deltaTime;
             if (_driven) return;
-            _time += Time.deltaTime;
+            _time += Time.deltaTime * _pace;
             foreach (var p in _parts) p.Evaluate(_time, _stopTime);
 
             bool done = loop ? _time >= _stopTime + linger : _time >= duration;

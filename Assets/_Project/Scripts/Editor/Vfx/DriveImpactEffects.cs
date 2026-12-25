@@ -288,6 +288,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Hit()
         {
             var root = New(VfxIds.DriveImpactSplash, 74f);
+            root.GetComponent<VfxEffect>().OpenBetween(8f, 22f);
             ContactAccent(root, 26f);
             // smaller, flatter and thrown lower than the back paint, and wholly behind both fighters
             var splash = Splashes(root, Vector3.zero, 1f, 34f, 46f, (1, Hold), (3, Hold + 2f), (4, 22f), (5, 28f));
@@ -304,6 +305,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Blocked()
         {
             var root = New(VfxIds.DriveImpactBlock, 40f);
+            root.GetComponent<VfxEffect>().OpenBetween(7f, 14f);
             var body = Child(root, "Contact", -Contact);
             ContactAccent(body, 22f);
             var splash = Splashes(body, Vector3.zero, 1f, 14f, 24f, (1, Hold), (3, Hold + 2f));
@@ -318,6 +320,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Punish()
         {
             var root = New(VfxIds.DriveImpactPunish, 112f);
+            root.GetComponent<VfxEffect>().OpenBetween(16f, 50f);
             ContactAccent(root, 14f); // the dark wash takes over as the calm ground
             var wash = Stroke(root, "BackWash", Hold, 10f, 52f, 62f);
             wash.ink = 1f;

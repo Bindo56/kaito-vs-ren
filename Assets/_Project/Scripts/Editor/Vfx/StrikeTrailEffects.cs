@@ -19,21 +19,23 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             public string Id, Way;
             public float From, To, Gone, Reach, InFront, Tilt, Lead, Broad, KeepBehind;
+            /// <summary>Ring: degrees that a round kick leaves round the hip. Line: metres that a straight one reaches back along the leg and out behind the back.</summary>
+            public float Ring, Line;
             /// <summary>Kick: at the height of the raised leg. Straight: one that goes straight ahead, not round.</summary>
             public bool Kick, Straight, TakeOff, Ki;
         }
 
-        public static GameObject KaitoRisingFist() => Build(new Strike { Id = VfxIds.KaitoRisingFist, Way = "KI_Rise", Ki = true, From = Contact - 4f, To = Contact + 15f, Gone = Contact + 30f, Reach = 2.2f, Lead = 0.35f, Broad = 1f, TakeOff = true });
-        public static GameObject KaitoCycloneKick() => Build(new Strike { Id = VfxIds.KaitoCycloneKick, Way = "KI_Swirl", Ki = true, From = Contact - 6f, To = Contact + 7f, Gone = Contact + 14f, Reach = 2f, Kick = true, InFront = 0.9f, Tilt = 0.2f, Broad = 1.45f });
-        public static GameObject KaitoSpearKick() => Build(new Strike { Id = VfxIds.KaitoSpearKick, Way = "KI_Swirl", Ki = true, From = Contact - 9f, To = Contact + 6f, Gone = Contact + 18f, Reach = 2f, Kick = true, Straight = true, Lead = 0.3f, Broad = 1.4f });
-        public static GameObject RenRisingFlame() => Build(new Strike { Id = VfxIds.RenRisingFlame, Way = "FI_Rise", From = Contact - 4f, To = Contact + 15f, Gone = Contact + 32f, Reach = 2.2f, Lead = 0.35f, Broad = 1f, TakeOff = true });
-        public static GameObject RenCycloneKick() => Build(new Strike { Id = VfxIds.RenCycloneKick, Way = "FI_Swirl", From = Contact - 6f, To = Contact + 7f, Gone = Contact + 14f, Reach = 2f, Kick = true, InFront = 0.9f, Tilt = 0.2f, Broad = 1.45f });
-        public static GameObject RenThunderStep() => Build(new Strike { Id = VfxIds.RenDragonHeel, Way = "FI_Swirl", From = Contact - 9f, To = Contact + 6f, Gone = Contact + 20f, Reach = 2f, Kick = true, Straight = true, Lead = 0.3f, Broad = 1.4f });
+        public static GameObject KaitoRisingFist() => Build(new Strike { Id = VfxIds.KaitoRisingFist, Way = "KI_Rise", Ki = true, From = Contact - 4f, To = Contact + 9f, Gone = Contact + 21f, Reach = 1.7f, Lead = 0.35f, Broad = 1f, TakeOff = true });
+        public static GameObject KaitoCycloneKick() => Build(new Strike { Id = VfxIds.KaitoCycloneKick, Way = "KI_Swirl", Ki = true, From = Contact - 6f, To = Contact + 7f, Gone = Contact + 14f, Reach = 2f, Kick = true, Ring = 290f, Tilt = 0.3f, Broad = 1.35f });
+        public static GameObject KaitoSpearKick() => Build(new Strike { Id = VfxIds.KaitoSpearKick, Way = "KI_Swirl", Ki = true, From = Contact - 9f, To = Contact + 6f, Gone = Contact + 18f, Reach = 2f, Kick = true, Straight = true, Line = 1.9f, Broad = 1.9f });
+        public static GameObject RenRisingFlame() => Build(new Strike { Id = VfxIds.RenRisingFlame, Way = "FI_Rise", From = Contact - 4f, To = Contact + 9f, Gone = Contact + 21f, Reach = 1.7f, Lead = 0.35f, Broad = 1f, TakeOff = true });
+        public static GameObject RenCycloneKick() => Build(new Strike { Id = VfxIds.RenCycloneKick, Way = "FI_Swirl", From = Contact - 6f, To = Contact + 7f, Gone = Contact + 14f, Reach = 2f, Kick = true, Ring = 290f, Tilt = 0.3f, Broad = 1.35f });
+        public static GameObject RenThunderStep() => Build(new Strike { Id = VfxIds.RenDragonHeel, Way = "FI_Swirl", From = Contact - 9f, To = Contact + 6f, Gone = Contact + 20f, Reach = 2f, Kick = true, Straight = true, Line = 1.9f, Broad = 1.9f });
 
         // the supers: a rising fist that strikes four times without leaving the floor, and a run of kicks
-        public static GameObject KaitoHeavenlyFist() => Build(new Strike { Id = VfxIds.KaitoHeavenlyFist, Way = "KI_Rise", Ki = true, From = Contact - 5f, To = Contact + 20f, Gone = Contact + 38f, Reach = 2.2f, Lead = 0.45f, Broad = 1.3f, TakeOff = true });
+        public static GameObject KaitoHeavenlyFist() => Build(new Strike { Id = VfxIds.KaitoHeavenlyFist, Way = "KI_Rise", Ki = true, From = Contact - 5f, To = Contact + 17f, Gone = Contact + 27f, Reach = 1.5f, Lead = 0.3f, Broad = 1.3f, TakeOff = true });
         public static GameObject RenInfernoDragon() => Build(new Strike { Id = VfxIds.RenInfernoDragon, Way = "FI_Rise", From = Contact - 6f, To = Contact + 20f, Gone = Contact + 34f, Reach = 0.85f, Lead = 0.1f, Broad = 0.8f, KeepBehind = 0.34f, TakeOff = true });
-        public static GameObject RenBlazingHeel() => Build(new Strike { Id = VfxIds.RenBlazingHeel, Way = "FI_Swirl", From = Contact - 6f, To = Contact + 16f, Gone = Contact + 32f, Reach = 2f, Kick = true, Straight = true, InFront = 0.3f, Tilt = 0.1f, Lead = 0.3f, Broad = 1.6f });
+        public static GameObject RenBlazingHeel() => Build(new Strike { Id = VfxIds.RenBlazingHeel, Way = "FI_Swirl", From = Contact - 6f, To = Contact + 16f, Gone = Contact + 32f, Reach = 2f, Kick = true, Straight = true, Line = 1.9f, Broad = 1.9f });
 
         static GameObject Build(in Strike s)
         {
@@ -43,6 +45,9 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             trail.upright = trail.level = s.Kick;
             trail.straight = s.Straight;
             trail.inFront = s.InFront;
+            trail.ring = s.Ring;
+            trail.line = s.Line;
+            if (s.Ring > 0f || s.Line > 0f) trail.step = s.Reach / (VfxTrail.Points - 1);
             trail.tilt = s.Tilt;
             trail.lead = s.Lead;
             trail.keepBehind = s.KeepBehind;

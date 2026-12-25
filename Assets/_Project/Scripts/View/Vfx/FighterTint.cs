@@ -40,6 +40,10 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Real seconds the paint of a Drive Impact stays on the body, counted from when it lands. The last 0.2 s it breaks up.")]
         public float paintSeconds = 1f;
         const float PaintBreakUp = 0.2f;
+        /// <summary>Share of the time in which a hit stops the fighter that counts for the paint and the fire on the body.</summary>
+        public const float HeldShare = 0.5f;
+        /// <summary>A hit stops this fighter: what is on the body lasts longer by a part of that time, so that enough of it is left when they move again.</summary>
+        public bool Held { get; set; }
         // it runs out from the contact point over the body, in held steps
         const float PaintSpread = 0.1f, PaintReach = 1.3f, PaintStart = 0.22f;
         Vector3 _paintAt;
@@ -198,6 +202,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (_fire == null || float.IsPositiveInfinity(_fireTime)) return;
             _fireTime += step;
+            if (Held) _fireFor += step * (1f - HeldShare);
             float drawing = Mathf.Floor(_fireTime * 20f + 0.01f); // each picture is held for three frames
             _fire.SetFloat(StepId, drawing);
             _fire.SetFloat(FrontId, Mathf.Lerp(0f, 1.25f, (drawing + 1f) / 20f / FireClimb));
@@ -213,6 +218,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (_paint == null || float.IsPositiveInfinity(_paintTime)) return;
             _paintTime += step;
+            if (Held) _paintFor += step * (1f - HeldShare);
             float left = Mathf.Ceil((_paintFor - _paintTime) * 20f - 0.01f) / 20f;
             _paint.SetFloat(AmountId, Mathf.Clamp01(left / PaintBreakUp));
             float spread = Mathf.Clamp01((Mathf.Floor(Mathf.Max(0f, _paintTime) * 30f + 0.01f) / 30f) / PaintSpread);
