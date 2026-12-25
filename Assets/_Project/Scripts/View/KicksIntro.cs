@@ -13,7 +13,7 @@ namespace ConceptHaus.Fighting.View
     {
         // Frames at which the shots end.
         const int AloneEnd = 84, BehindEnd = 144, ClosedEnd = 186, HearsEnd = 258, NoHurryEnd = 324, FireKickEnd = 384, OpenEnd = 432, WaterEnd = 510,
-            AboveEnd = 558, FaceEnd = 618, CrossEnd = 660, ThrownEnd = 714, CutFrame = 786;
+            AboveEnd = 558, FaceEnd = 618, CrossEnd = 660, ThrownEnd = 696, CutFrame = 768;
         /// <summary>When the two shins meet.</summary>
         public const float ContactTime = 634f / Fps;
         /// <summary>When the picture splits in two, one half for each.</summary>
@@ -106,7 +106,7 @@ namespace ConceptHaus.Fighting.View
                 case Shot.FromAbove: p.Feet.x = 0.95f; p.Yaw = 270f; break;
                 case Shot.FaceToFace: p.Feet.x = 0.31f; p.Yaw = 270f; p.Smile = 0.5f * Smooth((t - 9.6f) / 0.5f); break;
                 case Shot.KicksCross: case Shot.ThrownBack: p.Feet = new Vector3(Thrown(t, RenAt), 0f, RenDeep); p.Yaw = 270f; break;
-                case Shot.Versus: p.Feet = Apart; p.Yaw = 212f; p.Smile = 0.8f * Smooth((t - 12.0f) / 0.4f); break;
+                case Shot.Versus: p.Feet = Apart; p.Yaw = 212f; p.Smile = 0.8f * Smooth((t - SplitScreenTime - 0.1f) / 0.4f); break;
             }
         }
 
@@ -157,7 +157,7 @@ namespace ConceptHaus.Fighting.View
             new Cut(Shot.BehindHim,  BehindEnd / Fps,  new Eye(0.66f, 0.10f, -3.00f, 0.46f, 0.66f, 0f, 33f), new Eye(0.46f, 0.10f, -2.90f, 0.40f, 0.66f, 0f, 33f)),
             new Cut(Shot.EyesClosed, ClosedEnd / Fps,  new Eye(0.11f, 1.11f, -1.34f, 0.02f, 1.158f, 0.01f, 10.9f), new Eye(0.09f, 1.11f, -1.34f, 0.02f, 1.160f, 0.01f, 10.2f)),
             new Cut(Shot.HearsHim,   HearsEnd / Fps,   new Eye(0.44f, 1.02f, -1.06f, 0.56f, 1.12f, 3f, 31f), new Eye(0.38f, 1.02f, -1.04f, 0.54f, 1.12f, 3f, 31f)),
-            new Cut(Shot.NoHurry,    NoHurryEnd / Fps, new Eye(-0.35f, 0.84f, -1.94f, -0.19f, 1.43f, 0f, 32f), new Eye(-0.28f, 0.87f, -1.78f, -0.18f, 1.45f, 0f, 32f)),
+            new Cut(Shot.NoHurry,    NoHurryEnd / Fps, new Eye(-0.56f, 0.84f, -1.94f, -0.40f, 1.43f, 0f, 32f), new Eye(-0.49f, 0.87f, -1.78f, -0.39f, 1.45f, 0f, 32f)),
             new Cut(Shot.FireKick,   FireKickEnd / Fps, new Eye(-0.45f, 0.22f, -4.00f, -0.15f, 1.06f, 0f, 42f, 3f), new Eye(-0.28f, 0.20f, -3.82f, -0.15f, 1.12f, 0f, 42f, 6f)),
             new Cut(Shot.EyesOpen,   OpenEnd / Fps,    new Eye(0.10f, 1.11f, -1.34f, 0.02f, 1.160f, 0.01f, 10.5f), new Eye(0.07f, 1.11f, -1.34f, 0.01f, 1.162f, 0.01f, 9.6f)),
             new Cut(Shot.WaterRises, WaterEnd / Fps,   new Eye(0.70f, 0.20f, -3.20f, 0.20f, 0.66f, 0f, 42f, 4f), new Eye(0.58f, 0.26f, -3.25f, 0.18f, 1.03f, 0f, 43f, 2f)),

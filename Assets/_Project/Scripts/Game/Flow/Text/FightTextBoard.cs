@@ -368,6 +368,10 @@ namespace ConceptHaus.Fighting.Game
             _versus.Place = new Vector2(0.5f, 0.71f); // between their heads, clear of the fists
             _versus.Height = 0.24f;
             _versus.Tilt = 4f;
+            bool split = _runner != null && _runner.Intro == MatchIntro.Second; // two faces fill that picture: it stays off them from the first drawing on
+            if (split) _versus.Place = new Vector2(0.5f, 0.735f);
+            _versus.Impact = split ? 0.4f : 1f;
+            _versus.SlamFrom = split ? -1f : 0f;
             _versus.Show();
         }
 

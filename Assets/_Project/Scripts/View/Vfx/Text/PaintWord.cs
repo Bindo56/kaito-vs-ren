@@ -58,6 +58,9 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// <summary>How much of the slam-in to play: 1 all of it, 0 none.</summary>
         public float Impact { get; set; } = 1f;
 
+        /// <summary>The point that stays where it is while the word slams in: 0 its middle, -1 its foot, so that it covers nothing below it.</summary>
+        public float SlamFrom { get; set; }
+
         /// <summary>Size of the text itself, for capitals 1 high.</summary>
         public Vector2 Size { get; private set; }
         public string Text => new string(_text, 0, _length);
@@ -330,7 +333,8 @@ namespace ConceptHaus.Fighting.View.Vfx
             Covers = new Rect(middle.x - wide * 0.5f, middle.y - high * 0.5f, wide, high);
 
             int drawing = Mathf.Min((int)(Step(age) / Hold), Slam.Length - 1);
-            float size = height * tall * Mathf.Lerp(1f, Slam[drawing], Impact);
+            float slam = Mathf.Lerp(1f, Slam[drawing], Impact), size = height * tall * slam;
+            middle.y -= SlamFrom * (slam - 1f) * (high * 0.44f + height * 0.06f); // half the brush mark, which reaches as low as the letters
             var view = cam.transform;
             transform.SetPositionAndRotation(
                 view.position + view.forward * depth + view.right * ((middle.x - 0.5f) * tall * aspect) + view.up * ((middle.y - 0.5f) * tall),

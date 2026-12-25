@@ -191,7 +191,7 @@ namespace ConceptHaus.Fighting.Tests
         public void LastPose_IsTheFightStance([Values(false, true)] bool kaito)
         {
             using var stage = new Stage(false);
-            stage.Show(785);
+            stage.Show(Mathf.RoundToInt(Intro.CutTime * 60f) - 1);
             var view = kaito ? stage.Kaito : stage.Ren;
             var hips = view.Model.GetBoneTransform(HumanBodyBones.Hips);
             var bones = new[] { HumanBodyBones.Head, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot };
@@ -212,7 +212,7 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(100f, Weight(ModularOutfit.LidsClosed), 0.5f, "eyes closed");
             stage.Show(428);
             Assert.AreEqual(0f, Weight(ModularOutfit.LidsClosed) + Weight(ModularOutfit.LidsHalf), 0.5f, "eyes open");
-            stage.Show(750);
+            stage.Show(Mathf.RoundToInt(KicksIntro.SplitScreenTime * 60f) + 36);
             Assert.Greater(stage.Ren.Model.GetComponent<ModularOutfit>().body.GetBlendShapeWeight(body.sharedMesh.GetBlendShapeIndex(ModularOutfit.Grin)), 50f);
             stage.Ren.SetFace(0f, 0f);
             Assert.AreEqual(0f, stage.Ren.Model.GetComponent<ModularOutfit>().body.GetBlendShapeWeight(body.sharedMesh.GetBlendShapeIndex(ModularOutfit.Grin)));
@@ -241,7 +241,7 @@ namespace ConceptHaus.Fighting.Tests
             {
                 var eye = go.AddComponent<Camera>();
                 eye.backgroundColor = Color.red;
-                foreach (float stop in new[] { 0.5f, 2f, 4f, 6f, 8f, 9f, 10.5f, 11.5f, 12.8f, Intro.CutTime })
+                foreach (float stop in new[] { 0.5f, 2f, 4f, 6f, 8f, 9f, 10.5f, 11.5f, 12.5f, Intro.CutTime })
                 {
                     for (float t = 0.01f; t < stop; t += 0.05f)
                     {
@@ -271,7 +271,7 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
-        public void Card_NeverCoversTheEyes([Values(false, true)] bool kaitoRight)
+        public void Card_NeverCoversTheEyes_NorRensElbow([Values(false, true)] bool kaitoRight)
         {
             const BindingFlags Private = BindingFlags.NonPublic | BindingFlags.Instance;
             var hudObject = new GameObject("HUD");
@@ -301,6 +301,9 @@ namespace ConceptHaus.Fighting.Tests
                     var head = Stage.Bone(stage.View[player - 1], HumanBodyBones.Head);
                     foreach (float x in new[] { -0.045f, 0.045f })
                         Assert.Less((eye.WorldToViewportPoint(head + new Vector3(x, 0.10f, -0.08f)).x - 0.5f) * 1920f * side, inner, $"frame {f}");
+                    if (Intro.ShotAt(At(f), kaitoRight) != MatchIntro.Shot.NoHurry) continue;
+                    foreach (var elbow in new[] { HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm }) // with the arm around it, and some air
+                        Assert.Less((eye.WorldToViewportPoint(Stage.Bone(stage.View[player - 1], elbow) + new Vector3(0.08f * side, 0f, 0f)).x - 0.5f) * 1920f * side, inner - 20f, $"{elbow} at frame {f}");
                 }
             }
             finally
