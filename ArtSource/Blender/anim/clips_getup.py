@@ -148,7 +148,7 @@ def over_the_side(lies):
 
 def over_the_hand(lies):
     keys = glide(on_the_back(lies, 19) + [(37, SIT), (45, PROP), (51, LIFT), (57, SQUAT), (63, RISE), (69, SUNK), (FLOOR_FRAMES, UP)])
-    return picked_up(picked_up(keys, "arm_R", 19, 36, 0.07), "leg_R", 44, 51, 0.05)
+    return picked_up(picked_up(keys, "arm_R", 19, 36, 0.04), "leg_R", 44, 51, 0.05)
 
 
 def off_the_front(lies):
@@ -237,4 +237,4 @@ STEPPED = merged(swung(merged(SQUAT, hips=(0.03, -0.02, -0.40)), -118), leg_R=OT
 
 def turning_round(lies):
     keys = glide(on_the_back(lies, 17) + [(35, SIT), (42, PROP), (48, PIVOT), (54, TURNED), (60, STEPPED), (66, OTHER_RISE), (FLOOR_FRAMES, OTHER_UP)])
-    return picked_up(picked_up(keys, "arm_R", 17, 34, 0.07), "leg_R", 42, 48, 0.05)
+    return picked_up(picked_up(keys, "arm_R", 17, 34, 0.04), "leg_R", 42, 48, 0.05)
