@@ -22,8 +22,6 @@ namespace ConceptHaus.Fighting.View
         [SerializeField] VfxSpawner vfx;
 
         [Header("Feel")]
-        [SerializeField] float heavyHitDamage = 900f;
-        [SerializeField] float shakePerDamage = 0.00006f;
         [Tooltip("Matches the sim's super freeze (30 frames).")]
         [SerializeField] float superFlashSeconds = 0.5f;
 
@@ -171,36 +169,52 @@ namespace ConceptHaus.Fighting.View
         {
             switch (e.Type)
             {
-                case SimEventType.Hit when e.Value >= heavyHitDamage:
-                    Shake(e.Value * shakePerDamage, 0.18f);
+                case SimEventType.Hit:
+                case SimEventType.Block:
+                    Shake(HitShake.For(LandedMove(e.Player), Strength(LandedMove(e.Player), e.Value), Ahead(e.Player), e.Type == SimEventType.Block, LastOfSuper()));
                     break;
                 case SimEventType.Armor:
-                    Shake(0.05f, 0.12f);
+                    Shake(HitShake.For("", 1, Ahead(e.Player), false, false));
                     break;
                 case SimEventType.WallSplat:
-                case SimEventType.Crumple:
-                    Shake(0.14f, 0.3f);
+                    Shake(HitShake.For("DI", 2, -Ahead(e.Player), false, false));
                     break;
                 case SimEventType.KO:
-                    Shake(0.22f, 0.45f);
+                    Shake(HitShake.KnockOut(LandedMove(1 - e.Player), Ahead(1 - e.Player)));
                     if (Cine != null) Cine.KoFlash(1.6f);
                     break;
                 case SimEventType.SuperStart:
                     if (Cine != null)
                         Cine.SuperBackdrop(Character(e.Player) == "Ren" ? ScreenFx.Backdrop.Ren : ScreenFx.Backdrop.Kaito,
                             CurrentMove(e.Player) == "CA" ? superFlashSeconds * 1.5f : superFlashSeconds);
-                    if (fightCamera != null && (e.Player == 0 ? p1 : p2) is Transform who) fightCamera.Focus(who, superFlashSeconds);
+                    // those with a shot of their own are not pushed in on
+                    if (fightCamera != null && HitShots.Find(Character(e.Player), CurrentMove(e.Player) ?? "", ShotMoment.WindUp) < 0 && (e.Player == 0 ? p1 : p2) is Transform who)
+                        fightCamera.Focus(who, superFlashSeconds);
                     break;
                 case SimEventType.Burnout:
-                    Shake(0.05f, 0.2f);
+                    Shake(HitShake.For("", 1, 1f, false, false));
                     break;
             }
         }
 
-        void Shake(float amplitude, float seconds)
+        void Shake(in HitShake knock)
         {
-            if (fightCamera != null) fightCamera.Shake(amplitude, seconds);
+            if (fightCamera != null) fightCamera.Shake(knock);
         }
+
+        float Ahead(int player) => _state == null ? 1f : player == 0 ? _state.State.P1.Facing : _state.State.P2.Facing;
+
+        /// <summary>The move that has just landed: the one that slows the fight, else what the fighter is doing. A ball lands after its throw is over.</summary>
+        string LandedMove(int player)
+        {
+            if (_state == null) return null;
+            string now = CurrentMove(player);
+            var slow = _state.State.Slow;
+            if (string.IsNullOrEmpty(now) && slow.Active && slow.Player == player && slow.Move >= 0) return MoveId(player, slow.Move);
+            return string.IsNullOrEmpty(now) && BallLands(player) ? "236MP" : now;
+        }
+
+        bool LastOfSuper() => _state != null && _state.State.Slow is { Active: true, Kind: SlowKind.SuperLast or SlowKind.CriticalLast };
 
         // ------------------------------------------------------------------ effect library
 
@@ -492,13 +506,16 @@ namespace ConceptHaus.Fighting.View
             _auras.Add(aura);
         }
 
+        /// <summary>The frame of its action at which the fighter is drawn: in slow motion on the way to the next one.</summary>
+        static float Shown(in FighterState f) => Mathf.Max(0f, f.ActionFrame - FightClock.Behind);
+
         void FollowPath(in Aura a, Transform who, in FighterState f)
         {
-            int frame = Mathf.Max(0, f.ActionFrame - a.OnPath + a.ContactAt);
+            float frame = Mathf.Max(0f, Shown(f) - a.OnPath + a.ContactAt);
             if (frame <= a.ContactAt) a.Fx.transform.position = UnderHips(who); // the take-off stays where it was
             Transform other = a.Player == 0 ? p2 : p1;
             if (who.TryGetComponent<FighterView>(out var view) && view.StrikingLimb(out var joint, out var middle, out var tip))
-                a.Trail.Follow(joint, middle, tip, frame, other != null ? other.position.x : float.MaxValue, f.Hitstop > 0 ? 0f : Time.deltaTime, Time.deltaTime);
+                a.Trail.Follow(joint, middle, tip, frame, other != null ? other.position.x : float.MaxValue, f.Hitstop > 0 ? 0f : FightClock.Delta, FightClock.Delta);
             a.Fx.SetTime(frame / (float)Simulation.TicksPerSecond);
         }
 
@@ -550,7 +567,7 @@ namespace ConceptHaus.Fighting.View
 
         void FollowHands(in Aura a, Transform who, in FighterState f)
         {
-            int frame = Mathf.Max(0, f.ActionFrame - a.InHands + ThrowReleaseFrame);
+            float frame = Mathf.Max(0f, Shown(f) - a.InHands + ThrowReleaseFrame);
             if (frame <= ThrowReleaseFrame)
             {
                 Vector3 at = Hands(who, a.Fx.transform.position);
@@ -625,15 +642,15 @@ namespace ConceptHaus.Fighting.View
 
         void SetCrackling(int player, in PaintColors colors)
         {
-            _crackleUntil[player] = Time.time + CrackleSeconds;
+            _crackleUntil[player] = FightClock.Now + CrackleSeconds;
             if (_tints[player] != null) _tints[player].Ignite(vfx.Library.BodyKi, colors, CrackleSeconds);
         }
 
         void SetAlight(int player, in PaintColors colors)
         {
-            _burnUntil[player] = Time.time + BurnSeconds;
+            _burnUntil[player] = FightClock.Now + BurnSeconds;
             if (_tints[player] != null) _tints[player].Ignite(vfx.Library.BodyFire, colors, BurnSeconds);
-            if (_burning[player].Fx != null) { _burning[player].Until = Time.time + BurnSeconds; return; } // still alight
+            if (_burning[player].Fx != null) { _burning[player].Until = FightClock.Now + BurnSeconds; return; } // still alight
             Transform who = player == 0 ? p1 : p2;
             var model = who != null && who.TryGetComponent<FighterView>(out var view) ? view.Model : null;
             if (model == null) return;
@@ -641,7 +658,7 @@ namespace ConceptHaus.Fighting.View
             if (fx == null) return;
             fx.SetColors(colors);
             if (fx.TryGetComponent<VfxBoneFire>(out var fire)) fire.Attach(model, Forward(player).x);
-            _burning[player] = new Aura { Fx = fx, Player = player, Until = Time.time + BurnSeconds };
+            _burning[player] = new Aura { Fx = fx, Player = player, Until = FightClock.Now + BurnSeconds };
         }
 
         void UpdateBurning()
@@ -653,8 +670,8 @@ namespace ConceptHaus.Fighting.View
                 if (!fx.IsPlaying) { _burning[p] = default; continue; } // burnt out
                 Transform who = p == 0 ? p1 : p2;
                 if (who != null) fx.transform.position = who.position;
-                if (fx.TryGetComponent<VfxBoneFire>(out var fire)) fire.Follow(Time.deltaTime);
-                if (Time.time >= _burning[p].Until) fx.Stop();
+                if (fx.TryGetComponent<VfxBoneFire>(out var fire)) fire.Follow(FightClock.Delta);
+                if (FightClock.Now >= _burning[p].Until) fx.Stop();
             }
         }
 
@@ -746,7 +763,7 @@ namespace ConceptHaus.Fighting.View
         {
             // body aura and glow for as long as the super's action runs (capped, in case the action id is reused)
             _superAction[player] = action;
-            _superUntil[player] = Time.time + 4f;
+            _superUntil[player] = FightClock.Now + 4f;
             Stand(kaito ? VfxIds.KaitoSuperAura : VfxIds.RenSuperAura, player, f => f.Action == action, true, 4f);
             Stand(kaito ? VfxIds.KaitoStormFocus : VfxIds.RenGroundFire, player, f => f.Action == action, true, StormSeconds(id));
         }
@@ -761,7 +778,7 @@ namespace ConceptHaus.Fighting.View
             if (inColors) fx.SetColors(Colors(player));
             var model = who.TryGetComponent<FighterView>(out var view) ? view.Model : null;
             if (fx.TryGetComponent<VfxBoneFire>(out var bones) && model != null) bones.Attach(model, Forward(player).x);
-            _auras.Add(new Aura { Fx = fx, Player = player, Keep = keep, OnFloor = true, Bones = bones, Until = seconds > 0f ? Time.time + seconds : float.MaxValue });
+            _auras.Add(new Aura { Fx = fx, Player = player, Keep = keep, OnFloor = true, Bones = bones, Until = seconds > 0f ? FightClock.Now + seconds : float.MaxValue });
         }
 
         /// <summary>What has no event of its own: a parry is held up, and a dash sets off.</summary>
@@ -799,15 +816,17 @@ namespace ConceptHaus.Fighting.View
             if (Slams(player))
             {
                 _down[player] = true;
+                Shake(HitShake.Floor(thrown: true));
                 Landed(Fx(VfxIds.DustKnockdown, UnderHips(who), player), player);
                 return;
             }
             if (Thrown(player)) return; // the back is not down yet, however low the hips are
             bool falling = Falling(action);
             if (!falling || hips > OffTheFloor) _down[player] = false;
-            _near[player] = falling && hips <= NearTheFloor ? _near[player] + Time.deltaTime : 0f;
+            _near[player] = falling && hips <= NearTheFloor ? _near[player] + FightClock.Delta : 0f;
             if (!falling || _down[player] || (hips > OnTheFloor && _near[player] < LiesAfter)) return;
             _down[player] = true;
+            Shake(HitShake.Floor(thrown: false));
             Landed(Fx(VfxIds.DustKnockdown, UnderHips(who), player), player);
         }
 
@@ -838,7 +857,7 @@ namespace ConceptHaus.Fighting.View
                 var a = _auras[i];
                 Transform who = a.Player == 0 ? p1 : p2;
                 var f = _state != null ? (a.Player == 0 ? _state.State.P1 : _state.State.P2) : default;
-                bool alive = a.Fx != null && a.Fx.gameObject.activeSelf && who != null && Time.time < a.Until && (_state == null || a.Keep(f));
+                bool alive = a.Fx != null && a.Fx.gameObject.activeSelf && who != null && FightClock.Now < a.Until && (_state == null || a.Keep(f));
                 if (!alive)
                 {
                     if (a.Fx != null) a.Fx.Stop();
@@ -849,8 +868,8 @@ namespace ConceptHaus.Fighting.View
                 if (a.OnPath > 0) { FollowPath(a, who, f); continue; }
                 if (a.InHands > 0) { FollowHands(a, who, f); continue; }
                 a.Fx.transform.position = a.OnMoveClock || a.OnFloor ? UnderHips(who) : a.Feet ? Feet(who) : Body(who);
-                if (a.Bones != null) a.Bones.Follow(Time.deltaTime);
-                if (a.OnMoveClock) a.Fx.SetTime(f.ActionFrame / (float)Simulation.TicksPerSecond);
+                if (a.Bones != null) a.Bones.Follow(FightClock.Delta);
+                if (a.OnMoveClock) a.Fx.SetTime(Shown(f) / Simulation.TicksPerSecond);
             }
         }
 
@@ -876,7 +895,7 @@ namespace ConceptHaus.Fighting.View
                 _tints[p].Held = held;
                 if (held)
                 {
-                    float longer = Time.deltaTime * (1f - FighterTint.HeldShare);
+                    float longer = FightClock.Delta * (1f - FighterTint.HeldShare);
                     _burnUntil[p] += longer;
                     _crackleUntil[p] += longer;
                     if (_burning[p].Fx != null) _burning[p].Until += longer;
@@ -885,10 +904,10 @@ namespace ConceptHaus.Fighting.View
                 _tints[p].Warm(vfx.Library.BodyPaint, vfx.Library.BodyFire, _warmPictures <= WarmPictures, vfx.Library.BodyKi);
                 var f = p == 0 ? _state.State.P1 : _state.State.P2;
                 var look = FighterTint.Look.None;
-                if (Time.time < _superUntil[p] && f.Action == _superAction[p])
+                if (FightClock.Now < _superUntil[p] && f.Action == _superAction[p])
                     look = Character(p) == "Kaito" ? FighterTint.Look.SuperKaito : FighterTint.Look.SuperRen;
-                else if (Time.time < _burnUntil[p]) look = FighterTint.Look.Burn;
-                else if (Time.time < _crackleUntil[p]) look = FighterTint.Look.Ki;
+                else if (FightClock.Now < _burnUntil[p]) look = FighterTint.Look.Burn;
+                else if (FightClock.Now < _crackleUntil[p]) look = FighterTint.Look.Ki;
                 else if (CurrentMove(p) == "DI" || Rushing(f))
                 {
                     _tints[p].SetDriveColors(Colors(p));
@@ -919,6 +938,7 @@ namespace ConceptHaus.Fighting.View
                 if (p.Active)
                 {
                     var pos = SimSpace.ToWorld(p.X, p.Y) + new Vector3(0f, 0f, -0.1f);
+                    if (p.Cooldown == 0) pos.x -= p.Facing * SimSpace.ToMeters(Projectiles.Def(p, _state.Data).Speed) * FightClock.Behind;
                     if (_orbs[i] == null)
                     {
                         _orbs[i] = vfx.Spawn(BallOf(p.Owner).Orb, pos, p.Facing < 0);

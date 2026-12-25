@@ -284,8 +284,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (_overlay == null) return;
             // the clock on the wall, unless pictures are being captured at a fixed rate
-            UpdatePaint(Time.deltaTime);
-            UpdateFire(Time.deltaTime);
+            UpdatePaint(FightClock.Delta);
+            UpdateFire(FightClock.Delta);
             if (_look != Look.None && _look != _shown)
             {
                 if (_weight < 0.01f) PlaySweep(_sweepDir); // a look starting from nothing climbs over the body
@@ -294,12 +294,12 @@ namespace ConceptHaus.Fighting.View.Vfx
             }
             if (_sweep < SweepDone)
             {
-                _sweep = sweepTime > 0f ? Mathf.MoveTowards(_sweep, SweepDone, (SweepDone - SweepStart) / sweepTime * Time.deltaTime) : SweepDone;
+                _sweep = sweepTime > 0f ? Mathf.MoveTowards(_sweep, SweepDone, (SweepDone - SweepStart) / sweepTime * FightClock.Delta) : SweepDone;
                 _overlay.SetFloat(SweepId, _sweep);
             }
             float target = _look == Look.None ? 0f : 1f;
             float rate = target > _weight ? 1f / FadeIn : 1f / FadeOut;
-            _weight = Mathf.MoveTowards(_weight, target, rate * Time.deltaTime);
+            _weight = Mathf.MoveTowards(_weight, target, rate * FightClock.Delta);
 
             if (_weight > 0.001f)
             {

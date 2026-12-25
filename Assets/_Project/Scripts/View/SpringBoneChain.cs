@@ -119,7 +119,7 @@ namespace ConceptHaus.Fighting.View
         static Vector3 Joint(Chain ch, int i) =>
             i < ch.bones.Length ? ch.bones[i].position : ch.bones[ch.bones.Length - 1].TransformPoint(ch.tipLocal);
 
-        void LateUpdate() => Advance(Time.deltaTime);
+        void LateUpdate() => Advance(FightClock.Delta);
 
         /// <summary>Moves the ropes on by a frame of this length and turns the bones to match (public for tests and editor reviews).</summary>
         public void Advance(float seconds)
@@ -183,7 +183,9 @@ namespace ConceptHaus.Fighting.View
                 {
                     ch.bones[i].localRotation = ch.restLocal[i];
                     Vector3 from = Joint(ch, i + 1) - ch.bones[i].position;
-                    Vector3 to = ch.pos[i + 1] - ch.bones[i].position;
+                    // in slow motion the steps are further apart than the pictures
+                    Vector3 at = FightClock.Speed < 1f ? Vector3.Lerp(ch.prev[i + 1], ch.pos[i + 1], _accum / step) : ch.pos[i + 1];
+                    Vector3 to = at - ch.bones[i].position;
                     if (from.sqrMagnitude > 1e-8f && to.sqrMagnitude > 1e-8f)
                         ch.bones[i].rotation = Quaternion.FromToRotation(from, to) * ch.bones[i].rotation;
                     ch.shown[i] = ch.bones[i].localRotation;

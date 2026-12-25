@@ -28,7 +28,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         VfxPaintPart[] _paint;
         Light[] _lights;
         bool _held;
-        float _time, _running, _pace = 1f;
+        float _time, _running, _pace = 1f, _speed = 1f;
         bool _driven;
         float _stopTime = float.PositiveInfinity;
         bool _playing;
@@ -80,12 +80,13 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         void SetPace(float pace)
         {
-            if (Mathf.Approximately(pace, _pace)) return;
+            if (Mathf.Approximately(pace, _pace) && _speed == FightClock.Speed) return;
             _pace = pace;
+            _speed = FightClock.Speed;
             foreach (var ps in _systems)
             {
                 var main = ps.main;
-                main.simulationSpeed = pace; // what flies hangs in the air as well
+                main.simulationSpeed = pace * _speed; // what flies hangs in the air as well
             }
         }
 
@@ -223,9 +224,10 @@ namespace ConceptHaus.Fighting.View.Vfx
         void Update()
         {
             if (!_playing) return;
-            if (!_held) _running += Time.deltaTime;
+            SetPace(_pace); // slows down with the fight
+            if (!_held) _running += FightClock.Delta;
             if (_driven) return;
-            _time += Time.deltaTime * _pace;
+            _time += FightClock.Delta * _pace;
             foreach (var p in _parts) p.Evaluate(_time, _stopTime);
 
             bool done = loop ? _time >= _stopTime + linger : _time >= duration;

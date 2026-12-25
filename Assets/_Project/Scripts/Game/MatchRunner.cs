@@ -598,15 +598,45 @@ namespace ConceptHaus.Fighting.Game
             if (!f.Burnout) f.Drive = c.DriveMax;
         }
 
+        int _drawnFrame = -1;
+        readonly HitShotCamera _shots = new HitShotCamera();
+
         void Render()
         {
+            RenderFight();
+            if (fightCamera == null) return;
+            if (InIntro || p1View == null || p2View == null) _shots.Clear(fightCamera);
+            else _shots.Follow(fightCamera, State, _data, p1View, p2View, Time.deltaTime);
+        }
+
+        void RenderFight()
+        {
             ref readonly var s = ref State;
+            if (InIntro) FightClock.Reset(); else FightClock.Follow(s);
             UpdateWinPose(s);
             bool pair = !InIntro && p1View != null && p2View != null;
+            bool slow = pair && s.Slow.Active;
+            int frame = slow ? (s.Frame - s.Slow.Since) * 1000 + s.Slow.Frames : -1;
+            if (slow && frame == _drawnFrame)
+            {
+                // Between two frames of slow motion nothing new has happened: the picture goes on towards the last one.
+                p1View.ShowBetween(1f - FightClock.Behind);
+                p2View.ShowBetween(1f - FightClock.Behind);
+                return;
+            }
+            _drawnFrame = frame;
             if (pair) FighterView.Pair(p1View, p2View, s);
             RenderFighter(p1View, 1, s.P1, _data.P1);
             RenderFighter(p2View, 2, s.P2, _data.P2);
             if (pair) FighterView.Interact(p1View, p2View, s, _data);
+            if (slow)
+            {
+                p1View.RememberFrame();
+                p2View.RememberFrame();
+                p1View.ShowBetween(1f - FightClock.Behind);
+                p2View.ShowBetween(1f - FightClock.Behind);
+            }
+            else if (p1View != null && p2View != null) { p1View.ForgetFrames(); p2View.ForgetFrames(); }
             if (fightCamera == null) return;
             fightCamera.Held = s.P1.Hitstop > 0 || s.P2.Hitstop > 0;
             Vector2? a = p1View != null ? p1View.DownedReach(s.P1) : null, b = p2View != null ? p2View.DownedReach(s.P2) : null;
@@ -678,6 +708,7 @@ namespace ConceptHaus.Fighting.Game
 
         void OnDestroy()
         {
+            FightClock.Reset();
             SetInputSources(null, null);
             _backlight.Dispose();
             _silhouette.Dispose();

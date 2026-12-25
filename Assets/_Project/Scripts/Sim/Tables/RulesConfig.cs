@@ -97,6 +97,19 @@ namespace ConceptHaus.Fighting.Sim
         public int PauseRoundEnd;
         public int PauseBlockedPercent;
 
+        // Slow motion after a hit: speed in percent, and ticks it lasts
+        public int SlowSpecialPercent, SlowSpecialFrames;
+        public int SlowSpecialFarPercent, SlowSpecialFarFrames;
+        public int SlowDriveImpactPercent, SlowDriveImpactFrames;
+        public int SlowSuperFirstPercent, SlowSuperFirstFrames;
+        public int SlowSuperLastPercent, SlowSuperLastFrames;
+        public int SlowCriticalLastPercent, SlowCriticalLastFrames;
+        public int SlowRoundEndPercent, SlowRoundEndFrames;
+        /// <summary>Its last ticks, in which the speed comes back.</summary>
+        public int SlowEaseFrames;
+        /// <summary>A ball that hits from further than this counts as far.</summary>
+        public int SlowFarDistance;
+
         // Hit reactions
         public int JuggleGravity;
         public int KnockdownFrames;
@@ -221,6 +234,16 @@ namespace ConceptHaus.Fighting.Sim
             PauseThrow = 12,
             PauseRoundEnd = 36,
             PauseBlockedPercent = 78,
+
+            SlowSpecialPercent = 40, SlowSpecialFrames = 21,
+            SlowSpecialFarPercent = 45, SlowSpecialFarFrames = 12,
+            SlowDriveImpactPercent = 35, SlowDriveImpactFrames = 30,
+            SlowSuperFirstPercent = 40, SlowSuperFirstFrames = 18,
+            SlowSuperLastPercent = 28, SlowSuperLastFrames = 54,
+            SlowCriticalLastPercent = 25, SlowCriticalLastFrames = 66,
+            SlowRoundEndPercent = 25, SlowRoundEndFrames = 60,
+            SlowEaseFrames = 12,
+            SlowFarDistance = Units.Cm(250),
 
             JuggleGravity = 600,
             KnockdownFrames = 72,           // the falls and the ways up are keyed over this many frames

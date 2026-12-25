@@ -282,7 +282,7 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         // ------------------------------------------------------------------ show
 
-        float Now => _clock ?? Time.time;
+        float Now => _clock ?? FightClock.Now;
 
         /// <summary>Pictures for review and tests: a fixed time instead of the game's.</summary>
         public void SetClock(float? seconds) => _clock = seconds;

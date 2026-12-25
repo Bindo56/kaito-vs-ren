@@ -51,6 +51,8 @@ namespace ConceptHaus.Fighting.Sim
         /// <summary>Multiplier scaling collected this combo (Drive Rush), as a percentage; 0 means none.</summary>
         public byte ComboMultiplier;
         public int ComboDamage;
+        /// <summary>A special has slowed the fight in this combo already.</summary>
+        public bool ComboSlowed;
 
         /// <summary>Remaining pushback distance and its direction (away from the attacker).</summary>
         public int Pushback;
@@ -105,6 +107,7 @@ namespace ConceptHaus.Fighting.Sim
             ComboScaling = 0;
             ComboMultiplier = 0;
             ComboDamage = 0;
+            ComboSlowed = false;
         }
 
         public static FighterState Create(int x, int facing, in RulesConfig rules)
@@ -127,7 +130,7 @@ namespace ConceptHaus.Fighting.Sim
             h.Add((ushort)Flags); h.Add(Stun); h.Add(Hitstop); h.Add(Health); h.Add(Drive);
             h.Add(Super); h.Add(DriveDelay); h.Add(ArmorUsed); h.Add(ComboMultiplier); h.Add(DriveRushAct);
             h.Add((byte)Move); h.Add(HitsLanded);
-            h.Add(ComboHits); h.Add(Juggle); h.Add(ComboScaling); h.Add(ComboDamage);
+            h.Add(ComboHits); h.Add(Juggle); h.Add(ComboScaling); h.Add(ComboDamage); h.Add(ComboSlowed);
             h.Add(Pushback); h.Add(PushDir); h.Add((byte)HitZone); h.Add(HitHeavy); h.Add(PendingDamage);
             h.Add((byte)Buffered); h.Add(BufferedMove); h.Add(BufferAge);
             Input.Hash(ref h);

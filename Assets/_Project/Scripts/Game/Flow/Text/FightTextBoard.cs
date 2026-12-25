@@ -392,7 +392,7 @@ namespace ConceptHaus.Fighting.Game
             bool isNew = change == TextChange.New;
             if (hits >= 2)
             {
-                if (isNew) { other.HitsTime = Time.time; other.NewHit = true; }
+                if (isNew) { other.HitsTime = FightClock.Now; other.NewHit = true; }
                 other.HitsShown = hits;
                 Refresh(other, side, attacker);
             }
@@ -469,7 +469,7 @@ namespace ConceptHaus.Fighting.Game
         void ShowHits(int player)
         {
             var side = _sides[player];
-            bool on = side.HitsShown >= 2 && Time.time - side.HitsTime < HitsSeconds && _order.Now < CallOrder.Rank.Super && (_super == null || !_super.Visible);
+            bool on = side.HitsShown >= 2 && FightClock.Now - side.HitsTime < HitsSeconds && _order.Now < CallOrder.Rank.Super && (_super == null || !_super.Visible);
             if (!on)
             {
                 side.Hits.Stop(8f);
@@ -550,7 +550,7 @@ namespace ConceptHaus.Fighting.Game
                 float room = !painted ? FromBody + (victim.position.y > 0.05f ? Stretched : 0f) : action == ActionId.AirHit || action == ActionId.Knockdown ? FromFalling : FromPaint;
                 float behind = (victim.position.x - side.NumberAt[n].x) * way + room;
                 float move = Mathf.Clamp(behind, 0f, (painted ? TakenFar : TakenAlong) - side.NumberMoved[n]);
-                if (painted) move = Mathf.Min(move, GetsAway * Time.deltaTime);
+                if (painted) move = Mathf.Min(move, GetsAway * FightClock.Delta);
                 side.NumberMoved[n] += move;
                 side.NumberAt[n].x += move * way;
             }

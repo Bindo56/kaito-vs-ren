@@ -140,8 +140,9 @@ namespace ConceptHaus.Fighting.Sim
                     Kind = m.Kind, AttackerX = snapA.X, X = contact.X, Y = contact.Y,
                     PriorHits = BitCount(snapA.HitsLanded),
                     Carries = m.HitsInSequence && contact.Hit < m.Hits.Length - 1,
+                    Row = snapA.MoveIndex, Critical = m.Command.CriticalArt,
                 };
-                Strike(ref a, ref v, m.Hits[contact.Hit], info, snapA, snapV, tv, attacker, s.Frame, data, events);
+                Strike(ref a, ref v, ref s.Slow, m.Hits[contact.Hit], info, snapA, snapV, tv, attacker, s.Frame, data, events);
             }
 
             if (contact.Projectile >= 0)
@@ -157,8 +158,9 @@ namespace ConceptHaus.Fighting.Sim
                     Y = contact.ProjectileY,
                     PriorHits = def.Hits - p.HitsLeft,
                     Finishes = ta.Moves[p.Move].Kind == MoveKind.Super && p.HitsLeft == 1,
+                    Row = p.Move, Critical = ta.Moves[p.Move].Command.CriticalArt,
                 };
-                Strike(ref a, ref v, def.HitWith(p.HitsLeft), info, snapA, snapV, tv, attacker, s.Frame, data, events);
+                Strike(ref a, ref v, ref s.Slow, def.HitWith(p.HitsLeft), info, snapA, snapV, tv, attacker, s.Frame, data, events);
                 p.Cooldown = def.HitInterval;
                 if (--p.HitsLeft == 0) p.Active = false;
             }
@@ -176,6 +178,9 @@ namespace ConceptHaus.Fighting.Sim
             public bool Carries;
             /// <summary>The last hit of a super's ball: the clean one stops both fighters, like that of any super.</summary>
             public bool Finishes;
+            /// <summary>The move this hit comes from.</summary>
+            public int Row;
+            public bool Critical;
         }
 
         static int BitCount(byte bits)
@@ -235,7 +240,7 @@ namespace ConceptHaus.Fighting.Sim
             return toWall <= c.StandPushHalfWidth + c.WallSplatDistance;
         }
 
-        static void Strike(ref FighterState a, ref FighterState v, in HitDef h, in StrikeInfo info,
+        static void Strike(ref FighterState a, ref FighterState v, ref SlowMotion slow, in HitDef h, in StrikeInfo info,
             in FighterState snapA, in FighterState snapV, CharacterTable tv, int attacker, int frame, SimData data, SimEvents events)
         {
             var c = data.Rules.Config;
@@ -304,6 +309,7 @@ namespace ConceptHaus.Fighting.Sim
                     events.Add(SimEventType.Crumple, victim, frame);
                 }
                 Freeze(ref a, ref v, HitPause.Blocked(h, c), stands, info, c, MoveFlags.Blocked);
+                if (v.Health <= 0) SlowDown(ref slow, ref v, snapV, h, info, counter: false, far: false, attacker, c);
                 return;
             }
 
@@ -404,6 +410,36 @@ namespace ConceptHaus.Fighting.Sim
 
             Freeze(ref a, ref v, HitPause.Clean(h, c), v.ActionId == ActionId.Hitstun || v.ActionId == ActionId.CrouchHitstun, info, c, MoveFlags.Hit);
             events.Add(SimEventType.Hit, attacker, frame, damage, info.X, info.Y);
+            SlowDown(ref slow, ref v, snapV, h, info, counter != CounterKind.None && firstHit,
+                info.Projectile && Units.Abs(snapV.X - snapA.X) > c.SlowFarDistance, attacker, c);
+        }
+
+        /// <summary>
+        /// Slow motion for the hits that deserve it: the first of a special in a combo, a Drive Impact that crumples, splats or
+        /// counters, the first and the last of a super, and the one that ends the round.
+        /// </summary>
+        static void SlowDown(ref SlowMotion slow, ref FighterState v, in FighterState snapV, in HitDef h, in StrikeInfo info, bool counter, bool far, int attacker, in RulesConfig c)
+        {
+            if (snapV.Health <= 0) return; // the round is over already
+            if (v.Health <= 0) slow.Begin(SlowKind.RoundEnd, attacker, info.Row, c.SlowRoundEndPercent, c.SlowRoundEndFrames, c.SlowEaseFrames);
+            else if (info.Kind == MoveKind.Super)
+            {
+                bool last = h.Strength == HitStrength.SuperLast;
+                if (last && info.Critical) slow.Begin(SlowKind.CriticalLast, attacker, info.Row, c.SlowCriticalLastPercent, c.SlowCriticalLastFrames, c.SlowEaseFrames);
+                else if (last) slow.Begin(SlowKind.SuperLast, attacker, info.Row, c.SlowSuperLastPercent, c.SlowSuperLastFrames, c.SlowEaseFrames);
+                else if (info.PriorHits == 0) slow.Begin(SlowKind.SuperFirst, attacker, info.Row, c.SlowSuperFirstPercent, c.SlowSuperFirstFrames, c.SlowEaseFrames);
+            }
+            else if (h.Strength == HitStrength.DriveImpact)
+            {
+                if (counter || v.ActionId == ActionId.Crumple || v.ActionId == ActionId.WallSplat)
+                    slow.Begin(SlowKind.DriveImpact, attacker, info.Row, c.SlowDriveImpactPercent, c.SlowDriveImpactFrames, c.SlowEaseFrames);
+            }
+            else if (info.Kind == MoveKind.Special && !v.ComboSlowed)
+            {
+                v.ComboSlowed = true;
+                if (far) slow.Begin(SlowKind.SpecialFar, attacker, info.Row, c.SlowSpecialFarPercent, c.SlowSpecialFarFrames, c.SlowEaseFrames);
+                else slow.Begin(SlowKind.Special, attacker, info.Row, c.SlowSpecialPercent, c.SlowSpecialFrames, c.SlowEaseFrames);
+            }
         }
 
         /// <summary>
