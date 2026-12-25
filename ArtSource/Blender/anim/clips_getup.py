@@ -2,6 +2,8 @@
 The weight always lies over something that touches the floor: first the back, then the rear forearm or hand and the lead
 foot, then both feet. Both feet come down on the spots they have in the stance and stay there, and the guard comes up last.
 The clips are as long as KnockdownFrames, one clip frame for every frame of the knockdown."""
+import math
+
 from pose_lib import merged
 from clips_basic import STANCE
 
@@ -32,7 +34,7 @@ PROP = merged(SIDE, hips=(-0.02, 0.38, -0.70), hips_rot=(-42, -20, -14), spine=(
 # hips off the floor between the rear hand and the lead foot, the rear foot pulled in under them
 LIFT = merged(PROP, hips=(-0.02, 0.25, -0.55), hips_rot=(-20, -24, -24), spine=(18, 0, 0), chest=(12, 0, 0), neck=(0, 0, 8), head=(0, 0, 12),
               arm_L=dict(reach=(0.24, -0.16, 0.60), elbow=(1, 0.3, -0.3), hand=(0.0, -0.8, -0.5)),
-              arm_R=dict(reach=(-0.36, 0.72, 0.10)),
+              arm_R=dict(reach=(-0.36, 0.72, 0.10), hand=(-0.5, -0.05, -0.85)),  # up on the fingertips, the wrist letting go
               leg_R=dict(ankle=(REAR[0], REAR[1], 0.06), pole=(-0.8, -1, 0.1), foot=STANCE["leg_R"]["foot"], pitch=-25, toe=1.0))
 # the weight has come forward over both feet: a deep squat, the rear hand just off the floor, the lead one pushing on the knee
 SQUAT = merged(LIFT, hips=(0.0, 0.13, -0.47), hips_rot=(10, 0, -26), spine=(22, 0, -2), chest=(10, 0, -4), neck=(-10, 0, 12), head=(-10, 0, 14),
@@ -132,3 +134,86 @@ def over_the_hand(lies):
 
 def off_the_front(lies):
     return glide([(lies, ON_FRONT), (26, ON_FRONT), (33, ARCHED), (40, ALL_FOURS), (46, STEP), (51, PUSH), (57, SQUAT), (64, RISE), (FLOOR_FRAMES, UP)])
+
+
+# ---------------------------------------------------------------- sat against the wall
+SEATED = merged(FLOORED, hips=(0.0, 0.12, -0.72), hips_rot=(-8, 0, -8), spine=(12, 0, 0), chest=(8, 0, 0), neck=(12, 0, 4), head=(16, 0, 4),
+                arm_L=dict(reach=(0.36, 0.12, 0.18), elbow=(1, 0.6, 0.2), hand=(0.42, -0.55, -0.72), knuckles=(-0.8, -0.6, 0)),
+                arm_R=dict(reach=(-0.36, 0.14, 0.18), elbow=(-1, 0.6, 0.2), hand=(-0.42, -0.55, -0.72), knuckles=(0.8, -0.6, 0)),
+                leg_L=dict(ankle=LEAD, pole=(0.4, -0.6, 1.0), foot=STANCE["leg_L"]["foot"]),
+                leg_R=dict(ankle=(-0.08, -0.36, 0.0), pole=(-0.5, -0.6, 1.0), foot=(-0.5, -1.0)), claw_mix_L=1.0, claw_mix_R=1.0)
+GATHER = merged(SEATED, arm_L=dict(hand=(0.25, -0.4, -0.88)), arm_R=dict(reach=(-0.34, 0.08, 0.18), hand=(-0.2, -0.3, -0.93)), hips=(0.0, 0.11, -0.68), hips_rot=(4, 0, -14), spine=(18, 0, 0), neck=(2, 0, 6), head=(0, 0, 8),
+                leg_R=dict(ankle=(-0.09, -0.02, 0.0), pole=(-0.8, -0.8, 0.6), foot=(-0.8, -0.8)))
+PRESS = merged(GATHER, hips=(0.0, 0.11, -0.55), hips_rot=(10, 0, -22), spine=(22, 0, 0), chest=(10, 0, 0), neck=(-6, 0, 8), head=(-6, 0, 12),
+               arm_L=dict(reach=(0.30, -0.24, 0.52), elbow=(1, 0.3, 0.2), hand=(0.0, -0.8, -0.6), knuckles=(-0.5, 0, 0.9)),
+               arm_R=dict(hand=(-0.2, -0.4, -0.9)),
+               leg_R=dict(ankle=(REAR[0], REAR[1] - 0.08, 0.05), pole=(-0.7, -1, 0.1), foot=STANCE["leg_R"]["foot"], pitch=-20, toe=1.0), claw_mix_L=0.0)
+
+
+def off_the_wall(sits):
+    return glide([(sits, SEATED), (25, SEATED), (34, GATHER), (44, PRESS), (53, SQUAT), (61, RISE), (68, SUNK), (FLOOR_FRAMES, UP)])
+
+
+# ---------------------------------------------------------------- turning round on the way up, to an opponent behind the head
+FEET = {"L": (0.17, 0.06), "R": (-0.17, 0.06)}  # ankles at rest
+
+
+def step(side, x, y, z=0.0):
+    """Ankle target from a spot on the floor."""
+    return (x - FEET[side][0], y - FEET[side][1], z)
+
+
+def flipped(pose):
+    """The pose as it is once the fighter faces the other way: mirrored front to back, so that left and right change places."""
+    out = {}
+    for name, v in pose.items():
+        base, _, side = name.rpartition("_")
+        other = f"{base}_{'R' if side == 'L' else 'L'}" if side in ("L", "R") else name
+        if name.startswith("arm_"):
+            v = {k: ((p[0], -p[1], p[2]) if k != "shrug" else (p[0], -p[1], -p[2])) if isinstance(p, tuple) else p for k, p in v.items()}
+        elif name.startswith("leg_"):
+            v = dict(v)
+            a = v["ankle"]
+            v["ankle"] = step("R" if side == "L" else "L", FEET[side][0] + a[0], -(FEET[side][1] + a[1]), a[2])
+            v["foot"] = (v["foot"][0], -v["foot"][1])
+            if "pole" in v:
+                v["pole"] = (v["pole"][0], -v["pole"][1], v["pole"][2])
+        elif name == "hips":
+            v = (v[0], -v[1], v[2])
+        elif name == "hips_rot":
+            v = (v[0], -v[1], -v[2] - 180.0)
+        elif isinstance(v, tuple) and len(v) == 3 and not name.startswith("claw"):
+            v = (v[0], -v[1], -v[2])
+        out[other] = v
+    return out
+
+
+def swung(pose, deg):
+    """The arms and knees of a pose carried round the hips."""
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    hx, hy = pose["hips"][:2]
+
+    def way(v):
+        return (c * v[0] - s * v[1], s * v[0] + c * v[1]) + tuple(v[2:])
+
+    out = merged(pose, hips_rot=pose["hips_rot"][:2] + (pose["hips_rot"][2] + deg,))
+    for arm in ("arm_L", "arm_R"):
+        r = way((pose[arm]["reach"][0] - hx, pose[arm]["reach"][1] - hy))
+        out[arm] = {**pose[arm], "reach": (r[0] + hx, r[1] + hy, pose[arm]["reach"][2]), **{k: way(pose[arm][k]) for k in ("elbow", "hand", "knuckles") if k in pose[arm]}}
+    for leg in ("leg_L", "leg_R"):
+        out[leg] = {**pose[leg], "pole": way(pose[leg]["pole"]), "foot": way(pose[leg]["foot"])}
+    return out
+
+
+# the right foot is pulled in under the hips while the hand still carries, then the left one steps round
+PIVOT = merged(swung(LIFT, -12), hips=(-0.02, 0.25, -0.58), arm_R={**PROP["arm_R"], "hand": LIFT["arm_R"]["hand"]}, leg_L=dict(ankle=LEAD),
+               leg_R=dict(ankle=step("R", -0.02, 0.24, 0.05), pitch=-20, toe=1.0))
+TURNED = merged(swung(merged(SQUAT, hips=(0.10, 0.06, -0.46)), -80), leg_L=dict(ankle=LEAD, pitch=0),
+                leg_R=dict(ankle=step("R", 0.22, 0.23, 0.03), pitch=-12, toe=1.0))
+OTHER_UP = flipped(UP)
+OTHER_RISE = flipped(RISE)
+STEPPED = merged(swung(merged(SQUAT, hips=(0.03, -0.02, -0.40)), -118), leg_R=OTHER_RISE["leg_R"], leg_L=dict(ankle=step("L", 0.0, -0.34, 0.08), pitch=-10))
+
+
+def turning_round(lies):
+    return glide([(lies, ON_BACK), (24, ON_BACK), (32, SIT), (39, PROP), (46, PIVOT), (53, TURNED), (59, STEPPED), (65, OTHER_RISE), (FLOOR_FRAMES, OTHER_UP)])

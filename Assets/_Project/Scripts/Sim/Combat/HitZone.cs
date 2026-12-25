@@ -8,6 +8,10 @@ namespace ConceptHaus.Fighting.Sim
         Falling,
         /// <summary>Folded up on the knees by a crumple, and falls forward.</summary>
         Slumped,
+        /// <summary>Slides down the wall they were driven into.</summary>
+        Walled,
+        /// <summary>Thrown over the back: down with the head toward the thrower, and has to turn round on the way up.</summary>
+        Turned,
     }
 
     public static class HitZones

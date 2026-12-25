@@ -499,7 +499,11 @@ namespace ConceptHaus.Fighting.View
             double clipFrames = length * Simulation.TicksPerSecond;
             int elapsed = Mathf.Max(0, f.ActionFrame - 1);
             double frame;
-            if (e.timing == FighterAnimationSet.Timing.Native)
+            if (f.ActionId == ActionId.AirHit && f.HitZone == HitZone.Walled)
+            {
+                frame = clipFrames; // sagging, the way the wall let go of them
+            }
+            else if (e.timing == FighterAnimationSet.Timing.Native)
             {
                 frame = elapsed;
             }
@@ -651,19 +655,22 @@ namespace ConceptHaus.Fighting.View
                 case ActionId.CrouchBlockstun: return BlockKey(f);
                 case ActionId.AirHit:
                     return f.HitZone == HitZone.Body ? FighterAnimationSet.Keys.AirHitBody
-                         : f.HitZone == HitZone.Leg ? FighterAnimationSet.Keys.AirHitLeg : FighterAnimationSet.Keys.AirHit;
+                         : f.HitZone == HitZone.Leg ? FighterAnimationSet.Keys.AirHitLeg
+                         : f.HitZone == HitZone.Walled ? FighterAnimationSet.Keys.WallSplat : FighterAnimationSet.Keys.AirHit;
                 case ActionId.Knockdown:
                     return f.HitZone == HitZone.Body ? FighterAnimationSet.Keys.KnockdownBody
                          : f.HitZone == HitZone.Leg ? FighterAnimationSet.Keys.KnockdownLeg
                          : f.HitZone == HitZone.Falling ? FighterAnimationSet.Keys.KnockdownLand
-                         : f.HitZone == HitZone.Slumped ? FighterAnimationSet.Keys.KnockdownSlump : FighterAnimationSet.Keys.Knockdown;
+                         : f.HitZone == HitZone.Slumped ? FighterAnimationSet.Keys.KnockdownSlump
+                         : f.HitZone == HitZone.Walled ? FighterAnimationSet.Keys.KnockdownWall
+                         : f.HitZone == HitZone.Turned ? FighterAnimationSet.Keys.KnockdownTurn : FighterAnimationSet.Keys.Knockdown;
                 case ActionId.Thrown: return FighterAnimationSet.Keys.Thrown;
                 case ActionId.ThrowHold: return FighterAnimationSet.Keys.ThrowHold;
                 case ActionId.ThrowTech: return FighterAnimationSet.Keys.ThrowTech;
                 case ActionId.KO:
                     return f.HitZone == HitZone.Body ? FighterAnimationSet.Keys.KOBody
                          : f.HitZone == HitZone.Leg ? FighterAnimationSet.Keys.KOLeg
-                         : f.HitZone == HitZone.Falling ? FighterAnimationSet.Keys.KOLand : FighterAnimationSet.Keys.KO;
+                         : f.HitZone is HitZone.Falling or HitZone.Turned ? FighterAnimationSet.Keys.KOLand : FighterAnimationSet.Keys.KO;
                 case ActionId.Parry: return FighterAnimationSet.Keys.Parry;
                 case ActionId.ParryRecovery: return FighterAnimationSet.Keys.ParryRecovery;
                 case ActionId.DriveRush: return FighterAnimationSet.Keys.DriveRush;

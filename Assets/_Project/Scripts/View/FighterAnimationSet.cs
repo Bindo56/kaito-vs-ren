@@ -110,6 +110,10 @@ namespace ConceptHaus.Fighting.View
             public const string KnockdownLand = "KnockdownLand";
             /// <summary>From the knees on to the chest at the end of a crumple.</summary>
             public const string KnockdownSlump = "KnockdownSlump";
+            /// <summary>Down the wall into a seat, after a wall splat.</summary>
+            public const string KnockdownWall = "KnockdownWall";
+            /// <summary>After a back throw: ends facing the other way, mirrored, which is the stance once the fighter has turned.</summary>
+            public const string KnockdownTurn = "KnockdownTurn";
             public const string Thrown = "Thrown";
             public const string ThrowHold = "ThrowHold";
             public const string BackThrowHold = "BackThrowHold";
@@ -141,7 +145,7 @@ namespace ConceptHaus.Fighting.View
                 HitLegLight, HitLegHeavy, HitCrouchLight, HitCrouchHeavy,
                 BlockHighLight, BlockHighHeavy, BlockBodyLight, BlockBodyHeavy,
                 BlockCrouchLight, BlockCrouchHeavy, BlockLowLight, BlockLowHeavy,
-                AirHit, AirHitBody, AirHitLeg, Knockdown, KnockdownBody, KnockdownLeg, KnockdownLand, KnockdownSlump,
+                AirHit, AirHitBody, AirHitLeg, Knockdown, KnockdownBody, KnockdownLeg, KnockdownLand, KnockdownSlump, KnockdownWall, KnockdownTurn,
                 Thrown, ThrowHold, BackThrowHold, ThrowVictim, BackThrowVictim, ThrowTech,
                 KO, KOBody, KOLeg, KOLand, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Win,
             };

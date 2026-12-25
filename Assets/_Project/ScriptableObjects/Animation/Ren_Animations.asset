@@ -1385,6 +1385,34 @@ MonoBehaviour:
     contactRoom: 0
     holdStrike: 0
     landing: 
+  - key: KnockdownWall
+    clip: {fileID: -623603649343465320, guid: c0800ca8a15ff854b85b18f0aff59aae, type: 3}
+    loop: 0
+    timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
+    contactLimb: 0
+    contactRoom: 0
+    holdStrike: 0
+    landing: 
+  - key: KnockdownTurn
+    clip: {fileID: -623603649343465320, guid: a4bc3dbd4cd465749a138b65430d452d, type: 3}
+    loop: 0
+    timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
+    contactLimb: 0
+    contactRoom: 0
+    holdStrike: 0
+    landing: 
   breathing: {fileID: 7400000, guid: 104c45d7312f8fb4d839a5ee45535e36, type: 2}
   rehitJolts:
   - {fileID: 7400000, guid: 311a30626dc55824c9f3957b90fa43bd, type: 2}

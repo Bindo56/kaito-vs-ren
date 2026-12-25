@@ -86,7 +86,7 @@ namespace ConceptHaus.Fighting.Sim
                     {
                         f.Flags &= ~FighterFlags.KnockdownOnLanding;
                         f.Start(ActionId.Knockdown);
-                        f.HitZone = HitZone.Falling;
+                        if (f.HitZone != HitZone.Walled) f.HitZone = HitZone.Falling; // a hit on the way down has set its own
                         f.Stun = (short)data.Rules.Config.KnockdownFrames;
                         events.Add(SimEventType.Knockdown, player, frame);
                     }

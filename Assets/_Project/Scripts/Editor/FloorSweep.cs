@@ -28,7 +28,7 @@ namespace ConceptHaus.Fighting.Editor
             public Vector3 LeftFoot, RightFoot, LeftHand, RightHand, Hips;
         }
 
-        public static readonly HitZone[] Falls = { HitZone.Head, HitZone.Body, HitZone.Leg, HitZone.Falling, HitZone.Slumped };
+        public static readonly HitZone[] Falls = { HitZone.Head, HitZone.Body, HitZone.Leg, HitZone.Falling, HitZone.Slumped, HitZone.Walled, HitZone.Turned };
 
         /// <summary>For batch mode: only=regex and every=frames from CH_SWEEP; writes CH_OUT/floor.csv and a sheet of pictures per fall.</summary>
         public static void RunFloorBatch()

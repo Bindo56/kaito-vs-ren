@@ -134,7 +134,7 @@ namespace ConceptHaus.Fighting.Tests
                 Assert.IsFalse(ContactCorrection.Weights(whiff.P1, whiff.Data.P1, whiff.P2, out _, out _));
                 whiff.Step(1);
             }
-            var blocked = Hit("Kaito", InputBits.HP, 70, victimHolds: InputBits.Right);
+            var blocked = Hit("Kaito", InputBits.HP, 62, victimHolds: InputBits.Right); // the guard walks back until it is struck
             Assert.IsTrue(blocked.P2.ActionId.IsBlockstun());
             blocked.Step(6, default, new InputFrame(InputBits.Right));
             Assert.Greater(blocked.P2.Hitstop, 0);

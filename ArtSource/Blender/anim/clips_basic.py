@@ -19,7 +19,7 @@ STANCE = dict(
 # Breathing / bounce: weight sinks and the guard dips a little, once per 48 frames.
 IDLE_DOWN = merged(
     STANCE, hips=(0.0, 0.03, -0.127), spine=(8, 0, -4), upperchest=(3, 0, 0),
-    arm_L=dict(reach=(0.13, -0.44, 1.245)), arm_R=dict(reach=(-0.10, -0.33, 1.30)),
+    arm_L=dict(reach=(0.13, -0.44, 1.245)), arm_R=dict(reach=(-0.10, -0.33, 1.31)),
 )
 
 # Jab: the lead fist travels in a straight line to face height while the lead shoulder rolls forward and the

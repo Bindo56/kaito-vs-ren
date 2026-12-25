@@ -246,6 +246,12 @@ namespace ConceptHaus.Fighting.Tests
 
             _sim.StepUntil(s => s.P2.ActionId != ActionId.WallSplat, C.WallSplatFrames + 30);
             Assert.AreEqual(ActionId.AirHit, _sim.P2.ActionId, "slides off the wall");
+            _sim.StepUntil(s => s.P2.ActionId != ActionId.AirHit, 30);
+            Assert.AreEqual(ActionId.Knockdown, _sim.P2.ActionId);
+            Assert.AreEqual(HitZone.Walled, _sim.P2.HitZone, "and sits against it");
+            int down = 0;
+            while (_sim.P2.ActionId == ActionId.Knockdown && down < 200) { _sim.Step(1); down++; }
+            Assert.AreEqual(C.KnockdownFrames, down, "with the whole time to get up");
         }
 
         [Test]
