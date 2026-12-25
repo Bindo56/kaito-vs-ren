@@ -358,6 +358,8 @@ namespace ConceptHaus.Fighting.Sim
             {
                 v.Start(ActionId.WallSplat);
                 v.Stun = (short)c.WallSplatFrames;
+                v.Pushback = Units.Max(0, c.WallSplatRoom - Units.Abs(v.X - a.X)); // the wall hands it on to the attacker
+                v.PushDir = (sbyte)away;
                 v.Flags |= FighterFlags.Airborne;
                 v.Y = Units.Max(v.Y, Units.Cm(20));
                 v.VelX = 0;

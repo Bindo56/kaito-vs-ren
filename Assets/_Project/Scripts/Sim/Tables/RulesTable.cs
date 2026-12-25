@@ -89,7 +89,7 @@ namespace ConceptHaus.Fighting.Sim
             h.Add(c.ParryDriveRushFrames); h.Add(c.ParryDriveRushActFrame); h.Add(c.CancelDriveRushFrames);
             h.Add(c.CancelDriveRushActFrame); h.Add(c.DriveRushMoveFrames); h.Add(c.DriveRushSpeed);
             h.Add(c.DriveRushStunBonus); h.Add(c.DriveRushScalingPercent);
-            h.Add(c.WallSplatFrames); h.Add(c.WallSplatDistance); h.Add(c.CrumpleFrames); h.Add(c.BurnoutStunFrames);
+            h.Add(c.WallSplatFrames); h.Add(c.WallSplatDistance); h.Add(c.WallSplatRoom); h.Add(c.CrumpleFrames); h.Add(c.BurnoutStunFrames);
             h.Add(c.SuperBar); h.Add(c.SuperBars);
             h.Add(c.SuperGainOnHitPercent); h.Add(c.SuperGainOnBlockPercent); h.Add(c.SuperGainWhenHitPercent);
             h.Add(c.CounterHitstunBonus); h.Add(c.PunishCounterHitstunBonus); h.Add(c.CounterDamagePercent);

@@ -57,6 +57,8 @@ namespace ConceptHaus.Fighting.Sim
         // Drive Impact results
         public int WallSplatFrames;
         public int WallSplatDistance;
+        /// <summary>A wall splat pushes the two at least this far apart, so that they do not end up inside each other when the victim gets up.</summary>
+        public int WallSplatRoom;
         public int CrumpleFrames;
         public int BurnoutStunFrames;
 
@@ -186,6 +188,7 @@ namespace ConceptHaus.Fighting.Sim
 
             WallSplatFrames = 60,           // verify: long enough to follow up after Drive Impact recovery
             WallSplatDistance = Units.Cm(100),
+            WallSplatRoom = Units.Cm(95),
             CrumpleFrames = 60,             // verify
             BurnoutStunFrames = 120,        // verify
 

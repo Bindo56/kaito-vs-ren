@@ -55,6 +55,7 @@ namespace ConceptHaus.Fighting.Data
         [Header("Drive Impact")]
         [Tooltip("verify")] public int wallSplatFrames = 60;
         public float wallSplatDistanceCm = 100f;
+        [Tooltip("A wall splat pushes the two at least this far apart.")] public float wallSplatRoomCm = 95f;
         [Tooltip("verify")] public int crumpleFrames = 60;
         [Tooltip("verify")] public int burnoutStunFrames = 120;
 
@@ -193,6 +194,7 @@ namespace ConceptHaus.Fighting.Data
             DriveRushScalingPercent = driveRushScalingPercent,
             WallSplatFrames = wallSplatFrames,
             WallSplatDistance = Cm(wallSplatDistanceCm),
+            WallSplatRoom = Cm(wallSplatRoomCm),
             CrumpleFrames = crumpleFrames,
             BurnoutStunFrames = burnoutStunFrames,
             SuperBar = superBar,
