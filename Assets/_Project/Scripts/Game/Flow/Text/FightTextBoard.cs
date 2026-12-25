@@ -28,7 +28,7 @@ namespace ConceptHaus.Fighting.Game
         const float Quick = 4f;
         /// <summary>Metres from the middle of a body to its number, and how far a body that is pushed back takes it along;
         /// a body that flies is stretched out and needs more room.</summary>
-        const float FromBody = 0.46f, TakenAlong = 1.8f, Stretched = 0.4f;
+        const float FromBody = 0.66f, TakenAlong = 1.8f, Stretched = 0.4f;
 
         sealed class Side
         {
@@ -169,7 +169,7 @@ namespace ConceptHaus.Fighting.Game
             if (_order.Now != CallOrder.Rank.Round)
                 foreach (var w in _calls)
                     if (w.Holding && Covered(w)) w.Stop(Quick);
-            foreach (var side in _sides) side.HitsCovered |= side.Hits.Visible && Covered(side.Hits);
+            foreach (var side in _sides) side.HitsCovered |= side.Hits.Visible && (Covered(side.Hits) || Covered(side.Total));
         }
 
         static readonly HumanBodyBones[] Body = { HumanBodyBones.Head, HumanBodyBones.Chest, HumanBodyBones.Hips, HumanBodyBones.LeftHand, HumanBodyBones.RightHand,
@@ -568,7 +568,8 @@ namespace ConceptHaus.Fighting.Game
             if (_shot && !side.Hits.Visible)
             {
                 side.Hits.Settle(_cam.aspect);
-                if (Covered(side.Hits)) { side.HitsCovered = true; return; }
+                side.Total.Settle(_cam.aspect);
+                if (Covered(side.Hits) || Covered(side.Total)) { side.HitsCovered = true; return; }
             }
             // every new hit knocks the counter again
             if (!side.Hits.Holding || side.NewHit) { side.Hits.Impact = 0.5f; side.Hits.Show(); }
