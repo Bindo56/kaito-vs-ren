@@ -10,10 +10,11 @@ namespace ConceptHaus.Fighting.Sim
         /// <summary>
         /// Stun the victim needs so that, when the hit connects on frame <paramref name="contactFrame"/>, the attacker
         /// is <paramref name="advantage"/> frames ahead. The attacker acts again on frame Total + 1, the victim
-        /// Stun frames after contact. Projectile hits freeze only the victim, so their hitstop is taken out.
+        /// Stun frames after contact. The pause of a hit is not in here: a strike stops both fighters, and a ball
+        /// takes the time it stops its victim alone out of the stun when it lands (<see cref="HitPause"/>).
         /// </summary>
-        public static int StunFor(int advantage, int total, int contactFrame, int victimOnlyHitstop = 0) =>
-            advantage + total - contactFrame + 1 - victimOnlyHitstop;
+        public static int StunFor(int advantage, int total, int contactFrame) =>
+            advantage + total - contactFrame + 1;
 
         /// <summary>Fills Hitstun / Blockstun left at 0 from the move's OnHit / OnBlock.</summary>
         public static void DeriveStun(MoveDef m)
@@ -30,8 +31,8 @@ namespace ConceptHaus.Fighting.Sim
                 ref var h = ref m.Projectile.Hit;
                 // A multi-hit projectile's advantage is set by its last hit.
                 int contact = m.Projectile.SpawnFrame + (m.Projectile.Hits - 1) * m.Projectile.HitInterval;
-                if (h.Hitstun == 0) h.Hitstun = (short)StunFor(m.OnHit, total, contact, h.Hitstop);
-                if (h.Blockstun == 0) h.Blockstun = (short)StunFor(m.OnBlock, total, contact, h.Hitstop);
+                if (h.Hitstun == 0) h.Hitstun = (short)StunFor(m.OnHit, total, contact);
+                if (h.Blockstun == 0) h.Blockstun = (short)StunFor(m.OnBlock, total, contact);
             }
         }
 
@@ -73,7 +74,7 @@ namespace ConceptHaus.Fighting.Sim
             {
                 if (m.Projectile.SpawnFrame != m.Startup) Error("projectile must spawn on the startup frame");
                 if (m.Projectile.Speed == 0 || m.Projectile.Lifetime < 1) Error("projectile needs speed and lifetime");
-                if (m.Projectile.Hit.Blockstun < 1) Error("projectile blockstun is too small");
+                if (m.Projectile.Hit.Blockstun <= HitPause.StunLeft) Error("projectile blockstun is too small");
             }
             if (m.Kind == MoveKind.Throw && m.Throw == null) Error("throw move without throw data");
             foreach (var c in m.Cancels)

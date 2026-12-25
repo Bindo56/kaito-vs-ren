@@ -177,7 +177,7 @@ namespace ConceptHaus.Fighting.Tests
         [Test]
         public void Online_TheNumbersAreThoseOfTheSameMatchOffline([Values(0, 60, 120)] int roundTripMs)
         {
-            const int Frames = 5000, Rest = 60;
+            const int Frames = 7500, Rest = 60;
             var rules = RulesTable.CreateDefault();
             var data = new SimData(rules, TestCharacters.Kaito, TestCharacters.Ren);
             var settings = RollbackSettings.Default;

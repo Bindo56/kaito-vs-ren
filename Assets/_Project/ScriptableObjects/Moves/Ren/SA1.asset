@@ -35,7 +35,7 @@ MonoBehaviour:
     reaction: 0
     hitstun: 12
     blockstun: 0
-    hitstop: 4
+    hitstop: 0
     pushbackCm: 5
     blockPushbackCm: 6
     launchVelXCm: 6
@@ -60,7 +60,7 @@ MonoBehaviour:
     reaction: 0
     hitstun: 12
     blockstun: 0
-    hitstop: 4
+    hitstop: 0
     pushbackCm: 5
     blockPushbackCm: 6
     launchVelXCm: 6
@@ -85,7 +85,7 @@ MonoBehaviour:
     reaction: 0
     hitstun: 12
     blockstun: 0
-    hitstop: 4
+    hitstop: 0
     pushbackCm: 5
     blockPushbackCm: 6
     launchVelXCm: 6
@@ -110,7 +110,7 @@ MonoBehaviour:
     reaction: 1
     hitstun: 1
     blockstun: 0
-    hitstop: 16
+    hitstop: 0
     pushbackCm: 60
     blockPushbackCm: 72
     launchVelXCm: 2

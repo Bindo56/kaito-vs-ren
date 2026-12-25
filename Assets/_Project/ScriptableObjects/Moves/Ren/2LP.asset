@@ -19,7 +19,7 @@ MonoBehaviour:
   isLight: 1
   startup: 4
   active: 2
-  recovery: 9
+  recovery: 12
   onHit: 5
   onBlock: -1
   hits:
@@ -35,7 +35,7 @@ MonoBehaviour:
     reaction: 0
     hitstun: 0
     blockstun: 0
-    hitstop: 8
+    hitstop: 0
     pushbackCm: 20
     blockPushbackCm: 24
     launchVelXCm: 0
@@ -48,6 +48,7 @@ MonoBehaviour:
     driveDamage: 0
     minDamagePercent: 0
     effects: 0
+  hitsInSequence: 0
   hurtboxes:
   - from: 4
     to: 7

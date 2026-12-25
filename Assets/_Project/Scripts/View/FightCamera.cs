@@ -36,6 +36,7 @@ namespace ConceptHaus.Fighting.View
         [Header("Super focus")]
         [SerializeField] float focusDistance = 3.2f;
         [SerializeField] float focusHeight = 1.3f;
+        float? focusX;
         float focusDistanceNow = 3.2f, focusHeightNow = 1.3f, focusPastWall = float.PositiveInfinity;
 
         bool hasOverride;
@@ -84,7 +85,29 @@ namespace ConceptHaus.Fighting.View
             focusDistanceNow = distance;
             focusHeightNow = height;
             focus = target;
+            focusX = null;
             focusUntil = Time.time + seconds;
+        }
+
+        /// <summary>Holds a shot worked out by <see cref="WinShot"/>; call it for every picture, as the bodies may still move.</summary>
+        public void Focus(in WinShot shot, float seconds)
+        {
+            focusPastWall = float.PositiveInfinity;
+            focusDistanceNow = shot.Distance;
+            focusHeightNow = shot.Height;
+            focus = null;
+            focusX = shot.X;
+            focusUntil = Time.time + seconds;
+        }
+
+        /// <summary>The width of the picture over its distance, at the depth of the fighters.</summary>
+        public float WidthPerMetre
+        {
+            get
+            {
+                if (cam == null) cam = GetComponent<Camera>();
+                return 2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * cam.aspect;
+            }
         }
 
         /// <summary>Shakes the view for impact; a stronger shake replaces a weaker one still running.</summary>
@@ -97,7 +120,13 @@ namespace ConceptHaus.Fighting.View
             shakeTime = 0f;
         }
 
-        bool Focusing => focus != null && Time.time < focusUntil;
+        /// <summary>
+        /// A hit has stopped the fight: the view stands still with it, and a shake waits for the moment they are let go.
+        /// A push-in on a fighter goes on.
+        /// </summary>
+        public bool Held { get; set; }
+
+        bool Focusing => (focus != null || focusX.HasValue) && Time.time < focusUntil;
 
         /// <summary>Where the camera wants to stand to frame both fighters.</summary>
         Vector3 Framing()
@@ -109,7 +138,7 @@ namespace ConceptHaus.Fighting.View
             return new Vector3(BetweenWalls(midX, distance, cornerRoom), height, -distance);
         }
 
-        Vector3 FocusShot() => new Vector3(BetweenWalls(focus.position.x, focusDistanceNow, focusPastWall), focusHeightNow, -focusDistanceNow);
+        Vector3 FocusShot() => new Vector3(BetweenWalls(focusX ?? focus.position.x, focusDistanceNow, focusPastWall), focusHeightNow, -focusDistanceNow);
 
         float BetweenWalls(float x, float distance, float past)
         {
@@ -172,10 +201,10 @@ namespace ConceptHaus.Fighting.View
             }
             if (Focusing) target = FocusShot();
             if (!hasBase) { basePosition = transform.position; hasBase = true; }
-            basePosition = Vector3.SmoothDamp(basePosition, target, ref velocity, smoothTime);
+            if (!Held || Focusing) basePosition = Vector3.SmoothDamp(basePosition, target, ref velocity, smoothTime);
 
             Vector3 offset = Vector3.zero;
-            if (shakeTime < shakeDuration)
+            if (shakeTime < shakeDuration && !Held)
             {
                 shakeTime += Time.deltaTime;
                 float strength = shakeAmplitude * (1f - Mathf.Clamp01(shakeTime / shakeDuration));

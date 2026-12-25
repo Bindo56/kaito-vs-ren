@@ -210,8 +210,9 @@ namespace ConceptHaus.Fighting.Game
             _group.alpha = Mathf.MoveTowards(_group.alpha, target, Time.unscaledDeltaTime * 3f);
             UpdateIntro();
 
-            UpdateSide(_p1, s.P1, s.Round.P1Wins, c);
-            UpdateSide(_p2, s.P2, s.Round.P2Wins, c);
+            bool fighting = s.Round.Phase == RoundPhase.Fight;
+            UpdateSide(_p1, s.P1, s.Round.P1Wins, c, fighting);
+            UpdateSide(_p2, s.P2, s.Round.P2Wins, c, fighting);
 
             int secs = s.Round.TimerSeconds(c);
             _timer.text = training ? "∞" : secs.ToString("00");
@@ -305,7 +306,7 @@ namespace ConceptHaus.Fighting.Game
             return x * x * (3f - 2f * x);
         }
 
-        void UpdateSide(Side side, in FighterState f, int wins, in RulesConfig c)
+        void UpdateSide(Side side, in FighterState f, int wins, in RulesConfig c, bool fighting)
         {
             // Health with a damage trail that waits, then drains to the new value.
             float health = Mathf.Clamp01(f.Health / (float)c.MaxHealth);
@@ -318,7 +319,7 @@ namespace ConceptHaus.Fighting.Game
             SetFill(side.Health, health, side.Left);
             SetFill(side.HealthTrail, side.TrailFill, side.Left);
             var hc = Color.Lerp(HealthLow, HealthFull, Mathf.InverseLerp(0.15f, 0.4f, health));
-            if (health < 0.25f && health > 0f && Mathf.Repeat(Time.unscaledTime, 0.4f) < 0.2f) hc = Color.Lerp(hc, Color.white, 0.5f);
+            if (LowHealthBlinks(health, fighting) && Mathf.Repeat(Time.unscaledTime, 0.4f) < 0.2f) hc = Color.Lerp(hc, Color.white, 0.5f);
             side.HealthImage.color = hc;
 
             for (int i = 0; i < side.Pips.Length; i++)
@@ -346,6 +347,9 @@ namespace ConceptHaus.Fighting.Game
             }
             side.Stock.text = stocked.ToString();
         }
+
+        /// <summary>Low health is a warning, so it stands still again once the round is decided.</summary>
+        public static bool LowHealthBlinks(float health, bool fighting) => fighting && health < 0.25f && health > 0f;
 
         void UpdateCall(in GameState s, in RulesConfig c)
         {

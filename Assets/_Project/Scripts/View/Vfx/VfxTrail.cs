@@ -8,6 +8,7 @@ namespace ConceptHaus.Fighting.View.Vfx
     /// head at x = 0 and the rest behind it; the shader (VfxFire with _ALONG_PATH) bends them onto the points worked out here.
     /// The trail keeps out of the way by itself: it goes behind the fighter who strikes a little way from the limb, behind the
     /// opponent wherever it would cover them, and it leaves a gap at the limb while a hit has just landed.
+    /// A kick is drawn once the leg is up, and no part of its trail hangs below the leg, although the foot comes from the floor.
     /// </summary>
     public sealed class VfxTrail : MonoBehaviour
     {
@@ -15,6 +16,14 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const int Points = 32;
         const int Remembered = 96;
         const float Fps = 60f;
+        /// <summary>Metres the foot of a raised leg may be below the hip, and the seconds in which its trail runs out to its full length.</summary>
+        const float LegDrop = 0.08f, GrowSeconds = 4f / Fps;
+        /// <summary>Metres a fist or foot goes ahead in one picture when it strikes.</summary>
+        const float Struck = 0.08f;
+        /// <summary>A foot this far below the hip belongs to a low kick, whose paint stays on the foot's own way.</summary>
+        const float LowKick = 0.35f;
+        /// <summary>Metres a straight kick's trail may lie above the leg, and the shortest way worth painting.</summary>
+        const float AboveLeg = 0.08f, Shortest = 0.15f;
 
         [Tooltip("The parts laid along the way of the limb.")] public VfxPaintPart[] onPath = Array.Empty<VfxPaintPart>();
         [Tooltip("The parts laid along the limb itself, from the wrist or ankle back.")] public VfxPaintPart[] onLimb = Array.Empty<VfxPaintPart>();
@@ -26,8 +35,13 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("The mesh stays upright, as for a kick that goes round. Off, it turns with the way, as for a rising punch.")] public bool upright;
         [Tooltip("Metres the trail stands behind the striking fighter, from this far along it on.")] public float behind = 0.42f, behindFrom = 0.4f;
         [Tooltip("The trail may pass in front of the fighter for this many metres after the limb.")] public float inFront;
-        [Tooltip("Metres behind the lane that all of it keeps at least, for strikes that go to and fro in front of the chest.")] public float keepBehind;
+        [Tooltip("Metres behind the lane that all of it keeps at least, less than nothing for paint in front of the body, for strikes that go to and fro in front of the chest.")] public float keepBehind;
+        [Tooltip("Metres closer to the opponent than fire may come before it goes behind them, for narrow paint.")] public float closer;
         [Tooltip("How much higher the far side of a round trail lies than the near one, per metre of depth, so that it opens up as a ring.")] public float tilt;
+        [Tooltip("For a kick with a raised leg: it draws only while the foot is up, and nothing hangs below the foot.")] public bool level;
+        [Tooltip("For a kick straight ahead: the trail lies behind the foot along the leg, level behind the hip, also when the foot is drawn back or strikes again.")] public bool straight;
+        [Tooltip("The limb draws only the strike, not its wind-up nor how it is drawn back.")] public bool oneWay;
+        [Tooltip("The mesh is drawn out over the way there is, instead of being cut off where the way begins.")] public bool fitted;
         [Tooltip("Metres the trail runs on before the place where the limb began to draw.")] public float lead;
         [Tooltip("Frame from which the limb draws, on the effect's clock.")] public float from;
         [Tooltip("Frame at which the limb lets go of the trail.")] public float to = 60f;
@@ -35,21 +49,28 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Frames after the contact in which the paint keeps clear of the limb, and the metres it keeps clear.")] public float clearFrames = 5f, clearRoom = 0.42f;
 
         readonly Vector3[] _way = new Vector3[Remembered]; // where the limb was, oldest first
+        readonly Vector3[] _drawn = new Vector3[Remembered]; // the same as the trail shows it
+        Vector3 _hip;
         int _count;
         readonly Vector4[] _path = new Vector4[Points], _limb = new Vector4[Points];
-        float _let, _clear, _length, _shift, _scale = 1f, _facing = 1f;
-        bool _open;
+        float _let, _clear, _length, _grown, _scale = 1f, _facing = 1f;
+        bool _open, _raised, _kick;
 
         /// <summary>Metres of trail there are to draw on.</summary>
         public float Length => _length;
         public bool Drawing => _open;
         public Vector4[] Path => _path;
 
-        /// <summary>Starts with an empty way. <paramref name="scale"/> makes the paint broader, not longer.</summary>
-        public void Begin(float facing, float scale)
+        /// <summary>
+        /// Starts with an empty way. <paramref name="scale"/> makes the paint broader, not longer. <paramref name="kick"/>: the
+        /// limb is a leg; paint that any limb can draw then keeps to a raised one instead of hanging below it.
+        /// </summary>
+        public void Begin(float facing, float scale, bool kick = false)
         {
+            _kick = kick;
             _count = 0;
-            _let = _clear = _length = 0f;
+            _let = _clear = _length = _grown = 0f;
+            _raised = !level;
             _facing = facing < 0f ? -1f : 1f;
             _scale = scale * broad;
             _open = true;
@@ -78,7 +99,17 @@ namespace ConceptHaus.Fighting.View.Vfx
             _clear = Mathf.Max(0f, _clear - seconds);
             _open &= frame < to;
             bool drawing = _open && frame >= from;
+            if (drawing && level)
+            {
+                bool up = tip.y > joint.y - LegDrop;
+                if (_raised && !up) _open = drawing = false; // the leg comes down
+                else _hip = joint;
+                _raised |= up;
+            }
+            else if (drawing) _hip = joint;
             if (drawing) Remember(tip);
+            drawing &= _raised;
+            if (_raised) _grown += seconds * reach / GrowSeconds;
             Shed(drawing && _clear <= 0f);
             if (!_open) _let += seconds;
             Lay(opponent);
@@ -87,11 +118,13 @@ namespace ConceptHaus.Fighting.View.Vfx
             Hand();
         }
 
-        /// <summary>Lays the trail straight up from a point, for a picture nobody sees.</summary>
+        /// <summary>Lays the trail straight up from a point, or level for a raised leg, for a picture nobody sees.</summary>
         public void Warm(Vector3 at)
         {
             Begin(1f, 1f);
-            for (int i = 0; i < 30; i++) Remember(at + Vector3.up * (i * 0.08f));
+            for (int i = 0; i < 30; i++) Remember(at + (level ? Vector3.right : Vector3.up) * (i * 0.08f));
+            _raised = true;
+            _grown = reach;
             Follow(at, at + Vector3.up * 0.3f, at + Vector3.up * 0.6f, to - 1f, at.x + 9f, 0f);
             // a trail that passes in front of the fighter keeps near the lane, where this one and its embers would be seen
             for (int i = 0; i < Points; i++) _path[i].z = _path[i].w = _limb[i].z = _limb[i].w = at.z;
@@ -102,6 +135,12 @@ namespace ConceptHaus.Fighting.View.Vfx
         void Remember(Vector3 at)
         {
             if (_count > 0 && (at - _way[_count - 1]).sqrMagnitude < 0.0004f) return;
+            if (oneWay && _count > 1 && Vector3.Dot(at - _way[_count - 1], _way[_count - 1] - _way[_count - 2]) < 0f)
+            {
+                if ((at.x - _way[_count - 1].x) * _facing < Struck) return; // drawn back, or held at the opponent
+                _way[0] = _way[_count - 1]; // that was the wind-up: the strike begins here
+                _count = 1;
+            }
             if (_count == Remembered)
             {
                 Array.Copy(_way, 1, _way, 0, Remembered - 1);
@@ -115,13 +154,14 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             const int Fine = 8;
             _length = 0f;
-            if (_count == 0) return;
-            Vector3 at = _way[_count - 1];
+            if (_count == 0 || !_raised) return;
+            for (int i = 0; i < _count; i++) _drawn[i] = level ? AtLeg(_way[i]) : _kick ? Vector3.Lerp(_way[i], AtLeg(_way[i]), Mathf.InverseLerp(_hip.y - LowKick, _hip.y - LegDrop, _way[_count - 1].y)) : _way[i];
+            Vector3 at = _drawn[_count - 1];
             Put(0, at, 0f, opponent);
             int put = 1;
             for (int i = _count - 1; i > 0 && put < Points; i--)
             {
-                Vector3 a = _way[Mathf.Min(_count - 1, i + 1)], b = _way[i], c = _way[i - 1], d = _way[Mathf.Max(0, i - 2)];
+                Vector3 a = _drawn[Mathf.Min(_count - 1, i + 1)], b = _drawn[i], c = _drawn[i - 1], d = _drawn[Mathf.Max(0, i - 2)];
                 for (int k = 1; k <= Fine && put < Points; k++)
                 {
                     float t = k / (float)Fine;
@@ -137,6 +177,7 @@ namespace ConceptHaus.Fighting.View.Vfx
                 }
             }
             _length = put > 2 ? Mathf.Min((put - 1) * step + lead, reach) : 0f;
+            if (level) _length = Mathf.Min(_length, _grown);
             // past its beginning the way runs straight on
             Vector3 on = put > 1 ? (Vector3)(_path[put - 1] - _path[put - 2]) : Vector3.down * step;
             for (; put < Points; put++)
@@ -147,12 +188,24 @@ namespace ConceptHaus.Fighting.View.Vfx
             Smooth();
         }
 
+        /// <summary>Lifts a point of the foot's way to the height of the foot for a round kick, and to the leg for a straight one.</summary>
+        Vector3 AtLeg(Vector3 at)
+        {
+            Vector3 foot = _way[_count - 1];
+            if (level && !straight) return new Vector3(at.x, Mathf.Max(at.y, foot.y), at.z);
+            if ((at.x - foot.x) * _facing > 0f) at.x = foot.x;
+            float leg = Mathf.Max(0.3f, new Vector2(foot.x - _hip.x, foot.z - _hip.z).magnitude);
+            float line = Mathf.Lerp(foot.y, _hip.y, new Vector2(foot.x - at.x, foot.z - at.z).magnitude / leg);
+            at.y = Mathf.Clamp(at.y, line, line + AboveLeg);
+            return at;
+        }
+
         void Put(int i, Vector3 at, float along, float opponent)
         {
             float back = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(inFront + behindFrom * 0.25f, inFront + behindFrom, along)) * behind;
             float z = along < inFront ? Mathf.Clamp(at.z, -0.35f, behind) : Mathf.Max(at.z * (upright ? 1f : 0.3f), back);
-            z = Mathf.Max(z + 0.04f, keepBehind, EventPlayer.BehindDepth(Mathf.Abs(opponent - at.x))); // never over the opponent
-            at.y += tilt * at.z * Mathf.SmoothStep(0f, 1f, along / 0.6f);
+            z = Mathf.Max(z + 0.04f, keepBehind, EventPlayer.BehindDepth(Mathf.Abs(opponent - at.x) + closer)); // never over the opponent
+            at.y += tilt * (level ? Mathf.Max(0f, at.z) : at.z) * Mathf.SmoothStep(0f, 1f, along / 0.6f);
             if (_let > 0f)
             {
                 at.y += rise * _let * (0.6f + 0.4f * along);
@@ -192,7 +245,13 @@ namespace ConceptHaus.Fighting.View.Vfx
             float shown = _length / Mathf.Max(0.1f, reach);
             // the end of the trail burns up first, once the limb has let go
             float gap = _clear > 0f ? clearRoom / reach : 0f;
-            foreach (var p in onPath) if (p != null) p.Along(_path, new Vector4(step, _scale, _facing, upright ? 1f : 0f), Mathf.Clamp01(shown), gap);
+            float apart = step;
+            if (fitted)
+            {
+                apart *= Mathf.Max(0.1f, 1f / Mathf.Max(0.01f, shown));
+                shown = _length >= Shortest ? 1f : 0f;
+            }
+            foreach (var p in onPath) if (p != null) p.Along(_path, new Vector4(apart, _scale, _facing, upright ? 1f : 0f), Mathf.Clamp01(shown), gap);
             foreach (var p in onLimb) if (p != null) p.Along(_limb, new Vector4(step, 1f, _facing, 0f), 1f, _clear > 0f ? 0.3f : 0f);
         }
     }

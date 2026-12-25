@@ -193,7 +193,8 @@ namespace ConceptHaus.Fighting.Tests
         {
             var (wins, played, low) = Ladder(5, 2, 12);
             TestContext.WriteLine($"level 5 won {wins}/{played}; level 2's longest combo {low}");
-            Assert.LessOrEqual(low, 2);
+            // its routes are two hits; a jump-in or a trade just before one makes it three, in about one match of twenty
+            Assert.LessOrEqual(low, 3);
         }
 
         [Test]

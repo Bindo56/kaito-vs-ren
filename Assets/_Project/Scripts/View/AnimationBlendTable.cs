@@ -145,7 +145,9 @@ namespace ConceptHaus.Fighting.View
                 new KeyRule(FighterAnimationSet.Keys.WalkBack, FighterAnimationSet.Keys.Idle, 5),
                 // Out of the hands and onto the floor: the arms and legs are still flying.
                 new KeyRule(FighterAnimationSet.Keys.ThrowVictim, FighterAnimationSet.Keys.KnockdownLand, 5),
-                new KeyRule(FighterAnimationSet.Keys.BackThrowVictim, FighterAnimationSet.Keys.KnockdownLand, 5),
+                new KeyRule(FighterAnimationSet.Keys.BackThrowVictim, FighterAnimationSet.Keys.KnockdownTurn, 5),
+                // The body has turned round, and the model is mirrored on the next frame: nothing in between.
+                new KeyRule(FighterAnimationSet.Keys.KnockdownTurn, "", 0),
                 // An escape is no hit: the hands leave the grip and push off.
                 new KeyRule("", FighterAnimationSet.Keys.ThrowTech, 5),
                 // Out of a juggle onto the floor: no new hit, so it flows.
@@ -265,6 +267,9 @@ namespace ConceptHaus.Fighting.View
                 case FighterAnimationSet.Keys.KnockdownBody:
                 case FighterAnimationSet.Keys.KnockdownLeg:
                 case FighterAnimationSet.Keys.KnockdownLand:
+                case FighterAnimationSet.Keys.KnockdownSlump:
+                case FighterAnimationSet.Keys.KnockdownWall:
+                case FighterAnimationSet.Keys.KnockdownTurn:
                     return BlendCategory.Down;
                 case FighterAnimationSet.Keys.BackThrowHold:
                 case FighterAnimationSet.Keys.ThrowHold:

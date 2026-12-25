@@ -37,7 +37,8 @@ namespace ConceptHaus.Fighting.Game
             public readonly PaintWord[] Numbers = new PaintWord[NumbersEach];
             public readonly Vector3[] NumberAt = new Vector3[NumbersEach];
             public readonly float[] NumberWay = new float[NumbersEach], NumberMoved = new float[NumbersEach];
-            public readonly bool[] NumberLow = new bool[NumbersEach]; // stands at the shins, under the paint of a special
+            public readonly bool[] NumberPainted = new bool[NumbersEach]; // the hit throws up fire or ki behind the back
+            public readonly bool[] NumberOver = new bool[NumbersEach];    // no room behind a cornered body: it stands over it, and stays there
             public int Number;
             public PaintWord Hits, Total, Burnout;
             public int HitsShown;
@@ -338,10 +339,10 @@ namespace ConceptHaus.Fighting.Game
             if (second != null) w.Line(second, posing != 0 ? 0.8f : 0.5f);
             if (posing != 0)
             {
-                // the camera centres the winner, so the name goes beside them
+                // beside the winner, and above a loser who lies on the floor there (WinShot)
                 w.Build(_sides[posing - 1].Colors);
-                w.Place = new Vector2(posing == 1 ? 0.76f : 0.24f, 0.56f);
-                w.Height = 0.19f;
+                w.Place = new Vector2(_runner.WinNameAt, 0.61f);
+                w.Height = 0.175f;
                 w.MaxWidth = 0.36f;
                 w.Tilt = 4f;
             }
@@ -412,10 +413,10 @@ namespace ConceptHaus.Fighting.Game
                 float away = v.X == (attacker == 0 ? s.P1.X : s.P2.X) ? -v.Facing : Mathf.Sign(v.X - (attacker == 0 ? s.P1.X : s.P2.X));
                 side.NumberWay[side.Number] = away;
                 side.NumberMoved[side.Number] = 0f;
-                side.NumberLow[side.Number] = Painted(attacker == 0 ? s.P1 : s.P2, _data.Character(attacker));
-                // behind the back at the height of the hit, a little above it; under the fire and ki that a special throws up there
-                bool painted = side.NumberLow[side.Number];
-                float high = painted ? SimSpace.ToMeters(v.Y) + UnderPaint : Mathf.Clamp(at.y + 0.22f, 0.75f, 2.4f);
+                bool painted = side.NumberPainted[side.Number] = Painted(attacker == 0 ? s.P1 : s.P2, _data.Character(attacker));
+                side.NumberOver[side.Number] = false;
+                // behind the back at the height of the hit, a little above it; further back if a special's fire or ki breaks out there
+                float high = NumberHeight(at.y);
                 side.NumberAt[side.Number] = new Vector3(SimSpace.ToMeters(v.X) + away * (painted ? FromPaint : FromBody), high, 0f);
             }
             else if (!word.Visible) return;
@@ -429,11 +430,15 @@ namespace ConceptHaus.Fighting.Game
             if (isNew) word.Show();
         }
 
-        /// <summary>Metres above the feet and behind the middle of the body where nothing of a painted hit stands.</summary>
-        const float UnderPaint = 0.42f, FromPaint = 0.62f;
-        const float OverGauges = 0.105f, InFront = 0.75f; // share of the picture under the super gauges; the floor there is nearer than the fighters
-        /// <summary>A body that goes down lands where such a number stands: metres it then keeps away, metres it goes at most and metres per second.</summary>
+        /// <summary>Metres behind the middle of the body where nothing of a painted hit stands, and the least when the picture ends there.</summary>
+        const float FromPaint = 1.12f, FromPaintAtLeast = 0.95f;
+        /// <summary>A body that is thrown back flies to where such a number stands: metres it then keeps away, metres it goes at most and metres per second.</summary>
         const float FromFalling = 1.6f, TakenFar = 3f, GetsAway = 7f;
+        /// <summary>Lowest and highest a number stands over the floor, in metres, however low or high the hit.</summary>
+        public const float LowestNumber = 0.95f, HighestNumber = 2.4f;
+
+        /// <summary>Metres over the floor at which the number of a hit at this height stands.</summary>
+        public static float NumberHeight(float hit) => Mathf.Clamp(hit + 0.15f, LowestNumber, HighestNumber);
 
         /// <summary>The hit is by a special, a super or a projectile, whose paint breaks out behind the body.</summary>
         static bool Painted(in FighterState attacker, CharacterTable moves)
@@ -538,49 +543,74 @@ namespace ConceptHaus.Fighting.Game
             var w = side.Numbers[n];
             if (!w.Visible) return;
             var victim = _runner.Fighter(side == _sides[0] ? 0 : 1);
+            bool painted = side.NumberPainted[n];
+            float way = side.NumberWay[n];
             if (victim != null)
             {
-                bool low = side.NumberLow[n];
                 var action = (side == _sides[0] ? _runner.State.P1 : _runner.State.P2).ActionId;
-                float room = !low ? FromBody + (victim.position.y > 0.05f ? Stretched : 0f) : action == ActionId.AirHit || action == ActionId.Knockdown ? FromFalling : FromPaint;
-                float behind = (victim.position.x - side.NumberAt[n].x) * side.NumberWay[n] + room;
-                float move = Mathf.Clamp(behind, 0f, (low ? TakenFar : TakenAlong) - side.NumberMoved[n]);
-                if (low) move = Mathf.Min(move, GetsAway * Time.deltaTime);
+                float room = !painted ? FromBody + (victim.position.y > 0.05f ? Stretched : 0f) : action == ActionId.AirHit || action == ActionId.Knockdown ? FromFalling : FromPaint;
+                float behind = (victim.position.x - side.NumberAt[n].x) * way + room;
+                float move = Mathf.Clamp(behind, 0f, (painted ? TakenFar : TakenAlong) - side.NumberMoved[n]);
+                if (painted) move = Mathf.Min(move, GetsAway * Time.deltaTime);
                 side.NumberMoved[n] += move;
-                side.NumberAt[n].x += move * side.NumberWay[n];
+                side.NumberAt[n].x += move * way;
             }
             Vector3 at = _cam.WorldToViewportPoint(side.NumberAt[n]);
-            float wide = w.Size.x * w.Height / aspect, high = w.Height, way = side.NumberWay[n];
-            float x = at.x, y = at.y;
-            float end = x + way * wide;
-            if (end > 1f - Margin || end < Margin)
+            float wide = w.Size.x * w.Height / aspect, high = w.Height;
+            // the edge of the picture pushes it back towards the body, as far as that leaves the body and its paint free
+            float x = Mathf.Clamp(at.x, Margin + (way > 0f ? 0f : wide), 1f - Margin - (way > 0f ? wide : 0f)), y = at.y;
+            if (victim != null)
             {
-                // no room behind a cornered fighter: over the head instead, or on the floor in front of the feet if paint flies there
-                x = Mathf.Clamp(x, Margin + (way > 0f ? 0f : wide), 1f - Margin - (way > 0f ? wide : 0f));
-                if (side.NumberLow[n])
+                float body = _cam.WorldToViewportPoint(new Vector3(victim.position.x, 1f, 0f)).x;
+                float metre = _cam.WorldToViewportPoint(new Vector3(victim.position.x + 1f, 1f, 0f)).x - body;
+                if ((x - body) * way < (painted ? FromPaintAtLeast : FromBody) * metre - 0.002f && x != at.x) side.NumberOver[n] = true;
+                if (side.NumberOver[n])
                 {
-                    y = Mathf.Max(OverGauges + high * 0.5f, _cam.WorldToViewportPoint(new Vector3(side.NumberAt[n].x, 0f, 0f)).y - high * 0.5f);
-                    depth *= InFront;
+                    // no room behind a cornered fighter: over the head instead
+                    float top = victim.TryGetComponent<FighterView>(out var view) ? view.Outline().yMax : victim.position.y + 1.9f;
+                    y = Mathf.Max(y, _cam.WorldToViewportPoint(new Vector3(victim.position.x, top + (painted ? OverPaint : 0f), 0f)).y + high * 0.5f + 0.01f);
+                    y = Mathf.Min(y, UnderBars - high * 0.5f);
+                    x = Mathf.Clamp(body - way * 0.1f * metre, Margin + (way > 0f ? 0f : wide), 1f - Margin - (way > 0f ? wide : 0f));
+                    if (painted) depth *= InFront; // flames may still reach up there
                 }
-                else y = Mathf.Max(y, _cam.WorldToViewportPoint(new Vector3(side.NumberAt[n].x, 1.95f, 0f)).y + high * 0.5f);
             }
             float left = way > 0f ? x : x - wide;
-            y = Clear(y, left, wide, high);
+            float lowest = _cam.WorldToViewportPoint(new Vector3(side.NumberAt[n].x, LowestNumber, 0f)).y;
+            y = Clear(y, left, wide, high, Mathf.Min(lowest, y));
             w.Place = new Vector2(x, y);
             w.Draw(_cam, depth);
         }
 
-        /// <summary>Moves a number down until it is clear of the calls and the hit counters.</summary>
-        float Clear(float y, float left, float wide, float high)
+        /// <summary>Metres over the head that the flames of a painted hit take up, and the share of the picture where the gauges begin.</summary>
+        const float OverPaint = 0.2f, UnderBars = 0.85f;
+        /// <summary>Share of the fighters' distance at which a number stands that has to be read over paint.</summary>
+        const float InFront = 0.75f;
+
+        /// <summary>Moves a number until it is clear of the calls and the hit counters: down, or up where that would bring it near the floor.</summary>
+        float Clear(float y, float left, float wide, float high, float lowest)
+        {
+            float under = Clear(y, left, wide, high, false);
+            if (under >= lowest - 0.001f) return under;
+            float over = Clear(y, left, wide, high, true);
+            return over <= UnderBars - high * 0.5f ? over : Mathf.Max(under, lowest);
+        }
+
+        float Clear(float y, float left, float wide, float high, bool up)
         {
             const float Gap = 0.015f;
-            for (int i = 0; i < _all.Count; i++)
+            for (int pass = 0; pass < 3; pass++) // clear of one it may meet the next
             {
-                var w = _all[i];
-                if (!w.Holding || !Solid(w)) continue;
-                var r = w.Covers;
-                if (left > r.xMax + Gap || left + wide < r.xMin - Gap || y - high * 0.5f > r.yMax + Gap || y + high * 0.5f < r.yMin - Gap) continue;
-                y = r.yMin - Gap - high * 0.5f;
+                bool moved = false;
+                for (int i = 0; i < _all.Count; i++)
+                {
+                    var w = _all[i];
+                    if (!w.Holding || !Solid(w)) continue;
+                    var r = w.Covers;
+                    if (left > r.xMax + Gap || left + wide < r.xMin - Gap || y - high * 0.5f > r.yMax + Gap - 1e-4f || y + high * 0.5f < r.yMin - Gap + 1e-4f) continue;
+                    y = up ? r.yMax + Gap + high * 0.5f : r.yMin - Gap - high * 0.5f;
+                    moved = true;
+                }
+                if (!moved) break;
             }
             return y;
         }

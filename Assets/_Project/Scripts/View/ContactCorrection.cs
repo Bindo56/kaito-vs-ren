@@ -22,12 +22,8 @@ namespace ConceptHaus.Fighting.View
         const float AirSkin = 0.07f;
         /// <summary>Furthest a standing attacker's limb is lowered onto somebody it would pass over.</summary>
         const float MaxLower = 0.6f;
-        /// <summary>How far the attacker leans on into the victim over hitstop, in metres.</summary>
+        /// <summary>How deep the attacker leans into the victim, in metres. The same all through the hit pause: nothing moves in it.</summary>
         public const float Creep = 0.03f;
-        /// <summary>Hitstop frames the correction fades in over.</summary>
-        public const int RampFrames = 2;
-        /// <summary>How much of it the very first frame already has: the body has snapped away by then, and the limb must be on it.</summary>
-        const float FirstShare = 0.85f, FirstShareOnGuard = 0.5f, FirstShareOnLowGuard = 0.8f;
         /// <summary>Frames after hitstop the correction fades out over.</summary>
         public const int ReleaseFrames = 6;
         /// <summary>
@@ -98,19 +94,11 @@ namespace ConceptHaus.Fighting.View
             bool blocked = (attacker.Move & MoveFlags.Hit) == 0;
             if (blocked ? (attacker.Move & MoveFlags.Blocked) == 0 || !id.IsBlockstun() : !IsStruck(id)) return false;
 
-            int full = 0;
-            var hits = table.MoveFor(attacker.Action).Hits;
-            for (int i = 0; i < hits.Length; i++)
-                if ((attacker.HitsLanded & (1 << i)) != 0) full = hits[i].Hitstop;
-            if (full == 0) return false;
-
             if (victim.Hitstop > 0)
             {
-                int elapsed = Mathf.Max(0, full - victim.Hitstop);
-                bool low = id == ActionId.CrouchBlockstun && hits.Length > 1; // a super has a long way to go down to one
-                weight = Mathf.Lerp(!blocked ? FirstShare : low ? FirstShareOnLowGuard : FirstShareOnGuard, 1f, elapsed / (float)(RampFrames - 1));
-                float t = Mathf.Clamp01(elapsed / (float)full);
-                creep = blocked ? 0f : Creep * t * (2f - t); // a guard holds the limb where it met it
+                // on the body from the first frame of the pause, and still until its last
+                weight = 1f;
+                creep = blocked ? 0f : Creep; // a guard holds the limb where it met it
                 return true;
             }
             float left = 1f - Mathf.Clamp01(victim.ActionFrame / (float)ReleaseFrames);
@@ -133,19 +121,15 @@ namespace ConceptHaus.Fighting.View
             if (room <= 0f) room = DefaultRoom(limb);
             // a head launched by a fist snaps away from it: the attacker drives in after it instead of keeping the distance
             if (!IsKick(limb) && attacker.HitsLanded != 0 && victim.ActionId == ActionId.AirHit && victim.HitZone == HitZone.Head)
-            {
-                Weights(attacker, table, victim, out float landed, out _);
-                room -= LaunchDrive * (victim.Hitstop > 0 ? landed : 1f);
-            }
+                room -= LaunchDrive;
             float from = StruckFrom(attacker, move, victim);
             bool rising = !IsKick(limb) && room >= RisingRoom && move.ArmorHits == 0; // a Drive Impact goes straight ahead
             float extra = 0f;
             if (rising && attacker.HitsLanded != 0 && victim.ActionId.IsBlockstun())
             {
                 // raised forearms stand ahead of the body: without the extra room the arm folds double behind them
-                Weights(attacker, table, victim, out float met, out _);
                 bool low = victim.ActionId == ActionId.CrouchBlockstun;
-                extra = (low && move.Hits.Length > 1 ? LowGuardExtraRoom : GuardExtraRoom) * (victim.Hitstop > 0 ? met : 1f)
+                extra = (low && move.Hits.Length > 1 ? LowGuardExtraRoom : GuardExtraRoom)
                       * (move.Hits.Length > 1 ? 1f - Mathf.Clamp01((from - room) / 0.1f) : 1f); // an arm at full stretch is not folded
             }
             // the victim gives part of the room, once hit (see Knock); the rest is the attacker's
@@ -191,6 +175,22 @@ namespace ConceptHaus.Fighting.View
             bool guard = id.IsBlockstun();
             return Mathf.Min((guard ? GuardKnockShare : KnockShare) * SimSpace.ToMeters(victim.Pushback),
                 Mathf.Max(0f, (guard ? GuardKnockRoom : KnockRoom) - apart));
+        }
+
+        /// <summary>Metres between two fighters that keep the head of one who falls on the face off the other's feet, and the most that is made up.</summary>
+        const float SlumpRoom = 1.35f, MaxSlump = 0.45f;
+        /// <summary>Frames of the knockdown over which the fall goes backwards that far, and over which getting up gives it back.</summary>
+        const int SlumpFrames = 14, SlumpBackFrom = 38, SlumpBackTo = 64;
+
+        /// <summary>
+        /// How far away from the opponent somebody is drawn who drops from the knees on to the face, in metres. The sim keeps
+        /// them where they were hit, which is too close to lie down in front of somebody.
+        /// </summary>
+        public static float Slump(in FighterState f, in FighterState other)
+        {
+            if (f.ActionId != ActionId.Knockdown || f.HitZone != HitZone.Slumped || (other.X - f.X) * f.Facing <= 0) return 0f;
+            float missing = Mathf.Clamp(SlumpRoom - Mathf.Abs(SimSpace.ToMeters(f.X - other.X)), 0f, MaxSlump);
+            return missing * Smooth(Mathf.Clamp01(f.ActionFrame / (float)SlumpFrames)) * (1f - Smooth(Mathf.Clamp01((f.ActionFrame - SlumpBackFrom) / (float)(SlumpBackTo - SlumpBackFrom))));
         }
 
         /// <summary>The knock this move's first hit will give from here, so the attacker's step can count on it.</summary>

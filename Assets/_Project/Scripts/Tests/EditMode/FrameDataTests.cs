@@ -28,7 +28,7 @@ namespace ConceptHaus.Fighting.Tests
                 {
                     if (m.Posture == Posture.Airborne || m.Kind == MoveKind.Throw) continue;
                     // Every hit must leave the victim standing, or the advantage is a knockdown's.
-                    bool stun = m.Projectile != null ? m.Projectile.Hit.Reaction == HitReaction.Stun : m.Hits.Length > 0;
+                    bool stun = m.Projectile != null ? m.Projectile.HitWith(1).Reaction == HitReaction.Stun : m.Hits.Length > 0;
                     foreach (var h in m.Hits) stun &= h.Reaction == HitReaction.Stun;
                     if (stun) yield return new TestCaseData(name, m.Id);
                 }

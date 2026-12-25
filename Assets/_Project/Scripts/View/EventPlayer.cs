@@ -40,12 +40,10 @@ namespace ConceptHaus.Fighting.View
             public bool Feet;
             /// <summary>Set for paint tied to a move: it stands at the fighter's feet and follows the move's own frame.</summary>
             public bool OnMoveClock;
-            /// <summary>Set for the smear on the striking fist or foot; the move's startup, to time it to the contact.</summary>
-            public int OnLimb;
             /// <summary>Set for the fire between the hands; the frame of the move at which it is thrown.</summary>
             public int InHands;
-            /// <summary>Set for the fire or ki that a fist or foot draws; the move's startup.</summary>
-            public int OnPath;
+            /// <summary>Set for the paint that a fist or foot draws; the move's startup, and the frame of the effect at which it lands.</summary>
+            public int OnPath, ContactAt;
             public VfxTrail Trail;
             /// <summary>Set for paint that stands on the floor under the fighter and runs on its own clock.</summary>
             public bool OnFloor;
@@ -228,7 +226,7 @@ namespace ConceptHaus.Fighting.View
             if (id == "DI") { DriveImpactStarts(player, action, who); return; }
             if (IsSuper(id)) SuperStarts(kaito, player, id, action);
             if (id.StartsWith("236") && id.EndsWith("P")) BallStarts(player, f, who);
-            else if (TrailOf(kaito, id) is string trail) TrailStarts(trail, StrikeSize(id), player, f, who);
+            else if (TrailOf(kaito, id) is string trail) TrailStarts(trail, StrikeSize(id), TrailContactFrame, player, f, who);
             else if (IsSuper(id)) BallStarts(player, f, who);
         }
 
@@ -291,7 +289,8 @@ namespace ConceptHaus.Fighting.View
         static readonly string[] TrailIds = { VfxIds.KaitoRisingFist, VfxIds.KaitoCycloneKick, VfxIds.KaitoSpearKick, VfxIds.RenRisingFlame, VfxIds.RenCycloneKick, VfxIds.RenDragonHeel };
 
         static readonly string[] DustIds = { VfxIds.DustLand, VfxIds.DustKnockdown, VfxIds.DriveParry, VfxIds.DriveParryHit, VfxIds.Burnout, VfxIds.KoBurst },
-            SuperIds = { VfxIds.KaitoHeavenlyFist, VfxIds.KaitoStormFocus, VfxIds.KaitoSuperAura, VfxIds.RenInfernoDragon, VfxIds.RenBlazingHeel, VfxIds.RenGroundFire, VfxIds.RenSuperAura };
+            SuperIds = { VfxIds.KaitoHeavenlyFist, VfxIds.KaitoStormFocus, VfxIds.KaitoSuperAura, VfxIds.RenInfernoDragon, VfxIds.RenBlazingHeel, VfxIds.RenGroundFire, VfxIds.RenSuperAura },
+            WinIds = { VfxIds.WinKaito, VfxIds.WinRen };
 
         const int WarmPictures = 12;
         /// <summary>Seconds the warmed effects go on per picture: together enough for the latest thing in them to come out.</summary>
@@ -316,7 +315,7 @@ namespace ConceptHaus.Fighting.View
             if (_toWarm == null)
             {
                 _toWarm = new System.Collections.Generic.Queue<(string, bool)>();
-                foreach (var (ids, count) in new[] { (SparkIds, 3), (DustIds, 1), (KiIds, 2), (FireIds, 2), (TrailIds, 1), (SuperIds, 1) })
+                foreach (var (ids, count) in new[] { (SparkIds, 3), (DustIds, 1), (KiIds, 2), (FireIds, 2), (TrailIds, 1), (SuperIds, 1), (WinIds, 1) })
                     foreach (string id in ids)
                         for (int i = 1; i <= count; i++) _toWarm.Enqueue((id, i == count));
             }
@@ -459,25 +458,25 @@ namespace ConceptHaus.Fighting.View
         /// <summary>How broad the trail is: the stronger the button the broader, and the Overdrive one stands out.</summary>
         public static float StrikeSize(string id) => id == "CA" ? 1.15f : id.StartsWith("SA") ? 1f : id.EndsWith("PP") ? 1.15f : id.EndsWith("KK") ? 1.25f : id[3] == 'L' ? 0.85f : id[3] == 'H' ? 1.12f : 1f;
 
-        void TrailStarts(string id, float size, int player, in FighterState f, Transform who)
+        void TrailStarts(string id, float size, int contactAt, int player, in FighterState f, Transform who)
         {
             var move = _state.Data.Character(player).MoveFor(f.Action);
             short action = f.Action;
             var fx = Paint(id, UnderHips(who), player, player);
             if (fx == null || !fx.TryGetComponent<VfxTrail>(out var trail)) return;
-            trail.Begin(Forward(player).x, size);
-            var aura = new Aura { Fx = fx, Player = player, Keep = s => s.Action == action, OnMoveClock = true, OnPath = move.Startup, Trail = trail, Until = float.MaxValue };
+            trail.Begin(Forward(player).x, size, move.Id.EndsWith("K"));
+            var aura = new Aura { Fx = fx, Player = player, Keep = s => s.Action == action, OnMoveClock = true, OnPath = move.Startup, ContactAt = contactAt, Trail = trail, Until = float.MaxValue };
             FollowPath(aura, who, f);
             _auras.Add(aura);
         }
 
         void FollowPath(in Aura a, Transform who, in FighterState f)
         {
-            int frame = Mathf.Max(0, f.ActionFrame - a.OnPath + TrailContactFrame);
-            if (frame <= TrailContactFrame) a.Fx.transform.position = UnderHips(who); // the take-off stays where it was
+            int frame = Mathf.Max(0, f.ActionFrame - a.OnPath + a.ContactAt);
+            if (frame <= a.ContactAt) a.Fx.transform.position = UnderHips(who); // the take-off stays where it was
             Transform other = a.Player == 0 ? p2 : p1;
             if (who.TryGetComponent<FighterView>(out var view) && view.StrikingLimb(out var joint, out var middle, out var tip))
-                a.Trail.Follow(joint, middle, tip, frame, other != null ? other.position.x : float.MaxValue, Time.deltaTime);
+                a.Trail.Follow(joint, middle, tip, frame, other != null ? other.position.x : float.MaxValue, f.Hitstop > 0 ? 0f : Time.deltaTime);
             a.Fx.SetTime(frame / (float)Simulation.TicksPerSecond);
         }
 
@@ -640,25 +639,7 @@ namespace ConceptHaus.Fighting.View
         /// <summary>The attack that comes out of a Drive Rush drags yellow paint behind its fist or foot.</summary>
         void RushFistStarts(int player, in FighterState f, Transform who)
         {
-            var table = _state.Data.Character(player);
-            if (!table.IsMove(f.Action)) return;
-            short action = f.Action;
-            var fx = Paint(VfxIds.DriveRushFist, Body(who), player, player);
-            if (fx == null) return;
-            _auras.Add(new Aura { Fx = fx, Player = player, Keep = s => s.Action == action, OnMoveClock = true, OnLimb = table.MoveFor(f.Action).Startup, Until = float.MaxValue });
-        }
-
-        void FollowLimb(in Aura a, Transform who, in FighterState f)
-        {
-            if (!who.TryGetComponent<FighterView>(out var view) || !view.StrikingLimb(out var joint, out var tip))
-            {
-                a.Fx.SetTime(0f); // nothing to paint on: the smear is not on screen yet at its start
-                return;
-            }
-            float side = Forward(a.Player).x;
-            float angle = Mathf.Atan2(tip.y - joint.y, Mathf.Max(0.1f, (tip.x - joint.x) * side)) * Mathf.Rad2Deg;
-            a.Fx.transform.SetPositionAndRotation(new Vector3(tip.x, tip.y, 0f), Quaternion.Euler(0f, 0f, angle * side));
-            a.Fx.SetTime(Mathf.Max(0, f.ActionFrame - a.OnLimb + SmearContactFrame) / (float)Simulation.TicksPerSecond);
+            if (_state.Data.Character(player).IsMove(f.Action)) TrailStarts(VfxIds.DriveRushFist, 1f, SmearContactFrame, player, f, who);
         }
 
         /// <summary>A new round starts clean: no paint of the last one stays in the air.</summary>
@@ -812,7 +793,7 @@ namespace ConceptHaus.Fighting.View
                     _auras.RemoveAt(i);
                     continue;
                 }
-                if (a.OnLimb > 0) { FollowLimb(a, who, f); continue; }
+                if (a.OnPath > 0 || a.OnMoveClock) a.Fx.Hold(f.Hitstop > 0); // the paint of a strike waits with it
                 if (a.OnPath > 0) { FollowPath(a, who, f); continue; }
                 if (a.InHands > 0) { FollowHands(a, who, f); continue; }
                 a.Fx.transform.position = a.OnMoveClock || a.OnFloor ? UnderHips(who) : a.Feet ? Feet(who) : Body(who);

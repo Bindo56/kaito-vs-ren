@@ -8,6 +8,7 @@ A pose is a dict of armature-space controls, so a key reads like a description o
                   or reach=(x,y,z) wrist point in armature space + elbow=pole dir (two-bone IK; hand/twist still apply)
                   knuckles=dir: little-to-index knuckle line, the way the thumb side faces; the forearm roll is solved to match it (replaces twist)
   leg_L / leg_R : dict(ankle=(dx,dy,dz) from rest ankle, pole=dir, foot=(hx,hy) heading, pitch=deg)  two-bone IK
+                  toe=0..1 : how far the toes stay flat on the floor under a raised heel, instead of following the foot
                   hand is where the knuckles point. The wrist only follows it as far as FIST_BEND allows, so that a fist
                   always sits straight behind its knuckles; an open hand may bend further.
   fist_L / fist_R : 0 = open hand (rest), 1 = closed fist (default 1), see FIST and LOOSE.
@@ -445,6 +446,11 @@ class Poser:
                          @ self.rest[f"{s}Foot"].to_quaternion())
                 foot_rot = foot_rot.to_quaternion().slerp(level, flat).to_matrix()
             posed[f"{s}Foot"] = self._with_rot(ft, foot_rot)
+            if spec.get("toe", 0.0) > 0:
+                toes = self._inherit(f"{s}Toes", posed)
+                yaw = math.atan2(hv.y, hv.x) - math.atan2(rest_dir.y, rest_dir.x)
+                down = Quaternion((0, 0, 1), yaw) @ self.rest[f"{s}Toes"].to_quaternion()
+                posed[f"{s}Toes"] = self._with_rot(toes, toes.to_quaternion().slerp(down, spec["toe"]).to_matrix())
         for b in self.bones:  # toes, physics chains: follow their parents
             if b.name not in posed:
                 stack, cur = [], b

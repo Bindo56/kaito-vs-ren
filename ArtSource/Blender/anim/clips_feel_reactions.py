@@ -4,7 +4,8 @@ Frame 0 of the falls is the impact itself, which the sim holds through the freez
 from pose_lib import blend, merged
 from clips_basic import STANCE
 from clips_core import CROUCH, BLOCK, BLOCK_CROUCH
-from clips_air import FALLING, LYING, LYING_SETTLE, SITTING_UP
+from clips_air import FALLING, LYING, LYING_SETTLE
+from clips_getup import ON_BACK, ON_FRONT, PALMS, SEATED, over_the_side, over_the_hand, off_the_front, off_the_wall, turning_round
 from clips_moves import AIR_HIT_A, AIR_HIT_B, CRUMPLE_CLUTCH, CRUMPLE_BUCKLE, CRUMPLE_KNEEL, CRUMPLE_SLUMP, SPLAT_HIT, SPLAT_SAG
 from clips_feel import _sample, _ease, _ease_out, HEAD_H, BODY_H, BODY_H_PEAK, LEG_H, LEG_H_PEAK, IMPACT
 
@@ -113,7 +114,27 @@ SLAM = merged(LYING, hips=(0.0, 0.42, -0.76), hips_rot=(-88, 0, -5), neck=(-4, 0
               leg_L=dict(ankle=(0.12, -0.40, 0.34), pole=(0.3, 0.0, 1.0), foot=(0.3, -1.0), pitch=40),
               leg_R=dict(ankle=(-0.16, -0.30, 0.26), pole=(-0.3, 0.0, 1.0), foot=(-0.3, -1.0), pitch=40))
 BOUNCE = merged(LYING, hips=(0.0, 0.44, -0.69), hips_rot=(-78, 0, -5), leg_L=dict(ankle=(0.12, -0.38, 0.18)), leg_R=dict(ankle=(-0.16, -0.28, 0.14)))
-GET_UP = [(28, LYING_SETTLE), (35, SITTING_UP), (40, CROUCH), (44, STANCE)]
+# from the knees on to the hands, and down on the chest
+TOPPLE = merged(CRUMPLE_SLUMP, hips=(0.0, 0.14, -0.58), hips_rot=(40, 0, -6), spine=(30, 0, 0), chest=(8, 0, 0), head=(-6, 0, 10),
+                arm_L=dict(reach=(0.34, -0.42, 0.10), elbow=(1, 0.5, 0.2), hand=(0.1, -0.9, -0.4), knuckles=(-0.7, 0.6, 0)), arm_R=dict(reach=(-0.34, -0.36, 0.10), elbow=(-1, 0.5, 0.2), hand=(-0.1, -0.9, -0.4), knuckles=(0.7, 0.6, 0)),
+                leg_L=dict(ankle=(0.06, 0.56, 0.11), pole=(0.2, -1, -0.6), pitch=-50, toe=1.0), leg_R=dict(ankle=(-0.08, 0.56, 0.11), pole=(-0.2, -1, -0.6), pitch=-50, toe=1.0))
+
+
+def floored(clip, rise):
+    """The fall up to where the body lies, then the way up: rise gives the keys from a frame on."""
+    lies = clip["frames"]
+    up = rise(lies)
+    return {**clip, "frames": up[-1][0], "keys": clip["keys"][:-1] + up}
+
+
+def knockdowns(rise):
+    """The falls from a standing hit and out of the air, with the way this fighter gets up from the back."""
+    return {
+        "Knockdown": floored(heavy(fall((0, HEAD_H), (6, FALLING), (10, SLAM), (13, BOUNCE), (17, LYING), (21, ON_BACK)), 6, 14), rise),
+        "KnockdownBody": floored(heavy(fall((0, BODY_H), (4, FOLD_FLY), (8, FALLING), (12, SLAM), (15, BOUNCE), (19, LYING), (23, ON_BACK)), 8, 16), rise),
+        "KnockdownLand": floored(heavy(fall((0, AIR_HIT_A), (5, SLAM), (9, BOUNCE), (13, LYING), (17, ON_BACK)), 0, 10), rise),
+    }
+
 
 CLIPS = {
     "BlockHighLight": guard(BLOCK, HIGH_L, HIGH_L_PEAK),
@@ -127,10 +148,11 @@ CLIPS = {
     "AirHit": fall((0, CHIN), (7, CHIN_RISE), (18, AIR_HIT_A), (30, AIR_HIT_B), (42, AIR_HIT_A), (60, AIR_HIT_B)),
     "AirHitBody": fall((0, FOLD), (6, FOLD_FLY), (14, FOLD_FLY), (28, AIR_HIT_A), (42, AIR_HIT_B), (60, AIR_HIT_A)),
     "AirHitLeg": fall((0, SWEPT), (7, SWEPT_UP), (20, AIR_HIT_A), (40, AIR_HIT_B), (60, AIR_HIT_A)),
-    "Knockdown": heavy(fall((0, HEAD_H), (6, FALLING), (10, SLAM), (13, BOUNCE), (17, LYING), *GET_UP), 6, 14),
-    "KnockdownBody": heavy(fall((0, BODY_H), (4, FOLD_FLY), (8, FALLING), (12, SLAM), (15, BOUNCE), (19, LYING), *GET_UP), 8, 16),
-    "KnockdownLeg": fall((0, SWEPT), (5, SWEPT_UP), (9, SLAM), (12, BOUNCE), (16, LYING), *GET_UP),
-    "KnockdownLand": heavy(fall((0, AIR_HIT_A), (4, SLAM), (8, BOUNCE), (12, LYING), *GET_UP), 0, 9),
+    **knockdowns(over_the_side),
+    "KnockdownLeg": floored(fall((0, SWEPT), (5, SWEPT_UP), (9, SLAM), (12, BOUNCE), (16, LYING), (20, ON_BACK)), over_the_hand),
+    "KnockdownWall": floored(fall((0, SPLAT_SAG), (12, SEATED), (16, SEATED)), off_the_wall),
+    "KnockdownTurn": floored(heavy(fall((0, AIR_HIT_A), (5, SLAM), (9, BOUNCE), (13, LYING), (17, ON_BACK)), 0, 10), turning_round),
+    "KnockdownSlump": floored(fall((0, CRUMPLE_SLUMP), (7, TOPPLE), (14, {**ON_FRONT, **PALMS})), off_the_front),
     "KO": heavy(fall((0, HEAD_H), (8, FALLING), (14, SLAM), (18, BOUNCE), (23, LYING), (60, LYING_SETTLE)), 8, 18),
     "KOBody": heavy(fall((0, BODY_H), (6, FOLD_FLY), (11, FALLING), (15, SLAM), (19, BOUNCE), (24, LYING), (60, LYING_SETTLE)), 11, 20),
     "KOLeg": fall((0, SWEPT), (7, SWEPT_UP), (13, SLAM), (17, BOUNCE), (22, LYING), (60, LYING_SETTLE)),

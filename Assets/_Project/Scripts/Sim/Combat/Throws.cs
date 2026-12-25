@@ -42,7 +42,7 @@ namespace ConceptHaus.Fighting.Sim
         }
 
         /// <summary>Extra distance behind the thrower at which a back throw puts the victim down.</summary>
-        public static readonly int BackThrowClearance = Units.Cm(75);
+        public static readonly int BackThrowClearance = Units.Cm(105);
 
         static void StartTech(ref FighterState f, int dir, in RulesConfig c)
         {
@@ -78,9 +78,9 @@ namespace ConceptHaus.Fighting.Sim
             victim.ComboHits++;
             victim.ComboDamage += victim.PendingDamage;
             victim.PendingDamage = 0;
-            victim.HitZone = HitZone.Falling;
+            victim.HitZone = back ? HitZone.Turned : HitZone.Falling;
             victim.Flags &= ~FighterFlags.ThrowIsBack;
-            victim.Pushback = Units.Cm(back ? 20 : 60);
+            victim.Pushback = Units.Cm(back ? 10 : 60);
             victim.PushDir = (sbyte)(Units.Sign(victim.X - thrower.X) == 0 ? thrower.Facing : Units.Sign(victim.X - thrower.X));
 
             if (victim.Health <= 0)
@@ -93,6 +93,17 @@ namespace ConceptHaus.Fighting.Sim
                 victim.Stun = (short)c.KnockdownFrames;
                 events.Add(SimEventType.Knockdown, victimPlayer, frame);
             }
+        }
+
+        /// <summary>Frame of the fall after a throw on which the back hits the floor, as the clips have it.</summary>
+        public const int SlamFrame = 6;
+
+        /// <summary>The thrown body hits the floor: both hold still for a moment.</summary>
+        public static void Slam(ref FighterState victim, ref FighterState thrower, bool frozen, in RulesConfig c)
+        {
+            if (frozen || thrower.ActionId != ActionId.ThrowHold || victim.ActionFrame != SlamFrame) return;
+            if (victim.ActionId != ActionId.Knockdown && victim.ActionId != ActionId.KO) return;
+            victim.Hitstop = thrower.Hitstop = (byte)(victim.Health <= 0 ? c.PauseRoundEnd : c.PauseThrow);
         }
     }
 }

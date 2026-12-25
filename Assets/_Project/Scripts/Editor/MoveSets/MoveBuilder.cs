@@ -63,7 +63,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             return m;
         }
 
-        public static HitData Hit(int from, int to, RectCm box, int damage, HitHeight height, int hitstop, float pushbackCm) => new HitData
+        public static HitData Hit(int from, int to, RectCm box, int damage, HitHeight height, float pushbackCm) => new HitData
         {
             from = from,
             to = to,
@@ -71,18 +71,10 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             damage = damage,
             height = height,
             reaction = HitReaction.Stun,
-            hitstop = hitstop,
             pushbackCm = pushbackCm,
             blockPushbackCm = pushbackCm * 1.2f,
             juggleIncrease = 1, // a juggled victim takes one normal at most
         };
-
-        /// <summary>
-        /// Freeze of a striking special by strength: light, medium, then heavy and Overdrive. Projectiles keep their own,
-        /// since only the victim freezes there and it would change the frame advantage.
-        /// </summary>
-        static int SpecialHitstop(InputBits buttons) =>
-            buttons == InputBits.LP || buttons == InputBits.LK ? 11 : buttons == InputBits.MP || buttons == InputBits.MK ? 12 : 14;
 
         public static CommandData Button(InputBits button, Posture posture, int priority) => new CommandData
         {
@@ -102,13 +94,13 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
         };
 
         public static MoveData Normal(string id, string displayName, Posture posture, int startup, int active, int recovery,
-            int onHit, int onBlock, int damage, InputBits button, RectCm box, HitHeight height, int hitstop,
+            int onHit, int onBlock, int damage, InputBits button, RectCm box, HitHeight height,
             float pushbackCm, CancelKinds cancels, bool light = false)
         {
             var m = Create(id, displayName, MoveKind.Normal, posture, startup, active, recovery, onHit, onBlock);
             int last = startup + active - 1;
             m.isLight = light;
-            m.hits = new[] { Hit(startup, last, box, damage, height, hitstop, pushbackCm) };
+            m.hits = new[] { Hit(startup, last, box, damage, height, pushbackCm) };
             // Extended limb: hittable a little beyond the body while the attack is out.
             m.hurtboxes = new[]
             {
@@ -122,10 +114,10 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
         }
 
         public static MoveData Air(string id, string displayName, int startup, int active, int recovery, int damage,
-            InputBits button, RectCm box, int hitstop, int hitstun, int blockstun)
+            InputBits button, RectCm box, int hitstun, int blockstun)
         {
             var m = Create(id, displayName, MoveKind.Normal, Posture.Airborne, startup, active, recovery, 0, 0);
-            var hit = Hit(startup, startup + active - 1, box, damage, HitHeight.Overhead, hitstop, 15);
+            var hit = Hit(startup, startup + active - 1, box, damage, HitHeight.Overhead, 15);
             hit.hitstun = hitstun;
             hit.blockstun = blockstun;
             m.hits = new[] { hit };
@@ -157,9 +149,9 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
 
         public static MoveData KiBlast(string id, string displayName, InputBits buttons, int startup, int onBlock, int damage, float speedCm)
         {
-            const int recovery = 30;
+            int recovery = buttons == InputBits.Punches ? 30 : 36; // Overdrive stays short enough to follow up on its launch
             var m = Create(id, displayName, MoveKind.Special, Posture.Standing, startup, 1, recovery, onBlock + 4, onBlock);
-            var hit = Hit(0, 0, new RectCm(-30, 30, -25, 25), damage, HitHeight.Mid, 12, 30);
+            var hit = Hit(0, 0, new RectCm(-30, 30, -25, 25), damage, HitHeight.Mid, 30);
             m.projectile = new ProjectileData
             {
                 enabled = true,
@@ -189,7 +181,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             int recovery = total - (startup + active - 1);
 
             var m = Create(id, displayName, MoveKind.Special, Posture.Standing, startup, active, recovery, 0, onBlock);
-            var hit = Hit(startup, startup + active - 1, new RectCm(10, 78, 92, 210), damage, HitHeight.Mid, SpecialHitstop(buttons), 0);
+            var hit = Hit(startup, startup + active - 1, new RectCm(10, 78, 92, 210), damage, HitHeight.Mid, 0);
             hit.reaction = HitReaction.Launch;
             hit.launchVelXCm = 2f;
             hit.launchVelYCm = 10f;
@@ -212,7 +204,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             int onBlock, int damage)
         {
             var m = Create(id, displayName, MoveKind.Special, Posture.Standing, startup, active, recovery, 0, onBlock);
-            var hit = Hit(startup, startup + active - 1, new RectCm(-10, 95, 70, 135), damage, HitHeight.Mid, SpecialHitstop(buttons), 40);
+            var hit = Hit(startup, startup + active - 1, new RectCm(-10, 95, 70, 135), damage, HitHeight.Mid, 40);
             hit.reaction = HitReaction.Knockdown;
             hit.hitstun = 1; // knockdown: stun is unused
             m.hits = new[] { hit };
@@ -225,7 +217,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             int onBlock, int damage, float lungeCm, bool knockdown = true)
         {
             var m = Create(id, displayName, MoveKind.Special, Posture.Standing, startup, 3, recovery, knockdown ? 0 : onBlock + 4, onBlock);
-            var hit = Hit(startup, startup + 2, new RectCm(20, 110, 90, 150), damage, HitHeight.Mid, SpecialHitstop(buttons), 45);
+            var hit = Hit(startup, startup + 2, new RectCm(20, 110, 90, 150), damage, HitHeight.Mid, 45);
             if (knockdown)
             {
                 hit.reaction = HitReaction.Knockdown;
@@ -248,7 +240,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
         {
             const int startup = 26, active = 2, recovery = 35;
             var m = Create("DI", "Drive Impact", MoveKind.Special, Posture.Standing, startup, active, recovery, 0, -3);
-            var hit = Hit(startup, startup + active - 1, new RectCm(20, 100, 60, 150), 800, HitHeight.Mid, 20, 60);
+            var hit = Hit(startup, startup + active - 1, new RectCm(20, 100, 60, 150), 800, HitHeight.Mid, 60);
             hit.reaction = HitReaction.Knockdown;
             hit.hitstun = 1; // knockdown: stun is unused
             hit.driveDamage = 5_000;
@@ -281,9 +273,9 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
         };
 
         /// <summary>A super's hit: juggles anything, ends in a knockdown, guarantees a share of its damage.</summary>
-        static HitData SuperHit(int from, int to, RectCm box, int damage, int minPercent, int hitstop, bool last)
+        static HitData SuperHit(int from, int to, RectCm box, int damage, int minPercent, bool last)
         {
-            var h = Hit(from, to, box, damage, HitHeight.Mid, hitstop, last ? 60 : 5);
+            var h = Hit(from, to, box, damage, HitHeight.Mid, last ? 60 : 5);
             h.minDamagePercent = minPercent;
             h.juggleLimit = 20;
             h.juggleIncrease = 0;
@@ -304,9 +296,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
         {
             const int recovery = 40;
             var m = Create(id, displayName, MoveKind.Super, Posture.Standing, startup, 1, recovery, 0, onBlock);
-            var hit = SuperHit(0, 0, new RectCm(-45, 45, -40, 40), damage / hits, minPercent, 6, last: false);
-            hit.reaction = HitReaction.Knockdown; // a clean hit carries the victim to a knockdown
-            hit.hitstun = 1;
+            var hit = SuperHit(0, 0, new RectCm(-45, 45, -40, 40), damage / hits, minPercent, last: false);
             m.projectile = new ProjectileData
             {
                 enabled = true,
@@ -318,6 +308,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
                 hit = hit,
                 hits = hits,
                 hitInterval = 3,
+                lastReaction = HitReaction.Knockdown, // the hits before it hold the victim, so that all of them land
             };
             m.invulnerable = new[] { new InvulnData { from = 1, to = invulnTo, kinds = Invulnerability.Strike | Invulnerability.Throw } };
             m.command = SuperCommand(motion, buttons, 1, false);
@@ -339,7 +330,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
                 int f = startup + i * spacing;
                 bool last = i == hits - 1;
                 int to = last ? lastActive : f;
-                list[i] = SuperHit(f, to, new RectCm(0, 90, 0, 240), perHit, minPercent, last ? 16 : 4, last);
+                list[i] = SuperHit(f, to, new RectCm(0, 90, 0, 240), perHit, minPercent, last);
                 if (!last)
                 {
                     // Holds the victim in place between hits.
@@ -379,7 +370,7 @@ namespace ConceptHaus.Fighting.Editor.MoveSets
             {
                 int f = startup + i * spacing;
                 bool last = i == hits - 1;
-                list[i] = SuperHit(f, last ? lastActive : f, new RectCm(10, 105, 40, 150), damage / hits, minPercent, last ? 16 : 4, last);
+                list[i] = SuperHit(f, last ? lastActive : f, new RectCm(10, 105, 40, 150), damage / hits, minPercent, last);
                 if (last) continue;
                 list[i].hitstun = 12;
                 // somebody caught in the air is carried along, level with the kicks

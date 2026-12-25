@@ -268,7 +268,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             // told to stop early: whatever is on screen breaks up at once
             float stopped = time > stopTime ? Mathf.Floor((time - stopTime) * Fps / 2f) * 2f / breakUp : 0f;
             float gone = Mathf.Clamp01(Mathf.Max(erode.Evaluate(frame), stopped));
-            bool visible = raw >= from && raw < to && gone < 0.995f;
+            bool visible = raw >= from && raw < to && gone < 0.995f && (_along == null || _drawnOn > 0f);
             _renderer.enabled = visible;
             if (!visible) return;
 

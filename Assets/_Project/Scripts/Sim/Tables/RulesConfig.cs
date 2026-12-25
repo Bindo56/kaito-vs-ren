@@ -81,6 +81,20 @@ namespace ConceptHaus.Fighting.Sim
         public int PerfectParryWindow;
         public int PerfectParryScalingPercent;
 
+        // Hit pause: frames the game stops when something lands (see HitPause)
+        public int PauseLight;
+        public int PauseMedium;
+        public int PauseHeavy;
+        public int PauseSpecialLight;
+        public int PauseSpecialMedium;
+        public int PauseSpecialHeavy;
+        public int PauseDriveImpact;
+        public int PauseSuperHit;
+        public int PauseSuperLast;
+        public int PauseThrow;
+        public int PauseRoundEnd;
+        public int PauseBlockedPercent;
+
         // Hit reactions
         public int JuggleGravity;
         public int KnockdownFrames;
@@ -192,8 +206,21 @@ namespace ConceptHaus.Fighting.Sim
             PerfectParryWindow = 2,         // verify
             PerfectParryScalingPercent = 50,
 
+            PauseLight = 10,
+            PauseMedium = 13,
+            PauseHeavy = 18,
+            PauseSpecialLight = 14,
+            PauseSpecialMedium = 16,
+            PauseSpecialHeavy = 18,
+            PauseDriveImpact = 24,
+            PauseSuperHit = 6,
+            PauseSuperLast = 30,
+            PauseThrow = 12,
+            PauseRoundEnd = 36,
+            PauseBlockedPercent = 78,
+
             JuggleGravity = 600,
-            KnockdownFrames = 40,
+            KnockdownFrames = 72,           // the falls and the ways up are keyed over this many frames
             ThrowTechFrames = 20,
             ThrowTechPushback = Units.Cm(60),
             ThrowHoldFrames = 30,

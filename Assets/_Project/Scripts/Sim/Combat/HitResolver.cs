@@ -156,8 +156,9 @@ namespace ConceptHaus.Fighting.Sim
                     X = contact.ProjectileX,
                     Y = contact.ProjectileY,
                     PriorHits = def.Hits - p.HitsLeft,
+                    Finishes = ta.Moves[p.Move].Kind == MoveKind.Super && p.HitsLeft == 1,
                 };
-                Strike(ref a, ref v, def.Hit, info, snapA, snapV, tv, attacker, s.Frame, data, events);
+                Strike(ref a, ref v, def.HitWith(p.HitsLeft), info, snapA, snapV, tv, attacker, s.Frame, data, events);
                 p.Cooldown = def.HitInterval;
                 if (--p.HitsLeft == 0) p.Active = false;
             }
@@ -173,6 +174,8 @@ namespace ConceptHaus.Fighting.Sim
             public int PriorHits;
             /// <summary>More of the sequence follows: a victim in the air goes the attack's way, even from right overhead.</summary>
             public bool Carries;
+            /// <summary>The last hit of a super's ball: the clean one stops both fighters, like that of any super.</summary>
+            public bool Finishes;
         }
 
         static int BitCount(byte bits)
@@ -247,10 +250,9 @@ namespace ConceptHaus.Fighting.Sim
             {
                 v.Flags |= FighterFlags.Parried;
                 Gauges.GainDrive(ref v, c.ParryDriveGain, c);
-                v.Hitstop = h.Hitstop;
                 v.Pushback = h.BlockPushback;
                 v.PushDir = (sbyte)away;
-                Freeze(ref a, h, info, MoveFlags.Blocked);
+                Freeze(ref a, ref v, HitPause.Blocked(h, c), false, info, c, MoveFlags.Blocked);
                 events.Add(SimEventType.Parry, victim, frame, 0, info.X, info.Y);
                 return;
             }
@@ -260,8 +262,7 @@ namespace ConceptHaus.Fighting.Sim
             {
                 v.ArmorUsed++;
                 v.Health = Units.Max(1, v.Health - h.Damage);
-                v.Hitstop = h.Hitstop;
-                Freeze(ref a, h, info, MoveFlags.Blocked);
+                Freeze(ref a, ref v, HitPause.Clean(h, c), false, info, c, MoveFlags.Blocked);
                 events.Add(SimEventType.Armor, victim, frame, h.Damage, info.X, info.Y);
                 return;
             }
@@ -277,8 +278,6 @@ namespace ConceptHaus.Fighting.Sim
                 v.HitZone = HitZones.At(info.Y - snapV.Y);
                 v.HitHeavy = HitZones.IsHeavy(h);
                 v.VelX = 0;
-                v.Hitstop = h.Hitstop;
-                Freeze(ref a, h, info, MoveFlags.Blocked);
 
                 int chipPercent = super ? c.SuperChipPercent
                                 : info.Kind == MoveKind.Special && snapV.Burnout ? c.BurnoutChipPercent : 0;
@@ -290,14 +289,21 @@ namespace ConceptHaus.Fighting.Sim
                 if (!super) Gauges.GainSuper(ref a, h.Damage * c.SuperGainOnBlockPercent / 100, c);
                 events.Add(SimEventType.Block, attacker, frame, chip, info.X, info.Y);
 
-                if (v.Health <= 0) KnockOut(ref v, away);
+                bool stands = true;
+                if (v.Health <= 0)
+                {
+                    KnockOut(ref v, away);
+                    stands = false;
+                }
                 else if ((h.Effects & HitEffects.BurnoutStun) != 0 && snapV.Burnout && NearWall(snapV.X, away, c))
                 {
                     v.Start(ActionId.Crumple);
                     v.Stun = (short)c.BurnoutStunFrames;
                     v.Pushback = 0;
+                    stands = false;
                     events.Add(SimEventType.Crumple, victim, frame);
                 }
+                Freeze(ref a, ref v, HitPause.Blocked(h, c), stands, info, c, MoveFlags.Blocked);
                 return;
             }
 
@@ -394,17 +400,28 @@ namespace ConceptHaus.Fighting.Sim
                 v.PushDir = (sbyte)away;
             }
 
-            v.Hitstop = h.Hitstop;
-            Freeze(ref a, h, info, MoveFlags.Hit);
+            Freeze(ref a, ref v, HitPause.Clean(h, c), v.ActionId == ActionId.Hitstun || v.ActionId == ActionId.CrouchHitstun, info, c, MoveFlags.Hit);
             events.Add(SimEventType.Hit, attacker, frame, damage, info.X, info.Y);
         }
 
-        /// <summary>The attacker's side of a contact: hitstop and the move's contact flags (not for projectiles).</summary>
-        static void Freeze(ref FighterState a, in HitDef h, in StrikeInfo info, MoveFlags result)
+        /// <summary>
+        /// Stops both fighters where they touch. A ball leaves its thrower moving for as long as the victim's stun can
+        /// pay for it (<paramref name="takesStun"/>), except for the blow that ends the round.
+        /// </summary>
+        static void Freeze(ref FighterState a, ref FighterState v, int pause, bool takesStun, in StrikeInfo info,
+            in RulesConfig c, MoveFlags result)
         {
-            if (info.Projectile) return;
-            a.Hitstop = (byte)Units.Max(a.Hitstop, h.Hitstop);
-            a.Move |= MoveFlags.Contact | result;
+            if (v.Health <= 0) pause = c.PauseRoundEnd;
+            v.Hitstop = (byte)pause;
+            int shared = pause;
+            if (info.Projectile)
+            {
+                int alone = v.Health <= 0 || info.Finishes ? 0 : HitPause.AloneFor(pause, v.Stun, takesStun);
+                if (takesStun) v.Stun = (short)(v.Stun - alone);
+                shared = a.ActionId == ActionId.Thrown ? 0 : pause - alone;
+            }
+            else a.Move |= MoveFlags.Contact | result;
+            a.Hitstop = (byte)Units.Max(a.Hitstop, shared);
         }
 
         static void KnockOut(ref FighterState v, int away)

@@ -92,7 +92,8 @@ namespace ConceptHaus.Fighting.Tests
         public void Burnout_DefenderTakesChipFromSpecials_AndExtraBlockstun()
         {
             Burnout(ref _sim.P2);
-            int blockstun = TestCharacters.Kaito.Moves[TestCharacters.Kaito.IndexOf("236HP")].Projectile.Hit.Blockstun;
+            var blast = TestCharacters.Kaito.Moves[TestCharacters.Kaito.IndexOf("236HP")].Projectile.Hit;
+            int blockstun = blast.Blockstun - HitPause.Blocked(blast, C); // the ball stops its victim alone
             string motion = "236";
             bool blocked = false;
             for (int i = 0; i < 40 && !blocked; i++)
@@ -246,6 +247,12 @@ namespace ConceptHaus.Fighting.Tests
 
             _sim.StepUntil(s => s.P2.ActionId != ActionId.WallSplat, C.WallSplatFrames + 30);
             Assert.AreEqual(ActionId.AirHit, _sim.P2.ActionId, "slides off the wall");
+            _sim.StepUntil(s => s.P2.ActionId != ActionId.AirHit, 30);
+            Assert.AreEqual(ActionId.Knockdown, _sim.P2.ActionId);
+            Assert.AreEqual(HitZone.Walled, _sim.P2.HitZone, "and sits against it");
+            int down = 0;
+            while (_sim.P2.ActionId == ActionId.Knockdown && down < 200) { _sim.Step(1); down++; }
+            Assert.AreEqual(C.KnockdownFrames, down, "with the whole time to get up");
         }
 
         [Test]

@@ -106,8 +106,11 @@ MonoBehaviour:
     to: KnockdownLand
     frames: 5
   - from: BackThrowVictim
-    to: KnockdownLand
+    to: KnockdownTurn
     frames: 5
+  - from: KnockdownTurn
+    to: 
+    frames: 0
   - from: 
     to: ThrowTech
     frames: 5

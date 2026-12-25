@@ -107,6 +107,61 @@ namespace ConceptHaus.Fighting.View
             }
         }
 
+        /// <summary>How thick a body is under the middle of the hips and round a knee, and a finger under its last joint, in metres.</summary>
+        const float HipsRound = 0.145f, KneeRound = 0.07f, FingerRound = 0.03f;
+        /// <summary>Furthest a lying body is raised, in metres.</summary>
+        const float MaxRaise = 0.12f;
+        static readonly HumanBodyBones[] LeftFingers = { HumanBodyBones.LeftHand, HumanBodyBones.LeftIndexDistal, HumanBodyBones.LeftMiddleDistal, HumanBodyBones.LeftRingDistal, HumanBodyBones.LeftLittleDistal },
+            RightFingers = { HumanBodyBones.RightHand, HumanBodyBones.RightIndexDistal, HumanBodyBones.RightMiddleDistal, HumanBodyBones.RightRingDistal, HumanBodyBones.RightLittleDistal };
+
+        /// <summary>
+        /// Raises somebody who lies, kneels or sits until hips and knees rest on the floor, with hands and feet left where they
+        /// are, and then the fingers out of it. The model must not be mirrored.
+        /// </summary>
+        public static void KeepBodyOnFloor(Animator model, float floor)
+        {
+            var hips = model.GetBoneTransform(HumanBodyBones.Hips);
+            float raised = 0f;
+            for (int n = 0; n < 4 && raised < MaxRaise; n++)
+            {
+                float deep = Mathf.Max(HipsRound - (hips.position.y - floor),
+                    KneeRound - (Mathf.Min(Bone(model, HumanBodyBones.LeftLowerLeg).y, Bone(model, HumanBodyBones.RightLowerLeg).y) - floor));
+                if (deep < 0.002f) break;
+                deep = Mathf.Min(deep, MaxRaise - raised);
+                raised += deep;
+                Vector3 leftFoot = Bone(model, HumanBodyBones.LeftFoot), rightFoot = Bone(model, HumanBodyBones.RightFoot);
+                Vector3 leftHand = Bone(model, HumanBodyBones.LeftHand), rightHand = Bone(model, HumanBodyBones.RightHand);
+                hips.position += Vector3.up * deep;
+                Reach(model, HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, leftFoot);
+                Reach(model, HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, rightFoot);
+                Reach(model, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, leftHand);
+                Reach(model, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, rightHand);
+            }
+            RaiseHand(model, floor, LeftFingers, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm);
+            RaiseHand(model, floor, RightFingers, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm);
+        }
+
+        static void RaiseHand(Animator model, float floor, HumanBodyBones[] fingers, HumanBodyBones upper, HumanBodyBones lower)
+        {
+            float low = float.MaxValue;
+            foreach (var finger in fingers)
+            {
+                var bone = model.GetBoneTransform(finger);
+                if (bone != null) low = Mathf.Min(low, bone.position.y);
+            }
+            float deep = floor + FingerRound - low;
+            if (deep > 0f) Reach(model, upper, lower, fingers[0], Bone(model, fingers[0]) + Vector3.up * deep);
+        }
+
+        /// <summary>Puts the end of a limb somewhere and leaves it turned the way it is.</summary>
+        static void Reach(Animator model, HumanBodyBones upper, HumanBodyBones lower, HumanBodyBones end, Vector3 to)
+        {
+            var bone = model.GetBoneTransform(end);
+            var turn = bone.rotation;
+            ContactCorrection.TwoBone(model.GetBoneTransform(upper), model.GetBoneTransform(lower), bone, to);
+            bone.rotation = turn;
+        }
+
         /// <summary>The end of the toes, in the world.</summary>
         public static Vector3 ToeTip(Transform toes, bool left) => toes.TransformPoint(Mirror(ToeSole[0], left));
 

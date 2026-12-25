@@ -41,6 +41,8 @@ namespace ConceptHaus.Fighting.Sim
             StartSuperFreeze(ref s, data);
             Throws.Update(ref s.P1, ref s.P2, 0, s.Frame, rules, events);
             Throws.Update(ref s.P2, ref s.P1, 1, s.Frame, rules, events);
+            Throws.Slam(ref s.P1, ref s.P2, frozen1, rules.Config);
+            Throws.Slam(ref s.P2, ref s.P1, frozen2, rules.Config);
 
             if (!frozen1) Movement.Apply(ref s.P1, 0, s.Frame, data, events);
             if (!frozen2) Movement.Apply(ref s.P2, 1, s.Frame, data, events);

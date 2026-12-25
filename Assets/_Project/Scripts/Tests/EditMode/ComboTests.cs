@@ -226,7 +226,7 @@ namespace ConceptHaus.Fighting.Tests
             var c = new ComboRunner(sim);
             c.Tap(5, InputBits.HP | InputBits.HK)
              .WaitUntil(s => s.P2.ActionId == ActionId.WallSplat, 5, 60)
-             .WaitUntil(s => !s.P1.InMove, 5, 60)
+             .WaitUntil(s => !s.P1.InMove, 5, 90)
              .Tap(5, InputBits.HP).WaitForHit(2)
              .Motion("214", InputBits.LK)
              .WaitForHit(3)
