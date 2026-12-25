@@ -1,7 +1,7 @@
 namespace ConceptHaus.Fighting.Sim
 {
     /// <summary>The hit that slows the fight down. The view picks its shot by it.</summary>
-    public enum SlowKind : byte { None, Special, SpecialFar, DriveImpact, SuperFirst, SuperLast, CriticalLast, RoundEnd }
+    public enum SlowKind : byte { None, Special, SpecialFar, DriveImpact, SuperFirst, SuperLast, CriticalLast, RoundEnd, Heavy }
 
     /// <summary>
     /// Slow motion after a hit, part of the state like everything else, so both machines slow down on the same ticks and a

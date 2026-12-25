@@ -415,7 +415,7 @@ namespace ConceptHaus.Fighting.Sim
         }
 
         /// <summary>
-        /// Slow motion for the hits that deserve it: the first of a special in a combo, a Drive Impact that crumples, splats or
+        /// Slow motion for the hits that deserve it: a heavy that begins a combo, the first of a special in a combo, a Drive Impact that crumples, splats or
         /// counters, the first and the last of a super, and the one that ends the round.
         /// </summary>
         static void SlowDown(ref SlowMotion slow, ref FighterState v, in FighterState snapV, in HitDef h, in StrikeInfo info, bool counter, bool far, int attacker, in RulesConfig c)
@@ -433,6 +433,10 @@ namespace ConceptHaus.Fighting.Sim
             {
                 if (counter || v.ActionId == ActionId.Crumple || v.ActionId == ActionId.WallSplat)
                     slow.Begin(SlowKind.DriveImpact, attacker, info.Row, c.SlowDriveImpactPercent, c.SlowDriveImpactFrames, c.SlowEaseFrames);
+            }
+            else if (info.Kind == MoveKind.Normal && h.Strength == HitStrength.Heavy)
+            {
+                if (v.ComboHits <= 1) slow.Begin(SlowKind.Heavy, attacker, info.Row, c.SlowHeavyPercent, c.SlowHeavyFrames, c.SlowEaseFrames);
             }
             else if (info.Kind == MoveKind.Special && !v.ComboSlowed)
             {

@@ -13,7 +13,7 @@ namespace ConceptHaus.Fighting.Tests
         {
             var c = RulesConfig.Default;
             if (!on)
-                c.SlowSpecialFrames = c.SlowSpecialFarFrames = c.SlowDriveImpactFrames = c.SlowSuperFirstFrames =
+                c.SlowHeavyFrames = c.SlowSpecialFrames = c.SlowSpecialFarFrames = c.SlowDriveImpactFrames = c.SlowSuperFirstFrames =
                     c.SlowSuperLastFrames = c.SlowCriticalLastFrames = c.SlowRoundEndFrames = 0;
             return new RulesTable(c);
         }
@@ -122,11 +122,11 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
-        public void NothingSlowsDown_OnABlockAWhiffOrANormal([Values("623HP", "214MK", "5HP")] string id, [Values(false, true)] bool whiff)
+        public void NothingSlowsDown_OnABlockAWhiffOrALighterNormal([Values("623HP", "214MK", "5HP", "5MP", "5LP")] string id, [Values(false, true)] bool whiff)
         {
             var h = Fight("Kaito", true, whiff ? 400 : 90);
             var m = h.Data.P1.Moves[h.MoveIndex(0, id)];
-            bool guard = id != "5HP";
+            bool guard = id != "5MP" && id != "5LP";
             string digits = ConceptHaus.Fighting.AI.InputScript.MotionDigits(m.Command.Motion);
             if (digits == "") digits = "5";
             bool touched = false;
@@ -137,6 +137,23 @@ namespace ConceptHaus.Fighting.Tests
                 Assert.AreEqual(SlowKind.None, h.State.Slow.Kind);
             }
             Assert.AreEqual(!whiff, touched);
+        }
+
+        [Test]
+        public void AHeavy_SlowsOnlyWhenItBeginsTheCombo()
+        {
+            var h = Fight("Kaito", true, 90);
+            h.Step(h.P1Dir(5, InputBits.HP));
+            Assert.IsTrue(h.StepUntil(s => s.P2.ComboHits > 0, 40));
+            Assert.AreEqual(SlowKind.Heavy, h.State.Slow.Kind);
+
+            h = Fight("Kaito", true, 90);
+            h.P2.Start(ActionId.Hitstun);
+            h.P2.Stun = 60;
+            h.P2.ComboHits = 2;
+            h.Step(h.P1Dir(5, InputBits.HP));
+            Assert.IsTrue(h.StepUntil(s => s.P2.ComboHits > 2, 40));
+            Assert.AreEqual(SlowKind.None, h.State.Slow.Kind);
         }
 
         [Test]

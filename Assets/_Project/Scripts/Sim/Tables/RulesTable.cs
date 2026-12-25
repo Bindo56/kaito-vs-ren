@@ -72,9 +72,9 @@ namespace ConceptHaus.Fighting.Sim
             foreach (int pause in new[] { c.PauseLight, c.PauseMedium, c.PauseHeavy, c.PauseSpecialLight, c.PauseSpecialMedium, c.PauseSpecialHeavy, c.PauseDriveImpact, c.PauseSuperHit, c.PauseSuperLast, c.PauseThrow, c.PauseRoundEnd })
                 if (pause < 0 || pause > 120) throw new ArgumentException("Hit pauses must be 0 to 120 frames");
             if (c.PauseBlockedPercent < 0 || c.PauseBlockedPercent > 100) throw new ArgumentException("PauseBlockedPercent must be 0 to 100");
-            foreach (int percent in new[] { c.SlowSpecialPercent, c.SlowSpecialFarPercent, c.SlowDriveImpactPercent, c.SlowSuperFirstPercent, c.SlowSuperLastPercent, c.SlowCriticalLastPercent, c.SlowRoundEndPercent })
+            foreach (int percent in new[] { c.SlowHeavyPercent, c.SlowSpecialPercent, c.SlowSpecialFarPercent, c.SlowDriveImpactPercent, c.SlowSuperFirstPercent, c.SlowSuperLastPercent, c.SlowCriticalLastPercent, c.SlowRoundEndPercent })
                 if (percent < 10 || percent > 100) throw new ArgumentException("Slow motion must run at 10 to 100 percent");
-            foreach (int frames in new[] { c.SlowSpecialFrames, c.SlowSpecialFarFrames, c.SlowDriveImpactFrames, c.SlowSuperFirstFrames, c.SlowSuperLastFrames, c.SlowCriticalLastFrames, c.SlowRoundEndFrames, c.SlowEaseFrames })
+            foreach (int frames in new[] { c.SlowHeavyFrames, c.SlowSpecialFrames, c.SlowSpecialFarFrames, c.SlowDriveImpactFrames, c.SlowSuperFirstFrames, c.SlowSuperLastFrames, c.SlowCriticalLastFrames, c.SlowRoundEndFrames, c.SlowEaseFrames })
                 if (frames < 0 || frames > 200) throw new ArgumentException("Slow motion must last 0 to 200 frames");
         }
 
@@ -101,6 +101,7 @@ namespace ConceptHaus.Fighting.Sim
             h.Add(c.PerfectParryWindow); h.Add(c.PerfectParryScalingPercent);
             h.Add(c.PauseLight); h.Add(c.PauseMedium); h.Add(c.PauseHeavy); h.Add(c.PauseSpecialLight); h.Add(c.PauseSpecialMedium); h.Add(c.PauseSpecialHeavy);
             h.Add(c.PauseDriveImpact); h.Add(c.PauseSuperHit); h.Add(c.PauseSuperLast); h.Add(c.PauseThrow); h.Add(c.PauseRoundEnd); h.Add(c.PauseBlockedPercent);
+            h.Add(c.SlowHeavyPercent); h.Add(c.SlowHeavyFrames);
             h.Add(c.SlowSpecialPercent); h.Add(c.SlowSpecialFrames);
             h.Add(c.SlowSpecialFarPercent); h.Add(c.SlowSpecialFarFrames);
             h.Add(c.SlowDriveImpactPercent); h.Add(c.SlowDriveImpactFrames);

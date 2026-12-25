@@ -9,9 +9,9 @@ namespace ConceptHaus.Fighting.Tests
     /// </summary>
     public class GoldenHashTests
     {
-        [TestCase("Kaito", "Ren", 7u, 3093198519u)]
-        [TestCase("Ren", "Kaito", 8u, 4049478164u)]
-        [TestCase("Kaito", "Ren", 9u, 2126072307u)]
+        [TestCase("Kaito", "Ren", 7u, 1267266573u)]
+        [TestCase("Ren", "Kaito", 8u, 3832370312u)]
+        [TestCase("Kaito", "Ren", 9u, 278956225u)]
         public void RandomFight_KeepsItsHash(string p1, string p2, uint seed, uint expected)
         {
             var h = new SimHarness(null, TestCharacters.ByName(p1), TestCharacters.ByName(p2));

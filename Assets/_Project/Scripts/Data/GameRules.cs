@@ -94,6 +94,8 @@ namespace ConceptHaus.Fighting.Data
         [Tooltip("A blocked or parried hit stops for this share of the clean one.")] [Range(0, 100)] public int pauseBlockedPercent = 78;
 
         [Header("Slow motion after a hit (speed in percent, and 60ths of a second it lasts after the pause)")]
+        [Tooltip("A heavy punch or kick that begins a combo.")] [Range(10, 100)] public int slowHeavyPercent = 45;
+        [Range(0, 200)] public int slowHeavyFrames = 18;
         [Tooltip("The first clean hit of a special in a combo.")] [Range(10, 100)] public int slowSpecialPercent = 40;
         [Range(0, 200)] public int slowSpecialFrames = 21;
         [Tooltip("A ball that hits from far.")] [Range(10, 100)] public int slowSpecialFarPercent = 45;
@@ -242,6 +244,8 @@ namespace ConceptHaus.Fighting.Data
             PauseThrow = pauseThrow,
             PauseRoundEnd = pauseRoundEnd,
             PauseBlockedPercent = pauseBlockedPercent,
+            SlowHeavyPercent = slowHeavyPercent,
+            SlowHeavyFrames = slowHeavyFrames,
             SlowSpecialPercent = slowSpecialPercent,
             SlowSpecialFrames = slowSpecialFrames,
             SlowSpecialFarPercent = slowSpecialFarPercent,
