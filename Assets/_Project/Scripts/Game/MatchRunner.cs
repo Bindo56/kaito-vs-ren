@@ -557,7 +557,8 @@ namespace ConceptHaus.Fighting.Game
             if (InIntro)
             {
                 // The sim holds at frame 0 so both machines start the round together whatever the intro did.
-                _introElapsed += Time.unscaledDeltaTime;
+                // A long first picture after loading does not swallow the first shot. Online both keep to the real time.
+                _introElapsed += _online != null ? Time.unscaledDeltaTime : Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
                 if (_introElapsed >= _intro.Length || SkipPressed()) EndIntro();
                 else StageIntro();
                 _accumulator = 0;

@@ -252,7 +252,8 @@ def rising():
         (a + 46, {**{k: v for k, v in RISE.items() if k != "leg_L"}, "leg_L": RISE["leg_L"] | dict(pitch=0)}),
         (a + 60, dict(leg_L=RISE["leg_L"] | dict(pitch=0), leg_R=dict(ankle=(0.03, 0.22, 0.13), pole=(-0.25, -1, -0.2), foot=(-0.2, -1.0), pitch=-34),
                       hips=(0.03, -0.10, -0.17), head=(-8, 0, 7))),
-        (a + 74, dict(leg_L=RISE["leg_L"] | dict(pitch=0), leg_R=UPRIGHT["leg_R"], hips=(0.015, -0.06, -0.065), spine=(5, 0, 3), chest=(1, 0, 2), head=(-6, 0, 6))),
+        (a + 74, dict(arm_R=dict(blend({"arm_R": RISE["arm_R"]}, {"arm_R": UPRIGHT["arm_R"]}, 0.7)["arm_R"], hand=(0.16, -1, -0.22)),
+                      leg_L=RISE["leg_L"] | dict(pitch=0), leg_R=UPRIGHT["leg_R"], hips=(0.015, -0.06, -0.065), spine=(5, 0, 3), chest=(1, 0, 2), head=(-6, 0, 6))),
         (a + 92, merged(UPRIGHT, leg_L=RISE["leg_L"] | dict(pitch=0), hips=(0.01, -0.05, -0.05))),
     ])
     return lambda f: alive(keys(f), f, sway=0.004, ride=0.5, life=1 - 0.7 * swell(f, a + 4, a + 34, a + 84))

@@ -68,6 +68,7 @@ namespace ConceptHaus.Fighting.View
             p.Feet = Away;
             p.Yaw = 180f;
             if (seen) { if (kaito) Kaito(t, ref p); else Ren(t, ref p); }
+            else if (t < Covered) p.Feet = new Vector3(2.6f, 0f, 1f); // drawn once under the paint, so that his first shot does not wait for it
             if (p2First)
             {
                 p.Mirrored = true;
@@ -214,7 +215,11 @@ namespace ConceptHaus.Fighting.View
                 Spot(20.8f, 2.4f, -2.2f, 19.94f, 1.69f, -0.05f, Warm, 20f, 7f, 45f), Spot(18.4f, 2.6f, 1.6f, 19.94f, 1.69f, -0.05f, new Color(1f, 0.4f, 0.1f), 40f, 7f, 50f) } },
         };
 
-        public override IntroLook Look(float t) => t < CutTime ? Looks[Mathf.Min(Index(t), Looks.Length - 1)] : null;
+        /// <summary>The first pictures lie under the paint the menus leave behind: what the blur of the second shot needs is made there, not at its cut.</summary>
+        const float Covered = 3f / Fps;
+        static readonly IntroLook UnderPaint = new IntroLook { Dim = Looks[0].Dim, Back = Night, Sharp = Looks[1].Sharp, Focal = Looks[1].Focal, Aperture = Looks[1].Aperture, Lamps = Looks[1].Lamps };
+
+        public override IntroLook Look(float t) => t < Covered ? UnderPaint : t < CutTime ? Looks[Mathf.Min(Index(t), Looks.Length - 1)] : null;
 
         public override IntroPaint[] Paint => Paints;
 
