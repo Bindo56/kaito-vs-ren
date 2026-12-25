@@ -313,6 +313,16 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         static float Step(float frames) => Mathf.Floor(frames / Hold + 0.01f) * Hold;
 
+        /// <summary>Works out which part of the picture the word covers, also before it is shown, and returns the height of its capitals.</summary>
+        public float Settle(float aspect)
+        {
+            float height = Height, wide = Size.x * height / aspect;
+            if (wide > MaxWidth) { height *= MaxWidth / wide; wide = MaxWidth; }
+            float high = Size.y * height;
+            Covers = new Rect(Place.x - Pivot * wide * 0.5f - wide * 0.5f, Place.y - high * 0.5f, wide, high);
+            return height;
+        }
+
         /// <summary>Puts the word in the picture for this frame. Call after the camera has moved.</summary>
         public void Draw(Camera cam, float depth)
         {
@@ -323,11 +333,8 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (gone >= 1f) { Cut(); return; }
 
             float tall = 2f * depth * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), aspect = cam.aspect;
-            float height = Height, wide = Size.x * height / aspect;
-            if (wide > MaxWidth) { height *= MaxWidth / wide; wide = MaxWidth; }
-            float high = Size.y * height;
-            var middle = new Vector2(Place.x - Pivot * wide * 0.5f, Place.y);
-            Covers = new Rect(middle.x - wide * 0.5f, middle.y - high * 0.5f, wide, high);
+            float height = Settle(aspect);
+            var middle = Covers.center;
 
             int drawing = Mathf.Min((int)(Step(age) / Hold), Slam.Length - 1);
             float size = height * tall * Mathf.Lerp(1f, Slam[drawing], Impact);

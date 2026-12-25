@@ -74,6 +74,10 @@ namespace ConceptHaus.Fighting.View.Vfx
         float _before = -1f, _since;
         /// <summary>Metres the end of the trail comes in for each that the fist goes on, and those it stays behind the contact.</summary>
         const float DragIn = 2f, BehindContact = 0.2f;
+        /// <summary>How straight its way up becomes, and after how many metres.</summary>
+        const float Straight = 0.8f, StraightAfter = 0.2f;
+        /// <summary>Breadth of a rising trail that has hardly begun, against a full one.</summary>
+        const float Slimmest = 0.4f;
 
         /// <summary>Metres of trail there are to draw on.</summary>
         public float Length => _length;
@@ -288,7 +292,23 @@ namespace ConceptHaus.Fighting.View.Vfx
                 Vector4 last = _path[put - 1];
                 _path[put] = new Vector4(last.x + on.x, last.y + on.y, last.z, last.w);
             }
+            Straighten();
             Smooth();
+        }
+
+        /// <summary>After the contact the fist goes up, but also back a little: the corner that makes would open the strands into a loop.</summary>
+        void Straighten()
+        {
+            if (_before < 0f || _length < Shortest) return;
+            int end = Mathf.Clamp(Mathf.RoundToInt(_length / step), 1, Points - 1);
+            float much = Straight * Mathf.SmoothStep(0f, 1f, _since / StraightAfter);
+            Vector4 head = _path[0], tail = _path[end];
+            for (int i = 1; i < Points; i++)
+            {
+                float t = i / (float)end;
+                _path[i].x = Mathf.Lerp(_path[i].x, head.x + (tail.x - head.x) * t, much);
+                _path[i].y = Mathf.Lerp(_path[i].y, head.y + (tail.y - head.y) * t, much);
+            }
         }
 
         /// <summary>Lifts a point of the foot's way to the height of the foot for a round kick, and to the leg for a straight one.</summary>
@@ -349,12 +369,14 @@ namespace ConceptHaus.Fighting.View.Vfx
             // the end of the trail burns up first, once the limb has let go
             float gap = _clear > 0f ? clearRoom / reach : 0f;
             float apart = ring > 0f || line > 0f ? reach / (Points - 1) : step; // the whole mesh is laid along a ring or a line
+            float across = _scale;
             if (fitted)
             {
+                if (upOnly) across *= Mathf.Clamp(shown, Slimmest, 1f); // the strands of a short trail lie closer, or gaps open between them
                 apart *= Mathf.Max(0.1f, 1f / Mathf.Max(0.01f, shown));
                 shown = _length >= Shortest ? 1f : 0f;
             }
-            foreach (var p in onPath) if (p != null) p.Along(_path, new Vector4(apart, _scale, _facing, upright ? 1f : 0f), Mathf.Clamp01(shown), gap);
+            foreach (var p in onPath) if (p != null) p.Along(_path, new Vector4(apart, across, _facing, upright ? 1f : 0f), Mathf.Clamp01(shown), gap);
             foreach (var p in onLimb) if (p != null) p.Along(_limb, new Vector4(step, 1f, _facing, 0f), 1f, _clear > 0f ? 0.3f : 0f);
         }
     }

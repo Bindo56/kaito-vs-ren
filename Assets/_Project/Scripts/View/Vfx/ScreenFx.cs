@@ -40,7 +40,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         float _superStart = float.NegativeInfinity, _superLength;
         Backdrop _superWho;
         float _koStart = float.NegativeInfinity, _koLength;
-        const float ImpactSeconds = 0.05f;
+        const float ImpactSeconds = 0.045f;
         float _cutStart = float.NegativeInfinity, _cutLength;
         Color _flashColor;
         /// <summary>The wipe in picture widths: how long its strokes are, and where their front is when they cover the picture and when they are gone.</summary>

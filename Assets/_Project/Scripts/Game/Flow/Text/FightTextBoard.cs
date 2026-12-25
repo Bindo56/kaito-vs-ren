@@ -21,7 +21,7 @@ namespace ConceptHaus.Fighting.Game
         const float SpecialHeight = 0.09f, SmallHeight = 0.07f, CounterHeight = 0.1f, PunishHeight = 0.092f;
         const float SpecialFrames = 48f, SmallFrames = 40f, CounterFrames = 50f, SuperFrames = 56f;
         /// <summary>The block of a super's name on the empty side behind the fighter.</summary>
-        const float SuperWidth = 0.3f, SuperTall = 0.44f, SuperY = 0.5f;
+        const float SuperWidth = 0.23f, SuperTall = 0.44f, SuperY = 0.5f;
         const float HitsSeconds = 1.6f;
         const float NumberFrames = 34f, SmallNumber = 0.048f, BigNumber = 0.085f, BigDamage = 2200f;
         const int NumbersEach = 3, RestartFrames = 30, WarmPictures = 3;
@@ -150,6 +150,7 @@ namespace ConceptHaus.Fighting.Game
         const float Settled = 2.5f;
         /// <summary>A shot of a hit is on the screen or about to be, or the camera is not back from it.</summary>
         bool _shot;
+        int _line = -1;
 
         /// <summary>
         /// While the camera is close to a hit, a call goes as soon as a fighter stands in front of it: a super's name with the
@@ -159,13 +160,16 @@ namespace ConceptHaus.Fighting.Game
         {
             var ask = _runner.InIntro ? null : HitShots.For(s, _data);
             _shot = ask != null || (_shot && Quaternion.Angle(_cam.transform.rotation, Quaternion.identity) > Settled);
-            if (!_shot) { _sides[0].HitsCovered = _sides[1].HitsCovered = false; return; }
+            int line = ask != null ? ask.Value.Shot : -1;
+            if (!_shot || line != _line) _sides[0].HitsCovered = _sides[1].HitsCovered = false; // seen from elsewhere
+            _line = line;
+            if (!_shot) return;
             bool cut = ask is HitShots.Request r && HitShots.Table[r.Shot].In <= 0 && HitShots.Table[r.Shot].Moment != ShotMoment.WindUp;
             if (_super != null && _super.Visible && cut) { _super.Cut(); if (_order.Now == CallOrder.Rank.Super) _order.Free(); }
             if (_order.Now != CallOrder.Rank.Round)
                 foreach (var w in _calls)
                     if (w.Holding && Covered(w)) w.Stop(Quick);
-            foreach (var side in _sides) side.HitsCovered |= side.Hits.Holding && Covered(side.Hits);
+            foreach (var side in _sides) side.HitsCovered |= side.Hits.Visible && Covered(side.Hits);
         }
 
         static readonly HumanBodyBones[] Body = { HumanBodyBones.Head, HumanBodyBones.Chest, HumanBodyBones.Hips, HumanBodyBones.LeftHand, HumanBodyBones.RightHand,
@@ -174,7 +178,7 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>Whether a part of one of the fighters is in front of a word.</summary>
         bool Covered(PaintWord w)
         {
-            const float Flesh = 0.13f, Skull = 0.2f;
+            const float Flesh = 0.13f, Skull = 0.26f, Hair = 0.12f; // metres; the head with the hair that stands up on it
             var r = w.Covers;
             for (int i = 0; i < 2; i++)
             {
@@ -185,7 +189,7 @@ namespace ConceptHaus.Fighting.Game
                 {
                     var t = model.GetBoneTransform(bone);
                     if (t == null) continue;
-                    Vector3 at = _cam.WorldToViewportPoint(t.position);
+                    Vector3 at = _cam.WorldToViewportPoint(bone == HumanBodyBones.Head ? t.position + Vector3.up * Hair : t.position);
                     if (at.z < 0.1f) continue;
                     float high = (bone == HumanBodyBones.Head ? Skull : Flesh) / (2f * at.z * Mathf.Tan(_cam.fieldOfView * 0.5f * Mathf.Deg2Rad)), wide = high / _cam.aspect;
                     if (at.x + wide > r.xMin && at.x - wide < r.xMax && at.y + high > r.yMin && at.y - high < r.yMax) return true;
@@ -353,7 +357,7 @@ namespace ConceptHaus.Fighting.Game
                     w.Place = new Vector2(facesRight ? Margin + 0.01f : 1f - Margin - 0.01f, SuperY);
                     w.Pivot = facesRight ? -1f : 1f;
                     w.Height = SuperTall * size / w.Size.y;
-                    w.MaxWidth = SuperWidth * Mathf.Min(1.1f, size);
+                    w.MaxWidth = SuperWidth; // clear of the shoulder in the shot of the wind-up
                     w.Tilt = 5f;
                     w.Life = SuperFrames;
                     w.Show();
@@ -561,6 +565,11 @@ namespace ConceptHaus.Fighting.Game
             float edge = player == 0 ? Margin : 1f - Margin;
             Fix(side.Hits, player, edge, HitsY, 0.055f);
             Fix(side.Total, player, edge, TotalY, 0.034f);
+            if (_shot && !side.Hits.Visible)
+            {
+                side.Hits.Settle(_cam.aspect);
+                if (Covered(side.Hits)) { side.HitsCovered = true; return; }
+            }
             // every new hit knocks the counter again
             if (!side.Hits.Holding || side.NewHit) { side.Hits.Impact = 0.5f; side.Hits.Show(); }
             side.NewHit = false;

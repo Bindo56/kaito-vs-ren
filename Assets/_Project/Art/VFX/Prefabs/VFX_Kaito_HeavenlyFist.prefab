@@ -211,7 +211,7 @@ MonoBehaviour:
   near: 0.5
   oneWay: 0
   upOnly: 1
-  fitted: 0
+  fitted: 1
   lead: 0.3
   from: 15
   to: 37
