@@ -160,6 +160,7 @@ namespace ConceptHaus.Fighting.Game
                 p1Character != null ? p1Character.Bake() : null,
                 p2Character != null ? p2Character.Bake() : null);
             _events = new SimEvents();
+            if (GetComponent<CpuOverlay>() == null) gameObject.AddComponent<CpuOverlay>(); // F3
             ResetMatch();
             _running = autoStart;
             foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
