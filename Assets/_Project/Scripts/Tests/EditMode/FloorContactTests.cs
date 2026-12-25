@@ -19,6 +19,8 @@ namespace ConceptHaus.Fighting.Tests
         const float MaxGap = 0.02f, MaxHeelGap = 0.03f;
         /// <summary>Furthest a hand or foot of somebody who is out may move in one picture, in metres.</summary>
         const float MaxSlide = 0.003f;
+        /// <summary>A hand on its way to where it props the body up: this fast in one picture, it is at least this high, in metres.</summary>
+        const float Travels = 0.045f, MinLift = 0.01f;
 
         static readonly Dictionary<string, List<StrikeSweep.DepthPicture>> Played = new Dictionary<string, List<StrikeSweep.DepthPicture>>();
 
@@ -64,6 +66,25 @@ namespace ConceptHaus.Fighting.Tests
             }
             CollectionAssert.IsEmpty(bad);
             Assert.Greater(looked, 100);
+        }
+
+        /// <summary>The hand that goes behind the body to push it up is carried there, not dragged along the floor.</summary>
+        [Test]
+        public void TheProppingHandIsLifted([Values("Kaito", "Ren")] string fighter)
+        {
+            var bad = new List<string>();
+            int looked = 0;
+            const int hand = 3;  // left foot, right foot, left hand, right hand
+            var up = Falls(fighter).Where(p => p.Action == ActionId.Knockdown && !p.Airborne && p.Frame >= 20 && p.Frame <= 40 && p.Clip != "KnockdownSlump" && p.Clip != "KnockdownWall").ToList();
+            foreach (var (a, b) in up.Zip(up.Skip(1), (a, b) => (a, b)))
+            {
+                if (a.Fall != b.Fall || a.Frame == b.Frame) continue;
+                if (new Vector2(b.Ends[hand].x - a.Ends[hand].x, b.Ends[hand].z - a.Ends[hand].z).magnitude < Travels) continue;
+                looked++;
+                if (Low(b, "RHand") < MinLift) bad.Add($"{Where(b)}: {Low(b, "RHand") * 100f:0.0} cm above the floor");
+            }
+            CollectionAssert.IsEmpty(bad);
+            Assert.Greater(looked, 30);
         }
 
         [Test]

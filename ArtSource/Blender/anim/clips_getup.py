@@ -129,26 +129,40 @@ def on_the_back(lies, until):
     return [(lies, ON_BACK)] + ([(until, ON_BACK)] if until > lies else [])
 
 
-def picked_up(keys, limb, start, end, height):
-    """A hand or foot that moves to another spot on the floor is lifted there in an arc instead of being dragged along."""
+def picked_up(keys, limb, start, end, height, drop=0.0, curl=0.0):
+    """
+    A hand or foot that moves to another spot on the floor is lifted there in an arc instead of being dragged along.
+    `drop` lets the hand hang on the way, so that the wrist straightens once the palm carries no weight, and `curl` keeps its
+    fingers off the floor meanwhile.
+    """
     part = "reach" if limb.startswith("arm") else "ankle"
     out = []
     for f, pose in keys:
         if start < f < end:
             x, y, z = pose[limb][part]
-            pose = {**pose, limb: {**pose[limb], part: (x, y, z + height * math.sin(math.pi * (f - start) / (end - start)) ** 2)}}
+            up = math.sin(math.pi * (f - start) / (end - start)) ** (1.2 if curl else 2)
+            moved = {part: (x, y, z + height * up)}
+            if drop:
+                hx, hy, hz = pose[limb]["hand"]
+                moved["hand"] = (hx, hy, hz - drop * up)
+            pose = {**pose, limb: {**pose[limb], **moved}}
+            if curl:
+                fist = "fist_" + limb[-1]
+                pose[fist] = pose.get(fist, 0.0) + curl * math.sqrt(up)
+                claw = "claw_mix_" + limb[-1]  # not a planted palm any more: the wrist keeps to the forearm
+                pose[claw] = pose.get(claw, 1.0) * (1.0 - 0.8 * math.sqrt(up))
         out.append((f, pose))
     return out
 
 
 def over_the_side(lies):
     keys = glide(on_the_back(lies, 22) + [(38, SIDE), (45, PROP), (52, LIFT), (58, SQUAT), (64, RISE), (FLOOR_FRAMES, UP)])
-    return picked_up(picked_up(keys, "arm_R", 22, 37, 0.07), "leg_R", 45, 52, 0.05)
+    return picked_up(picked_up(keys, "arm_R", 22, 41, 0.12, 0.14, 0.3), "leg_R", 45, 52, 0.05)
 
 
 def over_the_hand(lies):
     keys = glide(on_the_back(lies, 19) + [(37, SIT), (45, PROP), (51, LIFT), (57, SQUAT), (63, RISE), (69, SUNK), (FLOOR_FRAMES, UP)])
-    return picked_up(picked_up(keys, "arm_R", 19, 36, 0.04), "leg_R", 44, 51, 0.05)
+    return picked_up(picked_up(keys, "arm_R", 21, 40, 0.10, 0.2, 0.3), "leg_R", 44, 51, 0.05)
 
 
 def off_the_front(lies):
@@ -237,4 +251,4 @@ STEPPED = merged(swung(merged(SQUAT, hips=(0.03, -0.02, -0.40)), -118), leg_R=OT
 
 def turning_round(lies):
     keys = glide(on_the_back(lies, 17) + [(35, SIT), (42, PROP), (48, PIVOT), (54, TURNED), (60, STEPPED), (66, OTHER_RISE), (FLOOR_FRAMES, OTHER_UP)])
-    return picked_up(picked_up(keys, "arm_R", 17, 34, 0.04), "leg_R", 42, 48, 0.05)
+    return picked_up(picked_up(keys, "arm_R", 18, 36, 0.10, 0.2, 0.3), "leg_R", 42, 48, 0.05)
