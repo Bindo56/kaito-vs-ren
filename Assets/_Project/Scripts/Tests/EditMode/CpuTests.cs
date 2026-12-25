@@ -140,6 +140,147 @@ namespace ConceptHaus.Fighting.Tests
             Assert.Greater(punished, blocked * 80 / 100);
         }
 
+        /// <summary>The CPU practises its routes before the match; each must be good from at least throw range.</summary>
+        [Test]
+        public void EveryRoute_IsMeasured()
+        {
+            foreach (var data in new[] { Data(TestCharacters.Kaito, TestCharacters.Ren), Data(TestCharacters.Ren, TestCharacters.Kaito) })
+                foreach (var route in RouteBook.For(data, 0).Routes)
+                {
+                    Assert.GreaterOrEqual(route.MaxRange, Units.Cm(70), route.ToString());
+                    Assert.Greater(route.Damage, 0, route.ToString());
+                }
+        }
+
+        /// <summary>
+        /// Fair play: what the opponent does cannot change a single input before the level's reaction time has passed.
+        /// Two copies of a fight run side by side, and in one of them the opponent does something out of reach.
+        /// </summary>
+        [Test]
+        public void Cpu_NeverReactsBeforeItCanSee([Values(1, 3, 5, 8)] int level, [Values("DI", "jump", "236HP")] string surprise)
+        {
+            const int at = 20;
+            var data = Data(TestCharacters.Kaito, TestCharacters.Ren);
+            var profile = DifficultyProfile.ForLevel(level);
+            bool everDiffered = false;
+            int judged = 0;
+            for (uint seed = 1; seed <= 50; seed++)
+            {
+                SimHarness calm = new SimHarness(data.Rules, data.P1, data.P2), busy = new SimHarness(data.Rules, data.P1, data.P2);
+                calm.Place(-Units.Cm(220), Units.Cm(220));
+                busy.Place(-Units.Cm(220), Units.Cm(220));
+                CpuBrain a = new CpuBrain(data, 1, profile, seed), b = new CpuBrain(data, 1, profile, seed);
+                var moves = RouteBook.For(data, 0);
+                var hands = new InputScript();
+                hands.Begin(surprise == "jump" ? ConceptHaus.Fighting.AI.Step.Hold(9, 5) : ConceptHaus.Fighting.AI.Step.Press(moves.Find(surprise)));
+                uint rng = 1;
+                bool touched = false;
+                for (int t = 0; t < at + profile.ReactionFrames + 60; t++)
+                {
+                    // Being touched, or touching, is felt at once, so a fight that has made contact says nothing about the eyes any more.
+                    if (calm.P2.Action != busy.P2.Action || calm.P2.X != busy.P2.X || calm.P2.Hitstop != busy.P2.Hitstop || calm.P2.Health != busy.P2.Health || calm.P2.Move != busy.P2.Move)
+                    {
+                        if (t <= at + profile.ReactionFrames) touched = true;
+                        break;
+                    }
+                    InputFrame i1 = a.Tick(calm.State), i2 = b.Tick(busy.State);
+                    if (t <= at + profile.ReactionFrames) Assert.AreEqual(i1.Bits, i2.Bits, $"seed {seed}: answered {t - at} frames after the first input, '{a.Doing}' against '{b.Doing}'");
+                    else everDiffered |= i1.Bits != i2.Bits;
+                    calm.Step(InputFrame.Neutral, i1);
+                    busy.Step(t >= at && hands.Active ? hands.Next(busy.P1, busy.P2, data.P1, data.Rules.Config, ref rng, 0) : InputFrame.Neutral, i2);
+                }
+                if (!touched) judged++;
+            }
+            Assert.Greater(judged, 15, "fights that stayed out of touch long enough to judge");
+            if (level == 8) Assert.IsTrue(everDiffered, "the CPU never answered at all");
+        }
+
+        sealed class Tally
+        {
+            public int Matches, Ticks, Hits, Blocks, Together;
+            public readonly Dictionary<string, int> Uses = new Dictionary<string, int>();
+            public int this[string use] => Uses.TryGetValue(use, out int n) ? n : 0;
+            public void Add(string use) => Uses[use] = this[use] + 1;
+        }
+
+        /// <summary>Mirror matches of one level, counting what both sides did.</summary>
+        static Tally Watch(int level, int matches)
+        {
+            var tally = new Tally { Matches = matches };
+            var events = new SimEvents();
+            for (uint i = 0; i < matches; i++)
+            {
+                var data = Data(TestCharacters.Kaito, TestCharacters.Ren);
+                var s = GameState.Create(data.Rules, i + 1);
+                CpuBrain a = new CpuBrain(data, 0, DifficultyProfile.ForLevel(level), i * 2 + 1), b = new CpuBrain(data, 1, DifficultyProfile.ForLevel(level), i * 2 + 2);
+                for (int t = 0; t < 60 * 480 && s.Round.Phase != RoundPhase.MatchOver; t++)
+                {
+                    InputFrame i1 = a.Tick(s), i2 = b.Tick(s);
+                    events.Clear();
+                    Simulation.Step(ref s, i1, i2, data, events);
+                    tally.Ticks++;
+                    if (Units.Abs(s.P1.X - s.P2.X) < Units.Cm(90)) tally.Together++;
+                    for (int k = 0; k < events.Count; k++)
+                    {
+                        var e = events[k];
+                        if (e.Type == SimEventType.MoveStart) tally.Add(data.Character(e.Player).Moves[e.Value].Id);
+                        else tally.Add(e.Type.ToString());
+                    }
+                }
+            }
+            tally.Hits = tally["Hit"];
+            tally.Blocks = tally["Block"];
+            return tally;
+        }
+
+        /// <summary>The top level plays the whole game: every system comes up, attacks get blocked, and there is room between them.</summary>
+        [Test]
+        public void Level8_UsesTheWholeGame()
+        {
+            var t = Watch(8, 24);
+            TestContext.WriteLine($"{t.Ticks / 60 / t.Matches} s a match, {t.Hits} hits, {t.Blocks} blocks, {t.Together * 100 / t.Ticks}% close; " +
+                                  string.Join(", ", t.Uses.OrderByDescending(u => u.Value).Select(u => $"{u.Key} {u.Value}")));
+            foreach (var use in new[] { "Parry", "DriveRush", "DI", "Throw", "ThrowTech", "SuperStart", "ProjectileSpawn", "Jump", "DashForward", "DashBack" })
+                Assert.GreaterOrEqual(t[use], 6, use);
+            Assert.Greater(t["SA3"] + t["CA"], 0, "the big supers");
+            Assert.Greater(t["CA"], 0, "Critical Art");
+            Assert.Greater(t["623PP"] + t["236PP"] + t["214KK"], 6, "Overdrive");
+            Assert.Greater(t.Blocks * 4, t.Hits, "attacks are blocked too");
+            Assert.Less(t.Together * 100, t.Ticks * 60, "they do not stand on each other");
+            Assert.That(t.Ticks / 60 / t.Matches, Is.InRange(40, 150), "seconds a match");
+        }
+
+        /// <summary>The first level is for somebody who has never played: normals and walking, nothing else.</summary>
+        [Test]
+        public void Level1_KeepsItSimple()
+        {
+            var t = Watch(1, 6);
+            foreach (var use in new[] { "ProjectileSpawn", "DI", "Parry", "DriveRush", "SuperStart", "623HP", "Throw" }) Assert.AreEqual(0, t[use], use);
+            Assert.Greater(t.Hits, 0);
+        }
+
+        /// <summary>Somebody who only ever jumps in is found out: the high levels remember it and lean on the anti-air.</summary>
+        [Test]
+        public void Level8_FindsOutAJumper()
+        {
+            var data = Data(TestCharacters.Kaito, TestCharacters.Ren);
+            var sim = new SimHarness(data.Rules, data.P1, data.P2);
+            var cpu = new CpuBrain(data, 1, DifficultyProfile.ForLevel(8), 3);
+            int before = cpu.Habits.Lean(Habit.JumpsIn);
+            for (int t = 0; t < 60 * 20 && sim.State.Round.Phase == RoundPhase.Fight; t++) sim.Step(sim.P1Dir(9), cpu.Tick(sim.State));
+            Assert.Greater(cpu.Habits.Lean(Habit.JumpsIn), before);
+            Assert.Less(sim.P1.Health, sim.P2.Health);
+        }
+
+        [Test]
+        public void Ladder_EveryLevelBeatsTheOneBelow([Values(2, 3, 4, 5, 6, 7, 8)] int level)
+        {
+            var (wins, played, _) = Ladder(level, level - 1, 100);
+            TestContext.WriteLine($"level {level} won {wins}/{played}");
+            Assert.Greater(played, 85);
+            Assert.GreaterOrEqual(wins * 100, played * 55);
+        }
+
         static (int wins, int played, int maxComboLow) Ladder(int strong, int weak, int matches)
         {
             int wins = 0, played = 0, maxCombo = 0;
