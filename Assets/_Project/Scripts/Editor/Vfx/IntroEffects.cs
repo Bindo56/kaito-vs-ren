@@ -98,7 +98,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 var on = flame.GetComponent<VfxOnWay>();
                 on.way = foot.ToArray();
                 on.moving = true;
-                on.start = KickFrom + i;
+                on.start = KickFrom + i - 2.5f; // the point of the flame is thin: it runs a little ahead to touch the foot
                 on.reach = inner ? 1.9f : 2.7f;
             }
             var embers = FireEffects.Embers(root, foot[foot.Count - 1] + Vector3.down * 0.3f, 0.8f);

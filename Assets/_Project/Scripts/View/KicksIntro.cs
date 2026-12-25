@@ -24,7 +24,7 @@ namespace ConceptHaus.Fighting.View
         public override float KnockTime => ContactTime;
 
         /// <summary>Where the shins meet, and the paint of both with them.</summary>
-        public static readonly Vector3 CrossPoint = new Vector3(0f, 1.42f, 0f);
+        public static readonly Vector3 CrossPoint = new Vector3(0f, 1.50f, 0f);
 
         // ---------------------------------------------------------------- the fighters
 
@@ -43,7 +43,7 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Metres Ren walks in a second, by the steps of the clip on his own legs.</summary>
         const float Stroll = 0.0125f * Fps * 1.05f;
         /// <summary>How far apart they stand when the shins cross, and how far back each is thrown.</summary>
-        const float KaitoAt = -0.50f, RenAt = 0.504f, ThrownTo = 1.35f;
+        const float KaitoAt = -0.62f, RenAt = 0.624f, ThrownTo = 1.35f;
         /// <summary>Ren's depth in the kick, so that his shin lies on Kaito's and not in it.</summary>
         const float RenDeep = 0.10f;
         /// <summary>Under the floor, for a fighter who is not in the shot.</summary>
