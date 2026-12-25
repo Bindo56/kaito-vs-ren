@@ -108,7 +108,7 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>How thick a body is under the middle of the hips and round a knee, and a finger under its last joint, in metres.</summary>
-        const float HipsRound = 0.115f, KneeRound = 0.07f, FingerRound = 0.03f;
+        const float HipsRound = 0.145f, KneeRound = 0.07f, FingerRound = 0.03f;
         /// <summary>Furthest a lying body is raised, in metres.</summary>
         const float MaxRaise = 0.12f;
         static readonly HumanBodyBones[] LeftFingers = { HumanBodyBones.LeftHand, HumanBodyBones.LeftIndexDistal, HumanBodyBones.LeftMiddleDistal, HumanBodyBones.LeftRingDistal, HumanBodyBones.LeftLittleDistal },

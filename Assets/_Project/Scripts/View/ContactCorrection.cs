@@ -153,7 +153,7 @@ namespace ConceptHaus.Fighting.View
         const float DriveFrom = 0.02f, MaxDrive = 0.3f, LowGuardDrive = 0.08f;
 
         /// <summary>How much closer a punch that launches is drawn once it has landed, in metres.</summary>
-        const float LaunchDrive = 0.20f;
+        const float LaunchDrive = 0.24f;
 
         /// <summary>Share of its coming slide a victim struck at close range is already drawn into on contact.</summary>
         const float KnockShare = 0.45f;

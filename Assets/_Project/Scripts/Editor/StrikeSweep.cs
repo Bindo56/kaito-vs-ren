@@ -318,6 +318,8 @@ namespace ConceptHaus.Fighting.Editor
                 a.Render(_s.P1, _data.P1, _data.Rules.Config);
                 v.Render(_s.P2, _data.P2, _data.Rules.Config);
                 FighterView.Interact(a, v, _s, _data);
+                // measured without the shake of a hit, which goes to and fro by a few centimetres
+                v.transform.position -= FighterView.HitstopShake(_s.P2, FighterView.DefaultHitstopShake);
             }
 
             public Texture2D Play(Scenario s, StringBuilder csv, bool picture, string film)

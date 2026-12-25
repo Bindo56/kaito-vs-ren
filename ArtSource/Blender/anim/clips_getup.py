@@ -124,12 +124,17 @@ def glide(keys):
     return out
 
 
+def on_the_back(lies, until):
+    """Lies there for a moment. From here to sitting takes a third of a second: the trunk has to be seen rolling up."""
+    return [(lies, ON_BACK)] + ([(until, ON_BACK)] if until > lies else [])
+
+
 def over_the_side(lies):
-    return glide([(lies, ON_BACK), (28, ON_BACK), (36, SIDE), (43, PROP), (50, LIFT), (57, SQUAT), (64, RISE), (FLOOR_FRAMES, UP)])
+    return glide(on_the_back(lies, 22) + [(38, SIDE), (45, PROP), (52, LIFT), (58, SQUAT), (64, RISE), (FLOOR_FRAMES, UP)])
 
 
 def over_the_hand(lies):
-    return glide([(lies, ON_BACK), (25, ON_BACK), (33, SIT), (41, PROP), (48, LIFT), (54, SQUAT), (61, RISE), (68, SUNK), (FLOOR_FRAMES, UP)])
+    return glide(on_the_back(lies, 19) + [(37, SIT), (45, PROP), (51, LIFT), (57, SQUAT), (63, RISE), (69, SUNK), (FLOOR_FRAMES, UP)])
 
 
 def off_the_front(lies):
@@ -216,4 +221,4 @@ STEPPED = merged(swung(merged(SQUAT, hips=(0.03, -0.02, -0.40)), -118), leg_R=OT
 
 
 def turning_round(lies):
-    return glide([(lies, ON_BACK), (24, ON_BACK), (32, SIT), (39, PROP), (46, PIVOT), (53, TURNED), (59, STEPPED), (65, OTHER_RISE), (FLOOR_FRAMES, OTHER_UP)])
+    return glide(on_the_back(lies, 17) + [(35, SIT), (42, PROP), (48, PIVOT), (54, TURNED), (60, STEPPED), (66, OTHER_RISE), (FLOOR_FRAMES, OTHER_UP)])
