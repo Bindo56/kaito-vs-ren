@@ -126,6 +126,8 @@ namespace ConceptHaus.Fighting.Data
         [Header("Rounds")]
         public int roundReadyFrames = 90;
         public int roundEndFrames = 150;
+        [Tooltip("Time for the winner of the match to enter a finisher. 0 for a match without finishers.")]
+        [Range(0, 600)] public int finishWindowFrames = 300;
         public int roundTimerCounts = 99;
         public int framesPerTimerCount = 60;
         public int roundsToWin = 2;
@@ -272,6 +274,7 @@ namespace ConceptHaus.Fighting.Data
             BackDashThrowInvulnFrames = backDashThrowInvulnFrames,
             RoundReadyFrames = roundReadyFrames,
             RoundEndFrames = roundEndFrames,
+            FinishWindowFrames = finishWindowFrames,
             RoundTimerCounts = roundTimerCounts,
             FramesPerTimerCount = framesPerTimerCount,
             RoundsToWin = roundsToWin,

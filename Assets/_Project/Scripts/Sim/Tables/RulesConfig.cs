@@ -122,6 +122,8 @@ namespace ConceptHaus.Fighting.Sim
         // Rounds
         public int RoundReadyFrames;
         public int RoundEndFrames;
+        /// <summary>Time for the winner of the match to enter a finisher. 0 for a match without finishers.</summary>
+        public int FinishWindowFrames;
         public int RoundTimerCounts;
         public int FramesPerTimerCount;
         public int RoundsToWin;
@@ -261,6 +263,7 @@ namespace ConceptHaus.Fighting.Sim
 
             RoundReadyFrames = 90,
             RoundEndFrames = 150,
+            FinishWindowFrames = 300,
             RoundTimerCounts = 99,
             FramesPerTimerCount = 60,
             RoundsToWin = 2,

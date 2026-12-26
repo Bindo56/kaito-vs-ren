@@ -93,6 +93,7 @@ namespace ConceptHaus.Fighting.Sim
                 case ActionId.AirHit:   // Movement lands it
                 case ActionId.Thrown:   // Throws runs it
                 case ActionId.KO:
+                case ActionId.Dazed:
                     break;
 
                 default:
@@ -151,6 +152,13 @@ namespace ConceptHaus.Fighting.Sim
             f.ResetCombo();
             f.Flags &= ~(FighterFlags.KnockdownOnLanding | FighterFlags.DriveRushBonus | FighterFlags.DriveRushScaling |
                          FighterFlags.Parried);
+
+            if (f.Health <= 0)
+            {
+                // beaten in the last round, but on their feet
+                f.Start(ActionId.Dazed);
+                return;
+            }
 
             switch (f.Buffered)
             {

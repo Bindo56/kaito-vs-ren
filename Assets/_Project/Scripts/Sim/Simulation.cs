@@ -29,7 +29,7 @@ namespace ConceptHaus.Fighting.Sim
             }
             if (s.P1.ActionId == ActionId.Thrown || s.P2.ActionId == ActionId.Thrown) s.Slow = default; // an escape needs every tick
             bool advances = s.Slow.Tick(s.P1.Hitstop > 0 || s.P2.Hitstop > 0);
-            RoundLogic.PreTick(ref s, ref p1, ref p2, rules.Config);
+            RoundLogic.PreTick(ref s, ref p1, ref p2, data);
             s.P1.Input.Push(p1);
             s.P2.Input.Push(p2);
             if (!advances)
@@ -65,7 +65,7 @@ namespace ConceptHaus.Fighting.Sim
             MarkLanding(ref s.P2, s.P1);
             HitResolver.Run(ref s, data, events);
             Positioning.UpdateFacing(ref s.P1, ref s.P2);
-            RoundLogic.PostTick(ref s, rules.Config, events);
+            RoundLogic.PostTick(ref s, data, events);
         }
 
         /// <summary>Notes how close a fighter came down out of a jump attack or a hit in the air, for drawing its landing. Nothing in the sim reads it.</summary>

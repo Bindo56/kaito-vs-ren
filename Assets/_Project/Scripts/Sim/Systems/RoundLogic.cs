@@ -2,7 +2,7 @@ namespace ConceptHaus.Fighting.Sim
 {
     /// <summary>
     /// Round flow inside the sim: Ready (inputs ignored), Fight with the timer, KO / Time Over play-out,
-    /// best of N, and a restart when Start is pressed after the match.
+    /// best of N, the finisher after the K.O. that decides the match, and a restart when Start is pressed after the match.
     /// </summary>
     public static class RoundLogic
     {
@@ -31,13 +31,15 @@ namespace ConceptHaus.Fighting.Sim
         }
 
         /// <summary>Before the fighters act: masks inputs outside the Fight phase and handles restart.</summary>
-        public static void PreTick(ref GameState s, ref InputFrame p1, ref InputFrame p2, in RulesConfig c)
+        public static void PreTick(ref GameState s, ref InputFrame p1, ref InputFrame p2, SimData data)
         {
+            var c = data.Rules.Config;
             if (s.Round.Phase == RoundPhase.MatchOver && (p1.Has(InputBits.Start) || p2.Has(InputBits.Start)))
             {
                 StartMatch(ref s, c);
             }
 
+            if (s.Round.Phase == RoundPhase.Finish) ReadFinisher(ref s, p1, p2, data);
             if (s.Round.Phase != RoundPhase.Fight)
             {
                 p1 = InputFrame.Neutral;
@@ -46,8 +48,9 @@ namespace ConceptHaus.Fighting.Sim
         }
 
         /// <summary>After hits are applied: timer, KO and time-over checks, phase changes.</summary>
-        public static void PostTick(ref GameState s, in RulesConfig c, SimEvents events)
+        public static void PostTick(ref GameState s, SimData data, SimEvents events)
         {
+            var c = data.Rules.Config;
             ref var r = ref s.Round;
             r.PhaseFrame++;
             switch (r.Phase)
@@ -69,6 +72,7 @@ namespace ConceptHaus.Fighting.Sim
                         r.Phase = RoundPhase.KO;
                         r.PhaseFrame = 0;
                         events.Add(SimEventType.KO, p1Down ? 0 : 1, s.Frame);
+                        if (EndsInFinish(s, data)) KeepUp(ref Loser(ref s), c);
                         break;
                     }
                     if (r.Timer > 0) r.Timer--;
@@ -85,9 +89,97 @@ namespace ConceptHaus.Fighting.Sim
                 case RoundPhase.TimeOver:
                     // the pause of the last blow comes on top: the fall and the pose after it keep their time
                     if (s.P1.Hitstop > 0 || s.P2.Hitstop > 0) r.PhaseFrame--;
+                    if (EndsInFinish(s, data))
+                    {
+                        KeepUp(ref Loser(ref s), c);
+                        if (r.PhaseFrame >= FinishDelay && ReadyToFinish(ref s) || r.PhaseFrame >= LongestWait)
+                        {
+                            r.Phase = RoundPhase.Finish;
+                            r.PhaseFrame = 0;
+                            r.FinishInput = default;
+                        }
+                        break;
+                    }
                     if (r.PhaseFrame >= c.RoundEndFrames) EndRound(ref s, c, events);
                     break;
+
+                case RoundPhase.Finish:
+                    if (r.PhaseFrame < c.FinishWindowFrames) break;
+                    // nothing was entered: the loser goes down by themselves
+                    ref var loser = ref Loser(ref s);
+                    HitResolver.KnockOut(ref loser, -loser.Facing);
+                    loser.HitZone = HitZone.Head;
+                    EndRound(ref s, c, events);
+                    break;
+
+                case RoundPhase.Finisher:
+                    if (r.PhaseFrame >= Finishers.Get(r.Finisher).Frames) EndRound(ref s, c, events);
+                    break;
             }
+        }
+
+        // ------------------------------------------------------------------ finishers
+
+        /// <summary>Fight frames between the K.O. and the time for a finisher, at least and at most.</summary>
+        const int FinishDelay = 75, LongestWait = 420;
+
+        /// <summary>This K.O. has decided the match for one fighter, who has a finisher to end it with.</summary>
+        public static bool EndsInFinish(in GameState s, SimData data)
+        {
+            var r = s.Round;
+            var c = data.Rules.Config;
+            if (r.Phase != RoundPhase.KO || c.FinishWindowFrames <= 0) return false;
+            if (r.LastWinner is 1 or 2 && (r.LastWinner == 1 ? s.P1.Health : s.P2.Health) <= 0) return false; // hit by something still on its way
+            if (r.LastWinner == 1) return r.P1Wins + 1 >= c.RoundsToWin && Finishers.Has(data.P1.Name);
+            return r.LastWinner == 2 && r.P2Wins + 1 >= c.RoundsToWin && Finishers.Has(data.P2.Name);
+        }
+
+        static ref FighterState Loser(ref GameState s) => ref GameState.Fighter(ref s, s.Round.LastWinner == 1 ? 1 : 0);
+        static ref FighterState Winner(ref GameState s) => ref GameState.Fighter(ref s, s.Round.LastWinner == 1 ? 0 : 1);
+
+        /// <summary>
+        /// The blow that decides the match does not put the loser down for good: hit on their feet they stagger and stay up, and out
+        /// of the air or a throw they fall and get up once more. Asked every frame, as the rest of a super may still hit them.
+        /// </summary>
+        static void KeepUp(ref FighterState v, in RulesConfig c)
+        {
+            if (v.ActionId != ActionId.KO) return;
+            if (!v.Airborne)
+            {
+                v.Start(ActionId.Knockdown);
+                v.Stun = (short)c.KnockdownFrames;
+            }
+            else if (v.Y <= 1)
+            {
+                int away = v.VelX != 0 ? Units.Sign(v.VelX) : -v.Facing;
+                v.Start(ActionId.Hitstun);
+                v.Stun = StaggerFrames;
+                v.HitHeavy = true;
+                v.Flags &= ~(FighterFlags.Airborne | FighterFlags.KnockdownOnLanding);
+                v.Y = v.VelX = v.VelY = 0;
+                v.Pushback = Units.Cm(35);
+                v.PushDir = (sbyte)away;
+            }
+            else v.Start(ActionId.AirHit);
+        }
+
+        const short StaggerFrames = 34;
+
+        static bool ReadyToFinish(ref GameState s)
+        {
+            ref var winner = ref Winner(ref s);
+            return Loser(ref s).ActionId == ActionId.Dazed && winner.ActionId.IsNeutral() && !winner.Airborne;
+        }
+
+        static void ReadFinisher(ref GameState s, InputFrame p1, InputFrame p2, SimData data)
+        {
+            ref var r = ref s.Round;
+            r.FinishInput.Push(r.LastWinner == 1 ? p1 : p2);
+            var id = Finishers.Read(ref r.FinishInput, Winner(ref s).Facing, data.Character(r.LastWinner - 1).Name);
+            if (id == FinisherId.None) return;
+            r.Finisher = id;
+            r.Phase = RoundPhase.Finisher;
+            r.PhaseFrame = 0;
         }
 
         static void EndRound(ref GameState s, in RulesConfig c, SimEvents events)

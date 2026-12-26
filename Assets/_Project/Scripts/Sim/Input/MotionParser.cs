@@ -19,6 +19,7 @@ namespace ConceptHaus.Fighting.Sim
         static readonly ushort[] DownDownSteps = { N2, NotDown, N2 };
         static readonly ushort[] DoubleQcf = { N2, N3, N6, N2, N3, N6 };
         static readonly ushort[] DoubleQcb = { N2, N1, N4, N2, N1, N4 };
+        static readonly ushort[] DownForward = { N2, N6 };
         static readonly ushort[] Forward = { N6, N5, N6 };
         static readonly ushort[] Back = { N4, N5, N4 };
 
@@ -64,6 +65,14 @@ namespace ConceptHaus.Fighting.Sim
                 default: return false;
             }
         }
+
+        /// <summary>
+        /// The same motion for a moment without hurry: down, down with the stick let go in between, or down and then forward,
+        /// with or without the diagonal. Every other motion as in <see cref="Has"/>.
+        /// </summary>
+        public static bool Taps(ref InputHistory h, int facing, Motion motion, int window, int buttonWindow) =>
+            motion == Motion.QuarterCircleForward ? Match(ref h, facing, DownForward, window, buttonWindow)
+                : Has(ref h, facing, motion, window, window, buttonWindow);
 
         /// <summary>
         /// Dash taps (66 / 44): the second tap must land on the newest frame, so a held direction

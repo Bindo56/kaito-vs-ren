@@ -112,7 +112,7 @@ namespace ConceptHaus.Fighting.Sim
             h.Add(c.SlowRoundEndPercent); h.Add(c.SlowRoundEndFrames);
             h.Add(c.SlowEaseFrames); h.Add(c.SlowFarDistance);
             h.Add(c.JuggleGravity); h.Add(c.KnockdownFrames); h.Add(c.ThrowTechFrames); h.Add(c.ThrowTechPushback);
-            h.Add(c.ThrowHoldFrames); h.Add(c.BackDashThrowInvulnFrames); h.Add(c.RoundReadyFrames); h.Add(c.RoundEndFrames);
+            h.Add(c.ThrowHoldFrames); h.Add(c.BackDashThrowInvulnFrames); h.Add(c.RoundReadyFrames); h.Add(c.RoundEndFrames); h.Add(c.FinishWindowFrames);
             h.Add(c.RoundTimerCounts); h.Add(c.FramesPerTimerCount); h.Add(c.RoundsToWin);
             h.Add(c.SuperFreezeFrames); h.Add(c.CriticalArtFreezeFrames);
             h.Add(c.InputBufferFrames); h.Add(c.MotionWindow); h.Add(c.SuperMotionWindow);

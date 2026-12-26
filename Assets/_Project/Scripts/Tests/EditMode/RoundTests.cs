@@ -75,6 +75,8 @@ namespace ConceptHaus.Fighting.Tests
                 _state.P2.Health = 0;
                 Step(1 + C.RoundEndFrames);
             }
+            Assert.AreEqual(RoundPhase.Finish, _state.Round.Phase, "time for a finisher first (FinisherTests)");
+            Step(C.FinishWindowFrames);
             Assert.AreEqual(RoundPhase.MatchOver, _state.Round.Phase);
             Assert.AreEqual(1, _state.Round.MatchWinner);
 

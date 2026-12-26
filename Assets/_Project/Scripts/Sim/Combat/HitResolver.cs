@@ -466,7 +466,7 @@ namespace ConceptHaus.Fighting.Sim
             a.Hitstop = (byte)Units.Max(a.Hitstop, shared);
         }
 
-        static void KnockOut(ref FighterState v, int away)
+        internal static void KnockOut(ref FighterState v, int away)
         {
             v.Start(ActionId.KO);
             v.Flags |= FighterFlags.Airborne | FighterFlags.KnockdownOnLanding;

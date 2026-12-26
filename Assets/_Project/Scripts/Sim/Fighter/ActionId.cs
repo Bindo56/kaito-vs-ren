@@ -32,6 +32,7 @@ namespace ConceptHaus.Fighting.Sim
         KO,
         Crumple,        // slow collapse after a Punish Counter Drive Impact, or Burnout stun
         WallSplat,      // pinned to the wall by a Drive Impact, then falls
+        Dazed,          // beaten but still standing, while the winner may enter a finisher
 
         FirstMove = 64,
     }
@@ -43,7 +44,7 @@ namespace ConceptHaus.Fighting.Sim
             a == ActionId.Stand || a == ActionId.Crouch || a == ActionId.WalkForward || a == ActionId.WalkBack;
 
         /// <summary>Facing only updates in these actions, so cross-ups and side switches mid-move behave.</summary>
-        public static bool CanTurn(this ActionId a) => a.IsNeutral() || a == ActionId.Landing;
+        public static bool CanTurn(this ActionId a) => a.IsNeutral() || a == ActionId.Landing || a == ActionId.Dazed;
 
         public static bool IsMove(this ActionId a) => a >= ActionId.FirstMove;
 

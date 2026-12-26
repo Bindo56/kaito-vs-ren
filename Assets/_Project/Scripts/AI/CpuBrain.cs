@@ -98,7 +98,7 @@ namespace ConceptHaus.Fighting.AI
             if (now.Round.Phase != RoundPhase.Fight)
             {
                 Rest(now);
-                return InputFrame.Neutral;
+                return now.Round.Phase == RoundPhase.Finish && now.Round.LastWinner == _player + 1 ? EnterFinisher(now) : InputFrame.Neutral;
             }
             _history[_ticks % HistorySize] = now;
             _ticks++;
@@ -134,6 +134,23 @@ namespace ConceptHaus.Fighting.AI
             _cancelJudged = false;
             _inReaction = false;
             return Act(seen, self, foe, foeNow, distance);
+        }
+
+        /// <summary>Frames it looks at the beaten opponent before it enters a finisher.</summary>
+        const int FinishPause = 70;
+
+        /// <summary>It won the match: one of its finishers, by the clock of the last round, so that it is not always the same one.</summary>
+        InputFrame EnterFinisher(in GameState now)
+        {
+            string name = _data.Character(_player).Name;
+            int count = 0;
+            foreach (var f in Finishers.All) if (f.Character == name) count++;
+            if (count == 0) return InputFrame.Neutral;
+            int pick = now.Round.Timer % count;
+            foreach (var f in Finishers.All)
+                if (f.Character == name && pick-- == 0)
+                    return Finishers.Entry(f, now.Round.PhaseFrame - FinishPause, (_player == 0 ? now.P1 : now.P2).Facing);
+            return InputFrame.Neutral;
         }
 
         /// <summary>Between rounds: forget the moment, keep what was learned until a new match starts.</summary>
