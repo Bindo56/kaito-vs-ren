@@ -114,10 +114,7 @@ namespace ConceptHaus.Fighting.Game
             var go = new GameObject("Button " + text, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             ((RectTransform)go.transform).sizeDelta = new Vector2(width, height);
-            var plate = go.AddComponent<Image>();
-            plate.color = new Color(MenuArt.Ink.r, MenuArt.Ink.g, MenuArt.Ink.b, 0.98f);
-            Slant.Add(plate, 0.12f);
-            var button = Painted(go, new Vector2(34f, 14f));
+            var button = Painted(go, new Vector2(10f, 6f), MenuArt.Ink, width < height * 4f ? "Brush_Short" : "Brush");
             button.onClick.AddListener(() => onClick?.Invoke());
 
             var label = Label(go.transform, text, 34, Ink, width, height);
@@ -130,21 +127,21 @@ namespace ConceptHaus.Fighting.Game
 
         /// <summary>Makes an object a button that gets a stroke of red paint behind it while the cursor is on it.</summary>
         /// <param name="over">How far the paint reaches past the object on each side.</param>
-        public static Button Painted(GameObject go, Vector2 over)
+        public static Button Painted(GameObject go, Vector2 over, Color? rest = null, string brush = "Brush")
         {
-            var paint = Part(go.transform, "Paint", MenuArt.Get("Brush"), Color.white);
+            var paint = Part(go.transform, "Paint", MenuArt.Get(brush), Color.white);
             paint.rectTransform.anchorMin = Vector2.zero;
             paint.rectTransform.anchorMax = Vector2.one;
             paint.rectTransform.offsetMin = -over;
             paint.rectTransform.offsetMax = over;
             paint.raycastTarget = true;
-            var clear = new Color(MenuArt.Red.r, MenuArt.Red.g, MenuArt.Red.b, 0f);
-            paint.canvasRenderer.SetColor(clear); // before the button fades it from what it finds
+            var idle = rest ?? new Color(MenuArt.Red.r, MenuArt.Red.g, MenuArt.Red.b, 0f);
+            paint.canvasRenderer.SetColor(idle); // before the button fades it from what it finds
             var button = go.AddComponent<Button>();
             button.transition = Selectable.Transition.None; // it starts on the object's own picture, which must keep its colour
             var colors = button.colors;
-            colors.normalColor = clear;
-            colors.disabledColor = clear;
+            colors.normalColor = idle;
+            colors.disabledColor = idle;
             colors.highlightedColor = MenuArt.Red;
             colors.selectedColor = MenuArt.Red;
             colors.pressedColor = new Color(1f, 0.45f, 0.1f);
