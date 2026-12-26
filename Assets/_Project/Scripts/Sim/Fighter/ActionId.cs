@@ -32,7 +32,7 @@ namespace ConceptHaus.Fighting.Sim
         KO,
         Crumple,        // slow collapse after a Punish Counter Drive Impact, or Burnout stun
         WallSplat,      // pinned to the wall by a Drive Impact, then falls
-        Dazed,          // beaten but still standing, while the winner may enter a finisher
+        Dazed,          // beaten and down on one knee, while the winner may enter a finisher
 
         FirstMove = 64,
     }

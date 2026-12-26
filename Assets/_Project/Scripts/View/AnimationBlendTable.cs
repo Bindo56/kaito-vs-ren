@@ -157,6 +157,10 @@ namespace ConceptHaus.Fighting.View
                 new KeyRule(FighterAnimationSet.Keys.KnockdownLand, FighterAnimationSet.Keys.Idle, 0),
                 new KeyRule(FighterAnimationSet.Keys.KnockdownSlump, FighterAnimationSet.Keys.Idle, 0),
                 new KeyRule(FighterAnimationSet.Keys.KnockdownWall, FighterAnimationSet.Keys.Idle, 0),
+                // The legs give way out of the stance, and the loop goes on in the very pose the drop ends in.
+                new KeyRule(FighterAnimationSet.Keys.DazedDrop, FighterAnimationSet.Keys.Dazed, 0),
+                new KeyRule("", FighterAnimationSet.Keys.DazedDrop, 6),
+                new KeyRule(FighterAnimationSet.Keys.Dazed, FighterAnimationSet.Keys.KOSlump, 8),
                 // An escape is no hit: the hands leave the grip and push off.
                 new KeyRule("", FighterAnimationSet.Keys.ThrowTech, 5),
                 // Out of a juggle onto the floor: no new hit, so it flows.
@@ -301,11 +305,13 @@ namespace ConceptHaus.Fighting.View
                 case FighterAnimationSet.Keys.KOBody:
                 case FighterAnimationSet.Keys.KOLeg:
                 case FighterAnimationSet.Keys.KOLand:
+                case FighterAnimationSet.Keys.KOSlump:
                 case FighterAnimationSet.Keys.Thrown:
                 case FighterAnimationSet.Keys.ThrowTech:
                 case FighterAnimationSet.Keys.KO:
                 case FighterAnimationSet.Keys.Crumple:
                 case FighterAnimationSet.Keys.WallSplat:
+                case FighterAnimationSet.Keys.DazedDrop:
                 case FighterAnimationSet.Keys.Dazed:
                     return BlendCategory.Reaction;
                 case FighterAnimationSet.Keys.WalkIn:
@@ -315,6 +321,7 @@ namespace ConceptHaus.Fighting.View
                 case FighterAnimationSet.Keys.FinishFreeze:
                 case FighterAnimationSet.Keys.FinishDrown:
                 case FighterAnimationSet.Keys.FinishCoal:
+                case FighterAnimationSet.Keys.FinishLift:
                 case FighterAnimationSet.Keys.FinishBreath:
                 case FighterAnimationSet.Keys.FinishTide:
                 case FighterAnimationSet.Keys.FinishTouch:

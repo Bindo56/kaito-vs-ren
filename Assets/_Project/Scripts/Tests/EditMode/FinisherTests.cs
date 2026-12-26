@@ -1,5 +1,6 @@
 using ConceptHaus.Fighting.AI;
 using ConceptHaus.Fighting.Sim;
+using ConceptHaus.Fighting.View;
 using NUnit.Framework;
 
 namespace ConceptHaus.Fighting.Tests
@@ -73,7 +74,18 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(FinisherId.None, Round.Finisher);
             _h.Step(60);
             Assert.AreEqual(ActionId.KO, _h.P2.ActionId);
+            Assert.AreEqual(HitZone.Slumped, _h.P2.HitZone, "off the knee, on the face");
             Assert.IsFalse(_h.P2.Airborne);
+        }
+
+        [Test]
+        public void TheTimeForTheCommandBegins_WhenTheLoserIsOnTheKnee()
+        {
+            Start();
+            Beat();
+            Assert.AreEqual(RoundPhase.Finish, Round.Phase);
+            Assert.Greater(_h.P2.ActionFrame, RoundLogic.KneelFrames);
+            Assert.AreEqual(FighterAnimationSet.Keys.Dazed, FighterAnimator.KeyFor(_h.P2, _h.Data.P2));
         }
 
         [TestCase(FinisherId.WashedAway)]

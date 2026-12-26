@@ -47,7 +47,7 @@ namespace ConceptHaus.Fighting.Game
         string _p1Name = "KAITO", _p2Name = "REN", _p1Tag = "", _p2Tag = "";
         FightTextBoard _text;
         int _calledRound;
-        RectTransform _finish, _finishTime;
+        RectTransform _finish, _finishBar, _finishTime;
         Text[] _finishLines;
         int _finishFor = -1;
         string _roundText;
@@ -233,20 +233,20 @@ namespace ConceptHaus.Fighting.Game
             UpdateCall(s, c);
         }
 
-        const float FinishRow = 62f, FinishWidth = 760f, FinishTimeHeight = 8f;
+        const float FinishRow = 52f, FinishCell = 590f, FinishTimeHeight = 8f;
 
-        /// <summary>The commands of the winner's finishers and the time that is left for them, low in the middle.</summary>
+        /// <summary>The commands of the winner's finishers and the time that is left for them: one line below the feet, clear of the one on the knee.</summary>
         void BuildFinish(Transform canvas)
         {
-            _finish = Box(canvas, "Finish", new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(FinishWidth, 200f), new Color(0.03f, 0.03f, 0.05f, 0.92f), new Vector2(0.5f, 0f));
-            var time = Box(_finish, "Time", new Vector2(0.5f, 0f), Vector2.zero, new Vector2(FinishWidth, FinishTimeHeight), Empty, new Vector2(0.5f, 0f));
-            _finishTime = Fill(time, "Left", UiKit.Accent, true);
+            _finish = Box(canvas, "Finish", new Vector2(0.5f, 0f), new Vector2(0f, 84f), new Vector2(FinishCell, FinishRow + FinishTimeHeight), new Color(0.03f, 0.03f, 0.05f, 0.92f), new Vector2(0.5f, 0f));
+            _finishBar = Box(_finish, "Time", new Vector2(0.5f, 0f), Vector2.zero, new Vector2(FinishCell, FinishTimeHeight), Empty, new Vector2(0.5f, 0f));
+            _finishTime = Fill(_finishBar, "Left", UiKit.Accent, true);
             _finishLines = new Text[4];
             for (int i = 0; i < _finishLines.Length; i++)
             {
                 bool name = i % 2 == 0;
-                _finishLines[i] = Text(_finish, "", 34, name ? UiKit.Accent : UiKit.Ink, name ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
-                Place(_finishLines[i].rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -8f - i / 2 * FinishRow), new Vector2(FinishWidth - 2f * CardPadding, FinishRow), new Vector2(0.5f, 1f));
+                _finishLines[i] = Text(_finish, "", 28, name ? UiKit.Accent : UiKit.Ink, name ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+                Place(_finishLines[i].rectTransform, new Vector2(0f, 1f), new Vector2(i / 2 * FinishCell + CardPadding, 0f), new Vector2(FinishCell - 2f * CardPadding, FinishRow), new Vector2(0f, 1f));
             }
             _finish.gameObject.SetActive(false);
         }
@@ -271,7 +271,8 @@ namespace ConceptHaus.Fighting.Game
                 row++;
             }
             for (int i = 0; i < _finishLines.Length; i++) _finishLines[i].gameObject.SetActive(i / 2 < row);
-            _finish.sizeDelta = new Vector2(FinishWidth, row * FinishRow + 16f + FinishTimeHeight);
+            _finish.sizeDelta = new Vector2(row * FinishCell, FinishRow + FinishTimeHeight);
+            _finishBar.sizeDelta = new Vector2(row * FinishCell, FinishTimeHeight);
         }
 
         /// <summary>A finisher's command as it is entered on this side.</summary>

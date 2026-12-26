@@ -125,6 +125,8 @@ namespace ConceptHaus.Fighting.View
             public const string KOBody = "KOBody";
             public const string KOLeg = "KOLeg";
             public const string KOLand = "KOLand";
+            /// <summary>Off the knee and on the face, when nobody entered a finisher.</summary>
+            public const string KOSlump = "KOSlump";
             public const string Parry = "Parry";
             public const string ParryRecovery = "ParryRecovery";
             public const string DriveRush = "DriveRush";
@@ -138,12 +140,14 @@ namespace ConceptHaus.Fighting.View
             public const string Intro2 = "Intro2";
             /// <summary>Victory pose for the match winner, sampled by time once the deciding round is won.</summary>
             public const string Win = "Win";
-            /// <summary>On their feet after the K.O. that decides the match, waiting for the finisher.</summary>
+            /// <summary>After the K.O. that decides the match: the legs give way, and down on one knee they wait for the finisher.</summary>
+            public const string DazedDrop = "DazedDrop";
             public const string Dazed = "Dazed";
             // The finishers, sampled by time (View/Finishers): the loser's and the winner's part in them.
             public const string FinishFreeze = "FinishFreeze";
             public const string FinishDrown = "FinishDrown";
             public const string FinishCoal = "FinishCoal";
+            public const string FinishLift = "FinishLift";
             public const string FinishBreath = "FinishBreath";
             public const string FinishTide = "FinishTide";
             public const string FinishTouch = "FinishTouch";
@@ -159,8 +163,8 @@ namespace ConceptHaus.Fighting.View
                 BlockCrouchLight, BlockCrouchHeavy, BlockLowLight, BlockLowHeavy,
                 AirHit, AirHitBody, AirHitLeg, Knockdown, KnockdownBody, KnockdownLeg, KnockdownLand, KnockdownSlump, KnockdownWall, KnockdownTurn,
                 Thrown, ThrowHold, BackThrowHold, ThrowVictim, BackThrowVictim, ThrowTech,
-                KO, KOBody, KOLeg, KOLand, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Intro2, Win,
-                Dazed, FinishFreeze, FinishDrown, FinishCoal, FinishBreath, FinishTide, FinishTouch, FinishFire,
+                KO, KOBody, KOLeg, KOLand, KOSlump, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Intro2, Win,
+                DazedDrop, Dazed, FinishFreeze, FinishDrown, FinishCoal, FinishLift, FinishBreath, FinishTide, FinishTouch, FinishFire,
             };
 
             /// <summary>Loops by default: everything else plays once over the action.</summary>

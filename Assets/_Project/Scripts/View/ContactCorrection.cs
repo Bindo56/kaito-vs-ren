@@ -188,9 +188,10 @@ namespace ConceptHaus.Fighting.View
         /// </summary>
         public static float Slump(in FighterState f, in FighterState other)
         {
-            if (f.ActionId != ActionId.Knockdown || f.HitZone != HitZone.Slumped || (other.X - f.X) * f.Facing <= 0) return 0f;
+            bool stays = f.ActionId == ActionId.KO;
+            if (!stays && f.ActionId != ActionId.Knockdown || f.HitZone != HitZone.Slumped || (other.X - f.X) * f.Facing <= 0) return 0f;
             float missing = Mathf.Clamp(SlumpRoom - Mathf.Abs(SimSpace.ToMeters(f.X - other.X)), 0f, MaxSlump);
-            return missing * Smooth(Mathf.Clamp01(f.ActionFrame / (float)SlumpFrames)) * (1f - Smooth(Mathf.Clamp01((f.ActionFrame - SlumpBackFrom) / (float)(SlumpBackTo - SlumpBackFrom))));
+            return missing * Smooth(Mathf.Clamp01(f.ActionFrame / (float)SlumpFrames)) * (stays ? 1f : 1f - Smooth(Mathf.Clamp01((f.ActionFrame - SlumpBackFrom) / (float)(SlumpBackTo - SlumpBackFrom))));
         }
 
         /// <summary>The knock this move's first hit will give from here, so the attacker's step can count on it.</summary>

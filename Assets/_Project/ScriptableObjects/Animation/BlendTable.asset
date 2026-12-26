@@ -138,3 +138,12 @@ MonoBehaviour:
   - from: KnockdownWall
     to: Idle
     frames: 0
+  - from: DazedDrop
+    to: Dazed
+    frames: 0
+  - from: 
+    to: DazedDrop
+    frames: 6
+  - from: Dazed
+    to: KOSlump
+    frames: 8

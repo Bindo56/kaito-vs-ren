@@ -341,7 +341,7 @@ namespace ConceptHaus.Fighting.View
             if (_animator == null) return;
             var id = f.ActionId;
             // a fall ends and a launch begins in the air, a hand's breadth above the floor, and reaches down to it
-            bool falls = id == ActionId.Knockdown || id == ActionId.KO || id == ActionId.Crumple || id == ActionId.AirHit || id == ActionId.WallSplat;
+            bool falls = id == ActionId.Knockdown || id == ActionId.KO || id == ActionId.Crumple || id == ActionId.AirHit || id == ActionId.WallSplat || id == ActionId.Dazed;
             if (!falls && (!HoldsItself(f) && id != ActionId.ThrowHold && id != ActionId.Thrown || f.Airborne || f.Y != 0)) return;
             float floor = transform.position.y - SimSpace.ToMeters(f.Y);
             var scale = transform.localScale;

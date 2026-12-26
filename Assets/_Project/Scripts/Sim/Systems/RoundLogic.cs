@@ -107,8 +107,8 @@ namespace ConceptHaus.Fighting.Sim
                     if (r.PhaseFrame < c.FinishWindowFrames) break;
                     // nothing was entered: the loser goes down by themselves
                     ref var loser = ref Loser(ref s);
-                    HitResolver.KnockOut(ref loser, -loser.Facing);
-                    loser.HitZone = HitZone.Head;
+                    loser.Start(ActionId.KO);
+                    loser.HitZone = HitZone.Slumped;
                     EndRound(ref s, c, events);
                     break;
 
@@ -122,6 +122,8 @@ namespace ConceptHaus.Fighting.Sim
 
         /// <summary>Fight frames between the K.O. and the time for a finisher, at least and at most.</summary>
         const int FinishDelay = 75, LongestWait = 420;
+        /// <summary>Frames it takes the beaten fighter to drop on one knee.</summary>
+        public const int KneelFrames = 40;
 
         /// <summary>This K.O. has decided the match for one fighter, who has a finisher to end it with.</summary>
         public static bool EndsInFinish(in GameState s, SimData data)
@@ -168,7 +170,7 @@ namespace ConceptHaus.Fighting.Sim
         static bool ReadyToFinish(ref GameState s)
         {
             ref var winner = ref Winner(ref s);
-            return Loser(ref s).ActionId == ActionId.Dazed && winner.ActionId.IsNeutral() && !winner.Airborne;
+            return Loser(ref s).ActionId == ActionId.Dazed && Loser(ref s).ActionFrame > KneelFrames && winner.ActionId.IsNeutral() && !winner.Airborne;
         }
 
         static void ReadFinisher(ref GameState s, InputFrame p1, InputFrame p2, SimData data)

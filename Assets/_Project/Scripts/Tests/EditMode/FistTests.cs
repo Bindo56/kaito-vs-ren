@@ -164,6 +164,15 @@ namespace ConceptHaus.Fighting.Tests
             }
         }
 
+        /// <summary>Beaten and on one knee: loose hands that go on the way the forearms do, not hands that hang off bent wrists.</summary>
+        [Test]
+        public void OnTheKnee_BothWristsAreLoose_NotBent()
+        {
+            var held = _every.Where(r => r.Key == "Dazed" || r.Key == "DazedDrop").ToList();
+            Assert.Greater(held.Count, 200);
+            foreach (var r in held) Assert.Less(r.Hand.Bend, 42f, $"{r.Key} frame {r.Frame} {(r.Left ? "left" : "right")}");
+        }
+
         [Test]
         public void OnGuard_AndAfterEveryHit_TheHandsAreClosedFists()
         {

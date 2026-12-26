@@ -17,14 +17,14 @@ namespace ConceptHaus.Fighting.View
         public override float NameAt => 516f / Fps;
 
         /// <summary>The loser in a kick: how the last one left them, and from the contact on what this one does.</summary>
-        static Part Hurt(string before, string now) => new Part(before, 0.35f, 0.6f, 0f, -90f).Turned().Until(0.4f).Then(Kick, new Part(now, 0f, 0.6f, 0f, -90f).Turned().Lands(0.02f, 9));
+        static Part Hurt(string before, string now, float x = 0.6f) => new Part(before, 0.35f, x, 0f, -90f).Turned().Until(0.4f).Then(Kick, new Part(now, 0f, x, 0f, -90f).Turned().Lands(0.02f, 9));
 
         readonly Shot[] _shots =
         {
             new Shot(LightEnd, new Eye(-0.55f, 0.95f, -2.8f, -0.9f, 1.2f, 0f, 38f, -3f), new Eye(-0.4f, 0.55f, -3.5f, -0.9f, 1.1f, 0f, 42f, -6f),
                 new Part(FighterAnimationSet.Keys.FinishFire, 0f, -1.0f, 0f, 130f), null) { Mood = InkStreet.Mood.Night },
             new Shot(OneEnd, new Eye(-0.9f, 0.7f, -3.5f, 0.35f, 1.15f, 0f, 42f, -6f), new Eye(-0.6f, 0.75f, -3.2f, 0.45f, 1.2f, 0f, 42f, -4f),
-                new Part("5MK", 0f, -0.3f, 0f, 90f).Lands(Struck, 9), Hurt(Dazed, FighterAnimationSet.Keys.HitBodyHeavy)) { Negative = true },
+                new Part("5MK", 0f, -0.3f, 0f, 90f).At(0.71f).Lands(8.5f / Fps, 9), Hurt(Dazed, FighterAnimationSet.Keys.FinishLift, 1.04f)) { Negative = true },
             new Shot(TwoEnd, new Eye(2.5f, 1.3f, -2.6f, 0.1f, 1.1f, 0f, 42f, 6f), new Eye(2.3f, 1.25f, -2.4f, 0.1f, 1.15f, 0f, 42f, 4f),
                 new Part("5HK", 0f, -0.4f, 0f, 90f).Lands(Struck, 10), Hurt(FighterAnimationSet.Keys.HitBodyHeavy, FighterAnimationSet.Keys.HitHeadHeavy)) { Negative = true },
             new Shot(ThreeEnd, new Eye(-1.9f, 0.35f, -2.5f, 0.35f, 1.25f, 0f, 46f, -9f), new Eye(-1.7f, 0.35f, -2.4f, 0.4f, 1.3f, 0f, 44f, -6f),
@@ -46,7 +46,7 @@ namespace ConceptHaus.Fighting.View
         {
             new IntroPaint(Snap, LightEnd, VfxIds.RenFlameHit, -0.72f, 1.42f, -0.25f) { Size = 0.45f },
             new IntroPaint(Flames, LightEnd, VfxIds.RenGroundFire, -1.0f, 0f, 0.35f) { Size = 1.2f },
-            new IntroPaint(LightEnd + Kick, OneEnd, VfxIds.RenFlameHit, 0.38f, 1.1f, -0.3f) { Size = 1.1f },
+            new IntroPaint(LightEnd + Kick, OneEnd, VfxIds.RenFlameHit, 0.68f, 1.0f, -0.3f) { Size = 1.1f },
             new IntroPaint(OneEnd + Kick, TwoEnd, VfxIds.RenFlameHit, 0.35f, 1.45f, -0.3f) { Size = 1.3f },
             new IntroPaint(TwoEnd + Kick, ThreeEnd, VfxIds.RenSuperHit, 0.4f, 1.4f, -0.2f) { Size = 1.2f },
             new IntroPaint(Falls, AshEnd, VfxIds.RenSuperHit, 0.75f, 1.2f, 0.7f) { Size = 1.3f },

@@ -349,7 +349,7 @@ namespace ConceptHaus.Fighting.View
         /// hands come forward.
         /// </summary>
         static bool FeetHold(string key) => key is FighterAnimationSet.Keys.WalkIn or FighterAnimationSet.Keys.Intro or FighterAnimationSet.Keys.Intro2 ||
-            key == FighterAnimationSet.Keys.Crumple || key == FighterAnimationSet.Keys.Dazed || key.StartsWith("Finish", System.StringComparison.Ordinal) || key.StartsWith(FighterAnimationSet.Keys.Knockdown, System.StringComparison.Ordinal);
+            key == FighterAnimationSet.Keys.Crumple || key == FighterAnimationSet.Keys.Dazed || key == FighterAnimationSet.Keys.DazedDrop || key == FighterAnimationSet.Keys.KOSlump || key.StartsWith("Finish", System.StringComparison.Ordinal) || key.StartsWith(FighterAnimationSet.Keys.Knockdown, System.StringComparison.Ordinal);
 
         void Bind(int slot, AnimationClip clip)
         {
@@ -712,13 +712,14 @@ namespace ConceptHaus.Fighting.View
                 case ActionId.KO:
                     return f.HitZone == HitZone.Body ? FighterAnimationSet.Keys.KOBody
                          : f.HitZone == HitZone.Leg ? FighterAnimationSet.Keys.KOLeg
-                         : f.HitZone is HitZone.Falling or HitZone.Turned ? FighterAnimationSet.Keys.KOLand : FighterAnimationSet.Keys.KO;
+                         : f.HitZone is HitZone.Falling or HitZone.Turned ? FighterAnimationSet.Keys.KOLand
+                         : f.HitZone == HitZone.Slumped ? FighterAnimationSet.Keys.KOSlump : FighterAnimationSet.Keys.KO;
                 case ActionId.Parry: return FighterAnimationSet.Keys.Parry;
                 case ActionId.ParryRecovery: return FighterAnimationSet.Keys.ParryRecovery;
                 case ActionId.DriveRush: return FighterAnimationSet.Keys.DriveRush;
                 case ActionId.Crumple: return FighterAnimationSet.Keys.Crumple;
                 case ActionId.WallSplat: return FighterAnimationSet.Keys.WallSplat;
-                case ActionId.Dazed: return FighterAnimationSet.Keys.Dazed;
+                case ActionId.Dazed: return f.ActionFrame <= RoundLogic.KneelFrames ? FighterAnimationSet.Keys.DazedDrop : FighterAnimationSet.Keys.Dazed;
                 default: return FighterAnimationSet.Keys.Idle;
             }
         }
