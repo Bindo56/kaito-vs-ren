@@ -65,7 +65,7 @@ namespace ConceptHaus.Fighting.Game
                     else if (MatchOverShown()) ShowResults();
                     break;
                 case Screen.Paused:
-                    if (PausePressed()) Resume();
+                    if (PausePressed() || BackPressed()) Resume();
                     break;
                 default:
                     if (_back != null && !_typing && BackPressed()) _back();
