@@ -115,7 +115,7 @@ namespace ConceptHaus.Fighting.Game
             go.transform.SetParent(parent, false);
             ((RectTransform)go.transform).sizeDelta = new Vector2(width, height);
             var plate = go.AddComponent<Image>();
-            plate.color = new Color(MenuArt.Ink.r, MenuArt.Ink.g, MenuArt.Ink.b, 0.92f);
+            plate.color = new Color(MenuArt.Ink.r, MenuArt.Ink.g, MenuArt.Ink.b, 0.98f);
             Slant.Add(plate, 0.12f);
             var button = Painted(go, new Vector2(34f, 14f));
             button.onClick.AddListener(() => onClick?.Invoke());
@@ -141,6 +141,7 @@ namespace ConceptHaus.Fighting.Game
             var clear = new Color(MenuArt.Red.r, MenuArt.Red.g, MenuArt.Red.b, 0f);
             paint.canvasRenderer.SetColor(clear); // before the button fades it from what it finds
             var button = go.AddComponent<Button>();
+            button.transition = Selectable.Transition.None; // it starts on the object's own picture, which must keep its colour
             var colors = button.colors;
             colors.normalColor = clear;
             colors.disabledColor = clear;
@@ -151,6 +152,7 @@ namespace ConceptHaus.Fighting.Game
             colors.fadeDuration = 0.06f;
             button.colors = colors;
             button.targetGraphic = paint;
+            button.transition = Selectable.Transition.ColorTint;
             go.AddComponent<SelectOnHover>();
             return button;
         }
