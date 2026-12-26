@@ -5771,3 +5771,5 @@ MonoBehaviour:
   linger: 0
   previewOffset: {x: 0, y: 0, z: 0}
   mirror: 1
+  opened: 7
+  leaves: 12

@@ -15,11 +15,11 @@ PALMS = dict(claw_L=(0.08, 0.12, 0.08), claw_R=(0.08, 0.12, 0.08), spread_L=10, 
 FLOORED = merged(STANCE, balance=0, fist_L=0.25, fist_R=0.1, upperchest=(2, 0, 0))
 
 # ---------------------------------------------------------------- on the back
-ON_BACK = merged(FLOORED, hips=(0.0, 0.42, -0.74), hips_rot=(-80, 0, -5), spine=(-4, 0, 0), chest=(-2, 0, 0), neck=(4, 0, 4), head=(6, 0, 6),
+ON_BACK = merged(FLOORED, hips=(0.0, 0.42, -0.73), hips_rot=(-80, 0, -5), spine=(-4, 0, 0), chest=(-2, 0, 0), neck=(4, 0, 4), head=(6, 0, 6),
                  arm_L=dict(reach=(0.74, 1.19, 0.10), elbow=(0.3, 1, 0.3), hand=(0.85, 0.5, 0.0), knuckles=(0.31, 0.14, 0.94)),
                  arm_R=dict(reach=(-0.64, 1.26, 0.10), elbow=(-0.3, 1, 0.3), hand=(-0.8, 0.6, 0.0), knuckles=(-0.27, 0.19, 0.94)),
                  leg_L=dict(ankle=(0.12, -0.36, 0.02), pole=(0.3, 0.0, 1.0), foot=(0.3, -1.0), pitch=60),
-                 leg_R=dict(ankle=(-0.16, -0.28, 0.06), pole=(-0.3, 0.0, 1.0), foot=(-0.3, -1.0), pitch=60), fist_L=0.3, fist_R=0.3)
+                 leg_R=dict(ankle=(-0.16, -0.28, 0.015), pole=(-0.3, 0.0, 1.0), foot=(-0.3, -1.0), pitch=60), fist_L=0.3, fist_R=0.3)
 # over on to the rear side: the forearm is down, the lead foot is planted, the lead arm swings across and carries the body round
 SIDE = merged(ON_BACK, hips=(-0.03, 0.42, -0.715), hips_rot=(-72, -38, -8), spine=(14, 0, 0), chest=(12, 0, 0), neck=(10, 0, 0), head=(12, 0, 6),
               arm_L=dict(reach=(0.02, 0.50, 0.46), elbow=(1, 0.4, 0.6), hand=(-0.3, -0.9, 0.0), knuckles=(-0.3, 0, 1)),
@@ -55,7 +55,7 @@ SIT = merged(PROP, hips=(0.0, 0.42, -0.74), hips_rot=(-46, -6, -8), spine=(20, 0
              leg_R=dict(ankle=(-0.12, -0.18, 0.02), pole=(-0.5, -0.5, 1.0), foot=(-0.5, -1.0)))
 
 # ---------------------------------------------------------------- on the front, after folding up on the knees
-ON_FRONT = merged(FLOORED, hips=(0.0, 0.26, -0.75), hips_rot=(82, 0, 0), spine=(0, 0, 0), chest=(0, 0, 0), upperchest=(0, 0, 0), neck=(-4, 0, 10), head=(-6, 0, 40),
+ON_FRONT = merged(FLOORED, hips=(0.0, 0.26, -0.725), hips_rot=(87, 0, 0), spine=(0, 0, 0), chest=(0, 0, 0), upperchest=(0, 0, 0), neck=(4, 0, 10), head=(2, 0, 40),
                   arm_L=dict(reach=(0.38, -0.36, 0.06), elbow=(1, 0.6, 0.1), hand=(0.1, -1, -0.05), knuckles=(-1, 0, 0)),
                   arm_R=dict(reach=(-0.38, -0.30, 0.06), elbow=(-1, 0.6, 0.1), hand=(-0.1, -1, -0.1), knuckles=(1, 0, 0)),
                   leg_L=dict(ankle=(0.02, 0.975, 0.11), pole=(0.3, -0.3, -1.0), foot=(0.2, -1.0), pitch=-50, toe=1.0),
@@ -68,7 +68,7 @@ ALL_FOURS = merged(ON_FRONT, hips=(0.0, 0.18, -0.46), hips_rot=(63, 0, -4), spin
 ARCHED = merged(ALL_FOURS, hips=(0.0, 0.21, -0.61), hips_rot=(75, 0, -2), spine=(6, 0, 0),
                 leg_L=dict(ankle=(0.02, 0.87, 0.11)), leg_R=dict(ankle=(-0.05, 0.86, 0.11)))
 # the lead foot comes through between the hands
-STEP = merged(ALL_FOURS, hips=(0.0, 0.20, -0.42), hips_rot=(61, -4, -14), leg_L=dict(ankle=(0.06, 0.08, 0.10), pole=(0.5, -1, 0.2), foot=(0.2, -1.0), pitch=-30, toe=0.0),
+STEP = merged(ALL_FOURS, hips=(0.0, 0.20, -0.42), hips_rot=(61, -4, -14), leg_L=dict(ankle=(0.06, 0.08, 0.10), pole=(0.5, -1, 0.2), foot=(0.2, -1.0), pitch=-8, toe=0.0),
              leg_R=dict(ankle=(-0.07, 0.52, 0.11)))
 PUSH = merged(ALL_FOURS, hips=(0.0, 0.18, -0.45), hips_rot=(55, 0, -24), spine=(20, 0, -2), chest=(10, 0, 0),
               arm_L=dict(reach=(0.30, -0.36, 0.30), hand=(0.0, -0.8, -0.6)), arm_R=dict(reach=(-0.24, -0.32, 0.10), hand=(-0.1, -0.85, -0.5)),
@@ -129,16 +129,45 @@ def on_the_back(lies, until):
     return [(lies, ON_BACK)] + ([(until, ON_BACK)] if until > lies else [])
 
 
+def picked_up(keys, limb, start, end, height, drop=0.0, curl=0.0):
+    """
+    A hand or foot that moves to another spot on the floor is lifted there in an arc instead of being dragged along.
+    `drop` lets the hand hang on the way, so that the wrist straightens once the palm carries no weight, and `curl` keeps its
+    fingers off the floor meanwhile.
+    """
+    part = "reach" if limb.startswith("arm") else "ankle"
+    out = []
+    for f, pose in keys:
+        if start < f < end:
+            x, y, z = pose[limb][part]
+            up = math.sin(math.pi * (f - start) / (end - start)) ** (1.2 if curl else 2)
+            moved = {part: (x, y, z + height * up)}
+            if drop:
+                hx, hy, hz = pose[limb]["hand"]
+                moved["hand"] = (hx, hy, hz - drop * up)
+            pose = {**pose, limb: {**pose[limb], **moved}}
+            if curl:
+                fist = "fist_" + limb[-1]
+                pose[fist] = pose.get(fist, 0.0) + curl * math.sqrt(up)
+                claw = "claw_mix_" + limb[-1]  # not a planted palm any more: the wrist keeps to the forearm
+                pose[claw] = pose.get(claw, 1.0) * (1.0 - 0.8 * math.sqrt(up))
+        out.append((f, pose))
+    return out
+
+
 def over_the_side(lies):
-    return glide(on_the_back(lies, 22) + [(38, SIDE), (45, PROP), (52, LIFT), (58, SQUAT), (64, RISE), (FLOOR_FRAMES, UP)])
+    keys = glide(on_the_back(lies, 22) + [(38, SIDE), (45, PROP), (52, LIFT), (58, SQUAT), (64, RISE), (FLOOR_FRAMES, UP)])
+    return picked_up(picked_up(keys, "arm_R", 22, 41, 0.12, 0.14, 0.3), "leg_R", 45, 52, 0.05)
 
 
 def over_the_hand(lies):
-    return glide(on_the_back(lies, 19) + [(37, SIT), (45, PROP), (51, LIFT), (57, SQUAT), (63, RISE), (69, SUNK), (FLOOR_FRAMES, UP)])
+    keys = glide(on_the_back(lies, 19) + [(37, SIT), (45, PROP), (51, LIFT), (57, SQUAT), (63, RISE), (69, SUNK), (FLOOR_FRAMES, UP)])
+    return picked_up(picked_up(keys, "arm_R", 21, 40, 0.10, 0.2, 0.3), "leg_R", 44, 51, 0.05)
 
 
 def off_the_front(lies):
-    return glide([(lies, ON_FRONT), (26, ON_FRONT), (33, ARCHED), (40, ALL_FOURS), (46, STEP), (51, PUSH), (57, SQUAT), (64, RISE), (FLOOR_FRAMES, UP)])
+    keys = glide([(lies, ON_FRONT), (26, ON_FRONT), (33, ARCHED), (40, ALL_FOURS), (46, STEP), (51, PUSH), (57, SQUAT), (64, RISE), (FLOOR_FRAMES, UP)])
+    return picked_up(keys, "leg_L", 40, 51, 0.07)
 
 
 # ---------------------------------------------------------------- sat against the wall
@@ -221,4 +250,5 @@ STEPPED = merged(swung(merged(SQUAT, hips=(0.03, -0.02, -0.40)), -118), leg_R=OT
 
 
 def turning_round(lies):
-    return glide(on_the_back(lies, 17) + [(35, SIT), (42, PROP), (48, PIVOT), (54, TURNED), (60, STEPPED), (66, OTHER_RISE), (FLOOR_FRAMES, OTHER_UP)])
+    keys = glide(on_the_back(lies, 17) + [(35, SIT), (42, PROP), (48, PIVOT), (54, TURNED), (60, STEPPED), (66, OTHER_RISE), (FLOOR_FRAMES, OTHER_UP)])
+    return picked_up(picked_up(keys, "arm_R", 18, 36, 0.10, 0.2, 0.3), "leg_R", 42, 48, 0.05)

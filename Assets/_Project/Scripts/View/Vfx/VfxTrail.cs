@@ -24,6 +24,12 @@ namespace ConceptHaus.Fighting.View.Vfx
         const float LowKick = 0.35f;
         /// <summary>Metres a straight kick's trail may lie above the leg, and the shortest way worth painting.</summary>
         const float AboveLeg = 0.08f, Shortest = 0.15f;
+        /// <summary>Metres a ring and a line stay behind the lane where they pass behind the body.</summary>
+        const float BehindBody = 0.3f;
+        /// <summary>The near side of a ring passes in front from this many metres beyond the hip, away from the foot: all the way round it would hide the kicker's waist.</summary>
+        const float Side = 0.2f;
+        /// <summary>Metres the line of a straight kick rises over the thigh, which would hide it else.</summary>
+        const float OverLeg = 0.2f;
 
         [Tooltip("The parts laid along the way of the limb.")] public VfxPaintPart[] onPath = Array.Empty<VfxPaintPart>();
         [Tooltip("The parts laid along the limb itself, from the wrist or ankle back.")] public VfxPaintPart[] onLimb = Array.Empty<VfxPaintPart>();
@@ -40,6 +46,10 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("How much higher the far side of a round trail lies than the near one, per metre of depth, so that it opens up as a ring.")] public float tilt;
         [Tooltip("For a kick with a raised leg: it draws only while the foot is up, and nothing hangs below the foot.")] public bool level;
         [Tooltip("For a kick straight ahead: the trail lies behind the foot along the leg, level behind the hip, also when the foot is drawn back or strikes again.")] public bool straight;
+        [Tooltip("For a round kick: degrees of the ring the foot leaves round the hip, instead of its own short way, which the body hides.")] public float ring;
+        [Tooltip("For a kick straight ahead: metres of paint from the foot back along the leg and out behind the back, instead of its own short way.")] public float line;
+        [Tooltip("How far out the ring runs, times the reach of the foot, and the least metres.")] public float wide = 1.12f, least = 0.95f;
+        [Tooltip("Metres in front of the lane that the near side of the ring comes at most.")] public float near = 0.5f;
         [Tooltip("The limb draws only the strike, not its wind-up nor how it is drawn back.")] public bool oneWay;
         [Tooltip("The mesh is drawn out over the way there is, instead of being cut off where the way begins.")] public bool fitted;
         [Tooltip("Metres the trail runs on before the place where the limb began to draw.")] public float lead;
@@ -51,9 +61,10 @@ namespace ConceptHaus.Fighting.View.Vfx
         readonly Vector3[] _way = new Vector3[Remembered]; // where the limb was, oldest first
         readonly Vector3[] _drawn = new Vector3[Remembered]; // the same as the trail shows it
         Vector3 _hip;
+        Transform _view;
         int _count;
         readonly Vector4[] _path = new Vector4[Points], _limb = new Vector4[Points];
-        float _let, _clear, _length, _grown, _scale = 1f, _facing = 1f;
+        float _let, _clear, _length, _grown, _turned, _scale = 1f, _facing = 1f;
         bool _open, _raised, _kick;
 
         /// <summary>Metres of trail there are to draw on.</summary>
@@ -68,8 +79,9 @@ namespace ConceptHaus.Fighting.View.Vfx
         public void Begin(float facing, float scale, bool kick = false)
         {
             _kick = kick;
+            if (_view == null) _view = FindFirstObjectByType<FightCamera>() is FightCamera fight ? fight.transform : Camera.main != null ? Camera.main.transform : null;
             _count = 0;
-            _let = _clear = _length = _grown = 0f;
+            _let = _clear = _length = _grown = _turned = 0f;
             _raised = !level;
             _facing = facing < 0f ? -1f : 1f;
             _scale = scale * broad;
@@ -92,11 +104,13 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         /// <summary>
         /// One picture. <paramref name="frame"/> is the effect's own frame; <paramref name="opponent"/> the metres along the lane
-        /// of the other fighter.
+        /// of the other fighter. <paramref name="seconds"/> stand still while a hit stops the strike; <paramref name="real"/>
+        /// ones go on, so that the paint closes up behind the limb once the contact has been seen.
         /// </summary>
-        public void Follow(Vector3 joint, Vector3 middle, Vector3 tip, float frame, float opponent, float seconds)
+        public void Follow(Vector3 joint, Vector3 middle, Vector3 tip, float frame, float opponent, float seconds, float real = -1f)
         {
-            _clear = Mathf.Max(0f, _clear - seconds);
+            if (real < 0f) real = seconds;
+            _clear = Mathf.Max(0f, _clear - real);
             _open &= frame < to;
             bool drawing = _open && frame >= from;
             if (drawing && level)
@@ -109,7 +123,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             else if (drawing) _hip = joint;
             if (drawing) Remember(tip);
             drawing &= _raised;
-            if (_raised) _grown += seconds * reach / GrowSeconds;
+            if (_raised) _grown += real * reach / GrowSeconds;
             Shed(drawing && _clear <= 0f);
             if (!_open) _let += seconds;
             Lay(opponent);
@@ -146,7 +160,63 @@ namespace ConceptHaus.Fighting.View.Vfx
                 Array.Copy(_way, 1, _way, 0, Remembered - 1);
                 _count--;
             }
+            if (_count > 0) _turned += Mathf.DeltaAngle(Round(_way[_count - 1]), Round(at));
             _way[_count++] = at;
+        }
+
+        /// <summary>Degrees round the hip at which the foot is, seen from above.</summary>
+        float Round(Vector3 at) => Mathf.Atan2(at.z - _hip.z, at.x - _hip.x) * Mathf.Rad2Deg;
+
+        /// <summary>
+        /// Where along the lane the camera sees a point that lies off it. Near a wall the camera stands to one side, and the
+        /// near half of a ring slides over the body that it clears in the middle of the stage.
+        /// </summary>
+        float Seen(Vector3 at)
+        {
+            if (_view == null) return at.x;
+            Vector3 eye = _view.position;
+            return eye.x + (at.x - eye.x) * -eye.z / Mathf.Max(0.5f, at.z - eye.z);
+        }
+
+        /// <summary>
+        /// The ring of a round kick or the line of a straight one, worked out from the foot and the hip: long and wide enough
+        /// to show on both sides of the body, and never lower than the foot.
+        /// </summary>
+        void LaySweep(float opponent)
+        {
+            Vector3 foot = _way[_count - 1];
+            float out0 = new Vector2(foot.x - _hip.x, foot.z - _hip.z).magnitude, wide0 = Mathf.Max(out0, least) * wide;
+            float from = Round(foot), back = _turned > 0f ? -ring : ring;
+            for (int i = 0; i < Points; i++)
+            {
+                float t = i / (Points - 1f);
+                Vector3 at;
+                float z;
+                if (ring > 0f)
+                {
+                    float angle = (from + back * t) * Mathf.Deg2Rad, r = Mathf.Lerp(out0, wide0, Mathf.SmoothStep(0f, 1f, t / 0.2f));
+                    at = new Vector3(_hip.x + Mathf.Cos(angle) * r, foot.y, _hip.z + Mathf.Sin(angle) * r);
+                    at.y += tilt * Mathf.Max(0f, at.z) * Mathf.SmoothStep(0f, 1f, t / 0.25f);
+                    z = at.z > 0f ? Mathf.Max(at.z, BehindBody) : (Seen(_hip) - Seen(at)) * Mathf.Sign(foot.x - _hip.x) > Side ? Mathf.Max(at.z, -near) : BehindBody;
+                }
+                else
+                {
+                    float leg = Mathf.Max(0.3f, Mathf.Abs(foot.x - _hip.x)), s = line * t, onLeg = Mathf.Clamp01(s / leg);
+                    at = new Vector3(foot.x - _facing * s, Mathf.Lerp(foot.y, _hip.y, onLeg), Mathf.Lerp(foot.z, 0f, onLeg));
+                    at.y = Mathf.Max(at.y, Mathf.Min(foot.y, _hip.y)) + OverLeg * Mathf.Sin(Mathf.PI * Mathf.Min(1f, s / (1.6f * leg)));
+                    z = Mathf.Lerp(at.z + 0.04f, BehindBody, Mathf.SmoothStep(0f, 1f, s / 0.45f));
+                }
+                if (_let > 0f)
+                {
+                    at.y += rise * _let * (0.6f + t);
+                    at.x += Mathf.Sin(t * 9f + _let * 4f) * waver * Mathf.Min(1f, _let * 6f);
+                }
+                // never over the opponent; the near side of a ring too
+                float hide = EventPlayer.BehindDepth(Mathf.Abs(opponent - at.x) + closer);
+                if (hide > 0f) z = Mathf.Max(z, hide);
+                _path[i] = new Vector4(at.x, at.y, z, at.z);
+            }
+            _length = Mathf.Min(reach, _grown);
         }
 
         /// <summary>Even steps back along the way of the limb, on a smooth curve through the pictures it was seen in.</summary>
@@ -155,6 +225,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             const int Fine = 8;
             _length = 0f;
             if (_count == 0 || !_raised) return;
+            if (ring > 0f || line > 0f) { LaySweep(opponent); return; }
             for (int i = 0; i < _count; i++) _drawn[i] = level ? AtLeg(_way[i]) : _kick ? Vector3.Lerp(_way[i], AtLeg(_way[i]), Mathf.InverseLerp(_hip.y - LowKick, _hip.y - LegDrop, _way[_count - 1].y)) : _way[i];
             Vector3 at = _drawn[_count - 1];
             Put(0, at, 0f, opponent);
@@ -245,7 +316,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             float shown = _length / Mathf.Max(0.1f, reach);
             // the end of the trail burns up first, once the limb has let go
             float gap = _clear > 0f ? clearRoom / reach : 0f;
-            float apart = step;
+            float apart = ring > 0f || line > 0f ? reach / (Points - 1) : step; // the whole mesh is laid along a ring or a line
             if (fitted)
             {
                 apart *= Mathf.Max(0.1f, 1f / Mathf.Max(0.01f, shown));

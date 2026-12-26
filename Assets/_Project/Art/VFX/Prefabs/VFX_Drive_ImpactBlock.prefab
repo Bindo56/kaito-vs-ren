@@ -324,6 +324,8 @@ MonoBehaviour:
   linger: 0
   previewOffset: {x: 0, y: 0, z: 0}
   mirror: 1
+  opened: 7
+  leaves: 14
 --- !u!1 &3339413321008374658
 GameObject:
   m_ObjectHideFlags: 0

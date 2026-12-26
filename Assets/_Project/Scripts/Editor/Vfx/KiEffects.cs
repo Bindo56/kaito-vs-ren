@@ -199,6 +199,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             const float Hold = 4f;
             var root = New(VfxIds.KaitoKiHit, 60f);
+            root.GetComponent<VfxEffect>().OpenBetween(9f, 18f);
             HitSparkEffects.Accent(root, 0.3f, 6f, 0.42f);
             var wave = Moments(root, "KI_Splash", Body, new Vector3(0.05f, 0f, 0.8f), new Vector3(1f, 1f, 0.7f), 18f, 30f, Hold - 1f, Hold + 1f, Hold + 4f, Hold + 9f, Hold + 15f, Hold + 21f);
             wave.hold = 1;
@@ -226,6 +227,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Blocked()
         {
             var root = New(VfxIds.KaitoKiBlock, 54f);
+            root.GetComponent<VfxEffect>().OpenBetween(8f, 15f);
             HitSparkEffects.Accent(root, 0.24f, 5f, 0.34f);
             Pin(Ring(root, 2f, 1.12f), Vector2.zero);
             Spray(root, 14, 3f, 1f);

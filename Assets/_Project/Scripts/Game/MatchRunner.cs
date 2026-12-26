@@ -221,6 +221,17 @@ namespace ConceptHaus.Fighting.Game
             InputMuted = false;
         }
 
+        /// <summary>Puts the two chosen fighters on the stage, without starting a match: they stand behind the title.</summary>
+        public void ShowFighters(MatchSetup setup)
+        {
+            var e1 = roster != null ? roster.Get(setup.P1Character) : null;
+            var e2 = roster != null ? roster.Get(setup.P2Character) : null;
+            if (e1 != null && p1View != null) p1View.SetCharacter(e1.model, e1.animations, e1.greyboxColor, Color.white);
+            if (e2 != null && p2View != null)
+                p2View.SetCharacter(e2.model, e2.animations, setup.Mirror ? e2.greyboxColor * e2.alternateTint : e2.greyboxColor,
+                    setup.Mirror ? e2.alternateTint : Color.white);
+        }
+
         void ConfigureMatch(MatchSetup setup)
         {
             _setup = setup;
@@ -232,10 +243,7 @@ namespace ConceptHaus.Fighting.Game
                 p1Character != null ? p1Character.Bake() : null,
                 p2Character != null ? p2Character.Bake() : null);
 
-            if (e1 != null && p1View != null) p1View.SetCharacter(e1.model, e1.animations, e1.greyboxColor, Color.white);
-            if (e2 != null && p2View != null)
-                p2View.SetCharacter(e2.model, e2.animations, setup.Mirror ? e2.greyboxColor * e2.alternateTint : e2.greyboxColor,
-                    setup.Mirror ? e2.alternateTint : Color.white);
+            ShowFighters(setup);
 
             if (_online != null)
                 SetInputSources(controls != null ? new DeviceInputSource(controls, p1Scheme) : null, null);
