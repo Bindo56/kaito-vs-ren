@@ -6,7 +6,7 @@ namespace ConceptHaus.Fighting.Game
 {
     /// <summary>
     /// Fighter select as a slot machine: pulling the lever spins one reel per player, and each reel stops on the fighter
-    /// that player gets. Flip swaps the two; the pull can be repeated.
+    /// that player gets. The lever is pulled once; after that Flip swaps the two.
     /// </summary>
     public sealed class FighterSelectScreen : MonoBehaviour
     {
@@ -21,7 +21,7 @@ namespace ConceptHaus.Fighting.Game
         int _count;
         RectTransform _sheet, _lever, _figures, _cards;
         Image _paintLeft, _paintRight;
-        Button _pull, _fight, _flip, _again;
+        Button _pull, _fight, _flip;
         readonly SlotReel[] _reels = new SlotReel[2];
         readonly Image[][] _tiles = new Image[2][];
         readonly bool[] _shown = new bool[2];
@@ -88,9 +88,8 @@ namespace ConceptHaus.Fighting.Game
             _cards = Layer("Cards");
 
             _pull = Choice("PULL THE LEVER", 720f, 480f, Pull);
-            _fight = Choice("FIGHT", 610f, 220f, () => _done(_reels[0].Landed, _reels[1].Landed));
-            _flip = Choice("FLIP", 850f, 220f, Flip);
-            _again = Choice("SPIN AGAIN", 1090f, 220f, Pull);
+            _fight = Choice("FIGHT", 680f, 260f, () => _done(_reels[0].Landed, _reels[1].Landed));
+            _flip = Choice("FLIP", 980f, 260f, Flip);
             UiKit.Footer(_sheet, "ENTER|A|SELECT", "A D|+|CHOOSE", "ESC|B|BACK");
         }
 
@@ -183,7 +182,6 @@ namespace ConceptHaus.Fighting.Game
             _pull.gameObject.SetActive(!drawn && !Spinning);
             _fight.gameObject.SetActive(drawn);
             _flip.gameObject.SetActive(drawn && _count > 1);
-            _again.gameObject.SetActive(drawn);
             if (drawn) UiKit.Select(_fight);
             else if (!Spinning) UiKit.Select(_pull);
         }
