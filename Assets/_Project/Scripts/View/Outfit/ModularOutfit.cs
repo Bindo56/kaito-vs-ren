@@ -212,6 +212,29 @@ namespace ConceptHaus.Fighting.View.Outfit
             return at;
         }
 
+        // ------------------------------------------------------------------ the face
+
+        /// <summary>Body blend shapes of the face: lids half way and closed, and a grin that is stronger on one side.</summary>
+        public const string LidsHalf = "LidsHalf", LidsClosed = "Lids", Grin = "Grin";
+
+        /// <summary>Lids from 0 open to 1 closed, over the ball of the eye; grin from 0 to 1.</summary>
+        public void SetFace(float lids, float grin)
+        {
+            if (body == null || body.sharedMesh == null) return;
+            lids = Mathf.Clamp01(lids);
+            Weigh(LidsHalf, 1f - Mathf.Abs(lids * 2f - 1f));
+            Weigh(LidsClosed, lids * 2f - 1f);
+            Weigh(Grin, grin);
+        }
+
+        void Weigh(string shape, float weight)
+        {
+            int index = body.sharedMesh.GetBlendShapeIndex(shape);
+            if (index < 0) return;
+            weight = Mathf.Clamp01(weight) * 100f;
+            if (body.GetBlendShapeWeight(index) != weight) body.SetBlendShapeWeight(index, weight);
+        }
+
         // ------------------------------------------------------------------ closed fists
 
         /// <summary>Body blend shapes (Blender's shape keys) with the flesh a closed hand squeezes up between palm and fingers.</summary>

@@ -40,6 +40,10 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("Real seconds the paint of a Drive Impact stays on the body, counted from when it lands. The last 0.2 s it breaks up.")]
         public float paintSeconds = 1f;
         const float PaintBreakUp = 0.2f;
+        /// <summary>Share of the time in which a hit stops the fighter that counts for the paint and the fire on the body.</summary>
+        public const float HeldShare = 0.5f;
+        /// <summary>A hit stops this fighter: what is on the body lasts longer by a part of that time, so that enough of it is left when they move again.</summary>
+        public bool Held { get; set; }
         // it runs out from the contact point over the body, in held steps
         const float PaintSpread = 0.1f, PaintReach = 1.3f, PaintStart = 0.22f;
         Vector3 _paintAt;
@@ -64,7 +68,8 @@ namespace ConceptHaus.Fighting.View.Vfx
             ColorCId = Shader.PropertyToID("_ColorC"), InkId = Shader.PropertyToID("_Ink"), AmountId = Shader.PropertyToID("_Amount"), FromId = Shader.PropertyToID("_From"),
             ContactId = Shader.PropertyToID("_Contact"), ArmFromId = Shader.PropertyToID("_ArmFrom"), ArmToId = Shader.PropertyToID("_ArmTo"), ArmColorId = Shader.PropertyToID("_ArmColor");
         Look _look, _shown;
-        float _weight;
+        float _weight, _clock;
+        static readonly int ClockId = Shader.PropertyToID("_Clock");
 
         /// <summary>
         /// Creates the overlay from the library's BodyTint material (no-op without one). Call it every frame: a new
@@ -198,7 +203,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (_fire == null || float.IsPositiveInfinity(_fireTime)) return;
             _fireTime += step;
-            float drawing = Mathf.Floor(_fireTime * 20f + 0.01f); // each picture is held for three frames
+            if (Held) _fireFor += step * (1f - HeldShare);
+            float steps = PaintPace.Finer(FightClock.Speed), drawing = Mathf.Floor(_fireTime * 20f * steps + 0.01f) / steps; // each picture is held for three frames
             _fire.SetFloat(StepId, drawing);
             _fire.SetFloat(FrontId, Mathf.Lerp(0f, 1.25f, (drawing + 1f) / 20f / FireClimb));
             _fire.SetFloat(LeftId, Mathf.Clamp01((_fireFor - drawing / 20f) / FireBreakUp));
@@ -213,6 +219,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (_paint == null || float.IsPositiveInfinity(_paintTime)) return;
             _paintTime += step;
+            if (Held) _paintFor += step * (1f - HeldShare);
             float left = Mathf.Ceil((_paintFor - _paintTime) * 20f - 0.01f) / 20f;
             _paint.SetFloat(AmountId, Mathf.Clamp01(left / PaintBreakUp));
             float spread = Mathf.Clamp01((Mathf.Floor(Mathf.Max(0f, _paintTime) * 30f + 0.01f) / 30f) / PaintSpread);
@@ -278,8 +285,10 @@ namespace ConceptHaus.Fighting.View.Vfx
         {
             if (_overlay == null) return;
             // the clock on the wall, unless pictures are being captured at a fixed rate
-            UpdatePaint(Time.deltaTime);
-            UpdateFire(Time.deltaTime);
+            UpdatePaint(FightClock.Delta);
+            UpdateFire(FightClock.Delta);
+            _clock += PaintPace.Delta;
+            _overlay.SetFloat(ClockId, _clock);
             if (_look != Look.None && _look != _shown)
             {
                 if (_weight < 0.01f) PlaySweep(_sweepDir); // a look starting from nothing climbs over the body
@@ -288,12 +297,12 @@ namespace ConceptHaus.Fighting.View.Vfx
             }
             if (_sweep < SweepDone)
             {
-                _sweep = sweepTime > 0f ? Mathf.MoveTowards(_sweep, SweepDone, (SweepDone - SweepStart) / sweepTime * Time.deltaTime) : SweepDone;
+                _sweep = sweepTime > 0f ? Mathf.MoveTowards(_sweep, SweepDone, (SweepDone - SweepStart) / sweepTime * FightClock.Delta) : SweepDone;
                 _overlay.SetFloat(SweepId, _sweep);
             }
             float target = _look == Look.None ? 0f : 1f;
             float rate = target > _weight ? 1f / FadeIn : 1f / FadeOut;
-            _weight = Mathf.MoveTowards(_weight, target, rate * Time.deltaTime);
+            _weight = Mathf.MoveTowards(_weight, target, rate * FightClock.Delta);
 
             if (_weight > 0.001f)
             {

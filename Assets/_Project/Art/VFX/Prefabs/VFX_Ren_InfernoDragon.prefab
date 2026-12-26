@@ -54,6 +54,8 @@ MonoBehaviour:
   linger: 0.7
   previewOffset: {x: 0, y: 0, z: 0}
   mirror: 1
+  opened: 0
+  leaves: 0
 --- !u!114 &637347876891830701
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -82,7 +84,18 @@ MonoBehaviour:
   behindFrom: 0.4
   inFront: 0
   keepBehind: 0.34
+  closer: 0
   tilt: 0
+  level: 0
+  straight: 0
+  ring: 0
+  line: 0
+  wide: 1.12
+  least: 0.95
+  near: 0.5
+  oneWay: 0
+  upOnly: 1
+  fitted: 1
   lead: 0.1
   from: 14
   to: 40

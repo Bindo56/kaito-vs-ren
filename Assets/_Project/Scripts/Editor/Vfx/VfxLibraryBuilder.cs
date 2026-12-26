@@ -40,20 +40,24 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static void BuildKi() =>
             Rebuild(VfxIds.RenFlameBlock, KiEffects.Charge, KiEffects.Orb, KiEffects.Launch, KiEffects.Unwind, KiEffects.Hit, KiEffects.Blocked, KiEffects.Clash, FireEffects.Clash);
 
-        /// <summary>Rebuilds only the fire and ki of the rising punches and special kicks and puts them in the existing library.</summary>
+        /// <summary>Rebuilds only the fire and ki of the rising punches and special kicks and the paint of a strike out of a Drive Rush, and puts them in the existing library.</summary>
         [MenuItem("Concept Haus/VFX/Build Strike Trails")]
         public static void BuildStrikeTrails() => Rebuild(VfxIds.KaitoCycloneKick, StrikeTrailEffects.KaitoRisingFist, StrikeTrailEffects.KaitoCycloneKick, StrikeTrailEffects.KaitoSpearKick,
-            StrikeTrailEffects.RenRisingFlame, StrikeTrailEffects.RenCycloneKick, StrikeTrailEffects.RenThunderStep);
+            StrikeTrailEffects.RenRisingFlame, StrikeTrailEffects.RenCycloneKick, StrikeTrailEffects.RenThunderStep, HitSparkEffects.RushFist);
 
         /// <summary>Rebuilds only what the supers show and puts it in the existing library.</summary>
         [MenuItem("Concept Haus/VFX/Build Supers")]
         public static void BuildSupers() => Rebuild(VfxIds.KaitoSpearKick, StrikeTrailEffects.KaitoHeavenlyFist, StrikeTrailEffects.RenInfernoDragon, StrikeTrailEffects.RenBlazingHeel,
-            SuperEffects.KaitoStorm, SuperEffects.KaitoAura, SuperEffects.RenStorm, SuperEffects.RenAura);
+            KiEffects.SuperHit, FireEffects.SuperHit, SuperEffects.KaitoStorm, SuperEffects.KaitoAura, SuperEffects.RenStorm, SuperEffects.RenAura);
 
         /// <summary>Rebuilds only the parry, Burnout, dust, the K.O. and the match scenes and puts them in the existing library.</summary>
         [MenuItem("Concept Haus/VFX/Build Shared Moves and Scenes")]
         public static void BuildMoves() => Rebuild(VfxIds.DriveImpactBlock, MoveEffects.Parry, MoveEffects.Parried, MoveEffects.Burnout, MoveEffects.Land, MoveEffects.Knockdown, MoveEffects.Ko,
             MoveEffects.Haze, MoveEffects.WinKaito, MoveEffects.WinRen);
+
+        /// <summary>Rebuilds only the paint of the second entrance and puts it in the existing library. Needed after a change to Ren's fire kick.</summary>
+        [MenuItem("Concept Haus/VFX/Build Second Entrance")]
+        public static void BuildIntro() => Rebuild(VfxIds.IntroHaze, IntroEffects.Ring, IntroEffects.Water, IntroEffects.FireKick, IntroEffects.Scorch, IntroEffects.Glow, IntroEffects.Split);
 
         [MenuItem("Concept Haus/VFX/Build Fight Text")]
         public static void BuildFightText()
@@ -121,7 +125,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 HitSparkEffects.ThrowBreak, MoveEffects.Land, MoveEffects.Knockdown, MoveEffects.Ko,
                 DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, MoveEffects.Parry, MoveEffects.Parried, DriveRushEffects.Trail, DriveRushEffects.Kick, HitSparkEffects.RushFist, HitSparkEffects.RushHit, MoveEffects.Burnout,
                 KiEffects.Charge, KiEffects.Orb, KiEffects.Launch, KiEffects.Unwind, KiEffects.Hit, KiEffects.Blocked, KiEffects.Clash, StrikeTrailEffects.KaitoRisingFist, StrikeTrailEffects.KaitoCycloneKick, StrikeTrailEffects.KaitoSpearKick, StrikeTrailEffects.KaitoHeavenlyFist, SuperEffects.KaitoStorm, SuperEffects.KaitoAura,
-                MoveEffects.Haze, MoveEffects.WinKaito, MoveEffects.WinRen,
+                MoveEffects.Haze, IntroEffects.Ring, IntroEffects.Water, IntroEffects.FireKick, IntroEffects.Scorch, IntroEffects.Glow, IntroEffects.Split, MoveEffects.WinKaito, MoveEffects.WinRen,
                 FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, FireEffects.Clash, StrikeTrailEffects.RenRisingFlame, StrikeTrailEffects.RenThunderStep, StrikeTrailEffects.RenCycloneKick, StrikeTrailEffects.RenInfernoDragon, StrikeTrailEffects.RenBlazingHeel, FireEffects.Burning, SuperEffects.RenStorm, SuperEffects.RenAura,
             };
 

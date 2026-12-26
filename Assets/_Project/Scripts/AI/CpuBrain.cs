@@ -770,7 +770,7 @@ namespace ConceptHaus.Fighting.AI
                     break;
                 case Card.Super:
                     if (!_p.Super || _moves.LightSuper == null || !_moves.LightSuper.Projectile || !CanAfford(self, _moves.LightSuper) || !foeUp) return 0;
-                    if (_p.SavesForCriticalArt && self.Health < _c.MaxHealth * 45 / 100) return 0;
+                    if (Saving(self)) return 0;
                     break;
                 case Card.AntiAir:
                     if (_moves.AntiAir == null) return 0;
@@ -784,7 +784,7 @@ namespace ConceptHaus.Fighting.AI
                     break;
                 case Card.SuperReversal:
                     if (Big(self) == null || distance > Units.Cm(120)) return 0;
-                    fit = Big(self).Damage >= foe.Health ? 400 : self.Health < _c.MaxHealth * 4 / 10 ? 160 : 50;
+                    fit = Big(self).Damage >= foe.Health ? 400 : self.Health <= _c.CriticalArtHealth ? 260 : self.Health < _c.MaxHealth * 4 / 10 ? 160 : 50;
                     break;
                 case Card.Meaty:
                     fit = 100 * 100 / Lean(100, Habit.WakesUpSwinging);
@@ -989,13 +989,17 @@ namespace ConceptHaus.Fighting.AI
             return true;
         }
 
+        /// <summary>At the top level the Super bars are kept for the Critical Art once health gets low.</summary>
+        bool Saving(in FighterState self) =>
+            _p.SavesForCriticalArt && self.Health > _c.CriticalArtHealth && self.Health < _c.MaxHealth * 45 / 100;
+
         bool Worth(MoveInfo super, in FighterState self, in FighterState foe) =>
             super.Damage >= foe.Health || self.Super >= _c.SuperBars * _c.SuperBar && foe.Health > super.Damage / 2;
 
         ComboRoute PickRoute(in FighterState self, in FighterState foe, int distance, int window, bool sure, RouteNeeds kind, bool spend = true)
         {
             bool wall = NearWall(foe.X), low = foe.ActionId.IsCrouching();
-            bool saving = _p.SavesForCriticalArt && self.Health > _c.CriticalArtHealth && self.Health < _c.MaxHealth * 45 / 100;
+            bool saving = Saving(self);
             ComboRoute best = null;
             int bestScore = int.MinValue;
             var routes = _moves.Routes;

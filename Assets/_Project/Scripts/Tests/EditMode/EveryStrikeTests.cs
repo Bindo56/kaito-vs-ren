@@ -17,7 +17,8 @@ namespace ConceptHaus.Fighting.Tests
     public class EveryStrikeTests
     {
         /// <summary>Largest gap in cm left between limb and target during the freeze.</summary>
-        const float MaxGap = 3f;
+        // Measured with the body where it is without the shake; that shake alone is 4 cm either way.
+        const float MaxGap = 4f;
         /// <summary>The same for a super at the end of its reach on a low guard.</summary>
         const float MaxLowGuardGap = 6f;
         /// <summary>How deep in cm a limb may sink into a body.</summary>
@@ -218,8 +219,8 @@ namespace ConceptHaus.Fighting.Tests
             h.Step(new InputFrame(InputBits.LP | InputBits.LK | InputBits.Left), default);
             Assert.IsTrue(h.StepUntil(x => x.P2.ActionId == ActionId.Thrown, 15));
             Assert.IsTrue(h.StepUntil(x => x.P2.ActionId == ActionId.Knockdown, 60));
-            h.Step(20);
-            Assert.AreEqual(155, (h.P1.X - h.P2.X) / (double)Units.Cm(1), 1.0, "behind the thrower, past the back foot");
+            h.Step(40);
+            Assert.AreEqual(175, (h.P1.X - h.P2.X) / (double)Units.Cm(1), 1.0, "behind the thrower, the head past the back foot");
         }
     }
 }

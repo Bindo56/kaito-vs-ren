@@ -45,6 +45,17 @@ namespace ConceptHaus.Fighting.Data
 
         public int TotalFrames => startup + active - 1 + recovery;
 
+        /// <summary>Which hit pause of the rules a hit of this move gets.</summary>
+        HitStrength Strength(bool last)
+        {
+            if (kind == MoveKind.Super) return last ? HitStrength.SuperLast : HitStrength.SuperHit;
+            if (armorHits > 0) return HitStrength.DriveImpact;
+            bool light = command.buttonCount < 2 && (command.buttons & (InputBits.LP | InputBits.LK)) != 0;
+            bool medium = command.buttonCount < 2 && (command.buttons & (InputBits.MP | InputBits.MK)) != 0;
+            if (kind == MoveKind.Special) return light ? HitStrength.SpecialLight : medium ? HitStrength.SpecialMedium : HitStrength.SpecialHeavy;
+            return light ? HitStrength.Light : medium ? HitStrength.Medium : HitStrength.Heavy;
+        }
+
         public MoveDef Bake()
         {
             var m = new MoveDef
@@ -80,7 +91,11 @@ namespace ConceptHaus.Fighting.Data
                     Priority = (byte)Mathf.Clamp(command.priority, 0, 255),
                 },
             };
-            for (int i = 0; i < hits.Length; i++) m.Hits[i] = hits[i].ToDef();
+            for (int i = 0; i < hits.Length; i++) 
+            {
+                m.Hits[i] = hits[i].ToDef();
+                m.Hits[i].Strength = Strength(last: i == hits.Length - 1);
+            }
             for (int i = 0; i < hurtboxes.Length; i++)
                 m.Hurtboxes[i] = new BoxKey { From = (short)hurtboxes[i].from, To = (short)hurtboxes[i].to, Box = hurtboxes[i].box.ToBox() };
             for (int i = 0; i < cancels.Length; i++)
@@ -106,7 +121,9 @@ namespace ConceptHaus.Fighting.Data
                     Hit = projectile.hit.ToDef(),
                     Hits = (byte)Mathf.Clamp(projectile.hits, 1, 255),
                     HitInterval = (byte)Mathf.Clamp(projectile.hitInterval, 1, 255),
+                    LastReaction = projectile.lastReaction,
                 };
+                m.Projectile.Hit.Strength = Strength(last: projectile.hits <= 1);
             }
             if (throwData != null && throwData.enabled)
             {

@@ -51,6 +51,7 @@ Material:
     - _OutlineCull: 1
     - _Relief: 1.2
     - _Round: 0.42
+    - _Steps: 20
     - _Tail: 0
     m_Colors:
     - _ColorA: {r: 0.03, g: 0.3, b: 1, a: 1}

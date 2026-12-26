@@ -32,15 +32,16 @@ namespace ConceptHaus.Fighting.Tests
             return trail;
         }
 
-        /// <summary>A fist that goes up and forward, one picture per frame up to the one given.</summary>
+        /// <summary>A fist that goes up and forward, or the foot of a raised leg that goes forward, one picture per frame up to the one given.</summary>
         static Vector3 Strike(VfxTrail trail, float until, float opponent = Far)
         {
             Vector3 tip = default;
             for (float f = trail.from; f <= until; f++)
             {
                 float t = (f - trail.from) / Fps;
-                tip = new Vector3(1.2f * t, 0.8f + 5f * t, 0f);
-                trail.Follow(tip + Vector3.down * 0.5f, tip + Vector3.down * 0.25f, tip, f, opponent, 1f / Fps);
+                tip = trail.level ? new Vector3(6f * t, 1f, 0f) : new Vector3(1.2f * t, 0.8f + 5f * t, 0f);
+                Vector3 back = trail.level ? Vector3.left : Vector3.down;
+                trail.Follow(tip + back * 0.5f, tip + back * 0.25f, tip, f, opponent, 1f / Fps);
             }
             return tip;
         }

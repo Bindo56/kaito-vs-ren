@@ -140,8 +140,9 @@ namespace ConceptHaus.Fighting.Sim
                     Kind = m.Kind, AttackerX = snapA.X, X = contact.X, Y = contact.Y,
                     PriorHits = BitCount(snapA.HitsLanded),
                     Carries = m.HitsInSequence && contact.Hit < m.Hits.Length - 1,
+                    Row = snapA.MoveIndex, Critical = m.Command.CriticalArt,
                 };
-                Strike(ref a, ref v, m.Hits[contact.Hit], info, snapA, snapV, tv, attacker, s.Frame, data, events);
+                Strike(ref a, ref v, ref s.Slow, m.Hits[contact.Hit], info, snapA, snapV, tv, attacker, s.Frame, data, events);
             }
 
             if (contact.Projectile >= 0)
@@ -156,8 +157,10 @@ namespace ConceptHaus.Fighting.Sim
                     X = contact.ProjectileX,
                     Y = contact.ProjectileY,
                     PriorHits = def.Hits - p.HitsLeft,
+                    Finishes = ta.Moves[p.Move].Kind == MoveKind.Super && p.HitsLeft == 1,
+                    Row = p.Move, Critical = ta.Moves[p.Move].Command.CriticalArt,
                 };
-                Strike(ref a, ref v, def.Hit, info, snapA, snapV, tv, attacker, s.Frame, data, events);
+                Strike(ref a, ref v, ref s.Slow, def.HitWith(p.HitsLeft), info, snapA, snapV, tv, attacker, s.Frame, data, events);
                 p.Cooldown = def.HitInterval;
                 if (--p.HitsLeft == 0) p.Active = false;
             }
@@ -173,6 +176,11 @@ namespace ConceptHaus.Fighting.Sim
             public int PriorHits;
             /// <summary>More of the sequence follows: a victim in the air goes the attack's way, even from right overhead.</summary>
             public bool Carries;
+            /// <summary>The last hit of a super's ball: the clean one stops both fighters, like that of any super.</summary>
+            public bool Finishes;
+            /// <summary>The move this hit comes from.</summary>
+            public int Row;
+            public bool Critical;
         }
 
         static int BitCount(byte bits)
@@ -232,7 +240,7 @@ namespace ConceptHaus.Fighting.Sim
             return toWall <= c.StandPushHalfWidth + c.WallSplatDistance;
         }
 
-        static void Strike(ref FighterState a, ref FighterState v, in HitDef h, in StrikeInfo info,
+        static void Strike(ref FighterState a, ref FighterState v, ref SlowMotion slow, in HitDef h, in StrikeInfo info,
             in FighterState snapA, in FighterState snapV, CharacterTable tv, int attacker, int frame, SimData data, SimEvents events)
         {
             var c = data.Rules.Config;
@@ -247,10 +255,9 @@ namespace ConceptHaus.Fighting.Sim
             {
                 v.Flags |= FighterFlags.Parried;
                 Gauges.GainDrive(ref v, c.ParryDriveGain, c);
-                v.Hitstop = h.Hitstop;
                 v.Pushback = h.BlockPushback;
                 v.PushDir = (sbyte)away;
-                Freeze(ref a, h, info, MoveFlags.Blocked);
+                Freeze(ref a, ref v, HitPause.Blocked(h, c), false, info, c, MoveFlags.Blocked);
                 events.Add(SimEventType.Parry, victim, frame, 0, info.X, info.Y);
                 return;
             }
@@ -260,8 +267,7 @@ namespace ConceptHaus.Fighting.Sim
             {
                 v.ArmorUsed++;
                 v.Health = Units.Max(1, v.Health - h.Damage);
-                v.Hitstop = h.Hitstop;
-                Freeze(ref a, h, info, MoveFlags.Blocked);
+                Freeze(ref a, ref v, HitPause.Clean(h, c), false, info, c, MoveFlags.Blocked);
                 events.Add(SimEventType.Armor, victim, frame, h.Damage, info.X, info.Y);
                 return;
             }
@@ -277,8 +283,6 @@ namespace ConceptHaus.Fighting.Sim
                 v.HitZone = HitZones.At(info.Y - snapV.Y);
                 v.HitHeavy = HitZones.IsHeavy(h);
                 v.VelX = 0;
-                v.Hitstop = h.Hitstop;
-                Freeze(ref a, h, info, MoveFlags.Blocked);
 
                 int chipPercent = super ? c.SuperChipPercent
                                 : info.Kind == MoveKind.Special && snapV.Burnout ? c.BurnoutChipPercent : 0;
@@ -290,14 +294,22 @@ namespace ConceptHaus.Fighting.Sim
                 if (!super) Gauges.GainSuper(ref a, h.Damage * c.SuperGainOnBlockPercent / 100, c);
                 events.Add(SimEventType.Block, attacker, frame, chip, info.X, info.Y);
 
-                if (v.Health <= 0) KnockOut(ref v, away);
+                bool stands = true;
+                if (v.Health <= 0)
+                {
+                    KnockOut(ref v, away);
+                    stands = false;
+                }
                 else if ((h.Effects & HitEffects.BurnoutStun) != 0 && snapV.Burnout && NearWall(snapV.X, away, c))
                 {
                     v.Start(ActionId.Crumple);
                     v.Stun = (short)c.BurnoutStunFrames;
                     v.Pushback = 0;
+                    stands = false;
                     events.Add(SimEventType.Crumple, victim, frame);
                 }
+                Freeze(ref a, ref v, HitPause.Blocked(h, c), stands, info, c, MoveFlags.Blocked);
+                if (v.Health <= 0) SlowDown(ref slow, ref v, snapV, h, info, counter: false, far: false, attacker, c);
                 return;
             }
 
@@ -352,6 +364,8 @@ namespace ConceptHaus.Fighting.Sim
             {
                 v.Start(ActionId.WallSplat);
                 v.Stun = (short)c.WallSplatFrames;
+                v.Pushback = Units.Max(0, c.WallSplatRoom - Units.Abs(v.X - a.X)); // the wall hands it on to the attacker
+                v.PushDir = (sbyte)away;
                 v.Flags |= FighterFlags.Airborne;
                 v.Y = Units.Max(v.Y, Units.Cm(20));
                 v.VelX = 0;
@@ -394,17 +408,62 @@ namespace ConceptHaus.Fighting.Sim
                 v.PushDir = (sbyte)away;
             }
 
-            v.Hitstop = h.Hitstop;
-            Freeze(ref a, h, info, MoveFlags.Hit);
+            Freeze(ref a, ref v, HitPause.Clean(h, c), v.ActionId == ActionId.Hitstun || v.ActionId == ActionId.CrouchHitstun, info, c, MoveFlags.Hit);
             events.Add(SimEventType.Hit, attacker, frame, damage, info.X, info.Y);
+            SlowDown(ref slow, ref v, snapV, h, info, counter != CounterKind.None && firstHit,
+                info.Projectile && Units.Abs(snapV.X - snapA.X) > c.SlowFarDistance, attacker, c);
         }
 
-        /// <summary>The attacker's side of a contact: hitstop and the move's contact flags (not for projectiles).</summary>
-        static void Freeze(ref FighterState a, in HitDef h, in StrikeInfo info, MoveFlags result)
+        /// <summary>
+        /// Slow motion for the hits that deserve it: a heavy that begins a combo, the first of a special in a combo, a Drive Impact that crumples, splats or
+        /// counters, the first and the last of a super, and the one that ends the round.
+        /// </summary>
+        static void SlowDown(ref SlowMotion slow, ref FighterState v, in FighterState snapV, in HitDef h, in StrikeInfo info, bool counter, bool far, int attacker, in RulesConfig c)
         {
-            if (info.Projectile) return;
-            a.Hitstop = (byte)Units.Max(a.Hitstop, h.Hitstop);
-            a.Move |= MoveFlags.Contact | result;
+            if (snapV.Health <= 0) return; // the round is over already
+            if (v.Health <= 0) slow.Begin(SlowKind.RoundEnd, attacker, info.Row, c.SlowRoundEndPercent, c.SlowRoundEndFrames, c.SlowEaseFrames);
+            else if (info.Kind == MoveKind.Super)
+            {
+                bool last = h.Strength == HitStrength.SuperLast;
+                if (last && info.Critical) slow.Begin(SlowKind.CriticalLast, attacker, info.Row, c.SlowCriticalLastPercent, c.SlowCriticalLastFrames, c.SlowEaseFrames);
+                else if (last) slow.Begin(SlowKind.SuperLast, attacker, info.Row, c.SlowSuperLastPercent, c.SlowSuperLastFrames, c.SlowEaseFrames);
+                else if (info.PriorHits == 0) slow.Begin(SlowKind.SuperFirst, attacker, info.Row, c.SlowSuperFirstPercent, c.SlowSuperFirstFrames, c.SlowEaseFrames);
+            }
+            else if (h.Strength == HitStrength.DriveImpact)
+            {
+                if (counter || v.ActionId == ActionId.Crumple || v.ActionId == ActionId.WallSplat)
+                    slow.Begin(SlowKind.DriveImpact, attacker, info.Row, c.SlowDriveImpactPercent, c.SlowDriveImpactFrames, c.SlowEaseFrames);
+            }
+            else if (info.Kind == MoveKind.Normal && h.Strength == HitStrength.Heavy)
+            {
+                if (v.ComboHits <= 1) slow.Begin(SlowKind.Heavy, attacker, info.Row, c.SlowHeavyPercent, c.SlowHeavyFrames, c.SlowEaseFrames);
+            }
+            else if (info.Kind == MoveKind.Special && !v.ComboSlowed)
+            {
+                v.ComboSlowed = true;
+                if (far) slow.Begin(SlowKind.SpecialFar, attacker, info.Row, c.SlowSpecialFarPercent, c.SlowSpecialFarFrames, c.SlowEaseFrames);
+                else slow.Begin(SlowKind.Special, attacker, info.Row, c.SlowSpecialPercent, c.SlowSpecialFrames, c.SlowEaseFrames);
+            }
+        }
+
+        /// <summary>
+        /// Stops both fighters where they touch. A ball leaves its thrower moving for as long as the victim's stun can
+        /// pay for it (<paramref name="takesStun"/>), except for the blow that ends the round.
+        /// </summary>
+        static void Freeze(ref FighterState a, ref FighterState v, int pause, bool takesStun, in StrikeInfo info,
+            in RulesConfig c, MoveFlags result)
+        {
+            if (v.Health <= 0) pause = c.PauseRoundEnd;
+            v.Hitstop = (byte)pause;
+            int shared = pause;
+            if (info.Projectile)
+            {
+                int alone = v.Health <= 0 || info.Finishes ? 0 : HitPause.AloneFor(pause, v.Stun, takesStun);
+                if (takesStun) v.Stun = (short)(v.Stun - alone);
+                shared = a.ActionId == ActionId.Thrown ? 0 : pause - alone;
+            }
+            else a.Move |= MoveFlags.Contact | result;
+            a.Hitstop = (byte)Units.Max(a.Hitstop, shared);
         }
 
         static void KnockOut(ref FighterState v, int away)

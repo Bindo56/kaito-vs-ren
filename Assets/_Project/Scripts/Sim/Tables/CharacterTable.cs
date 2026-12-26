@@ -93,6 +93,7 @@ namespace ConceptHaus.Fighting.Sim
                     var p = m.Projectile;
                     h.Add(p.SpawnFrame); h.Add(p.OffsetX); h.Add(p.OffsetY); h.Add(p.Speed); h.Add(p.Lifetime);
                     AddBox(ref h, p.Box); AddHit(ref h, p.Hit); h.Add(p.Hits); h.Add(p.HitInterval);
+                    h.Add((byte)p.LastReaction);
                 }
                 if (m.Throw != null)
                 {
@@ -112,7 +113,7 @@ namespace ConceptHaus.Fighting.Sim
         static void AddHit(ref StateHasher h, HitDef x)
         {
             h.Add(x.From); h.Add(x.To); AddBox(ref h, x.Box); h.Add(x.Damage); h.Add((byte)x.Height); h.Add((byte)x.Reaction);
-            h.Add(x.Hitstun); h.Add(x.Blockstun); h.Add(x.Hitstop); h.Add(x.Pushback); h.Add(x.BlockPushback);
+            h.Add(x.Hitstun); h.Add(x.Blockstun); h.Add((byte)x.Strength); h.Add(x.Hitstop); h.Add(x.Pushback); h.Add(x.BlockPushback);
             h.Add(x.LaunchVelX); h.Add(x.LaunchVelY); h.Add(x.JuggleStart); h.Add(x.JuggleLimit); h.Add(x.JuggleIncrease);
             h.Add(x.StarterScaling); h.Add(x.ImmediateScaling);
             h.Add(x.DriveDamage); h.Add(x.MinDamagePercent); h.Add((byte)x.Effects);

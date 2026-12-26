@@ -35,7 +35,7 @@ MonoBehaviour:
     reaction: 1
     hitstun: 1
     blockstun: 0
-    hitstop: 14
+    hitstop: 0
     pushbackCm: 0
     blockPushbackCm: 0
     launchVelXCm: 2
@@ -48,6 +48,7 @@ MonoBehaviour:
     driveDamage: 0
     minDamagePercent: 0
     effects: 0
+  hitsInSequence: 0
   hurtboxes: []
   cancels: []
   invulnerable:

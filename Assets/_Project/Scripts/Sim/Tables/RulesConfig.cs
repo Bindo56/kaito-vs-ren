@@ -57,6 +57,8 @@ namespace ConceptHaus.Fighting.Sim
         // Drive Impact results
         public int WallSplatFrames;
         public int WallSplatDistance;
+        /// <summary>A wall splat pushes the two at least this far apart, so that they do not end up inside each other when the victim gets up.</summary>
+        public int WallSplatRoom;
         public int CrumpleFrames;
         public int BurnoutStunFrames;
 
@@ -80,6 +82,34 @@ namespace ConceptHaus.Fighting.Sim
         public int ThrowTechWindow;
         public int PerfectParryWindow;
         public int PerfectParryScalingPercent;
+
+        // Hit pause: frames the game stops when something lands (see HitPause)
+        public int PauseLight;
+        public int PauseMedium;
+        public int PauseHeavy;
+        public int PauseSpecialLight;
+        public int PauseSpecialMedium;
+        public int PauseSpecialHeavy;
+        public int PauseDriveImpact;
+        public int PauseSuperHit;
+        public int PauseSuperLast;
+        public int PauseThrow;
+        public int PauseRoundEnd;
+        public int PauseBlockedPercent;
+
+        // Slow motion after a hit: speed in percent, and ticks it lasts
+        public int SlowHeavyPercent, SlowHeavyFrames;
+        public int SlowSpecialPercent, SlowSpecialFrames;
+        public int SlowSpecialFarPercent, SlowSpecialFarFrames;
+        public int SlowDriveImpactPercent, SlowDriveImpactFrames;
+        public int SlowSuperFirstPercent, SlowSuperFirstFrames;
+        public int SlowSuperLastPercent, SlowSuperLastFrames;
+        public int SlowCriticalLastPercent, SlowCriticalLastFrames;
+        public int SlowRoundEndPercent, SlowRoundEndFrames;
+        /// <summary>Its last ticks, in which the speed comes back.</summary>
+        public int SlowEaseFrames;
+        /// <summary>A ball that hits from further than this counts as far.</summary>
+        public int SlowFarDistance;
 
         // Hit reactions
         public int JuggleGravity;
@@ -172,6 +202,7 @@ namespace ConceptHaus.Fighting.Sim
 
             WallSplatFrames = 60,           // verify: long enough to follow up after Drive Impact recovery
             WallSplatDistance = Units.Cm(100),
+            WallSplatRoom = Units.Cm(95),
             CrumpleFrames = 60,             // verify
             BurnoutStunFrames = 120,        // verify
 
@@ -192,8 +223,32 @@ namespace ConceptHaus.Fighting.Sim
             PerfectParryWindow = 2,         // verify
             PerfectParryScalingPercent = 50,
 
+            PauseLight = 10,
+            PauseMedium = 13,
+            PauseHeavy = 18,
+            PauseSpecialLight = 14,
+            PauseSpecialMedium = 16,
+            PauseSpecialHeavy = 18,
+            PauseDriveImpact = 24,
+            PauseSuperHit = 6,
+            PauseSuperLast = 30,
+            PauseThrow = 12,
+            PauseRoundEnd = 36,
+            PauseBlockedPercent = 78,
+
+            SlowHeavyPercent = 45, SlowHeavyFrames = 18,
+            SlowSpecialPercent = 40, SlowSpecialFrames = 21,
+            SlowSpecialFarPercent = 45, SlowSpecialFarFrames = 12,
+            SlowDriveImpactPercent = 35, SlowDriveImpactFrames = 30,
+            SlowSuperFirstPercent = 40, SlowSuperFirstFrames = 18,
+            SlowSuperLastPercent = 28, SlowSuperLastFrames = 54,
+            SlowCriticalLastPercent = 25, SlowCriticalLastFrames = 66,
+            SlowRoundEndPercent = 25, SlowRoundEndFrames = 60,
+            SlowEaseFrames = 12,
+            SlowFarDistance = Units.Cm(250),
+
             JuggleGravity = 600,
-            KnockdownFrames = 40,
+            KnockdownFrames = 72,           // the falls and the ways up are keyed over this many frames
             ThrowTechFrames = 20,
             ThrowTechPushback = Units.Cm(60),
             ThrowHoldFrames = 30,

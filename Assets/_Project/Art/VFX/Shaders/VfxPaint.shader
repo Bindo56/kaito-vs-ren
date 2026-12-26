@@ -32,6 +32,8 @@ Shader "ConceptHaus/VFX/Paint"
         _Gravity ("Drop gravity", Float) = 7
         _Drag ("Drop drag", Float) = 4
         _Unlit ("Kept bright under a darkened picture (64) or not (0)", Float) = 0
+        [Toggle(_ALONG_PATH)] _AlongPath ("Bent along a way through the world (VfxTrail)", Float) = 0
+        [HideInInspector] _OutlineCull ("Outline cull (off along a way)", Float) = 1
         [HideInInspector] _Head ("Head", Float) = 1
         [HideInInspector] _Tail ("Tail", Float) = 0
         [HideInInspector] _Erode ("Erode", Float) = 0
@@ -55,8 +57,9 @@ Shader "ConceptHaus/VFX/Paint"
         float4 _Clear, _Pin;
         half _Bright, _Dry, _EdgeWear, _Streaks, _Shade, _InkEdge, _Dots, _Rough, _Mute;
         float _Outline, _Fly, _Gravity, _Drag, _Unlit;
-        float _Head, _Tail, _Erode, _Boil, _Age, _Stagger, _InkOnly, _Density, _NoAccent;
+        float _Head, _Tail, _Erode, _Boil, _Age, _Stagger, _InkOnly, _Density, _NoAccent, _AlongPath;
     CBUFFER_END
+    #include "VfxPath.hlsl"
 
     struct Attributes
     {
@@ -91,9 +94,12 @@ Shader "ConceptHaus/VFX/Paint"
         float3 n = TransformObjectToWorldNormal(v.normalOS);
         float3 w = TransformObjectToWorld(p) + n * grow;
         w.y -= fall;
-        // Paint deeper than the fighter would slide off them as they move away from the middle of the picture. Pinned
-        // paint is moved along with that, so it meets the fighter at the same point of the picture from everywhere.
-        if (_Pin.w > 0.5) w.xy += (_Pin.xy - _WorldSpaceCameraPos.xy) * (w.z - _Pin.z) / max(0.5, _Pin.z - _WorldSpaceCameraPos.z);
+        #ifdef _ALONG_PATH
+        w = p; n = v.normalOS;
+        Bend(w, n);
+        w += n * grow;
+        #endif
+        if (_Pin.w > 0.5) Hang(_Pin.xyz, w, n);
         o.positionCS = TransformWorldToHClip(w);
         o.posWS = w;
         o.normalWS = n;
@@ -126,9 +132,10 @@ Shader "ConceptHaus/VFX/Paint"
         if (_Clear.z > 0)
         {
             // a gap around the fighter's silhouette, measured where the fighter stands
-            float2 eye = _WorldSpaceCameraPos.xy;
-            float2 seen = eye + (i.posWS.xy - eye) * (_Pin.z - _WorldSpaceCameraPos.z) / max(0.1, i.posWS.z - _WorldSpaceCameraPos.z);
-            float2 d = (seen - _Clear.xy) / _Clear.zw;
+            float3 eye = _WorldSpaceCameraPos, right, up, fore, middle = float3(_Clear.xy, _Pin.z);
+            Picture(right, up, fore);
+            float3 seen = eye + (i.posWS - eye) * dot(middle - eye, fore) / max(0.1, dot(i.posWS - eye, fore)) - middle;
+            float2 d = float2(dot(seen, right), dot(seen, up)) / _Clear.zw;
             cover = min(cover, (length(d) - 1) * 1.5 + (mask.g - 0.5h) * 0.25h);
         }
         return cover;
@@ -161,6 +168,7 @@ Shader "ConceptHaus/VFX/Paint"
             AlphaToMask On
 
             HLSLPROGRAM
+            #pragma shader_feature_local _ALONG_PATH
             #pragma vertex vert
             #pragma fragment frag
 
@@ -172,7 +180,12 @@ Shader "ConceptHaus/VFX/Paint"
                 half torn;
                 half cover = Cover(i, mask, torn);
                 half alpha = Edge(cover);
-                half3 n = normalize(i.normalWS) * (front ? 1 : -1);
+                half3 n = normalize(i.normalWS);
+                #ifdef _ALONG_PATH
+                n *= dot(n, GetWorldSpaceViewDir(i.posWS)) < 0 ? -1 : 1; // where the way turns back, the mesh is seen inside out
+                #else
+                n *= front ? 1 : -1;
+                #endif
                 half zone = i.paint.w;
                 half3 col = zone > 0.75h ? _ColorC.rgb : zone > 0.25h ? _ColorB.rgb : _ColorA.rgb;
                 half3 other = zone > 0.75h ? _ColorB.rgb : zone > 0.25h ? _ColorA.rgb : _ColorB.rgb;
@@ -198,11 +211,12 @@ Shader "ConceptHaus/VFX/Paint"
         {
             Name "Outline"
             Tags { "LightMode" = "SRPDefaultUnlit" }
-            Cull Front
+            Cull [_OutlineCull]
             ZWrite On
             AlphaToMask On
 
             HLSLPROGRAM
+            #pragma shader_feature_local _ALONG_PATH
             #pragma vertex vert
             #pragma fragment frag
 
@@ -210,6 +224,9 @@ Shader "ConceptHaus/VFX/Paint"
 
             half4 frag(Varyings i) : SV_Target
             {
+                #ifdef _ALONG_PATH
+                clip(-dot(i.normalWS, GetWorldSpaceViewDir(i.posWS))); // only the far side, whichever way round the mesh is
+                #endif
                 half3 mask;
                 half torn;
                 half alpha = Edge(Cover(i, mask, torn));

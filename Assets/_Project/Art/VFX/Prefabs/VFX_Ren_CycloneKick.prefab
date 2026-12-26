@@ -4952,24 +4952,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hold: 2
   from: 14
-  to: 27
+  to: 34
   head:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 21
+      time: 27
       value: 1
-      inSlope: -0.13333334
-      outSlope: -0.13333334
+      inSlope: -0.07857143
+      outSlope: -0.07857143
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 27
-      value: 0.2
-      inSlope: -0.13333334
-      outSlope: -0.13333334
+      time: 34
+      value: 0.45
+      inSlope: -0.07857143
+      outSlope: -0.07857143
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -5005,19 +5005,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 23
+      time: 27
       value: 0
-      inSlope: 0.25
-      outSlope: 0.25
+      inSlope: 0.14285715
+      outSlope: 0.14285715
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 27
+      time: 34
       value: 1
-      inSlope: 0.25
-      outSlope: 0.25
+      inSlope: 0.14285715
+      outSlope: 0.14285715
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -10330,6 +10330,8 @@ MonoBehaviour:
   linger: 0.7
   previewOffset: {x: 0, y: 0, z: 0}
   mirror: 1
+  opened: 0
+  leaves: 0
 --- !u!114 &8391326561772864710
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10350,15 +10352,26 @@ MonoBehaviour:
   shed:
   - {fileID: 5795121658192251666}
   - {fileID: 4774403771451371676}
-  step: 0.075
+  step: 0.06451613
   reach: 2
-  broad: 1.45
+  broad: 1.35
   upright: 1
   behind: 0.42
   behindFrom: 0.4
-  inFront: 0.9
+  inFront: 0
   keepBehind: 0
+  closer: 0
   tilt: 0.3
+  level: 1
+  straight: 0
+  ring: 290
+  line: 0
+  wide: 1.12
+  least: 0.95
+  near: 0.5
+  oneWay: 0
+  upOnly: 0
+  fitted: 0
   lead: 0
   from: 14
   to: 27

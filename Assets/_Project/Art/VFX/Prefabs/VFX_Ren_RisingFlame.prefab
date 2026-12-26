@@ -101,7 +101,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hold: 2
   from: 16
-  to: 38
+  to: 32
   head:
     serializedVersion: 2
     m_Curve:
@@ -154,7 +154,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 32
+      time: 26
       value: 0
       inSlope: 0.16666667
       outSlope: 0.16666667
@@ -163,7 +163,7 @@ MonoBehaviour:
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 38
+      time: 32
       value: 1
       inSlope: 0.16666667
       outSlope: 0.16666667
@@ -330,24 +330,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hold: 2
   from: 16
-  to: 52
+  to: 41
   head:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 35
+      time: 29
       value: 1
-      inSlope: -0.032352943
-      outSlope: -0.032352943
+      inSlope: -0.045833334
+      outSlope: -0.045833334
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 52
+      time: 41
       value: 0.45
-      inSlope: -0.032352943
-      outSlope: -0.032352943
+      inSlope: -0.045833334
+      outSlope: -0.045833334
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -383,19 +383,19 @@ MonoBehaviour:
     serializedVersion: 2
     m_Curve:
     - serializedVersion: 3
-      time: 35
+      time: 29
       value: 0
-      inSlope: 0.05882353
-      outSlope: 0.05882353
+      inSlope: 0.083333336
+      outSlope: 0.083333336
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
       outWeight: 0.33333334
     - serializedVersion: 3
-      time: 52
+      time: 41
       value: 1
-      inSlope: 0.05882353
-      outSlope: 0.05882353
+      inSlope: 0.083333336
+      outSlope: 0.083333336
       tangentMode: 0
       weightedMode: 0
       inWeight: 0.33333334
@@ -512,6 +512,8 @@ MonoBehaviour:
   linger: 0.7
   previewOffset: {x: 0, y: 0, z: 0}
   mirror: 1
+  opened: 0
+  leaves: 0
 --- !u!114 &4097016695946047572
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -533,17 +535,28 @@ MonoBehaviour:
   - {fileID: 7668172913531770188}
   - {fileID: 6292090041053051084}
   step: 0.075
-  reach: 2.2
+  reach: 1.7
   broad: 1
   upright: 0
   behind: 0.42
   behindFrom: 0.4
   inFront: 0
   keepBehind: 0
+  closer: 0
   tilt: 0
+  level: 0
+  straight: 0
+  ring: 0
+  line: 0
+  wide: 1.12
+  least: 0.95
+  near: 0.5
+  oneWay: 0
+  upOnly: 1
+  fitted: 1
   lead: 0.35
   from: 16
-  to: 35
+  to: 29
   rise: 0.8
   waver: 0.07
   clearFrames: 5

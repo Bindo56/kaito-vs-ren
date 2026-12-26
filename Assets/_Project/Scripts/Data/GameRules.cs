@@ -55,6 +55,7 @@ namespace ConceptHaus.Fighting.Data
         [Header("Drive Impact")]
         [Tooltip("verify")] public int wallSplatFrames = 60;
         public float wallSplatDistanceCm = 100f;
+        [Tooltip("A wall splat pushes the two at least this far apart.")] public float wallSplatRoomCm = 95f;
         [Tooltip("verify")] public int crumpleFrames = 60;
         [Tooltip("verify")] public int burnoutStunFrames = 120;
 
@@ -78,10 +79,44 @@ namespace ConceptHaus.Fighting.Data
         [Tooltip("verify")] public int perfectParryWindow = 2;
         public int perfectParryScalingPercent = 50;
 
+        [Header("Hit pause (frames both fighters hold still when something lands)")]
+        [Tooltip("Light normals, on the ground and in the air.")] [Range(0, 120)] public int pauseLight = 10;
+        [Range(0, 120)] public int pauseMedium = 13;
+        [Range(0, 120)] public int pauseHeavy = 18;
+        [Tooltip("Light special or fireball.")] [Range(0, 120)] public int pauseSpecialLight = 14;
+        [Range(0, 120)] public int pauseSpecialMedium = 16;
+        [Tooltip("Heavy and Overdrive.")] [Range(0, 120)] public int pauseSpecialHeavy = 18;
+        [Range(0, 120)] public int pauseDriveImpact = 24;
+        [Tooltip("Every hit of a super but its last.")] [Range(0, 120)] public int pauseSuperHit = 6;
+        [Tooltip("The last hit of a super.")] [Range(0, 120)] public int pauseSuperLast = 30;
+        [Tooltip("When the thrown body hits the floor.")] [Range(0, 120)] public int pauseThrow = 12;
+        [Tooltip("The hit that ends the round.")] [Range(0, 120)] public int pauseRoundEnd = 36;
+        [Tooltip("A blocked or parried hit stops for this share of the clean one.")] [Range(0, 100)] public int pauseBlockedPercent = 78;
+
+        [Header("Slow motion after a hit (speed in percent, and 60ths of a second it lasts after the pause)")]
+        [Tooltip("A heavy punch or kick that begins a combo.")] [Range(10, 100)] public int slowHeavyPercent = 45;
+        [Range(0, 200)] public int slowHeavyFrames = 18;
+        [Tooltip("The first clean hit of a special in a combo.")] [Range(10, 100)] public int slowSpecialPercent = 40;
+        [Range(0, 200)] public int slowSpecialFrames = 21;
+        [Tooltip("A ball that hits from far.")] [Range(10, 100)] public int slowSpecialFarPercent = 45;
+        [Range(0, 200)] public int slowSpecialFarFrames = 12;
+        [Tooltip("Drive Impact on a counter, or against the wall.")] [Range(10, 100)] public int slowDriveImpactPercent = 35;
+        [Range(0, 200)] public int slowDriveImpactFrames = 30;
+        [Tooltip("The first hit of a super.")] [Range(10, 100)] public int slowSuperFirstPercent = 40;
+        [Range(0, 200)] public int slowSuperFirstFrames = 18;
+        [Tooltip("The last hit of a super.")] [Range(10, 100)] public int slowSuperLastPercent = 28;
+        [Range(0, 200)] public int slowSuperLastFrames = 54;
+        [Tooltip("The last hit of a Critical Art.")] [Range(10, 100)] public int slowCriticalLastPercent = 25;
+        [Range(0, 200)] public int slowCriticalLastFrames = 66;
+        [Tooltip("The hit that ends the round.")] [Range(10, 100)] public int slowRoundEndPercent = 25;
+        [Range(0, 200)] public int slowRoundEndFrames = 60;
+        [Tooltip("Its last ticks, in which the speed comes back.")] [Range(0, 60)] public int slowEaseFrames = 12;
+        [Tooltip("A ball that hits from further than this counts as far, in centimetres.")] public float slowFarDistanceCm = 250f;
+
         [Header("Hit reactions")]
         [Tooltip("Gravity for juggled fighters, sim units per frame squared.")]
         public int juggleGravity = 600;
-        public int knockdownFrames = 40;
+        public int knockdownFrames = 72;
         public int throwTechFrames = 20;
         public float throwTechPushbackCm = 60f;
         [Tooltip("Extra frames the thrower is held after the victim lands.")]
@@ -179,6 +214,7 @@ namespace ConceptHaus.Fighting.Data
             DriveRushScalingPercent = driveRushScalingPercent,
             WallSplatFrames = wallSplatFrames,
             WallSplatDistance = Cm(wallSplatDistanceCm),
+            WallSplatRoom = Cm(wallSplatRoomCm),
             CrumpleFrames = crumpleFrames,
             BurnoutStunFrames = burnoutStunFrames,
             SuperBar = superBar,
@@ -196,6 +232,36 @@ namespace ConceptHaus.Fighting.Data
             ThrowTechWindow = throwTechWindow,
             PerfectParryWindow = perfectParryWindow,
             PerfectParryScalingPercent = perfectParryScalingPercent,
+            PauseLight = pauseLight,
+            PauseMedium = pauseMedium,
+            PauseHeavy = pauseHeavy,
+            PauseSpecialLight = pauseSpecialLight,
+            PauseSpecialMedium = pauseSpecialMedium,
+            PauseSpecialHeavy = pauseSpecialHeavy,
+            PauseDriveImpact = pauseDriveImpact,
+            PauseSuperHit = pauseSuperHit,
+            PauseSuperLast = pauseSuperLast,
+            PauseThrow = pauseThrow,
+            PauseRoundEnd = pauseRoundEnd,
+            PauseBlockedPercent = pauseBlockedPercent,
+            SlowHeavyPercent = slowHeavyPercent,
+            SlowHeavyFrames = slowHeavyFrames,
+            SlowSpecialPercent = slowSpecialPercent,
+            SlowSpecialFrames = slowSpecialFrames,
+            SlowSpecialFarPercent = slowSpecialFarPercent,
+            SlowSpecialFarFrames = slowSpecialFarFrames,
+            SlowDriveImpactPercent = slowDriveImpactPercent,
+            SlowDriveImpactFrames = slowDriveImpactFrames,
+            SlowSuperFirstPercent = slowSuperFirstPercent,
+            SlowSuperFirstFrames = slowSuperFirstFrames,
+            SlowSuperLastPercent = slowSuperLastPercent,
+            SlowSuperLastFrames = slowSuperLastFrames,
+            SlowCriticalLastPercent = slowCriticalLastPercent,
+            SlowCriticalLastFrames = slowCriticalLastFrames,
+            SlowRoundEndPercent = slowRoundEndPercent,
+            SlowRoundEndFrames = slowRoundEndFrames,
+            SlowEaseFrames = slowEaseFrames,
+            SlowFarDistance = Cm(slowFarDistanceCm),
             JuggleGravity = juggleGravity,
             KnockdownFrames = knockdownFrames,
             ThrowTechFrames = throwTechFrames,

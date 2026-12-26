@@ -27,6 +27,7 @@ namespace ConceptHaus.Fighting.AI
         bool _pendingBlock;
         int _frozenSinceStart;
         byte _prevFreeze;
+        int _held;
         int _measureFrom;
         int _freeP1 = -1, _freeP2 = -1;
 
@@ -44,6 +45,9 @@ namespace ConceptHaus.Fighting.AI
         /// <summary>Call once per tick, after the tick ran, with the events it produced.</summary>
         public void Step(in GameState s, SimEvents events)
         {
+            // Slow motion does not change the frames of a move, only how long one takes.
+            if (s.Slow.Held) { _held++; return; }
+            int now = s.Frame - _held;
             // A tick that ran while the fight was frozen for a super flash is not part of startup.
             if (_prevFreeze > 0) _frozenSinceStart++;
             _prevFreeze = s.SuperFreeze;
@@ -54,20 +58,20 @@ namespace ConceptHaus.Fighting.AI
                 switch (e.Type)
                 {
                     case SimEventType.MoveStart when e.Player == 0:
-                        _moveStart = e.Frame;
+                        _moveStart = now;
                         _connectedSinceStart = false;
                         _frozenSinceStart = 0;
                         break;
                     case SimEventType.Hit:
                     case SimEventType.Block:
                         if (e.Player != 0) break;
-                        if (_moveStart >= 0 && !_connectedSinceStart) Startup = e.Frame - _moveStart + 1 - _frozenSinceStart;
+                        if (_moveStart >= 0 && !_connectedSinceStart) Startup = now - _moveStart + 1 - _frozenSinceStart;
                         _connectedSinceStart = true;
                         _pendingBlock = e.Type == SimEventType.Block;
                         if (!_pendingBlock) LastDamage = e.Value;
                         // The last finished reading stays up until this one is known.
                         _measuring = true;
-                        _measureFrom = e.Frame;
+                        _measureFrom = now;
                         _freeP1 = _freeP2 = -1;
                         break;
                 }
@@ -80,8 +84,8 @@ namespace ConceptHaus.Fighting.AI
             }
 
             if (!_measuring) return;
-            if (_freeP1 < 0 && Free(in s.P1)) _freeP1 = s.Frame;
-            if (_freeP2 < 0 && Free(in s.P2)) _freeP2 = s.Frame;
+            if (_freeP1 < 0 && Free(in s.P1)) _freeP1 = now;
+            if (_freeP2 < 0 && Free(in s.P2)) _freeP2 = now;
             if (_freeP1 >= 0 && _freeP2 >= 0)
             {
                 Advantage = _freeP2 - _freeP1;
@@ -89,7 +93,7 @@ namespace ConceptHaus.Fighting.AI
                 HasAdvantage = true;
                 _measuring = false;
             }
-            else if (s.Frame - _measureFrom > MeasureLimit) _measuring = false;
+            else if (now - _measureFrom > MeasureLimit) _measuring = false;
         }
 
         /// <summary>Able to act: standing, crouching or walking.</summary>

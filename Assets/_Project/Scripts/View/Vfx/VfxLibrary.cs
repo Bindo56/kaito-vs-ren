@@ -125,6 +125,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string KaitoKiMuzzle = "Kaito_KiMuzzle";
         public const string KaitoKiDissipate = "Kaito_KiDissipate";
         public const string KaitoKiHit = "Kaito_KiHit";
+        /// <summary>The last hit of a super.</summary>
+        public const string KaitoSuperHit = "Kaito_SuperHit";
         public const string KaitoKiBlock = "Kaito_KiBlock";
         public const string KaitoKiClash = "Kaito_KiClash";
         public const string KaitoRisingFist = "Kaito_RisingFist";
@@ -140,6 +142,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         public const string RenFlameMuzzle = "Ren_FlameMuzzle";
         public const string RenFlameDissipate = "Ren_FlameDissipate";
         public const string RenFlameHit = "Ren_FlameHit";
+        public const string RenSuperHit = "Ren_SuperHit";
         public const string RenFlameBlock = "Ren_FlameBlock";
         public const string RenFlameClash = "Ren_FlameClash";
         public const string RenRisingFlame = "Ren_RisingFlame";
@@ -155,6 +158,12 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         // cinematic
         public const string IntroHaze = "Cine_IntroHaze";
+        public const string IntroRing = "Cine_IntroRing";
+        public const string IntroWater = "Cine_IntroWater";
+        public const string IntroFireKick = "Cine_IntroFireKick";
+        public const string IntroScorch = "Cine_IntroScorch";
+        public const string IntroGlow = "Cine_IntroGlow";
+        public const string IntroSplit = "Cine_IntroSplit";
         public const string WinKaito = "Cine_WinKaito";
         public const string WinRen = "Cine_WinRen";
     }

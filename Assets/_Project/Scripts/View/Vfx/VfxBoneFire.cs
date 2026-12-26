@@ -42,9 +42,14 @@ namespace ConceptHaus.Fighting.View.Vfx
         }
 
         /// <summary>Moves the flames onto the bones as they stand in this picture.</summary>
-        public void Follow(float seconds)
+        /// <param name="seconds">Seconds of the fight since the last picture.</param>
+        /// <param name="look">The way the camera looks, or nothing for the side view: the flames face it and keep behind the body as it sees it.</param>
+        public void Follow(float seconds, Vector3 look = default)
         {
             if (_model == null || !_model.isHuman) return;
+            look.y = 0f;
+            Vector3 fore = look.sqrMagnitude > 0.01f ? look.normalized : Vector3.forward, right = Vector3.Cross(Vector3.up, fore);
+            var turn = Quaternion.LookRotation(fore);
             for (int i = 0; i < flames.Length; i++)
             {
                 ref var f = ref flames[i];
@@ -55,9 +60,10 @@ namespace ConceptHaus.Fighting.View.Vfx
                 if (!_placed) { f.Last = at; f.Drag = Vector3.zero; }
                 else if (seconds > 0f) f.Drag = Vector3.Lerp(f.Drag, (at - f.Last) / seconds, 1f - Mathf.Exp(-seconds * 14f));
                 f.Last = at;
-                float lean = Mathf.Clamp(Mathf.Atan2(f.Drag.x, Bend + Mathf.Max(0f, -f.Drag.y)) * Mathf.Rad2Deg, -MostLean, MostLean);
-                at.z = Mathf.Max(at.z + f.depth, transform.position.z + BehindBody); // a near arm must not carry its flame in front of the chest
-                f.holder.SetPositionAndRotation(at, Quaternion.Euler(0f, 0f, lean));
+                float lean = Mathf.Clamp(Mathf.Atan2(Vector3.Dot(f.Drag, right), Bend + Mathf.Max(0f, -f.Drag.y)) * Mathf.Rad2Deg, -MostLean, MostLean);
+                float deep = Vector3.Dot(at - transform.position, fore);
+                at += fore * (Mathf.Max(deep + f.depth, BehindBody) - deep); // a near arm must not carry its flame in front of the chest
+                f.holder.SetPositionAndRotation(at, turn * Quaternion.Euler(0f, 0f, lean));
                 f.holder.localScale = Vector3.one * (limb * f.size);
             }
             _placed = true;

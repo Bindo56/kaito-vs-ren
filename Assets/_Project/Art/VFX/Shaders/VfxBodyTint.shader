@@ -25,6 +25,7 @@ Shader "ConceptHaus/VFX/BodyTint"
         _SweepDir ("Sweep axis (UV2 xy weights)", Vector) = (0, 1, 0, 0)
         [HDR] _SweepEdgeColor ("Sweep front colour", Color) = (3, 1.5, 0.5, 1)
         _SweepEdge ("Sweep front width", Range(0, 0.2)) = 0.05
+        [HideInInspector] _Clock ("Seconds for the drawings of the rim (FighterTint)", Float) = 0
         [HideInInspector] _ArmFrom ("Striking arm: shoulder (world)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _ArmTo ("Striking arm: fist (world)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _ArmColor ("Striking arm: rim colour", Color) = (0, 0, 0, 0)
@@ -59,6 +60,7 @@ Shader "ConceptHaus/VFX/BodyTint"
                 half _Fill;
                 float4 _NoiseScroll;
                 half _NoiseAmount;
+                float _Clock;
                 half _Weight;
                 half _Sweep;
                 float4 _SweepDir;
@@ -90,7 +92,7 @@ Shader "ConceptHaus/VFX/BodyTint"
             half4 frag(Varyings i) : SV_Target
             {
                 half ndv = saturate(abs(dot(normalize(i.normalWS), normalize(i.viewWS))));
-                float drawing = floor(_Time.y * 10);
+                float drawing = floor(_Clock * 10);
                 float2 nuv = float2(i.posWS.x + i.posWS.z, i.posWS.y) * _NoiseScroll.zw * 0.5 + drawing * 0.1 * _NoiseScroll.xy + float2(drawing * 0.37, 0);
                 half3 marks = SAMPLE_TEXTURE2D(_PaintTex, sampler_PaintTex, nuv).rgb;
                 half3 cloth = SAMPLE_TEXTURE2D(_PaintTex, sampler_PaintTex, i.cloth.xy * 0.8).rgb;
@@ -98,7 +100,7 @@ Shader "ConceptHaus/VFX/BodyTint"
                 // on the skin and the cloth behind the front of the sweep, whose border is torn as well
                 half torn = i.gradient + (marks.r - 0.5h) * 0.16h;
                 half behind = _Sweep >= 1.15h ? 1 : 1 - Line(_Sweep, torn);
-                half front = _Sweep < 1.15h ? behind * Line(_Sweep - _SweepEdge, torn) : 0;
+                half front = _Sweep < 1.15h ? behind * Line(_Sweep - _SweepEdge, torn) * (1 - smoothstep(0.8h, 0.84h, i.cloth.w)) : 0; // never over the face
 
                 // the rim: its place is where the smooth one was half as bright; the outer half is the lighter tone
                 half edge = 1 - ndv + (marks.r - 0.5h) * 0.34h * _NoiseAmount - (1 - _Weight) * 0.5h;

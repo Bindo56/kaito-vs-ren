@@ -35,6 +35,7 @@ namespace ConceptHaus.Fighting.Editor
     /// "match" films a whole match between two CPU players, from the walk-in to the winner: name|||level level|seconds at most.
     /// With a file after the name, "match" plays the exchanges written there instead: name|file|||seconds at most, see <see cref="MatchDirector"/>.
     /// "intro" films the end of the walk-in and the start of round 1 instead.
+    /// Names with "rise" go on until the defender is back on their feet.
     /// Names with "cut34" stop at that tick, in the middle of whatever goes on, for a "reset" to follow.
     /// CH_HUD=1 films from the fight camera with the HUD and the screen effects; CH_SIZE=1728x1080 is another picture size.
     ///   film.csv                             name, tick, in a move, hitstop, hits so far, clips on both fighters
@@ -57,17 +58,20 @@ namespace ConceptHaus.Fighting.Editor
             };
         }
 
-        /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT; CH_BUILD=fire rebuilds the fire first, ki the ki, trails those of the strikes, supers and moves theirs (new both), 1 the hit sparks too.</summary>
+        /// <summary>For batch mode: the script and the output folder come from CH_SCRIPT and CH_OUT; CH_BUILD=fire rebuilds the fire first, ki the ki, trails those of the strikes, supers and moves theirs (strikes trails and supers, new all three), 1 the hit sparks too, all everything.</summary>
         public static void RenderBatch()
         {
             string build = System.Environment.GetEnvironmentVariable("CH_BUILD");
-            if (build == "1") Vfx.VfxLibraryBuilder.BuildHitSparks();
-            if (build == "1" || build == "fire") Vfx.VfxLibraryBuilder.BuildFire();
-            if (build == "ki") Vfx.VfxLibraryBuilder.BuildKi();
-            if (build == "trails" || build == "new") Vfx.VfxLibraryBuilder.BuildStrikeTrails();
+            bool all = build == "all";
+            if (all) Vfx.VfxLibraryBuilder.BuildDriveImpact();
+            if (all || build == "1") Vfx.VfxLibraryBuilder.BuildHitSparks();
+            if (all || build == "1" || build == "fire") Vfx.VfxLibraryBuilder.BuildFire();
+            if (all || build == "ki") Vfx.VfxLibraryBuilder.BuildKi();
+            if (all || build == "trails" || build == "strikes" || build == "new") Vfx.VfxLibraryBuilder.BuildStrikeTrails();
             if (build == "text") Vfx.VfxLibraryBuilder.BuildFightText();
-            if (build == "supers" || build == "new") Vfx.VfxLibraryBuilder.BuildSupers();
-            if (build == "moves" || build == "new") Vfx.VfxLibraryBuilder.BuildMoves();
+            if (all || build == "supers" || build == "strikes" || build == "new") Vfx.VfxLibraryBuilder.BuildSupers();
+            if (all || build == "moves" || build == "new") Vfx.VfxLibraryBuilder.BuildMoves();
+            if (all || build == "intro") Vfx.VfxLibraryBuilder.BuildIntro();
             Render(System.Environment.GetEnvironmentVariable("CH_SCRIPT"), System.Environment.GetEnvironmentVariable("CH_OUT"));
         }
 
@@ -185,6 +189,7 @@ namespace ConceptHaus.Fighting.Editor
                 {
                     attacker = round ? null : part[1];
                     int me = part[1] == "Ren" ? 1 : 0;
+                    typeof(MatchRunner).GetField("introChoice", Private).SetValue(_runner, part[0].Contains("second") ? MatchIntro.Choice.Second : MatchIntro.Choice.First);
                     _runner.Configure(new MatchSetup { Mode = round ? GameMode.Versus : GameMode.Training, P1Character = me, P2Character = 1 - me });
                     if (Hud)
                     {
@@ -206,8 +211,8 @@ namespace ConceptHaus.Fighting.Editor
                     for (int i = 0; i < (part[0].Contains("whole") ? 870 : 220); i++)
                     {
                         // held, so that the clock is exactly the picture's however long the last one took: a slow start would skip the first splashes
-                        float at = (part[0].Contains("whole") ? 0f : MatchIntro.CutTime - 0.8f) + i / 60f;
-                        _runner.Paused = _runner.InIntro && at < MatchIntro.Length;
+                        float at = (part[0].Contains("whole") ? 0f : _runner.Intro.CutTime - 0.8f) + i / 60f;
+                        _runner.Paused = _runner.InIntro && at < _runner.Intro.Length;
                         if (_runner.InIntro) clock.SetValue(_runner, at);
                         else _sinceIntro++;
                         OneTick();
@@ -251,7 +256,8 @@ namespace ConceptHaus.Fighting.Editor
                     OneTick();
                     _shot = part[0];
                     yield return true;
-                    bool busy = round && _runner.State.Round.Round < 2 && _runner.State.Round.Phase != RoundPhase.MatchOver || InTheAir() || _runner.State.P1.InMove || _runner.State.P1.Airborne || hands.Active || _runner.State.P1.ActionId == ActionId.ThrowHold;
+                    bool busy = round && _runner.State.Round.Round < 2 && _runner.State.Round.Phase != RoundPhase.MatchOver || InTheAir() || _runner.State.P1.InMove || _runner.State.P1.Airborne || hands.Active || _runner.State.P1.ActionId == ActionId.ThrowHold
+                        || part[0].Contains("rise") && (_runner.State.P2.Airborne || _runner.State.P2.ActionId is ActionId.Knockdown or ActionId.Crumple or ActionId.WallSplat or ActionId.Thrown);
                     quiet = i > LeadIn + 4 && !busy ? quiet + 1 : 0;
                 }
                 if (hands.Aborted) Debug.LogWarning($"Strike film: {part[0]} was cut short");

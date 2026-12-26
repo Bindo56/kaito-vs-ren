@@ -26,8 +26,12 @@ namespace ConceptHaus.Fighting.Tests
 
         public void Step(InputFrame p1, InputFrame p2 = default)
         {
-            Events.Clear();
-            Simulation.Step(ref State, p1, p2, Data, Events);
+            // One frame of the fight: in slow motion that takes several ticks.
+            do
+            {
+                Events.Clear();
+                Simulation.Step(ref State, p1, p2, Data, Events);
+            } while (State.Slow.Held);
         }
 
         public void Step(int ticks, InputFrame p1 = default, InputFrame p2 = default)

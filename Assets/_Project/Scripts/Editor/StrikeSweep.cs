@@ -318,6 +318,8 @@ namespace ConceptHaus.Fighting.Editor
                 a.Render(_s.P1, _data.P1, _data.Rules.Config);
                 v.Render(_s.P2, _data.P2, _data.Rules.Config);
                 FighterView.Interact(a, v, _s, _data);
+                // measured without the shake of a hit, which goes to and fro by a few centimetres
+                v.transform.position -= FighterView.HitstopShake(_s.P2, FighterView.DefaultHitstopShake);
             }
 
             public Texture2D Play(Scenario s, StringBuilder csv, bool picture, string film)
@@ -332,7 +334,7 @@ namespace ConceptHaus.Fighting.Editor
                 Texture2D shot = null;
                 var frames = new List<Texture2D>();
                 bool touched = false;
-                int freeze = 0, after = 0, hits = 0, tick = 0;
+                int freeze = 0, after = 0, hits = 0, tick = 0, pauseLeft = 0, pauseFull = 0;
                 float first = float.NaN, most = float.MinValue, least = float.MaxValue, late = float.MinValue, step = 0f, height = 0f, joint = 180f, wide = 0f, wrist = 0f;
                 string action = "", zone = "";
                 int at = 0, ownAt = 0;
@@ -350,6 +352,8 @@ namespace ConceptHaus.Fighting.Editor
                     }
                     if (film != null && tick % 2 == 0 && frames.Count < 40) frames.Add(Shoot(s));
                     bool frozen = _s.P1.Hitstop > 0 && _s.P1.HitsLanded != 0;
+                    if (!frozen || _s.P1.Hitstop > pauseLeft) pauseFull = frozen ? _s.P1.Hitstop : 0;
+                    pauseLeft = frozen ? _s.P1.Hitstop : 0;
                     if (!touched && Touched(s))
                     {
                         touched = true;
@@ -362,7 +366,7 @@ namespace ConceptHaus.Fighting.Editor
                     {
                         freeze++;
                         int left = _s.P1.Hitstop;
-                        int full = m.Hits[LastHit(_s.P1.HitsLanded)].Hitstop;
+                        int full = pauseFull;
                         bool start = left == full, middle = left == Mathf.Max(1, full / 2);
                         if (start) hits++;
                         if (start || middle || left == 1)
@@ -391,13 +395,6 @@ namespace ConceptHaus.Fighting.Editor
                     zone, action, at, Cm(first), Cm(most), Cm(least), Cm(late), joint.ToString("0"), Cm(height), Cm(step), Cm(wide), wrist.ToString("0"), Cm(own), ownAt));
                 if (film != null) Film(frames, film);
                 return shot;
-            }
-
-            static int LastHit(byte bits)
-            {
-                int i = 0;
-                while (bits >> (i + 1) != 0) i++;
-                return i;
             }
 
             static string Cm(float m) => float.IsNaN(m) || Mathf.Abs(m) > 10f ? "" : (m * 100f).ToString("0.0", CultureInfo.InvariantCulture);

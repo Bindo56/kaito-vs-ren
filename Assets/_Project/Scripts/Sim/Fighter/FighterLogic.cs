@@ -71,6 +71,7 @@ namespace ConceptHaus.Fighting.Sim
                     if (--f.Stun <= 0)
                     {
                         f.Start(ActionId.Knockdown);
+                        f.HitZone = HitZone.Slumped;
                         f.Stun = (short)c.KnockdownFrames;
                         events.Add(SimEventType.Knockdown, player, frame);
                     }
@@ -82,6 +83,7 @@ namespace ConceptHaus.Fighting.Sim
                         // Slides off the wall and falls.
                         f.Stun = 0;
                         f.Start(ActionId.AirHit);
+                        f.HitZone = HitZone.Walled;
                         f.Flags |= FighterFlags.KnockdownOnLanding;
                         f.VelY = 0;
                     }

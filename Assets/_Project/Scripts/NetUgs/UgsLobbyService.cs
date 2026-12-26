@@ -160,7 +160,8 @@ namespace ConceptHaus.Fighting.Net.Ugs
         {
             Joined();
             if (!Room.CanStart) throw new LobbyException("Both players must be ready first.");
-            var ticket = MatchTicket.For(Room, (uint)Guid.NewGuid().GetHashCode());
+            uint seed = (uint)Guid.NewGuid().GetHashCode();
+            var ticket = MatchTicket.For(Room, seed);
             if (!_link.IsHosting || !_link.IsConnected) await OpenConnection();
             await SaveMatch(ticket.Encode());
         });

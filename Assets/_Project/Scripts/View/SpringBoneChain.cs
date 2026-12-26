@@ -31,6 +31,10 @@ namespace ConceptHaus.Fighting.View
         [Tooltip("Fixed simulation step; frames are sub-stepped so behaviour does not depend on frame rate.")]
         public float step = 1f / 120f;
 
+        [Tooltip("The ropes lie on the floor instead of falling through it: its height, and how thick a rope is, in metres.")]
+        public float floor = 0f;
+        public float thickness = 0.02f;
+
         [System.Serializable]
         public struct BodySphere
         {
@@ -43,7 +47,7 @@ namespace ConceptHaus.Fighting.View
         sealed class Chain
         {
             public Transform[] bones;
-            public Quaternion[] restLocal;
+            public Quaternion[] restLocal, shown;
             public Vector3[] pos, prev;
             public float[] length;
             public Vector3 tipLocal;       // tip of the last bone in its local space
@@ -51,6 +55,13 @@ namespace ConceptHaus.Fighting.View
 
         readonly List<Chain> _chains = new List<Chain>();
         float _accum;
+        bool _stopped;
+
+        /// <summary>
+        /// The body is stopped by a hit: the tails swing on for the picture in which it lands, then keep their shape until
+        /// it is let go.
+        /// </summary>
+        public bool Held { get; set; }
 
         public int ChainCount => _chains.Count;
 
@@ -90,10 +101,10 @@ namespace ConceptHaus.Fighting.View
             int n = bones.Length;
             var ch = new Chain
             {
-                bones = bones, restLocal = new Quaternion[n],
+                bones = bones, restLocal = new Quaternion[n], shown = new Quaternion[n],
                 pos = new Vector3[n + 1], prev = new Vector3[n + 1], length = new float[n + 1],
             };
-            for (int i = 0; i < n; i++) ch.restLocal[i] = bones[i].localRotation;
+            for (int i = 0; i < n; i++) ch.restLocal[i] = ch.shown[i] = bones[i].localRotation;
             // tip: continue the last segment direction by the previous segment's length (or 6 cm)
             Vector3 lastDir = n > 1 ? bones[n - 1].position - bones[n - 2].position : bones[0].up * 0.06f;
             ch.tipLocal = bones[n - 1].InverseTransformPoint(bones[n - 1].position + lastDir);
@@ -108,13 +119,20 @@ namespace ConceptHaus.Fighting.View
         static Vector3 Joint(Chain ch, int i) =>
             i < ch.bones.Length ? ch.bones[i].position : ch.bones[ch.bones.Length - 1].TransformPoint(ch.tipLocal);
 
-        void LateUpdate() => Advance(Time.deltaTime);
+        void LateUpdate() => Advance(FightClock.Delta);
 
         /// <summary>Moves the ropes on by a frame of this length and turns the bones to match (public for tests and editor reviews).</summary>
         public void Advance(float seconds)
         {
             float dt = Mathf.Min(seconds, 0.1f);
             if (dt <= 0f) return;
+            if (Held && _stopped)
+            {
+                foreach (var ch in _chains)
+                    for (int i = 0; i < ch.bones.Length; i++) ch.bones[i].localRotation = ch.shown[i];
+                return;
+            }
+            _stopped = Held;
             _accum += dt;
             int steps = 0;
             while (_accum >= step && steps < 8) { Simulate(step); _accum -= step; steps++; }
@@ -151,6 +169,7 @@ namespace ConceptHaus.Fighting.View
                         float r = c.radius;
                         if (off.sqrMagnitude < r * r && off.sqrMagnitude > 1e-8f) p = center + off.normalized * r;
                     }
+                    if (p.y < floor + thickness) p.y = floor + thickness;
                     ch.pos[i] = p;
                 }
             }
@@ -164,9 +183,12 @@ namespace ConceptHaus.Fighting.View
                 {
                     ch.bones[i].localRotation = ch.restLocal[i];
                     Vector3 from = Joint(ch, i + 1) - ch.bones[i].position;
-                    Vector3 to = ch.pos[i + 1] - ch.bones[i].position;
+                    // in slow motion the steps are further apart than the pictures
+                    Vector3 at = FightClock.Speed < 1f ? Vector3.Lerp(ch.prev[i + 1], ch.pos[i + 1], _accum / step) : ch.pos[i + 1];
+                    Vector3 to = at - ch.bones[i].position;
                     if (from.sqrMagnitude > 1e-8f && to.sqrMagnitude > 1e-8f)
                         ch.bones[i].rotation = Quaternion.FromToRotation(from, to) * ch.bones[i].rotation;
+                    ch.shown[i] = ch.bones[i].localRotation;
                 }
             }
         }

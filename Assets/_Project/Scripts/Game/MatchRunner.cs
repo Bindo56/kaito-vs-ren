@@ -45,6 +45,8 @@ namespace ConceptHaus.Fighting.Game
         [Header("Presentation")]
         [Tooltip("Play the walk-in (both fighters walk up to the camera, close-ups, VS) before round 1.")]
         [SerializeField] bool playIntro = true;
+        [Tooltip("Which of the two entrances plays: a random one for every match, or always the same one (for trying it out). Online it is always random, and the same for both players.")]
+        [SerializeField] MatchIntro.Choice introChoice = MatchIntro.Choice.Random;
         [Tooltip("Main light strength during the walk-in, as a share of its normal strength.")]
         [Range(0f, 1f)] [SerializeField] float introLightScale = 0.45f;
         [Tooltip("Sim frames after a deciding K.O. or time over before the winner strikes a victory pose.")]
@@ -80,6 +82,11 @@ namespace ConceptHaus.Fighting.Game
         Light _sun;
         readonly IntroBacklight _backlight = new IntroBacklight();
         readonly IntroSilhouette _silhouette = new IntroSilhouette();
+        readonly IntroRoom _room = new IntroRoom();
+        IntroSplit _split;
+        MatchIntro _intro = MatchIntro.First;
+        readonly System.Collections.Generic.List<(ConceptHaus.Fighting.View.Vfx.VfxEffect effect, IntroPaint paint)> _introPaint =
+            new System.Collections.Generic.List<(ConceptHaus.Fighting.View.Vfx.VfxEffect, IntroPaint)>();
         ConceptHaus.Fighting.View.Vfx.VfxSpawner _vfx;
         ConceptHaus.Fighting.View.Vfx.VfxEffect _haze;
         bool _vsFired, _cutFired;
@@ -142,7 +149,9 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>True while the round 1 intro plays; the sim waits at frame 0 until it ends or is skipped.</summary>
         public bool InIntro => _introElapsed >= 0f;
         /// <summary>Intro progress from 0 to 1 (1 once it is over).</summary>
-        public float IntroTime => InIntro ? _introElapsed : MatchIntro.Length;
+        public float IntroTime => InIntro ? _introElapsed : _intro.Length;
+        /// <summary>The entrance of this match.</summary>
+        public MatchIntro Intro => _intro;
         /// <summary>1 or 2 while that player's victory pose plays at the end of the match, otherwise 0.</summary>
         public int PosingWinner => _winStart >= 0f ? _winner : 0;
 
@@ -211,6 +220,17 @@ namespace ConceptHaus.Fighting.Game
             InputMuted = false;
         }
 
+        /// <summary>Puts the two chosen fighters on the stage, without starting a match: they stand behind the title.</summary>
+        public void ShowFighters(MatchSetup setup)
+        {
+            var e1 = roster != null ? roster.Get(setup.P1Character) : null;
+            var e2 = roster != null ? roster.Get(setup.P2Character) : null;
+            if (e1 != null && p1View != null) p1View.SetCharacter(e1.model, e1.animations, e1.greyboxColor, Color.white);
+            if (e2 != null && p2View != null)
+                p2View.SetCharacter(e2.model, e2.animations, setup.Mirror ? e2.greyboxColor * e2.alternateTint : e2.greyboxColor,
+                    setup.Mirror ? e2.alternateTint : Color.white);
+        }
+
         void ConfigureMatch(MatchSetup setup)
         {
             _setup = setup;
@@ -222,10 +242,7 @@ namespace ConceptHaus.Fighting.Game
                 p1Character != null ? p1Character.Bake() : null,
                 p2Character != null ? p2Character.Bake() : null);
 
-            if (e1 != null && p1View != null) p1View.SetCharacter(e1.model, e1.animations, e1.greyboxColor, Color.white);
-            if (e2 != null && p2View != null)
-                p2View.SetCharacter(e2.model, e2.animations, setup.Mirror ? e2.greyboxColor * e2.alternateTint : e2.greyboxColor,
-                    setup.Mirror ? e2.alternateTint : Color.white);
+            ShowFighters(setup);
 
             if (_online != null)
                 SetInputSources(controls != null ? new DeviceInputSource(controls, p1Scheme) : null, null);
@@ -279,9 +296,10 @@ namespace ConceptHaus.Fighting.Game
             bool intro = playIntro && _setup.Mode != GameMode.Training && (!loopbackRollback || _online != null);
             _introElapsed = intro ? 0f : -1f;
             if (!intro) { EndIntro(); return; }
+            _intro = MatchIntro.For(introChoice, CharacterName(1) != CharacterName(2), _online != null ? _onlineSeed : (uint?)null, Random.value < 0.5f);
             _vsFired = _cutFired = false;
             _cue = 0;
-            ClearIntroPaint();
+            EndStage(); // whatever the last one left standing
             _hazeFrom = Time.frameCount + 1;
             var vfx = Vfx;
             if (vfx == null) return;
@@ -318,10 +336,20 @@ namespace ConceptHaus.Fighting.Game
         void EndIntro()
         {
             _introElapsed = -1f;
+            EndStage();
+        }
+
+        /// <summary>Gives the camera, the light, the stage and the faces back as they were.</summary>
+        void EndStage()
+        {
             ClearIntroPaint();
             if (fightCamera != null) fightCamera.ClearOverride();
             _backlight.Clear();
             _silhouette.Clear();
+            _room.Clear();
+            if (_split != null) _split.Clear();
+            if (p1View != null) p1View.SetFace(0f, 0f);
+            if (p2View != null) p2View.SetFace(0f, 0f);
             if (_sun != null) _sun.intensity = _sunIntensity;
         }
 
@@ -329,15 +357,67 @@ namespace ConceptHaus.Fighting.Game
         void StageIntro()
         {
             float t = _introElapsed;
+            if (!_cutFired && t >= _intro.CutTime - CutSeconds * 0.5f)
+            {
+                _cutFired = true;
+                if (Vfx != null && Vfx.Library != null) ConceptHaus.Fighting.View.Vfx.ScreenFx.Ensure(Vfx.Library).PaintCut(CutSeconds);
+            }
+            if (fightCamera != null)
+            {
+                if (_intro.Camera(t, IntroP2First, out var pos, out var rot, out float lens)) fightCamera.SetOverride(pos, rot, lens);
+                else fightCamera.ClearOverride();
+            }
+            if (_intro == MatchIntro.First) StageWalkIn(t);
+            else StageRoom(t);
+        }
+
+        /// <summary>The rooms, lamps and paint of the second entrance.</summary>
+        void StageRoom(float t)
+        {
+            _room.Show(_intro.Look(t), Eye, _sun, IntroP2First);
+            for (int i = _introPaint.Count - 1; i >= 0; i--)
+            {
+                if (t < _introPaint[i].paint.To) continue;
+                _introPaint[i].effect.Cut();
+                _introPaint.RemoveAt(i);
+            }
+            var all = _intro.Paint;
+            // Not on the frame the match starts: the event player clears the last match's paint at the end of that one.
+            if (Vfx != null && Time.frameCount >= _hazeFrom)
+                for (; _cue < all.Length && t >= all[_cue].From; _cue++)
+                {
+                    var paint = all[_cue];
+                    if (t >= paint.To) continue;
+                    bool left = paint.Left != IntroP2First;
+                    var fx = Vfx.Spawn(paint.Id, IntroP2First ? Vector3.Scale(paint.At, new Vector3(-1f, 1f, 1f)) : paint.At, left);
+                    if (fx == null) continue;
+                    fx.transform.localScale = Vector3.Scale(fx.transform.localScale, new Vector3(paint.Size, paint.Turned ? -paint.Size : paint.Size, paint.Size));
+                    fx.Advance(Mathf.Max(0f, t - paint.From)); // also with nothing to catch up on: it has just been given its size
+                    _introPaint.Add((fx, paint));
+                }
+
+            Transform panel = null;
+            foreach (var (effect, paint) in _introPaint) if (paint.Id == ConceptHaus.Fighting.View.Vfx.VfxIds.IntroSplit) panel = effect.transform;
+            if (panel != null && MatchIntro.Second.SplitCamera(t, IntroP2First, out var pos, out var rot, out float lens))
+            {
+                if (_split == null) _split = new GameObject("Intro Split").AddComponent<IntroSplit>();
+                _split.Show(Eye, panel, pos, rot, lens, KicksIntro.RenBack, IntroP2First);
+            }
+            else if (_split != null) _split.Clear();
+        }
+
+        /// <summary>The mist, the splashes, the storms and the light of the first entrance.</summary>
+        void StageWalkIn(float t)
+        {
             // Not on the frame the match starts: the event player clears the last match's paint at the end of that one.
             if (_hazeFrom >= 0 && Time.frameCount >= _hazeFrom)
             {
                 _hazeFrom = -1;
-                if (t < MatchIntro.CutTime && Vfx != null) _haze = Vfx.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.IntroHaze, new Vector3(0f, 0f, 1f));
+                if (t < _intro.CutTime && Vfx != null) _haze = Vfx.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.IntroHaze, new Vector3(0f, 0f, 1f));
             }
             for (; _cue < Cues.Length && t >= Cues[_cue].Time; _cue++)
                 if (t - Cues[_cue].Time < 0.2f) Accent(Cues[_cue]); // not after a hitch: it would sit on another pose
-            if (!_vsFired && t >= MatchIntro.CutTime - StormSeconds)
+            if (!_vsFired && t >= _intro.CutTime - StormSeconds)
             {
                 _vsFired = true;
                 // The one further from the camera stands further out, or its paint runs through the VS letters.
@@ -345,25 +425,18 @@ namespace ConceptHaus.Fighting.Game
                 _vsPaint[0] = Storm(1, new Vector3(p2Far ? -StormOut : -StormFarOut, 0f, StormDepth), false);
                 _vsPaint[1] = Storm(2, new Vector3(p2Far ? StormFarOut : StormOut, 0f, StormDepth), true);
             }
-            if (!_cutFired && t >= MatchIntro.CutTime - CutSeconds * 0.5f)
-            {
-                _cutFired = true;
-                if (Vfx != null && Vfx.Library != null) ConceptHaus.Fighting.View.Vfx.ScreenFx.Ensure(Vfx.Library).PaintCut(CutSeconds);
-            }
-            if (t >= MatchIntro.CutTime) ClearIntroPaint();
+            if (t >= _intro.CutTime) ClearIntroPaint();
             if (fightCamera != null)
             {
-                if (MatchIntro.Camera(t, IntroP2First, out var pos, out var rot, out float lens)) fightCamera.SetOverride(pos, rot, lens);
-                else fightCamera.ClearOverride();
-                if (MatchIntro.Backlit(t)) _backlight.Show(Eye, _sun, IntroP2First);
+                if (_intro.Backlit(t)) _backlight.Show(Eye, _sun, IntroP2First);
                 else _backlight.Clear();
-                if (MatchIntro.Silhouette(t)) _silhouette.Show();
+                if (_intro.Silhouette(t)) _silhouette.Show();
                 else _silhouette.Clear();
             }
             if (_sun != null)
             {
                 // Dim for the walk-in, back to full for the VS cut.
-                float lit = Mathf.InverseLerp(MatchIntro.CutTime - 0.3f, MatchIntro.CutTime, t);
+                float lit = Mathf.InverseLerp(_intro.CutTime - 0.3f, _intro.CutTime, t);
                 _sun.intensity = _sunIntensity * Mathf.Lerp(introLightScale, 1f, lit) * (_silhouette.Shown ? IntroSilhouette.Dark : 1f);
             }
         }
@@ -392,8 +465,8 @@ namespace ConceptHaus.Fighting.Game
             if (vfx == null) return;
             if (cue.Fighter == null)
             {
-                Splash(ClashOf(1), MatchIntro.BumpPoint, false, cue.Size, false);
-                Splash(ClashOf(2), MatchIntro.BumpPoint, true, cue.Size, true);
+                Splash(ClashOf(1), WalkInIntro.BumpPoint, false, cue.Size, false);
+                Splash(ClashOf(2), WalkInIntro.BumpPoint, true, cue.Size, true);
                 return;
             }
             for (int player = 1; player <= 2; player++)
@@ -437,6 +510,8 @@ namespace ConceptHaus.Fighting.Game
         void ClearIntroPaint()
         {
             if (_haze != null) { _haze.Cut(); _haze = null; }
+            foreach (var (effect, _) in _introPaint) if (effect != null) effect.Cut();
+            _introPaint.Clear();
             for (int i = 0; i < 2; i++)
             {
                 if (_vsPaint[i] != null) _vsPaint[i].Cut();
@@ -488,8 +563,9 @@ namespace ConceptHaus.Fighting.Game
             if (InIntro)
             {
                 // The sim holds at frame 0 so both machines start the round together whatever the intro did.
-                _introElapsed += Time.unscaledDeltaTime;
-                if (_introElapsed >= MatchIntro.Length || SkipPressed()) EndIntro();
+                // A long first picture after loading does not swallow the first shot. Online both keep to the real time.
+                _introElapsed += _online != null ? Time.unscaledDeltaTime : Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
+                if (_introElapsed >= _intro.Length || SkipPressed()) EndIntro();
                 else StageIntro();
                 _accumulator = 0;
                 Render();
@@ -591,22 +667,56 @@ namespace ConceptHaus.Fighting.Game
             if (!f.Burnout) f.Drive = c.DriveMax;
         }
 
+        int _drawnFrame = -1;
+        readonly HitShotCamera _shots = new HitShotCamera();
+
         void Render()
         {
+            RenderFight();
+            if (fightCamera == null) return;
+            if (InIntro || p1View == null || p2View == null) _shots.Clear(fightCamera);
+            else _shots.Follow(fightCamera, State, _data, p1View, p2View, Time.deltaTime);
+        }
+
+        void RenderFight()
+        {
             ref readonly var s = ref State;
+            if (InIntro) FightClock.Reset(); else FightClock.Follow(s);
             UpdateWinPose(s);
             bool pair = !InIntro && p1View != null && p2View != null;
+            bool slow = pair && s.Slow.Active;
+            int frame = slow ? (s.Frame - s.Slow.Since) * 1000 + s.Slow.Frames : -1;
+            if (slow && frame == _drawnFrame)
+            {
+                // Between two frames of slow motion nothing new has happened: the picture goes on towards the last one.
+                p1View.ShowBetween(1f - FightClock.Behind);
+                p2View.ShowBetween(1f - FightClock.Behind);
+                return;
+            }
+            _drawnFrame = frame;
             if (pair) FighterView.Pair(p1View, p2View, s);
             RenderFighter(p1View, 1, s.P1, _data.P1);
             RenderFighter(p2View, 2, s.P2, _data.P2);
             if (pair) FighterView.Interact(p1View, p2View, s, _data);
+            if (slow)
+            {
+                p1View.RememberFrame();
+                p2View.RememberFrame();
+                p1View.ShowBetween(1f - FightClock.Behind);
+                p2View.ShowBetween(1f - FightClock.Behind);
+            }
+            else if (p1View != null && p2View != null) { p1View.ForgetFrames(); p2View.ForgetFrames(); }
+            if (fightCamera == null) return;
+            fightCamera.Held = s.P1.Hitstop > 0 || s.P2.Hitstop > 0;
+            Vector2? a = p1View != null ? p1View.DownedReach(s.P1) : null, b = p2View != null ? p2View.DownedReach(s.P2) : null;
+            fightCamera.Downed = a is Vector2 one && b is Vector2 two ? new Vector2(Mathf.Min(one.x, two.x), Mathf.Max(one.y, two.y)) : a ?? b;
         }
 
         void RenderFighter(FighterView view, int player, in FighterState f, CharacterTable table)
         {
             if (view == null) return;
-            if (InIntro && MatchIntro.Fighter(_introElapsed, player, out var p, IntroP2First))
-                view.RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds, mirrored: player == 1);
+            if (InIntro && _intro.Fighter(_introElapsed, player, out var p, IntroP2First))
+                view.RenderStaged(p);
             else
                 view.Render(f, table, _rules.Config, PoseKey(player), PoseSeconds());
         }
@@ -638,21 +748,41 @@ namespace ConceptHaus.Fighting.Game
                 _winner = 0;
                 return;
             }
-            if (_winStart >= 0f) return;
+            if (_winStart >= 0f) { FrameWinner(); return; }
             var f = winner == 1 ? s.P1 : s.P2;
             if (!f.ActionId.IsNeutral() || f.Airborne) return;
             _winner = winner;
             _winStart = Time.unscaledTime;
             var view = winner == 1 ? p1View : p2View;
-            if (fightCamera != null && view != null) fightCamera.Focus(view.transform, winFocusSeconds, 4.3f, 1.05f); // whole body in frame
+            FrameWinner();
             if (view != null) Storm(winner, view.transform.position, f.Facing < 0, view.transform);
         }
 
+        /// <summary>Where the middle of the winner's name goes in the win picture, as a share of its width.</summary>
+        public float WinNameAt { get; private set; } = 0.76f;
+
+        /// <summary>Pushes in on the winner with the whole loser in the picture. Followed while the loser may still be falling.</summary>
+        void FrameWinner()
+        {
+            FighterView winner = _winner == 1 ? p1View : p2View, loser = _winner == 1 ? p2View : p1View;
+            if (fightCamera == null || winner == null || loser == null || PoseSeconds() > winFocusSeconds) return;
+            var body = loser.Outline();
+            var shot = WinShot.Frame(winner.transform.position.x, body.xMin, body.xMax, body.yMax < LyingHeight, fightCamera.WidthPerMetre);
+            if (PoseSeconds() <= 0f) WinNameAt = shot.NameAt(winner.transform.position.x, fightCamera.WidthPerMetre); // the name stays where it was put
+            fightCamera.Focus(shot, 0.5f); // until the next picture asks again
+        }
+
+        /// <summary>Metres up to which a body leaves room for the winner's name above it.</summary>
+        const float LyingHeight = 0.95f;
+
         void OnDestroy()
         {
+            FightClock.Reset();
             SetInputSources(null, null);
             _backlight.Dispose();
             _silhouette.Dispose();
+            _room.Dispose();
+            if (_split != null) Destroy(_split.gameObject);
         }
 
         static void DisposeSource(IInputSource source) => (source as System.IDisposable)?.Dispose();

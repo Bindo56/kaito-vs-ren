@@ -11,7 +11,7 @@ namespace ConceptHaus.Fighting.View.Vfx
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public sealed class VfxPaintPart : VfxAnimated
     {
-        const float Fps = 60f;
+        const float Fps = 60f, Creep = 0.09f;
 
         [Tooltip("Frames each drawing is held.")] public int hold = 2;
         [Tooltip("Hidden before this frame.")] public float from;
@@ -72,7 +72,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         PaintColors? _colors;
 
         static readonly int Head = Shader.PropertyToID("_Head"), Tail = Shader.PropertyToID("_Tail"), Erode = Shader.PropertyToID("_Erode"),
-            Boil = Shader.PropertyToID("_Boil"), Age = Shader.PropertyToID("_Age"), Stagger = Shader.PropertyToID("_Stagger"), InkOnly = Shader.PropertyToID("_InkOnly"),
+            Boil = Shader.PropertyToID("_Boil"), Age = Shader.PropertyToID("_Age"), Steps = Shader.PropertyToID("_Steps"), Stagger = Shader.PropertyToID("_Stagger"), InkOnly = Shader.PropertyToID("_InkOnly"),
             Density = Shader.PropertyToID("_Density"), Clear = Shader.PropertyToID("_Clear"), PinId = Shader.PropertyToID("_Pin"), PathId = Shader.PropertyToID("_Path"), PathHow = Shader.PropertyToID("_PathHow"),
             ColorA = Shader.PropertyToID("_ColorA"), ColorB = Shader.PropertyToID("_ColorB"), ColorC = Shader.PropertyToID("_ColorC"), Ink = Shader.PropertyToID("_Ink");
 
@@ -86,6 +86,15 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         /// <summary>Where the shader draws a point of this part, seen from <paramref name="eye"/>.</summary>
         public Vector3 AsDrawn(Vector3 world, Vector3 eye) => pinned ? world + (Vector3)FightCamera.Lean(PivotPoint, eye, world.z) : world;
+
+        /// <summary>The same in a shot from another side, whose camera looks along <paramref name="fore"/>: the paint faces it. As Hang in VfxPath.hlsl.</summary>
+        public Vector3 AsDrawn(Vector3 world, Vector3 eye, Vector3 fore)
+        {
+            if (!pinned) return world;
+            Vector3 pin = PivotPoint, d = world - pin, sight = pin - eye, right = Vector3.Cross(Vector3.up, fore).normalized;
+            float deep = d.z * (d.z > 0f ? 1f + 0.6f * Mathf.Abs(fore.x) : 1f);
+            return pin + right * d.x + Vector3.Cross(fore, right) * d.y + sight * (deep / Mathf.Max(0.5f, Vector3.Dot(sight, fore)));
+        }
 
         /// <summary>Degrees the strike goes up (or down) by; takes effect at the next <see cref="ResetFit"/>.</summary>
         public void Aim(float degrees) => _aim = aimed ? degrees : 0f;
@@ -263,18 +272,20 @@ namespace ConceptHaus.Fighting.View.Vfx
             }
             _block ??= new MaterialPropertyBlock();
 
-            float raw = time * Fps + 0.01f;
-            float frame = Mathf.Floor(raw / Mathf.Max(1, hold)) * Mathf.Max(1, hold);
+            float raw = time * Fps + 0.01f, speed = FightClock.Speed;
+            int held = PaintPace.Hold(hold, speed), torn = PaintPace.Hold(2, speed);
+            float frame = Mathf.Floor(raw / held) * held;
             // told to stop early: whatever is on screen breaks up at once
-            float stopped = time > stopTime ? Mathf.Floor((time - stopTime) * Fps / 2f) * 2f / breakUp : 0f;
+            float stopped = time > stopTime ? Mathf.Floor((time - stopTime) * Fps / torn) * torn / breakUp : 0f;
             float gone = Mathf.Clamp01(Mathf.Max(erode.Evaluate(frame), stopped));
-            bool visible = raw >= from && raw < to && gone < 0.995f;
+            bool visible = raw >= from && raw < to && gone < 0.995f && (_along == null || _drawnOn > 0f);
             _renderer.enabled = visible;
             if (!visible) return;
 
+            float creep = 1f;
             if (loopDrawings && drawings.Length > 0)
             {
-                float burning = (_effect != null ? _effect.Running : time) * Fps + 0.01f;
+                float burning = (_effect != null ? _effect.Alive : time) * Fps + 0.01f;
                 var next = drawings[(Mathf.FloorToInt(burning / Mathf.Max(1, hold)) + firstDrawing) % drawings.Length];
                 if (_filter.sharedMesh != next) _filter.sharedMesh = next;
             }
@@ -283,11 +294,14 @@ namespace ConceptHaus.Fighting.View.Vfx
                 int k = 0;
                 while (k + 1 < drawings.Length && raw >= drawingFrames[k + 1]) k++;
                 if (_filter.sharedMesh != drawings[k]) _filter.sharedMesh = drawings[k];
+                // in slow motion one moment stands for many pictures: it goes on opening until the next takes over
+                float next = k + 1 < drawings.Length ? drawingFrames[k + 1] : to;
+                creep = 1f + Creep * (1f - speed) * Mathf.Clamp01((raw - drawingFrames[k]) / Mathf.Max(1f, next - drawingFrames[k]));
             }
-            transform.localScale = baseScale * size.Evaluate(frame);
+            transform.localScale = baseScale * (size.Evaluate(frame) * creep);
 
             // the edge keeps boiling on the running clock while the move is frozen by hitstop
-            float running = (_effect != null ? _effect.Running : time) * Fps;
+            float running = (_effect != null ? _effect.Alive : time) * Fps;
             _block.SetFloat(Boil, boil > 0 ? Mathf.Floor(running / boil) % 7f : 0f);
             _block.SetFloat(Head, Mathf.Min(head.Evaluate(frame), _drawnOn));
             _block.SetFloat(Tail, Mathf.Max(tail.Evaluate(frame), _gap));
@@ -302,6 +316,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             }
             _block.SetFloat(Erode, gone);
             _block.SetFloat(Age, Mathf.Max(0f, frame - from + 1f) / Fps);
+            _block.SetFloat(Steps, 20f * PaintPace.Finer(speed));
             _block.SetFloat(Stagger, stagger);
             _block.SetFloat(InkOnly, ink);
             _block.SetFloat(Density, density);

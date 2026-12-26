@@ -27,9 +27,18 @@ namespace ConceptHaus.Fighting.Sim
                 s.P2.Input.Push(p2);
                 return;
             }
+            if (s.P1.ActionId == ActionId.Thrown || s.P2.ActionId == ActionId.Thrown) s.Slow = default; // an escape needs every tick
+            bool advances = s.Slow.Tick(s.P1.Hitstop > 0 || s.P2.Hitstop > 0);
             RoundLogic.PreTick(ref s, ref p1, ref p2, rules.Config);
             s.P1.Input.Push(p1);
             s.P2.Input.Push(p2);
+            if (!advances)
+            {
+                // Between two frames of slow motion: what is pressed now comes out on the next one.
+                CommandBuffer.Update(ref s.P1, data.P1, rules, true);
+                CommandBuffer.Update(ref s.P2, data.P2, rules, true);
+                return;
+            }
 
             bool frozen1 = s.P1.Hitstop > 0;
             bool frozen2 = s.P2.Hitstop > 0;
@@ -41,6 +50,8 @@ namespace ConceptHaus.Fighting.Sim
             StartSuperFreeze(ref s, data);
             Throws.Update(ref s.P1, ref s.P2, 0, s.Frame, rules, events);
             Throws.Update(ref s.P2, ref s.P1, 1, s.Frame, rules, events);
+            Throws.Slam(ref s.P1, ref s.P2, frozen1, rules.Config, ref s.Slow, 1);
+            Throws.Slam(ref s.P2, ref s.P1, frozen2, rules.Config, ref s.Slow, 0);
 
             if (!frozen1) Movement.Apply(ref s.P1, 0, s.Frame, data, events);
             if (!frozen2) Movement.Apply(ref s.P2, 1, s.Frame, data, events);
@@ -67,6 +78,8 @@ namespace ConceptHaus.Fighting.Sim
         static void StartSuperFreeze(ref GameState s, SimData data)
         {
             int frames = Math.Max(SuperFreezeOf(in s.P1, data.P1, data.Rules.Config), SuperFreezeOf(in s.P2, data.P2, data.Rules.Config));
+            if (frames == 0) return;
+            s.Slow = default;
             if (frames > s.SuperFreeze) s.SuperFreeze = (byte)frames;
         }
 

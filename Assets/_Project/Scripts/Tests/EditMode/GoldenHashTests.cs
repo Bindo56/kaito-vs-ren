@@ -4,14 +4,14 @@ using NUnit.Framework;
 namespace ConceptHaus.Fighting.Tests
 {
     /// <summary>
-    /// State hashes recorded before the kneeling landing was added. How a landing is drawn must never move them; a
+    /// State hashes, last recorded when slow motion came into the state. How something is drawn must never move them; a
     /// change to frame data or rules does, and then they are recorded again on purpose.
     /// </summary>
     public class GoldenHashTests
     {
-        [TestCase("Kaito", "Ren", 7u, 2392818368u)]
-        [TestCase("Ren", "Kaito", 8u, 2838700969u)]
-        [TestCase("Kaito", "Ren", 9u, 1701480515u)]
+        [TestCase("Kaito", "Ren", 7u, 1267266573u)]
+        [TestCase("Ren", "Kaito", 8u, 3832370312u)]
+        [TestCase("Kaito", "Ren", 9u, 278956225u)]
         public void RandomFight_KeepsItsHash(string p1, string p2, uint seed, uint expected)
         {
             var h = new SimHarness(null, TestCharacters.ByName(p1), TestCharacters.ByName(p2));
@@ -28,14 +28,14 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         /// <summary>Forward jump, j.MP on the way down, then left alone or straight into 5MP; the defender stands or guards.</summary>
-        [TestCase("Kaito", 190, false, false, 946722031u)]
-        [TestCase("Kaito", 190, true, false, 595954595u)]
-        [TestCase("Kaito", 190, false, true, 3633020469u)]
-        [TestCase("Kaito", 120, true, false, 2514488966u)]
-        [TestCase("Ren", 190, false, false, 213956811u)]
-        [TestCase("Ren", 190, true, false, 2270981861u)]
-        [TestCase("Ren", 190, false, true, 744057095u)]
-        [TestCase("Ren", 120, true, false, 3711862836u)]
+        [TestCase("Kaito", 190, false, false, 3416099203u)]
+        [TestCase("Kaito", 190, true, false, 3660816227u)]
+        [TestCase("Kaito", 190, false, true, 4094952121u)]
+        [TestCase("Kaito", 120, true, false, 239842578u)]
+        [TestCase("Ren", 190, false, false, 3134612371u)]
+        [TestCase("Ren", 190, true, false, 428074161u)]
+        [TestCase("Ren", 190, false, true, 1164748053u)]
+        [TestCase("Ren", 120, true, false, 1572127816u)]
         public void JumpingMediumPunch_KeepsItsHash(string fighter, int cm, bool combo, bool guard, uint expected)
         {
             var h = new SimHarness(null, TestCharacters.ByName(fighter), TestCharacters.ByName(fighter == "Ren" ? "Kaito" : "Ren"));

@@ -23,6 +23,7 @@ namespace ConceptHaus.Fighting.Sim
             s.P1.Super = super1;
             s.P2.Super = super2;
             s.Projectiles = default;
+            s.Slow = default;
             s.Round.Round++;
             s.Round.Phase = RoundPhase.Ready;
             s.Round.PhaseFrame = 0;
@@ -82,6 +83,8 @@ namespace ConceptHaus.Fighting.Sim
 
                 case RoundPhase.KO:
                 case RoundPhase.TimeOver:
+                    // the pause of the last blow comes on top: the fall and the pose after it keep their time
+                    if (s.P1.Hitstop > 0 || s.P2.Hitstop > 0) r.PhaseFrame--;
                     if (r.PhaseFrame >= c.RoundEndFrames) EndRound(ref s, c, events);
                     break;
             }

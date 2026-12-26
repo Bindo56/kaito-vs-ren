@@ -108,6 +108,12 @@ namespace ConceptHaus.Fighting.View
             public const string KnockdownBody = "KnockdownBody";
             public const string KnockdownLeg = "KnockdownLeg";
             public const string KnockdownLand = "KnockdownLand";
+            /// <summary>From the knees on to the chest at the end of a crumple.</summary>
+            public const string KnockdownSlump = "KnockdownSlump";
+            /// <summary>Down the wall into a seat, after a wall splat.</summary>
+            public const string KnockdownWall = "KnockdownWall";
+            /// <summary>After a back throw: ends facing the other way, mirrored, which is the stance once the fighter has turned.</summary>
+            public const string KnockdownTurn = "KnockdownTurn";
             public const string Thrown = "Thrown";
             public const string ThrowHold = "ThrowHold";
             public const string BackThrowHold = "BackThrowHold";
@@ -128,6 +134,8 @@ namespace ConceptHaus.Fighting.View
             public const string WalkIn = "WalkIn";
             /// <summary>Round 1 entrance, sampled by time while the match intro plays.</summary>
             public const string Intro = "Intro";
+            /// <summary>The second entrance: its shots one after the other, with a pause between them (KicksIntro).</summary>
+            public const string Intro2 = "Intro2";
             /// <summary>Victory pose for the match winner, sampled by time once the deciding round is won.</summary>
             public const string Win = "Win";
 
@@ -139,9 +147,9 @@ namespace ConceptHaus.Fighting.View
                 HitLegLight, HitLegHeavy, HitCrouchLight, HitCrouchHeavy,
                 BlockHighLight, BlockHighHeavy, BlockBodyLight, BlockBodyHeavy,
                 BlockCrouchLight, BlockCrouchHeavy, BlockLowLight, BlockLowHeavy,
-                AirHit, AirHitBody, AirHitLeg, Knockdown, KnockdownBody, KnockdownLeg, KnockdownLand,
+                AirHit, AirHitBody, AirHitLeg, Knockdown, KnockdownBody, KnockdownLeg, KnockdownLand, KnockdownSlump, KnockdownWall, KnockdownTurn,
                 Thrown, ThrowHold, BackThrowHold, ThrowVictim, BackThrowVictim, ThrowTech,
-                KO, KOBody, KOLeg, KOLand, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Win,
+                KO, KOBody, KOLeg, KOLand, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Intro2, Win,
             };
 
             /// <summary>Loops by default: everything else plays once over the action.</summary>
@@ -160,6 +168,9 @@ namespace ConceptHaus.Fighting.View
 
         [Tooltip("Crossfade lengths between states. Empty: the built-in defaults.")]
         public AnimationBlendTable blendTable;
+
+        [HideInInspector, Tooltip("Outermost points of skin and clothes, so that a lying body rests on the floor. Written by Concept Haus > Animation > Refresh Skin Points.")]
+        public FloorContact.SkinPoint[] skin = new FloorContact.SkinPoint[0];
 
         Dictionary<string, int> _lookup;
 

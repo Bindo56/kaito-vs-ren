@@ -260,6 +260,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             const float Hold = 4f;
             var root = New(VfxIds.RenFlameHit, 66f);
+            root.GetComponent<VfxEffect>().OpenBetween(9f, 14f);
             HitSparkEffects.Accent(root, 0.3f, 6f, 0.42f);
             var splash = Moments(root, "FI_Splash", Fire("M_FireHit", heat: 0.16f), new Vector3(0.08f, 0f, 0.8f), new Vector3(1f, 0.92f, 0.7f), 13f, 28f, Hold - 1f, Hold + 1f, Hold + 4f, Hold + 8f, Hold + 14f, Hold + 21f);
             splash.hold = 1;
@@ -283,10 +284,41 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             return root;
         }
 
+        /// <summary>
+        /// The last hit of a super. While it stops the fight there is only a star and fire pressed round the contact; the blaze
+        /// breaks out as the fighters are let go, and has the slow motion to itself.
+        /// </summary>
+        public static GameObject SuperHit()
+        {
+            const float Go = EventPlayer.SuperReleaseFrame;
+            var root = New(VfxIds.RenSuperHit, Go + 60f);
+            root.GetComponent<VfxEffect>().OpenBetween(Go - 2f, Go);
+            HitSparkEffects.Accent(root, 0.36f, Go + 1f, 0.5f);
+            var ring = Moments(root, "FI_Guard", Flames, new Vector3(-0.02f, 0f, 0.5f), new Vector3(1.2f, 1.2f, 0.7f), Go + 4f, Go + 12f, 3f, 5f, Go, Go + 3f, Go + 7f);
+            ring.hold = 1;
+            Pin(ring, Vector2.zero);
+            var blaze = Moments(root, "FI_Splash", Fire("M_FireHit", heat: 0.16f), new Vector3(0.08f, 0f, 0.95f), new Vector3(1.4f, 1.3f, 0.8f), Go + 13f, Go + 28f, Go, Go + 2f, Go + 5f, Go + 10f, Go + 16f, Go + 22f);
+            blaze.hold = 1;
+            blaze.aimed = true;
+            Pin(Fit(blaze, VfxPaintPart.FitTo.Swing, 0.78f, Vector2.zero, 110f, 0.85f), Vector2.zero);
+
+            var embers = Embers(root, new Vector3(0.2f, 0f, 0.5f), 0.5f, 1.1f, 1.25f);
+            embers.AddBurst(48, Go / 60f);
+            embers.ShapeConeX(46f, 0.18f);
+            embers.Speed(2.5f, 8.5f);
+            var flakes = Flakes(root, new Vector3(0.35f, 0f, 0.6f), 1.3f);
+            flakes.AddBurst(14, (Go + 2f) / 60f);
+            flakes.ShapeConeX(48f, 0.2f);
+            flakes.Speed(1.5f, 5f);
+            Firelight(root, new Vector3(0.2f, 0.2f, -0.9f), 5.4f, 4.4f, 0.26f, delay: Go / 60f);
+            return root;
+        }
+
         /// <summary>Flattened on the guard: the flames run up, down and back round it.</summary>
         public static GameObject Blocked()
         {
             var root = New(VfxIds.RenFlameBlock, 60f);
+            root.GetComponent<VfxEffect>().OpenBetween(7f, 11f);
             HitSparkEffects.Accent(root, 0.24f, 5f, 0.34f);
             var guard = Moments(root, "FI_Guard", Flames, new Vector3(-0.02f, 0f, 0.3f), new Vector3(0.95f, 0.95f, 0.75f), 10f, 23f, 2f, 4f, 7f, 11f, 17f);
             guard.hold = 1;

@@ -140,8 +140,8 @@ CRUMPLE_BUCKLE = merged(CRUMPLE_CLUTCH, hips=(0.0, 0.04, -0.36), spine=(26, 0, 0
                         fist_L=0.3, fist_R=0.3)
 CRUMPLE_KNEEL = merged(CRUMPLE_BUCKLE, hips=(0.0, 0.10, -0.52), spine=(30, 0, 0), chest=(14, 0, 0), neck=(4, 0, 0),
                        head=(8, 0, 0),
-                       leg_L=dict(ankle=(0.10, 0.18, 0.12), pole=(0.2, -1, -0.4), pitch=-75),
-                       leg_R=dict(ankle=(-0.12, 0.30, 0.12), pole=(-0.2, -1, -0.4), pitch=-75),
+                       leg_L=dict(ankle=(0.10, 0.18, 0.12), pole=(0.2, -1, -0.4), pitch=-75, toe=1.0),
+                       leg_R=dict(ankle=(-0.12, 0.30, 0.12), pole=(-0.2, -1, -0.4), pitch=-75, toe=1.0),
                        arm_L=dict(reach=(0.22, -0.16, 0.50), elbow=(1, 0.2, 0.0), hand=(0.0, -0.1, -1)),
                        arm_R=dict(reach=(-0.20, -0.12, 0.52), elbow=(-1, 0.2, 0.0), hand=(0.0, -0.1, -1)),
                        fist_L=0.2, fist_R=0.2)

@@ -20,6 +20,8 @@ namespace ConceptHaus.Fighting.Tests
     {
         /// <summary>Straightest a wrist has to be on a closed fist, and on a hand that is open or loose, in degrees.</summary>
         const float MaxFistBend = 12f, MaxOpenBend = 50f;
+        /// <summary>A flat hand that carries the body off the floor bends as far as a real wrist goes, while it is this near the floor, in metres.</summary>
+        const float MaxPlantedBend = 85f, Planted = 0.2f;
         /// <summary>Furthest the hand may roll about the forearm from one frame to the next, in degrees.</summary>
         const float MaxRoll = 45f;
 
@@ -223,7 +225,7 @@ namespace ConceptHaus.Fighting.Tests
 
         [Test]
         public void Wrists_NeverKink_OnAnyFrameOfAnyClip() =>
-            CollectionAssert.IsEmpty(_every.Where(r => !IsKiBlast(r.Key) && r.Hand.Bend > MaxOpenBend).Select(Name));
+            CollectionAssert.IsEmpty(_every.Where(r => !IsKiBlast(r.Key) && r.Hand.Bend > (r.Key.StartsWith("Knockdown") && r.Wrist.y < Planted ? MaxPlantedBend : MaxOpenBend)).Select(Name));
 
         /// <summary>
         /// Crossfades mix these values, so an arm that ends most of a turn (4) away from the stance spins on the way back to

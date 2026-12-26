@@ -35,6 +35,7 @@ Shader "ConceptHaus/VFX/Fire"
         [HideInInspector] _Erode ("Erode", Float) = 0
         [HideInInspector] _Boil ("Boil", Float) = 0
         [HideInInspector] _Age ("Age", Float) = 0
+        [HideInInspector] _Steps ("Drawings per second of the flow", Float) = 20
         [HideInInspector] _InkOnly ("Ink only", Float) = 0
         [HideInInspector] _Pin ("Point it hangs on (world xyz), on (w)", Vector) = (0, 0, 0, 0)
     }
@@ -49,35 +50,10 @@ Shader "ConceptHaus/VFX/Fire"
         half4 _ColorA, _ColorB, _ColorC, _Ink, _White;
         float4 _Tile, _Pin;
         half _Cool, _Heat, _Round, _Brush, _Hairs, _Relief, _Hatch, _Dry, _Bright;
-        float _Flow, _Outline, _Head, _Tail, _Erode, _Boil, _Age, _InkOnly, _AlongPath;
+        float _Flow, _Outline, _Head, _Tail, _Erode, _Boil, _Age, _Steps, _InkOnly, _AlongPath;
     CBUFFER_END
 
-    #ifdef _ALONG_PATH
-    #define PATH_POINTS 32
-    float4 _Path[PATH_POINTS]; // from the limb back, evenly spaced, world; w: the depth the limb was really at
-    float4 _PathHow;           // metres between them, breadth, facing, upright
-
-    // The mesh lies along x, its head at 0 and the rest behind it (x < 0). Its depth stays the depth of the world, so what is
-    // modelled at the back is at the back wherever the way goes.
-    void Bend(inout float3 p, inout float3 n)
-    {
-        float s = -p.x / _PathHow.x;
-        float k = clamp(s, 0, PATH_POINTS - 1.001);
-        int i = (int)k;
-        float f = k - i;
-        float3 a = _Path[i].xyz, b = _Path[i + 1].xyz, before = _Path[max(0, i - 1)].xyz, after = _Path[min(PATH_POINTS - 1, i + 2)].xyz;
-        float3 back = lerp(b - before, after - a, f);
-        back /= max(length(back), 1e-4);
-        float3 fore = -back, deep = float3(0, 0, 1);
-        float3 up = _PathHow.w > 0.5 ? float3(0, 1, 0) : float3(-fore.y, fore.x, 0) * _PathHow.z;
-        up /= max(length(up), 1e-4);
-        float real = lerp(_Path[i].w, _Path[i + 1].w, f);
-        float3 on = lerp(a, b, f);
-        on.xy += (on.xy - _WorldSpaceCameraPos.xy) * (on.z - real) / max(0.5, real - _WorldSpaceCameraPos.z); // pushed back, yet seen at the same place
-        p = on + back * (s - k) * _PathHow.x + (up * p.y + deep * p.z) * _PathHow.y;
-        n = normalize(fore * n.x + up * n.y + deep * n.z);
-    }
-    #endif
+    #include "VfxPath.hlsl"
 
     struct Attributes
     {
@@ -96,7 +72,7 @@ Shader "ConceptHaus/VFX/Fire"
     {
         Varyings o;
         float3 n = TransformObjectToWorldNormal(v.normalOS);
-        float2 uv = float2(v.uv0.x - floor(_Age * 20) / 20 * _Flow, v.uv0.y) * _Tile.xy + v.uv2.x * float2(0.37, 0.21);
+        float2 uv = float2(v.uv0.x - floor(_Age * _Steps) / _Steps * _Flow, v.uv0.y) * _Tile.xy + v.uv2.x * float2(0.37, 0.21);
         float3 w = TransformObjectToWorld(v.positionOS.xyz);
         #ifdef _ALONG_PATH
         w = v.positionOS.xyz; n = v.normalOS;
@@ -104,7 +80,7 @@ Shader "ConceptHaus/VFX/Fire"
         #endif
         // the pen presses harder in some places
         w += n * grow * (0.55 + 0.9 * frac(sin(dot(floor(v.uv0 * 14), float2(12.99, 78.23))) * 43758.5));
-        if (_Pin.w > 0.5) w.xy += (_Pin.xy - _WorldSpaceCameraPos.xy) * (w.z - _Pin.z) / max(0.5, _Pin.z - _WorldSpaceCameraPos.z); // see VfxPaint.shader
+        if (_Pin.w > 0.5) Hang(_Pin.xyz, w, n);
         o.positionCS = TransformWorldToHClip(w);
         o.posWS = w;
         o.normalWS = n;

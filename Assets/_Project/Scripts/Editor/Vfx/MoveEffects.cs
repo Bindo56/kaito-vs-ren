@@ -72,6 +72,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Parried()
         {
             var root = New(VfxIds.DriveParryHit, 46f);
+            root.GetComponent<VfxEffect>().OpenBetween(7f, 12f);
             HitSparkEffects.Accent(root, 0.3f, 6f, 0.42f);
             var ring = Held(Moments(root, "KI_Guard", Drive, new Vector3(-0.03f, 0f, 0.36f), new Vector3(-1.15f, 1.15f, 0.8f), 11f, 24f, 2f, 4f, 7f, 11f, 17f));
             Pin(ring, Vector2.zero);
@@ -141,6 +142,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Knockdown()
         {
             var root = New(VfxIds.DustKnockdown, 60f);
+            root.GetComponent<VfxEffect>().OpenBetween(6f, 18f);
             Held(Moments(root, "MV_Fall", Dust, new Vector3(0f, 0.01f, 0.42f), Vector3.one, 18f, 30f, 0f, 3f, 6f, 11f, 17f, 23f));
             Crumbs(root, 9, 3.4f);
             return root;
@@ -155,6 +157,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         {
             const float On = 5f;
             var root = New(VfxIds.KoBurst, 110f);
+            root.GetComponent<VfxEffect>().OpenBetween(11f, 50f);
             HitSparkEffects.Accent(root, 0.42f, 8f, 0.6f);
             var ring = Held(Moments(root, "MV_Ko", Drive, new Vector3(0f, 0f, 0.95f), Vector3.one * 1.02f, 52f, 74f, On, On + 3f, On + 6f, On + 20f, On + 40f, On + 54f));
             Pin(ring, Vector2.zero);

@@ -90,6 +90,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Light()
         {
             var root = New(VfxIds.HitLight, 16f);
+            root.GetComponent<VfxEffect>().OpenBetween(6f, 9f);
             Accent(root, 0.13f, 4f);
             Thrown(Moments(root, "HS_Flick", 0.66f, 0.5f, 9f, 15f, Along, 2f, 5f));
             return root;
@@ -98,6 +99,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Medium()
         {
             var root = New(VfxIds.HitMedium, 20f);
+            root.GetComponent<VfxEffect>().OpenBetween(6f, 11f);
             Accent(root, 0.17f, 4f);
             Thrown(Moments(root, "HS_Splash", 0.72f, 0.5f, 11f, 18f, Along, 2f, 5f, 10f));
             return root;
@@ -106,6 +108,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Heavy()
         {
             var root = New(VfxIds.HitHeavy, 28f);
+            root.GetComponent<VfxEffect>().OpenBetween(8f, 15f);
             Accent(root, 0.23f, 5f, 0.3f);
             Ink(root, 0.48f, 3f, 9f, 16f);
             Thrown(Moments(root, "HS_Splash", 1.02f, 0.5f, 15f, 25f, Along, 3f, 6f, 14f));
@@ -115,6 +118,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Counter()
         {
             var root = New(VfxIds.HitCounter, 32f);
+            root.GetComponent<VfxEffect>().OpenBetween(8f, 15f);
             Accent(root, 0.23f, 5f, 0.32f);
             Lines(root, 0.95f, 12f);
             Thrown(Moments(root, "HS_Splash", 0.86f, 0.5f, 15f, 25f, Along, 3f, 6f, 13f));
@@ -125,6 +129,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Punish()
         {
             var root = New(VfxIds.HitPunish, 52f);
+            root.GetComponent<VfxEffect>().OpenBetween(8f, 20f);
             Accent(root, 0.27f, 5f, 0.38f);
             Lines(root, 1.15f, 14f);
             Ink(root, 0.6f, 3f, 12f, 20f);
@@ -144,6 +149,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject RushHit()
         {
             var root = New(VfxIds.DriveRushHit, 32f);
+            root.GetComponent<VfxEffect>().OpenBetween(8f, 16f);
             Accent(root, 0.25f, 5f, 0.33f);
             Ink(root, 0.52f, 3f, 10f, 17f);
             Thrown(Moments(root, "HS_Splash", 1.1f, 0.5f, 16f, 27f, Along, 3f, 6f, 14f));
@@ -152,17 +158,31 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         }
 
         /// <summary>
-        /// Yellow brush marks behind the fist of the attack that comes out of a rush. It rides on the fist and on the move's
-        /// own clock, where the contact is <see cref="EventPlayer.SmearContactFrame"/>, so it holds through the hit freeze.
+        /// Yellow brush marks behind the fist of the attack that comes out of a rush. They lie along the way the fist or foot
+        /// really takes (<see cref="VfxTrail"/>) and run on the move's own clock, where the contact is <see cref="EventPlayer.SmearContactFrame"/>, so it holds through the hit freeze.
         /// </summary>
         public static GameObject RushFist()
         {
             const float Contact = EventPlayer.SmearContactFrame;
             var root = New(VfxIds.DriveRushFist, Contact + 14f, loop: true, linger: 0.15f);
-            var p = Stroke(root, "HS_FistSmear", 1f, Contact - 1f, Contact + 1f, Contact + 9f, 0.4f);
+            var p = Stroke(root, "HS_FistSmear", 1f, Contact - 3f, Contact + 2f, Contact + 10f, 0.4f);
             p.stagger = 0.3f;
-            Place(p, null, new Vector3(-0.04f, 0f, 0.06f), Vector3.one * 0.85f);
-            Short(p);
+            p.breakUp = BreakUp;
+            p.GetComponent<MeshRenderer>().sharedMaterial = StrikeTrailEffects.Bent(Brush, "Way");
+            var trail = root.AddComponent<VfxTrail>();
+            trail.onPath = new[] { p };
+            trail.reach = 1.05f;
+            trail.lead = 0.1f;
+            trail.fitted = trail.oneWay = true;
+            trail.from = Contact - 5f;
+            trail.to = Contact + 4f;
+            // right behind the arm or leg, in front of the body, and broader than the limb so that it shows on both sides
+            trail.inFront = 1.2f;
+            trail.keepBehind = -0.35f;
+            trail.broad = 1.15f;
+            trail.closer = 0.4f;
+            trail.rise = trail.waver = 0f;
+            trail.clearFrames = 0f;
             return root;
         }
 
@@ -171,6 +191,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static GameObject Block()
         {
             var root = New(VfxIds.Block, 15f);
+            root.GetComponent<VfxEffect>().OpenBetween(5f, 8f);
             var p = Moments(root, "HS_Guard", 0.92f, 0.3f, 8f, 14f, Vector2.one, 0f, 4f);
             p.size = Curve((0f, 0.8f), (2f, 1f));
             return root;

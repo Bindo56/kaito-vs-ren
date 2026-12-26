@@ -75,6 +75,10 @@ MonoBehaviour:
     prefab: {fileID: 6756756003577425251, guid: 5186179550efb8142b48be50a4bd128a, type: 3}
   - id: Kaito_SpearKick
     prefab: {fileID: 2988968052205563392, guid: 1e7a6e98ac7979549902f57544d91dbc, type: 3}
+  - id: Ren_SuperHit
+    prefab: {fileID: 4997877646482797697, guid: 63e9f6e799aed2049afc6c15485da616, type: 3}
+  - id: Kaito_SuperHit
+    prefab: {fileID: 1495847827686808441, guid: e877dc31cf1cdb045be7faa8a870e50d, type: 3}
   - id: Kaito_HeavenlyFist
     prefab: {fileID: 267548620139963366, guid: 263e496218d583c4493209a9c7af2224, type: 3}
   - id: Kaito_StormFocus
@@ -83,6 +87,18 @@ MonoBehaviour:
     prefab: {fileID: 4170206028389050384, guid: c6871dd3f48443648a11ab6bb6fbf537, type: 3}
   - id: Cine_IntroHaze
     prefab: {fileID: 6955117431373130411, guid: c5f9701576c7dd04088dde0975015365, type: 3}
+  - id: Cine_IntroSplit
+    prefab: {fileID: 5494959539730810485, guid: 4fda632a73430534aa40a8bbd1a91ba5, type: 3}
+  - id: Cine_IntroGlow
+    prefab: {fileID: 7988130427069907621, guid: a4007f6d36bb3eb49afd21f778f71dd5, type: 3}
+  - id: Cine_IntroScorch
+    prefab: {fileID: 373725243969149372, guid: 41972cdcb5b9a3e4dbb8b04b8bb4aa6e, type: 3}
+  - id: Cine_IntroFireKick
+    prefab: {fileID: 8948918354564728773, guid: 9c5a788ac63fc694887dc143d3fde619, type: 3}
+  - id: Cine_IntroWater
+    prefab: {fileID: 1067425506631440292, guid: ccba6e3974f20c445906957bcc4e35f3, type: 3}
+  - id: Cine_IntroRing
+    prefab: {fileID: 6899150499788444524, guid: 29b1124beb96c34428a137ca82958073, type: 3}
   - id: Cine_WinKaito
     prefab: {fileID: 4914666760748234887, guid: fa5a8a33942efa64ab0459ad3eba2e65, type: 3}
   - id: Cine_WinRen

@@ -66,6 +66,24 @@ namespace ConceptHaus.Fighting.Tests
         static VfxPaintPart[] Parts(VfxEffect fx, VfxPaintPart.FitTo how) =>
             fx.GetComponentsInChildren<VfxPaintPart>(true).Where(p => p.fit == how).ToArray();
 
+        /// <summary>Somebody lying with their head past the wall is seen whole, and once they are up the corner looks as it always does.</summary>
+        [Test]
+        public void SomebodyDownAtTheWall_IsWhollyInThePicture([Values(false, true)] bool left, [Values(0f, 0.5f, 1.2f)] float past)
+        {
+            float side = left ? -1f : 1f;
+            Stand(side * (Corner - 1f), side * Corner);
+            Rect usual = _view.ViewAt(0f);
+            float far = side * (Wall + past), near = side * (Corner - 0.5f);
+            _view.Downed = new Vector2(Mathf.Min(far, near), Mathf.Max(far, near));
+            Rect shown = _view.ViewAt(0f);
+            Assert.Greater(left ? far - shown.xMin : shown.xMax - far, 0.3f, "hands and hair past the outermost joint");
+            Assert.Greater(left ? shown.xMax : -shown.xMin, -(Corner - 1f) + 1f, "the other fighter");
+            _view.Downed = new Vector2(-1f, 1f);
+            Assert.AreEqual(usual, _view.ViewAt(0f), "down in the middle of the stage");
+            _view.Downed = null;
+            Assert.AreEqual(usual, _view.ViewAt(0f));
+        }
+
         [Test]
         public void CorneredFighter_IsWhollyInThePicture([Values(false, true)] bool left, [Values(1f, 1.5f, 4f)] float apart)
         {

@@ -33,14 +33,14 @@ FALLING = merged(STANCE, balance=0, hips=(0.0, 0.25, -0.42), hips_rot=(-40, 0, -
                  leg_L=dict(ankle=(0.05, -0.30, 0.18), pole=(0.2, -0.6, 1.0)),
                  leg_R=dict(ankle=(-0.08, -0.12, 0.26), pole=(-0.2, -0.6, 1.0)),
                  fist_L=0.4, fist_R=0.4)
-LYING = merged(STANCE, balance=0, hips=(0.0, 0.42, -0.74), hips_rot=(-84, 0, -5), spine=(-4, 0, 0), chest=(-2, 0, 0),
+LYING = merged(STANCE, balance=0, hips=(0.0, 0.42, -0.73), hips_rot=(-80, 0, -5), spine=(-4, 0, 0), chest=(-2, 0, 0),
                upperchest=(0, 0, 0), neck=(10, 0, 4), head=(14, 0, 6),
-               arm_L=dict(upper=(0.92, 0.35, -0.15), lower=(0.85, 0.5, -0.1), hand=(0.85, 0.5, -0.1)),
-               arm_R=dict(upper=(-0.9, 0.4, -0.15), lower=(-0.8, 0.6, -0.1), hand=(-0.8, 0.6, -0.1)),
+               arm_L=dict(upper=(0.92, 0.35, -0.15), lower=(0.85, 0.5, -0.14), hand=(0.85, 0.5, -0.12)),
+               arm_R=dict(upper=(-0.9, 0.4, -0.15), lower=(-0.8, 0.6, -0.14), hand=(-0.8, 0.6, -0.12)),
                leg_L=dict(ankle=(0.12, -0.36, 0.02), pole=(0.3, 0.0, 1.0), foot=(0.3, -1.0), pitch=60),
-               leg_R=dict(ankle=(-0.16, -0.28, 0.06), pole=(-0.3, 0.0, 1.0), foot=(-0.3, -1.0), pitch=60),
+               leg_R=dict(ankle=(-0.16, -0.28, 0.015), pole=(-0.3, 0.0, 1.0), foot=(-0.3, -1.0), pitch=60),
                fist_L=0.3, fist_R=0.3)
-LYING_SETTLE = merged(LYING, hips=(0.0, 0.42, -0.76), neck=(4, 0, 4), head=(6, 0, 6))
+LYING_SETTLE = merged(LYING, hips=(0.0, 0.42, -0.735), neck=(2, 0, 4), head=(4, 0, 8))
 SITTING_UP = merged(CROUCH, balance=0, hips=(0.0, 0.20, -0.50), hips_rot=(-20, 0, -20), spine=(24, 0, -4),
                     leg_L=dict(ankle=(0.12, -0.30, 0.0)), leg_R=dict(ankle=(-0.14, 0.05, 0.0)))
 

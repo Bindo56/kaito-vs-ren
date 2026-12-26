@@ -67,6 +67,7 @@ namespace ConceptHaus.Fighting.AI
         public int ConfirmPercent { get; set; } = 100;
         /// <summary>Distance to the opponent as the player sees it, for a Drive Rush that has to know when to stop.</summary>
         public int Distance { get; set; }
+        short _selfFrame, _selfAction, _foeFrame, _foeAction; // as last seen
 
         public bool Active => _index < _count;
         /// <summary>True once the script was cut short (blocked, whiffed or dropped).</summary>
@@ -154,21 +155,21 @@ namespace ConceptHaus.Fighting.AI
                                 Advance(_holdNumpad);
                                 continue;
                             }
-                            if (++_waited > HitLimit) return Abort(self.Facing);
+                            if (WaitedOver(HitLimit, self, foe)) return Abort(self.Facing);
                             return Pad(_holdNumpad, self.Facing);
                         }
-                        if (foe.ActionId.IsBlockstun() || foe.ActionId == ActionId.Parry || ++_waited > HitLimit ||
+                        if (foe.ActionId.IsBlockstun() || foe.ActionId == ActionId.Parry || WaitedOver(HitLimit, self, foe) ||
                             (_confirmed && foe.ComboHits == 0))
                             return Abort(self.Facing);
                         return Pad(_holdNumpad, self.Facing);
                     case StepKind.WaitRecovery:
                         if (!self.InMove) { Advance(_holdNumpad); continue; }
                         if (self.Hitstop == 0 && SelfFramesLeft(self, table) <= step.Frames) { Advance(_holdNumpad); continue; }
-                        if (++_waited > WaitLimit) return Abort(self.Facing);
+                        if (WaitedOver(WaitLimit, self, foe)) return Abort(self.Facing);
                         return Pad(_holdNumpad, self.Facing);
                     case StepKind.WaitLanding:
                         if (!self.Airborne && self.ActionId != ActionId.Jump) { Advance(2); continue; }
-                        if (++_waited > WaitLimit) return Abort(self.Facing);
+                        if (WaitedOver(WaitLimit, self, foe)) return Abort(self.Facing);
                         return Pad(2, self.Facing);
                     case StepKind.DriveRush:
                         // 6, 5, 6 on three frames, then hold forward until the rush can attack.
@@ -184,7 +185,7 @@ namespace ConceptHaus.Fighting.AI
                             Advance(5);
                             continue;
                         }
-                        if (++_waited > 40) return Abort(self.Facing);
+                        if (WaitedOver(40, self, foe)) return Abort(self.Facing);
                         return Pad(6, self.Facing);
                     case StepKind.JumpIn:
                         if (_sub < 4)
@@ -200,7 +201,7 @@ namespace ConceptHaus.Fighting.AI
                         }
                         if (!self.Airborne && self.ActionId != ActionId.PreJump && _sub > 6) return Abort(self.Facing);
                         _sub++;
-                        if (++_waited > WaitLimit) return Abort(self.Facing);
+                        if (WaitedOver(WaitLimit, self, foe)) return Abort(self.Facing);
                         return Pad(step.Numpad == 0 ? 9 : step.Numpad, self.Facing);
                     case StepKind.WaitFree:
                         if (_waited >= 2 && (self.ActionId.IsNeutral() ||
@@ -209,11 +210,21 @@ namespace ConceptHaus.Fighting.AI
                             Advance(5);
                             continue;
                         }
-                        if (++_waited > WaitLimit) return Abort(self.Facing);
+                        if (WaitedOver(WaitLimit, self, foe)) return Abort(self.Facing);
                         return Pad(5, self.Facing);
                 }
             }
             return InputFrame.Neutral;
+        }
+
+        /// <summary>Counts one more frame of waiting. Time stands still during a hit pause, so those frames do not count.</summary>
+        bool WaitedOver(int limit, in FighterState self, in FighterState foe)
+        {
+            // nor do the ticks between two frames of slow motion, in which nobody moves on
+            bool still = self.ActionFrame == _selfFrame && self.Action == _selfAction && foe.ActionFrame == _foeFrame && foe.Action == _foeAction;
+            _selfFrame = self.ActionFrame; _selfAction = self.Action; _foeFrame = foe.ActionFrame; _foeAction = foe.Action;
+            if (self.Hitstop == 0 && foe.Hitstop == 0 && !still) _waited++;
+            return _waited > limit;
         }
 
         void Advance(int holdNumpad)

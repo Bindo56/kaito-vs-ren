@@ -5167,6 +5167,8 @@ MonoBehaviour:
   linger: 0.7
   previewOffset: {x: 0, y: 0, z: 0}
   mirror: 1
+  opened: 0
+  leaves: 0
 --- !u!114 &4434222977835025530
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5187,16 +5189,27 @@ MonoBehaviour:
   shed:
   - {fileID: 692376312657667117}
   - {fileID: 7657741233472201512}
-  step: 0.075
+  step: 0.06451613
   reach: 2
-  broad: 1.6
+  broad: 1.9
   upright: 1
   behind: 0.42
   behindFrom: 0.4
-  inFront: 0.3
+  inFront: 0
   keepBehind: 0
-  tilt: 0.3
-  lead: 0.3
+  closer: 0
+  tilt: 0
+  level: 1
+  straight: 1
+  ring: 0
+  line: 1.9
+  wide: 1.12
+  least: 0.95
+  near: 0.5
+  oneWay: 0
+  upOnly: 0
+  fitted: 0
+  lead: 0
   from: 14
   to: 36
   rise: 0.8

@@ -22,8 +22,6 @@ namespace ConceptHaus.Fighting.View
         [SerializeField] VfxSpawner vfx;
 
         [Header("Feel")]
-        [SerializeField] float heavyHitDamage = 900f;
-        [SerializeField] float shakePerDamage = 0.00006f;
         [Tooltip("Matches the sim's super freeze (30 frames).")]
         [SerializeField] float superFlashSeconds = 0.5f;
 
@@ -40,12 +38,10 @@ namespace ConceptHaus.Fighting.View
             public bool Feet;
             /// <summary>Set for paint tied to a move: it stands at the fighter's feet and follows the move's own frame.</summary>
             public bool OnMoveClock;
-            /// <summary>Set for the smear on the striking fist or foot; the move's startup, to time it to the contact.</summary>
-            public int OnLimb;
             /// <summary>Set for the fire between the hands; the frame of the move at which it is thrown.</summary>
             public int InHands;
-            /// <summary>Set for the fire or ki that a fist or foot draws; the move's startup.</summary>
-            public int OnPath;
+            /// <summary>Set for the paint that a fist or foot draws; the move's startup, and the frame of the effect at which it lands.</summary>
+            public int OnPath, ContactAt;
             public VfxTrail Trail;
             /// <summary>Set for paint that stands on the floor under the fighter and runs on its own clock.</summary>
             public bool OnFloor;
@@ -95,7 +91,7 @@ namespace ConceptHaus.Fighting.View
                 _before[0] = _before[1] = default;
             }
             else if (RoundLeaves() && Cine != null) Cine.PaintCut(2f * CoverFrames / 60f);
-            if (vfx != null) WarmUp();
+            if (vfx != null) { LookFrom(); WarmUp(); }
             for (int i = 0; i < _source.FrameEventCount; i++)
             {
                 var e = _source.FrameEvent(i);
@@ -103,8 +99,46 @@ namespace ConceptHaus.Fighting.View
                 Play(e);
                 if (vfx != null) PlayVfx(e);
             }
-            if (vfx != null) { UpdateOrbs(); UpdateStances(); UpdateAuras(); UpdateBurning(); UpdateTints(fresh); }
+            if (vfx != null) { UpdateOrbs(); UpdateStances(); UpdateAuras(); UpdateBurning(); UpdateTints(fresh); UpdateLanded(); }
             if (_state != null) { _before[0] = _state.State.P1; _before[1] = _state.State.P2; }
+        }
+
+        static readonly int PaintTurns = Shader.PropertyToID("_PaintTurns");
+        Vector3 _look = Vector3.forward;
+
+        /// <summary>In a fight the paint faces the camera, which a shot of a hit turns. The walk-in is staged for its own angles.</summary>
+        void LookFrom()
+        {
+            bool turns = _state != null && _state.State.Round.Phase != RoundPhase.Ready && fightCamera != null;
+            Shader.SetGlobalFloat(PaintTurns, turns ? 1f : 0f);
+            _look = turns ? fightCamera.transform.forward : Vector3.forward;
+        }
+
+        void OnDisable() => Shader.SetGlobalFloat(PaintTurns, 0f);
+
+        /// <summary>The picture has just been cut to a shot of a hit: what belonged to the shot before may go in that moment.</summary>
+        bool CutToHit() => _state?.Data != null && HitShots.For(_state.State, _state.Data) is HitShots.Request r && HitShots.Table[r.Shot].In <= 0 && HitShots.Table[r.Shot].Moment != ShotMoment.WindUp;
+
+        /// <summary>The impacts on the screen, each with the fighter whose pause it waits for.</summary>
+        readonly System.Collections.Generic.List<(VfxEffect fx, int victim)> _landed = new System.Collections.Generic.List<(VfxEffect, int)>();
+
+        VfxEffect Landed(VfxEffect fx, int victim)
+        {
+            if (fx == null) return null;
+            _landed.RemoveAll(l => l.fx == fx); // back from the pool
+            _landed.Add((fx, victim));
+            return fx;
+        }
+
+        /// <summary>The paint of a hit stays open for as long as the simulation stops the one who was hit.</summary>
+        void UpdateLanded()
+        {
+            for (int i = _landed.Count - 1; i >= 0; i--)
+            {
+                var (fx, victim) = _landed[i];
+                if (fx == null || !fx.IsPlaying) { _landed.RemoveAt(i); continue; }
+                fx.Wait(_state == null ? 0 : victim == 0 ? _state.State.P1.Hitstop : _state.State.P2.Hitstop);
+            }
         }
 
         /// <summary>Both fighters as they were in the last picture: what someone was doing when a hit caught them.</summary>
@@ -151,36 +185,52 @@ namespace ConceptHaus.Fighting.View
         {
             switch (e.Type)
             {
-                case SimEventType.Hit when e.Value >= heavyHitDamage:
-                    Shake(e.Value * shakePerDamage, 0.18f);
+                case SimEventType.Hit:
+                case SimEventType.Block:
+                    Shake(HitShake.For(LandedMove(e.Player), Strength(LandedMove(e.Player), e.Value), Ahead(e.Player), e.Type == SimEventType.Block, LastOfSuper()));
                     break;
                 case SimEventType.Armor:
-                    Shake(0.05f, 0.12f);
+                    Shake(HitShake.For("", 1, Ahead(e.Player), false, false));
                     break;
                 case SimEventType.WallSplat:
-                case SimEventType.Crumple:
-                    Shake(0.14f, 0.3f);
+                    Shake(HitShake.For("DI", 2, -Ahead(e.Player), false, false));
                     break;
                 case SimEventType.KO:
-                    Shake(0.22f, 0.45f);
+                    Shake(HitShake.KnockOut(LandedMove(1 - e.Player), Ahead(1 - e.Player)));
                     if (Cine != null) Cine.KoFlash(1.6f);
                     break;
                 case SimEventType.SuperStart:
                     if (Cine != null)
                         Cine.SuperBackdrop(Character(e.Player) == "Ren" ? ScreenFx.Backdrop.Ren : ScreenFx.Backdrop.Kaito,
                             CurrentMove(e.Player) == "CA" ? superFlashSeconds * 1.5f : superFlashSeconds);
-                    if (fightCamera != null && (e.Player == 0 ? p1 : p2) is Transform who) fightCamera.Focus(who, superFlashSeconds);
+                    // those with a shot of their own are not pushed in on
+                    if (fightCamera != null && HitShots.Find(Character(e.Player), CurrentMove(e.Player) ?? "", ShotMoment.WindUp) < 0 && (e.Player == 0 ? p1 : p2) is Transform who)
+                        fightCamera.Focus(who, superFlashSeconds);
                     break;
                 case SimEventType.Burnout:
-                    Shake(0.05f, 0.2f);
+                    Shake(HitShake.For("", 1, 1f, false, false));
                     break;
             }
         }
 
-        void Shake(float amplitude, float seconds)
+        void Shake(in HitShake knock)
         {
-            if (fightCamera != null) fightCamera.Shake(amplitude, seconds);
+            if (fightCamera != null) fightCamera.Shake(knock);
         }
+
+        float Ahead(int player) => _state == null ? 1f : player == 0 ? _state.State.P1.Facing : _state.State.P2.Facing;
+
+        /// <summary>The move that has just landed: the one that slows the fight, else what the fighter is doing. A ball lands after its throw is over.</summary>
+        string LandedMove(int player)
+        {
+            if (_state == null) return null;
+            string now = CurrentMove(player);
+            var slow = _state.State.Slow;
+            if (string.IsNullOrEmpty(now) && slow.Active && slow.Player == player && slow.Move >= 0) return MoveId(player, slow.Move);
+            return string.IsNullOrEmpty(now) && BallLands(player) ? "236MP" : now;
+        }
+
+        bool LastOfSuper() => _state != null && _state.State.Slow is { Active: true, Kind: SlowKind.SuperLast or SlowKind.CriticalLast };
 
         // ------------------------------------------------------------------ effect library
 
@@ -197,6 +247,7 @@ namespace ConceptHaus.Fighting.View
                     bool ball = BallLands(e.Player);
                     Vector3 on = ball ? Surface(other, at, BodyFront) : HitPoint(who, other, at, BodyFront);
                     bool painted = ball || TrailOf(Character(e.Player) == "Kaito", CurrentMove(e.Player)) != null; // specials land with their own fire or ki
+                    if (CutToHit() && _storm[e.Player] != null) { _storm[e.Player].Cut(); _storm[e.Player] = null; } // it would fill the picture behind the blows
                     HitSpark(e, on, painted, ball, ball ? BallAngle : StrikeAngle(e.Player));
                     TrailLands(e.Player);
                     if (Character(e.Player) == "Ren" && (painted || IsFireMove(CurrentMove(e.Player)))) SetAlight(1 - e.Player, Colors(e.Player));
@@ -208,11 +259,11 @@ namespace ConceptHaus.Fighting.View
                     TrailLands(e.Player);
                     break;
                 case SimEventType.Block: Spark(VfxIds.Block, HitPoint(who, other, at, GuardFront), e.Player, 0f); break;
-                case SimEventType.Parry: Spark(VfxIds.DriveParryHit, HitPoint(other, who, at, GuardFront), e.Player, 0f); break;
-                case SimEventType.Armor: _armorPaint[e.Player] = Paint(VfxIds.DriveImpactBlock, SimSpace.ToWorld(e.X, e.Y), e.Player, e.Player); break;
+                case SimEventType.Parry: Landed(Spark(VfxIds.DriveParryHit, HitPoint(other, who, at, GuardFront), e.Player, 0f), e.Player); break;
+                case SimEventType.Armor: _armorPaint[e.Player] = Landed(Paint(VfxIds.DriveImpactBlock, SimSpace.ToWorld(e.X, e.Y), e.Player, e.Player), e.Player); break;
                 case SimEventType.ThrowTech: Halves(VfxIds.ThrowTech, VfxIds.ThrowTech, Mid() + Vector3.up * 0.15f); break;
-                case SimEventType.Land: Fx(VfxIds.DustLand, UnderHips(who), e.Player); break;
-                case SimEventType.KO: Paint(VfxIds.KoBurst, UnderHips(who) + Vector3.up * KoHeight, 1 - e.Player, 1 - e.Player); break;
+                case SimEventType.Land: if (!Falling((e.Player == 0 ? _state.State.P1 : _state.State.P2).ActionId)) Fx(VfxIds.DustLand, UnderHips(who), e.Player); break; // one who falls has the dust of the fall
+                case SimEventType.KO: Landed(Paint(VfxIds.KoBurst, UnderHips(who) + Vector3.up * KoHeight, 1 - e.Player, 1 - e.Player), e.Player); break;
                 case SimEventType.DriveRush: DriveRushStarts(e.Player, who); break;
                 case SimEventType.MoveStart: MoveStartVfx(e.Player, MoveId(e.Player, e.Value), who); break;
             }
@@ -228,7 +279,7 @@ namespace ConceptHaus.Fighting.View
             if (id == "DI") { DriveImpactStarts(player, action, who); return; }
             if (IsSuper(id)) SuperStarts(kaito, player, id, action);
             if (id.StartsWith("236") && id.EndsWith("P")) BallStarts(player, f, who);
-            else if (TrailOf(kaito, id) is string trail) TrailStarts(trail, StrikeSize(id), player, f, who);
+            else if (TrailOf(kaito, id) is string trail) TrailStarts(trail, StrikeSize(id), TrailContactFrame, player, f, who);
             else if (IsSuper(id)) BallStarts(player, f, who);
         }
 
@@ -291,13 +342,14 @@ namespace ConceptHaus.Fighting.View
         static readonly string[] TrailIds = { VfxIds.KaitoRisingFist, VfxIds.KaitoCycloneKick, VfxIds.KaitoSpearKick, VfxIds.RenRisingFlame, VfxIds.RenCycloneKick, VfxIds.RenDragonHeel };
 
         static readonly string[] DustIds = { VfxIds.DustLand, VfxIds.DustKnockdown, VfxIds.DriveParry, VfxIds.DriveParryHit, VfxIds.Burnout, VfxIds.KoBurst },
-            SuperIds = { VfxIds.KaitoHeavenlyFist, VfxIds.KaitoStormFocus, VfxIds.KaitoSuperAura, VfxIds.RenInfernoDragon, VfxIds.RenBlazingHeel, VfxIds.RenGroundFire, VfxIds.RenSuperAura };
+            SuperIds = { VfxIds.KaitoSuperHit, VfxIds.RenSuperHit, VfxIds.KaitoHeavenlyFist, VfxIds.KaitoStormFocus, VfxIds.KaitoSuperAura, VfxIds.RenInfernoDragon, VfxIds.RenBlazingHeel, VfxIds.RenGroundFire, VfxIds.RenSuperAura },
+            WinIds = { VfxIds.WinKaito, VfxIds.WinRen };
 
         const int WarmPictures = 12;
         /// <summary>Seconds the warmed effects go on per picture: together enough for the latest thing in them to come out.</summary>
         const float WarmStep = 3f / Simulation.TicksPerSecond;
-        /// <summary>Out of sight behind the backdrop, but still in the camera's view.</summary>
-        const float WarmDepth = 30f;
+        /// <summary>Out of sight behind the backdrop, or under the floor where an entrance has taken the backdrop away, but still in the camera's view.</summary>
+        const float WarmDepth = 30f, WarmHeight = -5f;
         /// <summary>Milliseconds of one picture that go into making effects ahead of time.</summary>
         const double WarmBudget = 2.5;
         int _warmPictures;
@@ -316,7 +368,7 @@ namespace ConceptHaus.Fighting.View
             if (_toWarm == null)
             {
                 _toWarm = new System.Collections.Generic.Queue<(string, bool)>();
-                foreach (var (ids, count) in new[] { (SparkIds, 3), (DustIds, 1), (KiIds, 2), (FireIds, 2), (TrailIds, 1), (SuperIds, 1) })
+                foreach (var (ids, count) in new[] { (SparkIds, 3), (DustIds, 1), (KiIds, 2), (FireIds, 2), (TrailIds, 1), (SuperIds, 1), (WinIds, 1) })
                     foreach (string id in ids)
                         for (int i = 1; i <= count; i++) _toWarm.Enqueue((id, i == count));
             }
@@ -335,7 +387,7 @@ namespace ConceptHaus.Fighting.View
                 vfx.PrewarmOne(id);
                 if (!draw) continue;
                 float x = fightCamera != null ? fightCamera.transform.position.x : 0f;
-                var fx = vfx.Spawn(id, new Vector3(x, 2f, WarmDepth));
+                var fx = vfx.Spawn(id, new Vector3(x, WarmHeight, WarmDepth));
                 if (fx == null) continue;
                 if (fx.TryGetComponent<VfxTrail>(out var trail)) trail.Warm(fx.transform.position);
                 fx.Finished += Warmed;
@@ -364,8 +416,10 @@ namespace ConceptHaus.Fighting.View
                 : strength == 2 ? VfxIds.HitHeavy : strength == 1 ? VfxIds.HitMedium : VfxIds.HitLight;
             if (painted)
             {
-                var splash = Spark(BallOf(e.Player).Hit, at, e.Player, angle);
-                if (splash != null && !ball) splash.transform.localScale *= IsSuper(CurrentMove(e.Player)) ? SuperSplash : StrikeSplash;
+                bool last = LastOfSuper();
+                var splash = Spark(last ? BallOf(e.Player).Finish : BallOf(e.Player).Hit, at, e.Player, angle);
+                if (splash != null && last) splash.transform.localScale *= CurrentMove(e.Player) == "CA" ? CriticalSplash : 1f;
+                else if (splash != null && !ball) splash.transform.localScale *= !IsSuper(CurrentMove(e.Player)) ? StrikeSplash : CutToHit() ? 1f : SuperSplash;
                 // its paint takes the place of the plain sparks; a counter or a punish still shows as one
                 if (caught != HitResolver.CounterKind.None) Spark(id, at, e.Player, angle);
                 return;
@@ -409,7 +463,7 @@ namespace ConceptHaus.Fighting.View
                 if (_sparks[i].fx != null) _sparks[i].fx.Stop();
                 _sparks.RemoveAt(i);
             }
-            var fx = Paint(id, new Vector3(at.x, at.y, 0f), player, player, angle);
+            var fx = Landed(Paint(id, new Vector3(at.x, at.y, 0f), player, player, angle), 1 - player);
             if (fx != null) _sparks.Add((fx, Time.frameCount));
             return fx;
         }
@@ -428,16 +482,18 @@ namespace ConceptHaus.Fighting.View
         // ------------------------------------------------------------------ fire and ki
 
         /// <summary>The effects of one fighter's projectile. Charge is null where the muzzle shows the wind-up as well.</summary>
-        sealed class Ball { public string Charge, Muzzle, Orb, End, Hit, Block, Clash; }
+        sealed class Ball { public string Charge, Muzzle, Orb, End, Hit, Finish, Block, Clash; }
         static readonly Ball Ki = new Ball { Charge = VfxIds.KaitoKiCharge, Muzzle = VfxIds.KaitoKiMuzzle, Orb = VfxIds.KaitoKiOrb, End = VfxIds.KaitoKiDissipate,
-            Hit = VfxIds.KaitoKiHit, Block = VfxIds.KaitoKiBlock, Clash = VfxIds.KaitoKiClash };
+            Hit = VfxIds.KaitoKiHit, Finish = VfxIds.KaitoSuperHit, Block = VfxIds.KaitoKiBlock, Clash = VfxIds.KaitoKiClash };
         static readonly Ball Flame = new Ball { Muzzle = VfxIds.RenFlameMuzzle, Orb = VfxIds.RenFlameOrb, End = VfxIds.RenFlameDissipate,
-            Hit = VfxIds.RenFlameHit, Block = VfxIds.RenFlameBlock, Clash = VfxIds.RenFlameClash };
+            Hit = VfxIds.RenFlameHit, Finish = VfxIds.RenSuperHit, Block = VfxIds.RenFlameBlock, Clash = VfxIds.RenFlameClash };
         Ball BallOf(int player) => Character(player) == "Ren" ? Flame : Ki;
 
         const float BallAngle = 6f;
         /// <summary>Size of the splash where a special lands, against that of a ball: the trail is the main thing to see there.</summary>
-        const float StrikeSplash = 0.72f, SuperSplash = 0.78f;
+        const float StrikeSplash = 0.72f, SuperSplash = 0.78f, CriticalSplash = 1.15f;
+        /// <summary>The frame of a super's last hit at which its paint breaks out: the pause of the hit lies before it.</summary>
+        public const int SuperReleaseFrame = 9;
 
         // ------------------------------------------------------------------ rising punches and special kicks
 
@@ -459,25 +515,28 @@ namespace ConceptHaus.Fighting.View
         /// <summary>How broad the trail is: the stronger the button the broader, and the Overdrive one stands out.</summary>
         public static float StrikeSize(string id) => id == "CA" ? 1.15f : id.StartsWith("SA") ? 1f : id.EndsWith("PP") ? 1.15f : id.EndsWith("KK") ? 1.25f : id[3] == 'L' ? 0.85f : id[3] == 'H' ? 1.12f : 1f;
 
-        void TrailStarts(string id, float size, int player, in FighterState f, Transform who)
+        void TrailStarts(string id, float size, int contactAt, int player, in FighterState f, Transform who)
         {
             var move = _state.Data.Character(player).MoveFor(f.Action);
             short action = f.Action;
             var fx = Paint(id, UnderHips(who), player, player);
             if (fx == null || !fx.TryGetComponent<VfxTrail>(out var trail)) return;
-            trail.Begin(Forward(player).x, size);
-            var aura = new Aura { Fx = fx, Player = player, Keep = s => s.Action == action, OnMoveClock = true, OnPath = move.Startup, Trail = trail, Until = float.MaxValue };
+            trail.Begin(Forward(player).x, size, move.Id.EndsWith("K"));
+            var aura = new Aura { Fx = fx, Player = player, Keep = s => s.Action == action, OnMoveClock = true, OnPath = move.Startup, ContactAt = contactAt, Trail = trail, Until = float.MaxValue };
             FollowPath(aura, who, f);
             _auras.Add(aura);
         }
 
+        /// <summary>The frame of its action at which the fighter is drawn: in slow motion on the way to the next one.</summary>
+        static float Shown(in FighterState f) => Mathf.Max(0f, f.ActionFrame - FightClock.Behind);
+
         void FollowPath(in Aura a, Transform who, in FighterState f)
         {
-            int frame = Mathf.Max(0, f.ActionFrame - a.OnPath + TrailContactFrame);
-            if (frame <= TrailContactFrame) a.Fx.transform.position = UnderHips(who); // the take-off stays where it was
+            float frame = Mathf.Max(0f, Shown(f) - a.OnPath + a.ContactAt);
+            if (frame <= a.ContactAt) a.Fx.transform.position = UnderHips(who); // the take-off stays where it was
             Transform other = a.Player == 0 ? p2 : p1;
             if (who.TryGetComponent<FighterView>(out var view) && view.StrikingLimb(out var joint, out var middle, out var tip))
-                a.Trail.Follow(joint, middle, tip, frame, other != null ? other.position.x : float.MaxValue, Time.deltaTime);
+                a.Trail.Follow(joint, middle, tip, frame, other != null ? other.position.x : float.MaxValue, f.Hitstop > 0 ? 0f : FightClock.Delta, FightClock.Delta);
             a.Fx.SetTime(frame / (float)Simulation.TicksPerSecond);
         }
 
@@ -529,7 +588,7 @@ namespace ConceptHaus.Fighting.View
 
         void FollowHands(in Aura a, Transform who, in FighterState f)
         {
-            int frame = Mathf.Max(0, f.ActionFrame - a.InHands + ThrowReleaseFrame);
+            float frame = Mathf.Max(0f, Shown(f) - a.InHands + ThrowReleaseFrame);
             if (frame <= ThrowReleaseFrame)
             {
                 Vector3 at = Hands(who, a.Fx.transform.position);
@@ -604,15 +663,15 @@ namespace ConceptHaus.Fighting.View
 
         void SetCrackling(int player, in PaintColors colors)
         {
-            _crackleUntil[player] = Time.time + CrackleSeconds;
+            _crackleUntil[player] = FightClock.Now + CrackleSeconds;
             if (_tints[player] != null) _tints[player].Ignite(vfx.Library.BodyKi, colors, CrackleSeconds);
         }
 
         void SetAlight(int player, in PaintColors colors)
         {
-            _burnUntil[player] = Time.time + BurnSeconds;
+            _burnUntil[player] = FightClock.Now + BurnSeconds;
             if (_tints[player] != null) _tints[player].Ignite(vfx.Library.BodyFire, colors, BurnSeconds);
-            if (_burning[player].Fx != null) { _burning[player].Until = Time.time + BurnSeconds; return; } // still alight
+            if (_burning[player].Fx != null) { _burning[player].Until = FightClock.Now + BurnSeconds; return; } // still alight
             Transform who = player == 0 ? p1 : p2;
             var model = who != null && who.TryGetComponent<FighterView>(out var view) ? view.Model : null;
             if (model == null) return;
@@ -620,7 +679,7 @@ namespace ConceptHaus.Fighting.View
             if (fx == null) return;
             fx.SetColors(colors);
             if (fx.TryGetComponent<VfxBoneFire>(out var fire)) fire.Attach(model, Forward(player).x);
-            _burning[player] = new Aura { Fx = fx, Player = player, Until = Time.time + BurnSeconds };
+            _burning[player] = new Aura { Fx = fx, Player = player, Until = FightClock.Now + BurnSeconds };
         }
 
         void UpdateBurning()
@@ -632,39 +691,22 @@ namespace ConceptHaus.Fighting.View
                 if (!fx.IsPlaying) { _burning[p] = default; continue; } // burnt out
                 Transform who = p == 0 ? p1 : p2;
                 if (who != null) fx.transform.position = who.position;
-                if (fx.TryGetComponent<VfxBoneFire>(out var fire)) fire.Follow(Time.deltaTime);
-                if (Time.time >= _burning[p].Until) fx.Stop();
+                if (fx.TryGetComponent<VfxBoneFire>(out var fire)) fire.Follow(FightClock.Delta, _look);
+                if (FightClock.Now >= _burning[p].Until) fx.Stop();
             }
         }
 
         /// <summary>The attack that comes out of a Drive Rush drags yellow paint behind its fist or foot.</summary>
         void RushFistStarts(int player, in FighterState f, Transform who)
         {
-            var table = _state.Data.Character(player);
-            if (!table.IsMove(f.Action)) return;
-            short action = f.Action;
-            var fx = Paint(VfxIds.DriveRushFist, Body(who), player, player);
-            if (fx == null) return;
-            _auras.Add(new Aura { Fx = fx, Player = player, Keep = s => s.Action == action, OnMoveClock = true, OnLimb = table.MoveFor(f.Action).Startup, Until = float.MaxValue });
-        }
-
-        void FollowLimb(in Aura a, Transform who, in FighterState f)
-        {
-            if (!who.TryGetComponent<FighterView>(out var view) || !view.StrikingLimb(out var joint, out var tip))
-            {
-                a.Fx.SetTime(0f); // nothing to paint on: the smear is not on screen yet at its start
-                return;
-            }
-            float side = Forward(a.Player).x;
-            float angle = Mathf.Atan2(tip.y - joint.y, Mathf.Max(0.1f, (tip.x - joint.x) * side)) * Mathf.Rad2Deg;
-            a.Fx.transform.SetPositionAndRotation(new Vector3(tip.x, tip.y, 0f), Quaternion.Euler(0f, 0f, angle * side));
-            a.Fx.SetTime(Mathf.Max(0, f.ActionFrame - a.OnLimb + SmearContactFrame) / (float)Simulation.TicksPerSecond);
+            if (_state.Data.Character(player).IsMove(f.Action)) TrailStarts(VfxIds.DriveRushFist, 1f, SmearContactFrame, player, f, who);
         }
 
         /// <summary>A new round starts clean: no paint of the last one stays in the air.</summary>
         void CutPaint()
         {
             _sparks.Clear();
+            _landed.Clear();
             CutMoveAuras(0);
             CutMoveAuras(1);
             for (int i = 0; i < _orbs.Length; i++)
@@ -690,8 +732,8 @@ namespace ConceptHaus.Fighting.View
             Vector3 at = new Vector3(fist.x, Mathf.Max(0f, fist.y - 1.25f), 0f);
             if (punish && fightCamera != null && victim != null) // first, so the paint is sized for the shot it will be seen in
                 fightCamera.Focus(victim, PunishFocusSeconds, PunishFocusDistance, PunishFocusHeight, PunishFocusPastWall);
-            Paint(punish ? VfxIds.DriveImpactPunish : blocked ? VfxIds.DriveImpactBlock : VfxIds.DriveImpactSplash,
-                blocked && !punish ? at + Vector3.up * 1.25f : at, e.Player, e.Player);
+            Landed(Paint(punish ? VfxIds.DriveImpactPunish : blocked ? VfxIds.DriveImpactBlock : VfxIds.DriveImpactSplash,
+                blocked && !punish ? at + Vector3.up * 1.25f : at, e.Player, e.Player), 1 - e.Player);
             CutMoveAuras(e.Player);
             if (_armorPaint[e.Player] != null) _armorPaint[e.Player].Cut();
             _armorPaint[e.Player] = null;
@@ -738,26 +780,29 @@ namespace ConceptHaus.Fighting.View
         /// <summary>How long the whirl of ki or the wall of fire stands: the breath the match takes, and the first frames of the move.</summary>
         static float StormSeconds(string id) => ((id == "CA" ? 45 : 30) + 5) / 60f;
 
+        readonly VfxEffect[] _storm = new VfxEffect[2];
+
         void SuperStarts(bool kaito, int player, string id, short action)
         {
             // body aura and glow for as long as the super's action runs (capped, in case the action id is reused)
             _superAction[player] = action;
-            _superUntil[player] = Time.time + 4f;
+            _superUntil[player] = FightClock.Now + 4f;
             Stand(kaito ? VfxIds.KaitoSuperAura : VfxIds.RenSuperAura, player, f => f.Action == action, true, 4f);
-            Stand(kaito ? VfxIds.KaitoStormFocus : VfxIds.RenGroundFire, player, f => f.Action == action, true, StormSeconds(id));
+            _storm[player] = Stand(kaito ? VfxIds.KaitoStormFocus : VfxIds.RenGroundFire, player, f => f.Action == action, true, StormSeconds(id));
         }
 
         /// <summary>An effect that stands under a fighter, or hangs on the limbs, for as long as a condition holds or some seconds.</summary>
-        void Stand(string id, int player, System.Func<FighterState, bool> keep, bool inColors, float seconds = 0f)
+        VfxEffect Stand(string id, int player, System.Func<FighterState, bool> keep, bool inColors, float seconds = 0f)
         {
             Transform who = player == 0 ? p1 : p2;
-            if (who == null) return;
+            if (who == null) return null;
             var fx = vfx.Spawn(id, UnderHips(who), Forward(player).x < 0f);
-            if (fx == null) return;
+            if (fx == null) return null;
             if (inColors) fx.SetColors(Colors(player));
             var model = who.TryGetComponent<FighterView>(out var view) ? view.Model : null;
             if (fx.TryGetComponent<VfxBoneFire>(out var bones) && model != null) bones.Attach(model, Forward(player).x);
-            _auras.Add(new Aura { Fx = fx, Player = player, Keep = keep, OnFloor = true, Bones = bones, Until = seconds > 0f ? Time.time + seconds : float.MaxValue });
+            _auras.Add(new Aura { Fx = fx, Player = player, Keep = keep, OnFloor = true, Bones = bones, Until = seconds > 0f ? FightClock.Now + seconds : float.MaxValue });
+            return fx;
         }
 
         /// <summary>What has no event of its own: a parry is held up, and a dash sets off.</summary>
@@ -782,8 +827,9 @@ namespace ConceptHaus.Fighting.View
         const float DashDust = 0.75f, KoHeight = 1.15f;
 
         /// <summary>Height of the hips, in metres, under which a fighter who goes down has reached the floor, and over which they are up again.</summary>
-        const float OnTheFloor = 0.42f, OffTheFloor = 0.6f;
+        const float OnTheFloor = 0.2f, NearTheFloor = 0.3f, OffTheFloor = 0.6f, LiesAfter = 0.1f;
         readonly bool[] _down = new bool[2];
+        readonly float[] _near = new float[2]; // seconds the hips are near the floor, for a body that comes to rest on its side
 
         /// <summary>The dust belongs to the body that hits the floor, which is a good while after the blow that sent it there.</summary>
         void Falls(int player, ActionId action, Transform who)
@@ -791,11 +837,41 @@ namespace ConceptHaus.Fighting.View
             var model = who != null && who.TryGetComponent<FighterView>(out var view) ? view.Model : null;
             if (model == null || !model.isHuman) return;
             float hips = model.GetBoneTransform(HumanBodyBones.Hips).position.y;
-            bool falling = action == ActionId.Knockdown || action == ActionId.KO || action == ActionId.Crumple || action == ActionId.WallSplat || action == ActionId.AirHit;
+            if (Slams(player))
+            {
+                _down[player] = true;
+                Shake(HitShake.Floor(thrown: true));
+                Landed(Fx(VfxIds.DustKnockdown, UnderHips(who), player), player);
+                return;
+            }
+            if (Thrown(player)) return; // the back is not down yet, however low the hips are
+            bool falling = Falling(action);
             if (!falling || hips > OffTheFloor) _down[player] = false;
-            if (!falling || hips > OnTheFloor || _down[player]) return;
+            _near[player] = falling && hips <= NearTheFloor ? _near[player] + FightClock.Delta : 0f;
+            if (!falling || _down[player] || (hips > OnTheFloor && _near[player] < LiesAfter)) return;
             _down[player] = true;
-            Fx(VfxIds.DustKnockdown, UnderHips(who), player);
+            Shake(HitShake.Floor(thrown: false));
+            Landed(Fx(VfxIds.DustKnockdown, UnderHips(who), player), player);
+        }
+
+        static bool Falling(ActionId action) =>
+            action == ActionId.Knockdown || action == ActionId.KO || action == ActionId.Crumple || action == ActionId.WallSplat || action == ActionId.AirHit;
+
+        /// <summary>On the way down from a throw whose back has not hit the floor.</summary>
+        bool Thrown(int player)
+        {
+            var f = player == 0 ? _state.State.P1 : _state.State.P2;
+            var by = player == 0 ? _state.State.P2 : _state.State.P1;
+            return by.ActionId == ActionId.ThrowHold && (f.ActionId == ActionId.Knockdown || f.ActionId == ActionId.KO) && f.ActionFrame < Throws.SlamFrame;
+        }
+
+        /// <summary>True in the picture in which the back of a thrown fighter hits the floor and stops both.</summary>
+        bool Slams(int player)
+        {
+            if (_down[player]) return false;
+            var f = player == 0 ? _state.State.P1 : _state.State.P2;
+            var by = player == 0 ? _state.State.P2 : _state.State.P1;
+            return by.ActionId == ActionId.ThrowHold && (f.ActionId == ActionId.Knockdown || f.ActionId == ActionId.KO) && f.ActionFrame >= Throws.SlamFrame;
         }
 
         void UpdateAuras()
@@ -805,19 +881,19 @@ namespace ConceptHaus.Fighting.View
                 var a = _auras[i];
                 Transform who = a.Player == 0 ? p1 : p2;
                 var f = _state != null ? (a.Player == 0 ? _state.State.P1 : _state.State.P2) : default;
-                bool alive = a.Fx != null && a.Fx.gameObject.activeSelf && who != null && Time.time < a.Until && (_state == null || a.Keep(f));
+                bool alive = a.Fx != null && a.Fx.gameObject.activeSelf && who != null && FightClock.Now < a.Until && (_state == null || a.Keep(f));
                 if (!alive)
                 {
                     if (a.Fx != null) a.Fx.Stop();
                     _auras.RemoveAt(i);
                     continue;
                 }
-                if (a.OnLimb > 0) { FollowLimb(a, who, f); continue; }
+                if (a.OnPath > 0 || a.OnMoveClock) a.Fx.Hold(f.Hitstop > 0); // the paint of a strike waits with it
                 if (a.OnPath > 0) { FollowPath(a, who, f); continue; }
                 if (a.InHands > 0) { FollowHands(a, who, f); continue; }
                 a.Fx.transform.position = a.OnMoveClock || a.OnFloor ? UnderHips(who) : a.Feet ? Feet(who) : Body(who);
-                if (a.Bones != null) a.Bones.Follow(Time.deltaTime);
-                if (a.OnMoveClock) a.Fx.SetTime(f.ActionFrame / (float)Simulation.TicksPerSecond);
+                if (a.Bones != null) a.Bones.Follow(FightClock.Delta, _look);
+                if (a.OnMoveClock) a.Fx.SetTime(Shown(f) / Simulation.TicksPerSecond);
             }
         }
 
@@ -839,14 +915,23 @@ namespace ConceptHaus.Fighting.View
                     if (_tints[p] == null) _tints[p] = who.gameObject.AddComponent<FighterTint>();
                 }
                 _tints[p].Init(template);
+                bool held = (p == 0 ? _state.State.P1 : _state.State.P2).Hitstop > 0;
+                _tints[p].Held = held;
+                if (held)
+                {
+                    float longer = FightClock.Delta * (1f - FighterTint.HeldShare);
+                    _burnUntil[p] += longer;
+                    _crackleUntil[p] += longer;
+                    if (_burning[p].Fx != null) _burning[p].Until += longer;
+                }
                 if (fresh) _tints[p].Clear();
                 _tints[p].Warm(vfx.Library.BodyPaint, vfx.Library.BodyFire, _warmPictures <= WarmPictures, vfx.Library.BodyKi);
                 var f = p == 0 ? _state.State.P1 : _state.State.P2;
                 var look = FighterTint.Look.None;
-                if (Time.time < _superUntil[p] && f.Action == _superAction[p])
+                if (FightClock.Now < _superUntil[p] && f.Action == _superAction[p])
                     look = Character(p) == "Kaito" ? FighterTint.Look.SuperKaito : FighterTint.Look.SuperRen;
-                else if (Time.time < _burnUntil[p]) look = FighterTint.Look.Burn;
-                else if (Time.time < _crackleUntil[p]) look = FighterTint.Look.Ki;
+                else if (FightClock.Now < _burnUntil[p]) look = FighterTint.Look.Burn;
+                else if (FightClock.Now < _crackleUntil[p]) look = FighterTint.Look.Ki;
                 else if (CurrentMove(p) == "DI" || Rushing(f))
                 {
                     _tints[p].SetDriveColors(Colors(p));
@@ -877,6 +962,7 @@ namespace ConceptHaus.Fighting.View
                 if (p.Active)
                 {
                     var pos = SimSpace.ToWorld(p.X, p.Y) + new Vector3(0f, 0f, -0.1f);
+                    if (p.Cooldown == 0) pos.x -= p.Facing * SimSpace.ToMeters(Projectiles.Def(p, _state.Data).Speed) * FightClock.Behind;
                     if (_orbs[i] == null)
                     {
                         _orbs[i] = vfx.Spawn(BallOf(p.Owner).Orb, pos, p.Facing < 0);
@@ -949,10 +1035,11 @@ namespace ConceptHaus.Fighting.View
         }
 
         // follow: reserved for effects that should track the fighter; spawned in place for now.
-        void Fx(string id, Vector3 at, int player, Transform follow = null, float headStart = 0f)
+        VfxEffect Fx(string id, Vector3 at, int player, Transform follow = null, float headStart = 0f)
         {
             var fx = vfx.Spawn(id, at, Forward(player).x < 0f);
             if (fx != null && headStart > 0f) fx.Advance(headStart);
+            return fx;
         }
 
         /// <summary>The spot where the drawn fist or foot meets the victim when the view knows it, else the sim's.</summary>
