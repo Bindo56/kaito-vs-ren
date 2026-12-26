@@ -136,6 +136,7 @@ MonoBehaviour:
   palette: {fileID: 11400000, guid: 7d0a760374b8d07458ac476ccbd811a4, type: 2}
   bodyFire: {fileID: 2100000, guid: 06e33accbe257c345bce6a240b535815, type: 2}
   bodyKi: {fileID: 2100000, guid: 56f014bbd5d791c4f8729814d25a39c9, type: 2}
+  finisherBody: {fileID: 2100000, guid: 40256e405866f5842a8c1d510f42a823, type: 2}
   textStyle: {fileID: 11400000, guid: a2294135a95984d43bc6fec62ec94f68, type: 2}
   screenInkWipe: {fileID: 2100000, guid: 2598ed24cbcb64342b5fadc7dce4a0d8, type: 2}
   screenSpeedLines: {fileID: 2100000, guid: 6d0b3d93469ff4248a55618a0211444c, type: 2}

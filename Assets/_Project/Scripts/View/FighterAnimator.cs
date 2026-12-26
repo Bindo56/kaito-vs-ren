@@ -349,7 +349,7 @@ namespace ConceptHaus.Fighting.View
         /// hands come forward.
         /// </summary>
         static bool FeetHold(string key) => key is FighterAnimationSet.Keys.WalkIn or FighterAnimationSet.Keys.Intro or FighterAnimationSet.Keys.Intro2 ||
-            key == FighterAnimationSet.Keys.Crumple || key.StartsWith(FighterAnimationSet.Keys.Knockdown, System.StringComparison.Ordinal);
+            key == FighterAnimationSet.Keys.Crumple || key == FighterAnimationSet.Keys.Dazed || key.StartsWith("Finish", System.StringComparison.Ordinal) || key.StartsWith(FighterAnimationSet.Keys.Knockdown, System.StringComparison.Ordinal);
 
         void Bind(int slot, AnimationClip clip)
         {
@@ -667,6 +667,7 @@ namespace ConceptHaus.Fighting.View
                 case ActionId.AirHit: return FighterAnimationSet.Keys.AirHit;
                 case ActionId.Knockdown: return FighterAnimationSet.Keys.Knockdown;
                 case ActionId.KO: return FighterAnimationSet.Keys.KO;
+                case ActionId.Dazed: return FighterAnimationSet.Keys.HitStand;
                 default: return null;
             }
         }
@@ -717,6 +718,7 @@ namespace ConceptHaus.Fighting.View
                 case ActionId.DriveRush: return FighterAnimationSet.Keys.DriveRush;
                 case ActionId.Crumple: return FighterAnimationSet.Keys.Crumple;
                 case ActionId.WallSplat: return FighterAnimationSet.Keys.WallSplat;
+                case ActionId.Dazed: return FighterAnimationSet.Keys.Dazed;
                 default: return FighterAnimationSet.Keys.Idle;
             }
         }

@@ -62,6 +62,9 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             m.renderQueue = -1;
         });
 
+        /// <summary>Both fighters while a finisher plays.</summary>
+        public static Material FinisherBody => SaveMaterial("M_FinisherBody", Shader.Find("ConceptHaus/VFX/FinisherBody"), m => m.renderQueue = -1);
+
         // ------------------------------------------------------------------ what comes off it
 
         /// <summary>Drops of paint that are thrown off and fall; one in twenty is yellow.</summary>

@@ -19,6 +19,8 @@ namespace ConceptHaus.Fighting.Tests
             "ConceptHaus/Screen/InkWipe", "ConceptHaus/Screen/SpeedLines",
             // no paint, but the set of the second match entrance: the light behind the dark shapes and the other half of the split picture
             "ConceptHaus/VFX/IntroGlow", "ConceptHaus/VFX/IntroSplit",
+            // the fighters themselves, in ink, ice and coal
+            "ConceptHaus/VFX/FinisherBody",
         };
 
         static VfxLibrary Library => AssetDatabase.LoadAssetAtPath<VfxLibrary>(AssetDatabase.GUIDToAssetPath(AssetDatabase.FindAssets("t:VfxLibrary").Single()));

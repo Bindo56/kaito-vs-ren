@@ -221,9 +221,13 @@ namespace ConceptHaus.Fighting.View.Stage
         /// <summary>Metres that the ink has spread: slow enough at the fighters to be seen, at the horizon a moment later.</summary>
         float Spread => Mathf.Min(Everywhere, 0.8f * Mathf.Exp(_flipped * 17f));
 
+        /// <summary>No tram comes past while a finisher plays: it would drive through the picture.</summary>
+        public bool TramWaits { get; set; }
+
         void MoveTram(float seconds)
         {
             if (tram == null) return;
+            if (TramWaits) _nextTram = _time + FirstTram;
             bool runs = Shown == Mood.Fight && _time >= _nextTram;
             if (tram.gameObject.activeSelf != runs) tram.gameObject.SetActive(runs);
             if (!runs)

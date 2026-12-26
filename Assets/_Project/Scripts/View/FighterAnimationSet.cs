@@ -138,6 +138,16 @@ namespace ConceptHaus.Fighting.View
             public const string Intro2 = "Intro2";
             /// <summary>Victory pose for the match winner, sampled by time once the deciding round is won.</summary>
             public const string Win = "Win";
+            /// <summary>On their feet after the K.O. that decides the match, waiting for the finisher.</summary>
+            public const string Dazed = "Dazed";
+            // The finishers, sampled by time (View/Finishers): the loser's and the winner's part in them.
+            public const string FinishFreeze = "FinishFreeze";
+            public const string FinishDrown = "FinishDrown";
+            public const string FinishCoal = "FinishCoal";
+            public const string FinishBreath = "FinishBreath";
+            public const string FinishTide = "FinishTide";
+            public const string FinishTouch = "FinishTouch";
+            public const string FinishFire = "FinishFire";
 
             public static readonly string[] All =
             {
@@ -150,12 +160,13 @@ namespace ConceptHaus.Fighting.View
                 AirHit, AirHitBody, AirHitLeg, Knockdown, KnockdownBody, KnockdownLeg, KnockdownLand, KnockdownSlump, KnockdownWall, KnockdownTurn,
                 Thrown, ThrowHold, BackThrowHold, ThrowVictim, BackThrowVictim, ThrowTech,
                 KO, KOBody, KOLeg, KOLand, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Intro2, Win,
+                Dazed, FinishFreeze, FinishDrown, FinishCoal, FinishBreath, FinishTide, FinishTouch, FinishFire,
             };
 
             /// <summary>Loops by default: everything else plays once over the action.</summary>
             public static bool LoopsByDefault(string key) =>
                 key == Idle || key == WalkForward || key == WalkBack || key == Crouch ||
-                key == BlockStand || key == BlockCrouch || key == Parry || key == DriveRush;
+                key == BlockStand || key == BlockCrouch || key == Parry || key == DriveRush || key == Dazed;
         }
 
         public List<Entry> entries = new List<Entry>();

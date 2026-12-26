@@ -31,6 +31,9 @@ namespace ConceptHaus.Fighting.View.Vfx
         [SerializeField] Material bodyFire;
         [SerializeField] Material bodyKi;
 
+        [Tooltip("The inked look of both fighters while a finisher plays.")]
+        [SerializeField] Material finisherBody;
+
         [Tooltip("Letters, colours and sizes of the on-screen text.")]
         [SerializeField] FightTextStyle textStyle;
 
@@ -42,6 +45,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         /// <summary>Paint that crackles on a fighter hit by ki (ConceptHaus/VFX/BodyKi).</summary>
         public Material BodyKi => bodyKi;
         public Material BodyPaint => bodyPaint;
+        /// <summary>A fighter in flat ink, who can turn into a drawing, ice or coal (ConceptHaus/VFX/FinisherBody).</summary>
+        public Material FinisherBody => finisherBody;
         public PaintPalette Palette => palette;
 
         public void SetPaint(Material body, PaintPalette colors)
@@ -52,6 +57,7 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         public void SetBodyFire(Material material) => bodyFire = material;
         public void SetBodyKi(Material material) => bodyKi = material;
+        public void SetFinisherBody(Material material) => finisherBody = material;
 
         public void SetBodyTint(Material material) => bodyTint = material;
 

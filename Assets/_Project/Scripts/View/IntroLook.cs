@@ -37,6 +37,8 @@ namespace ConceptHaus.Fighting.View
         public float Size = 1f;
         /// <summary>Left: mirrored. Turned: upside down, so that two halves of a splash do not make a flower.</summary>
         public bool Left, Turned;
+        /// <summary>Seconds it has already run when it is first seen.</summary>
+        public float Into;
         public IntroPaint(int from, int to, string id, float x, float y, float z) { From = from / 60f; To = to / 60f; Id = id; At = new Vector3(x, y, z); }
     }
 

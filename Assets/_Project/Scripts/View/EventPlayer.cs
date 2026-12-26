@@ -93,6 +93,7 @@ namespace ConceptHaus.Fighting.View
                 _before[0] = _before[1] = default;
             }
             else if (RoundLeaves() && Cine != null) Cine.PaintCut(2f * CoverFrames / 60f);
+            if (Filmed()) return;
             if (vfx != null) { LookFrom(); WarmUp(); }
             for (int i = 0; i < _source.FrameEventCount; i++)
             {
@@ -161,6 +162,16 @@ namespace ConceptHaus.Fighting.View
             bool last = r.LastWinner != 2 && r.P1Wins + 1 >= c.RoundsToWin || r.LastWinner != 1 && r.P2Wins + 1 >= c.RoundsToWin;
             _leaving = over && !last && r.PhaseFrame >= c.RoundEndFrames - CoverFrames;
             return _leaving && !before;
+        }
+
+        bool _filmed;
+
+        /// <summary>A finisher plays, or its last picture stands: the fighters, the street and the paint belong to it (FinisherStage).</summary>
+        bool Filmed()
+        {
+            bool film = _state != null && _state.State.Round.Finisher != FinisherId.None;
+            if (film && !_filmed && vfx != null) CutPaint();
+            return _filmed = film;
         }
 
         /// <summary>A new round or match has begun since the last picture. A rollback only goes back a few frames.</summary>

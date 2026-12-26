@@ -88,6 +88,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             lib.SetPaint(DriveImpactEffects.BodyPaint, DriveImpactEffects.Palette());
             lib.SetBodyFire(FireEffects.BodyFire);
             lib.SetBodyKi(KiEffects.BodyKi);
+            lib.SetFinisherBody(KiEffects.FinisherBody);
             SetOverlays(lib);
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();
@@ -143,6 +144,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
             lib.SetPaint(DriveImpactEffects.BodyPaint, DriveImpactEffects.Palette());
             lib.SetBodyFire(FireEffects.BodyFire);
             lib.SetBodyKi(KiEffects.BodyKi);
+            lib.SetFinisherBody(KiEffects.FinisherBody);
             SetOverlays(lib);
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();

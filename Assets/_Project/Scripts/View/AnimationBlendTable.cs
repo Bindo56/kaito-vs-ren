@@ -306,11 +306,19 @@ namespace ConceptHaus.Fighting.View
                 case FighterAnimationSet.Keys.KO:
                 case FighterAnimationSet.Keys.Crumple:
                 case FighterAnimationSet.Keys.WallSplat:
+                case FighterAnimationSet.Keys.Dazed:
                     return BlendCategory.Reaction;
                 case FighterAnimationSet.Keys.WalkIn:
                 case FighterAnimationSet.Keys.Intro:
                 case FighterAnimationSet.Keys.Intro2:
                 case FighterAnimationSet.Keys.Win:
+                case FighterAnimationSet.Keys.FinishFreeze:
+                case FighterAnimationSet.Keys.FinishDrown:
+                case FighterAnimationSet.Keys.FinishCoal:
+                case FighterAnimationSet.Keys.FinishBreath:
+                case FighterAnimationSet.Keys.FinishTide:
+                case FighterAnimationSet.Keys.FinishTouch:
+                case FighterAnimationSet.Keys.FinishFire:
                     return BlendCategory.Pose;
                 default:
                     return BlendCategory.Attack; // move ids
