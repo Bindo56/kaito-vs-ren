@@ -55,16 +55,16 @@ namespace ConceptHaus.Fighting.Game
         {
             var row = new GameObject("Button " + item.Title, typeof(RectTransform)).GetComponent<RectTransform>();
             row.SetParent(sheet, false);
-            UiKit.Put(row, 40f - index * 8f, FirstRow + index * RowStep, 600f, 76f);
+            UiKit.Put(row, 40f - index * 8f, FirstRow + index * RowStep, 430f, 76f);
             row.localRotation = Quaternion.Euler(0f, 0f, 2f);
-            var button = UiKit.Painted(row.gameObject, new Vector2(14f, 24f));
+            var button = UiKit.Painted(row.gameObject, new Vector2(10f, 4f));
             button.onClick.AddListener(() => item.Chosen());
             var title = UiKit.Words(row, item.Title, 56, MenuArt.Paper, 72f, 0f, 500f, 76f);
             title.rectTransform.pivot = new Vector2(0f, 0.5f);
             title.rectTransform.anchoredPosition = new Vector2(72f, -38f);
             row.gameObject.AddComponent<SelectionWatch>().Changed = on =>
             {
-                title.transform.localScale = Vector3.one * (on ? 1.3f : 1f);
+                title.transform.localScale = Vector3.one * (on ? 1.15f : 1f);
                 if (on) help.text = item.Help;
             };
             return button;
