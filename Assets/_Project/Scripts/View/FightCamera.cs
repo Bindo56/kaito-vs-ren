@@ -229,6 +229,16 @@ namespace ConceptHaus.Fighting.View
         /// </summary>
         public static Vector2 Lean(Vector3 pin, Vector3 eye, float z) => (Vector2)(pin - eye) * ((z - pin.z) / Mathf.Max(0.5f, pin.z - eye.z));
 
+        /// <summary>The width of the picture over its height.</summary>
+        public float Aspect
+        {
+            get
+            {
+                if (cam == null) cam = GetComponent<Camera>();
+                return cam.aspect;
+            }
+        }
+
         /// <summary>World X of the stage walls.</summary>
         public Vector2 Walls => new Vector2(stageMinX, stageMaxX);
 

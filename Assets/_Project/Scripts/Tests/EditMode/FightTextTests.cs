@@ -282,11 +282,64 @@ namespace ConceptHaus.Fighting.Tests
         [TestCase(0.9f, 1.4f)]
         public void ANumberThatSlamsIn_IsWholeInThePicture(float middle, float wide)
         {
-            float at = PaintWord.Inside(middle, wide);
+            float at = PaintWord.Inside(middle, wide * 0.5f, wide * 0.5f);
             if (wide >= 1f) { Assert.AreEqual(0.5f, at, 1e-4f); return; }
             Assert.GreaterOrEqual(at - wide * 0.5f, 0f);
             Assert.LessOrEqual(at + wide * 0.5f, 1f);
             if (middle - wide * 0.5f > 0.02f && middle + wide * 0.5f < 0.98f) Assert.AreEqual(middle, at, 1e-4f);
+        }
+
+        [Test]
+        public void ACallAtTheEdge_IsWholeInThePicture_WhileItSlamsIn(
+            [Values("COUNTER", "PUNISH|COUNTER", "DRIVE IMPACT", "REVERSAL|HEAVENLY RISING FIST", "12 HITS")] string text, [Values] bool left,
+            [Values(16f / 9f, 16f / 10f)] float aspect)
+        {
+            var root = new GameObject("Text");
+            try
+            {
+                var cam = new GameObject("Eye").AddComponent<Camera>();
+                cam.transform.SetParent(root.transform);
+                cam.fieldOfView = 40f;
+                cam.aspect = aspect;
+                var w = PaintWord.Create(root.transform, Style, "Word");
+                w.Clear();
+                foreach (string line in text.Split('|')) w.Line(line);
+                w.Build(Style.ren, left ? -1f : 1f);
+                float edge = left ? 0.035f : 0.965f;
+                w.Pivot = left ? -1f : 1f;
+                w.Place = new Vector2(edge, 0.765f);
+                w.Height = 0.1f;
+                w.MaxWidth = 0.46f;
+                w.Tilt = 5f;
+                w.SetClock(0f);
+                w.Show();
+                // everything that is drawn of the letters, their block and ink included
+                var letters = w.GetComponentsInChildren<MeshFilter>(true).First(m => m.name == "Letters");
+                var corners = letters.sharedMesh.vertices;
+                var parts = new List<Vector4>();
+                letters.sharedMesh.GetUVs(1, parts);
+                float widest = 0f;
+                for (int frame = 0; frame <= 20; frame++)
+                {
+                    w.SetClock(frame / 60f);
+                    w.Draw(cam, 7f);
+                    float from = 1f, to = 0f;
+                    for (int i = 0; i < corners.Length; i++)
+                    {
+                        if (parts[i].x > 3.5f) continue; // a drop, not to be seen yet
+                        float x = cam.WorldToViewportPoint(letters.transform.TransformPoint(corners[i])).x;
+                        from = Mathf.Min(from, x);
+                        to = Mathf.Max(to, x);
+                    }
+                    Assert.GreaterOrEqual(from, 0f, $"left edge, frame {frame}");
+                    Assert.LessOrEqual(to, 1f, $"right edge, frame {frame}");
+                    widest = Mathf.Max(widest, to - from);
+                }
+                Assert.Greater(widest, w.Covers.width * 1.5f, "it still slams in");
+                Assert.AreEqual(edge, left ? w.Covers.xMin : w.Covers.xMax, 1e-3f, "it comes to rest in its place");
+                Assert.AreEqual(w.Covers.center.x, cam.WorldToViewportPoint(w.transform.position).x, 1e-3f, "it comes to rest in its place");
+            }
+            finally { Object.DestroyImmediate(root); }
         }
 
         [Test]

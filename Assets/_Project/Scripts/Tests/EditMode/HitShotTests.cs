@@ -60,16 +60,102 @@ namespace ConceptHaus.Fighting.Tests
                 Assert.Less(eye.z, -1.5f, $"{what}: an arm's length clear of the fighters");
                 Assert.Greater((turn * Vector3.right).x, 0.5f, $"{what}: left stays left");
                 Assert.Less(Vector3.Angle(turn * Vector3.forward, new Vector3(x, y + shot.Up, 0f) - eye), 0.1f, $"{what}: the contact is the middle");
-                float tan = Mathf.Tan(lens * 0.5f * Mathf.Deg2Rad);
-                foreach (var corner in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
-                {
-                    Vector3 way = turn * new Vector3(corner.x * tan * Aspect, corner.y * tan, 1f);
-                    if (way.y < 0f && eye.y - way.y / way.z * (eye.z - BackdropDepth) < 0f) continue; // meets the floor first
-                    Vector3 seen = eye + way * ((BackdropDepth - eye.z) / way.z);
-                    if (Mathf.Abs(seen.x) > BackdropSide || seen.y > BackdropTop) past.Add($"{what}: ({seen.x:0.0}, {seen.y:0.0})");
-                }
+                PastTheBackdrop(eye, turn, lens, what, past);
             }
             Assert.IsEmpty(past, "past the side or the top of the backdrop");
+        }
+
+        static void PastTheBackdrop(Vector3 eye, Quaternion turn, float lens, string what, List<string> past)
+        {
+            float tan = Mathf.Tan(lens * 0.5f * Mathf.Deg2Rad);
+            foreach (var corner in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) })
+            {
+                Vector3 way = turn * new Vector3(corner.x * tan * Aspect, corner.y * tan, 1f);
+                if (way.y < 0f && eye.y - way.y / way.z * (eye.z - BackdropDepth) < 0f) continue; // meets the floor first
+                Vector3 seen = eye + way * ((BackdropDepth - eye.z) / way.z);
+                if (Mathf.Abs(seen.x) > BackdropSide || seen.y > BackdropTop) past.Add($"{what}: past the backdrop ({seen.x:0.0}, {seen.y:0.0})");
+            }
+        }
+
+        /// <summary>From close to far, in the open and with either fighter at a wall, for both players and from both sides.</summary>
+        [Test]
+        public void NoSuper_ShowsAHeadCutByThePictureEdge([Values("Kaito", "Ren")] string who, [Values("SA1", "SA3", "CA")] string id, [Values(0, 1)] int player)
+        {
+            string other = who == "Ren" ? "Kaito" : "Ren";
+            using var stage = new StrikeContactTests.Stage(player == 0 ? who : other, player == 0 ? other : who);
+            FighterView attacker = stage.View(player), victim = stage.View(1 - player);
+            _cam.SetTargets(stage.View(0).transform, stage.View(1).transform);
+            var wrong = new List<string>();
+            var points = new List<Vector3>();
+            var late = typeof(FightCamera).GetMethod("LateUpdate", Hidden);
+            int windUps = 0, others = 0, inside = 0, outside = 0;
+            foreach (int facing in new[] { 1, -1 })
+            foreach (string where in new[] { "open", "victim at the wall", "attacker at the wall" })
+            foreach (int cm in new[] { 65, 80, 95, 110, 125, 140, 155, 170, 190, 210, 230, 300, 450 })
+            {
+                var h = new SimHarness(null, TestCharacters.ByName(player == 0 ? who : other), TestCharacters.ByName(player == 0 ? other : who));
+                var c = h.Rules.Config;
+                int apart = Units.Cm(cm), from = where == "open" ? -apart / 2 : where == "victim at the wall" ? c.StageHalfWidth - apart : -c.StageHalfWidth;
+                int mine = from * facing, theirs = (from + apart) * facing;
+                h.Place(player == 0 ? mine : theirs, player == 0 ? theirs : mine);
+                void Start(ref FighterState f, SimHarness on)
+                {
+                    f.Super = c.SuperBar * c.SuperBars;
+                    if (id == "CA") f.Health = c.CriticalArtHealth;
+                    FighterLogic.StartMove(ref f, on.MoveIndex(player, id), player, on.State.Frame, on.Data.Character(player), c, on.Events);
+                    f.ActionFrame = 0; // the tick that starts the move also starts its flash
+                }
+                h.Step(InputFrame.Neutral);
+                stage.Draw(h);
+                if (player == 0) Start(ref h.P1, h); else Start(ref h.P2, h);
+                var shots = new HitShotCamera();
+                for (int tick = 0; tick < 400; tick++)
+                {
+                    Simulation.Step(ref h.State, default, default, h.Data, h.Events);
+                    stage.Draw(h);
+                    shots.Follow(_cam, h.State, h.Data, stage.View(0), stage.View(1), 1f / 60f);
+                    if (tick > 60 && shots.Shot < 0 && (player == 0 ? h.P1 : h.P2).ActionId.IsNeutral()) break;
+                    if (shots.Shot < 0 || shots.Weight < 0.999f) continue;
+                    bool windUp = HitShots.Table[shots.Shot].Moment == ShotMoment.WindUp;
+                    if (h.State.SuperFreeze % 8 != 0 || !windUp && tick % 6 != 0) continue;
+                    late.Invoke(_cam, null);
+                    string what = $"{HitShots.Table[shots.Shot].Moment}, facing {facing}, {where}, {cm} cm, tick {tick}";
+                    if (windUp) windUps++; else others++;
+                    if (windUp) PastTheBackdrop(_eye.transform.position, _eye.transform.rotation, _eye.fieldOfView, what, wrong);
+                    if (Head(victim, points, out var seen, out var shoulders)) inside++;
+                    else if (windUp && (seen.xMin >= 1f || seen.xMax <= 0f)) { outside++; continue; }
+                    else wrong.Add($"{what}: the opponent's head is cut, {seen}");
+                    if (windUp && (shoulders.xMin < 0f || shoulders.xMax > 1f || seen.yMax > 0.97f)) wrong.Add($"{what}: the opponent has no margin, {seen}, shoulders {shoulders}");
+                    if (windUp && !Head(attacker, points, out seen, out _)) wrong.Add($"{what}: the attacker's head is cut, {seen}");
+                }
+                shots.Clear(_cam);
+            }
+            Assert.IsEmpty(wrong, $"{wrong.Count} of {windUps + others} pictures");
+            Assert.Greater(windUps, 78 * 4);
+            Assert.Greater(others, 40);
+            Assert.Greater(inside, 100);
+            Assert.Greater(outside, 100, "far off the opponent is not in the shot");
+        }
+
+        /// <summary>Whether a whole head with its hair is in the picture, and where it and the shoulders are, 0 to 1.</summary>
+        bool Head(FighterView view, List<Vector3> points, out Rect head, out Rect shoulders)
+        {
+            Assert.IsTrue(view.HeadAndShoulders(points));
+            Assert.Greater(points.Count, 12);
+            Rect Of(int from, int to)
+            {
+                Vector2 low = Vector2.positiveInfinity, high = Vector2.negativeInfinity;
+                for (int i = from; i < to; i++)
+                {
+                    Vector2 at = _eye.WorldToViewportPoint(points[i]);
+                    low = Vector2.Min(low, at);
+                    high = Vector2.Max(high, at);
+                }
+                return Rect.MinMaxRect(low.x, low.y, high.x, high.y);
+            }
+            head = Of(0, points.Count - 2);
+            shoulders = Of(points.Count - 2, points.Count);
+            return head.xMin >= 0f && head.xMax <= 1f && head.yMin >= 0f && head.yMax <= 1f;
         }
 
         static IEnumerable<TestCaseData> Moves()

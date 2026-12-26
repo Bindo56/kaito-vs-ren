@@ -57,8 +57,6 @@ namespace ConceptHaus.Fighting.View.Vfx
         public float Life { get; set; }
         /// <summary>How much of the slam-in to play: 1 all of it, 0 none.</summary>
         public float Impact { get; set; } = 1f;
-        /// <summary>The slam-in never takes it over the left or right edge of the picture.</summary>
-        public bool StaysInside { get; set; }
 
         /// <summary>The point that stays where it is while the word slams in: 0 its middle, -1 its foot, so that it covers nothing below it.</summary>
         public float SlamFrom { get; set; }
@@ -77,6 +75,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         float _started, _stopped = -1f, _breakFrames;
         float? _clock;
         bool _withPlate, _plateDry;
+        Rect _drawn; // the letters with their block and ink, which reach further to the right than to the left
 
         public static PaintWord Create(Transform parent, FightTextStyle style, string name)
         {
@@ -201,6 +200,14 @@ namespace ConceptHaus.Fighting.View.Vfx
                 }
             }
             Size = new Vector2(widest, tall);
+            Vector2 from = Size * -0.5f, to = Size * 0.5f;
+            for (int i = 0; i < _at.Count; i++)
+            {
+                if (_uv1[i].x > 3.5f) continue; // drops, not to be seen while the word is whole
+                from = Vector2.Min(from, _at[i]);
+                to = Vector2.Max(to, _at[i]);
+            }
+            _drawn = Rect.MinMaxRect(from.x, from.y, to.x, to.y);
             _mesh.Clear();
             _mesh.SetVertices(_at);
             _mesh.SetNormals(_normals);
@@ -328,12 +335,12 @@ namespace ConceptHaus.Fighting.View.Vfx
             return height;
         }
 
-        /// <summary>The middle nearest to this one at which a word this wide is whole in the picture.</summary>
-        public static float Inside(float middle, float wide)
+        /// <summary>The middle nearest to this one at which a word that reaches this far to its left and right is whole in the picture.</summary>
+        public static float Inside(float middle, float left, float right)
         {
             const float Edge = 0.01f;
-            float half = Mathf.Min(0.5f, wide * 0.5f + Edge);
-            return Mathf.Clamp(middle, half, 1f - half);
+            float least = left + Edge, most = 1f - right - Edge;
+            return least > most ? (least + most) * 0.5f : Mathf.Clamp(middle, least, most);
         }
 
         /// <summary>Puts the word in the picture for this frame. Call after the camera has moved.</summary>
@@ -352,7 +359,9 @@ namespace ConceptHaus.Fighting.View.Vfx
             int drawing = Mathf.Min((int)(Step(age) / Hold), Slam.Length - 1);
             float slam = Mathf.Lerp(1f, Slam[drawing], Impact), size = height * tall * slam;
             middle.y -= SlamFrom * (slam - 1f) * (Covers.height * 0.44f + height * 0.06f); // half the brush mark, which reaches as low as the letters
-            if (StaysInside) middle.x = Inside(middle.x, Covers.width * slam);
+            // the slam-in never takes it over the left or right edge
+            float wide = height * slam / aspect, cos = Mathf.Cos(Tilt * Mathf.Deg2Rad), sin = Mathf.Sin(Tilt * Mathf.Deg2Rad);
+            middle.x = Inside(middle.x, wide * (Mathf.Max(sin * _drawn.yMin, sin * _drawn.yMax) - cos * _drawn.xMin), wide * (cos * _drawn.xMax - Mathf.Min(sin * _drawn.yMin, sin * _drawn.yMax)));
             var view = cam.transform;
             transform.SetPositionAndRotation(
                 view.position + view.forward * depth + view.right * ((middle.x - 0.5f) * tall * aspect) + view.up * ((middle.y - 0.5f) * tall),
