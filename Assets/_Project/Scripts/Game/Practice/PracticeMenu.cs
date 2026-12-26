@@ -265,6 +265,18 @@ namespace ConceptHaus.Fighting.Game
             GUILayout.Label($"You are {_room.NameOf(_room.PlayerCharacter)}. A whole match: the entrance, rounds, K.O. and the winner's pose. " +
                             "Space, Enter or U skips the entrance. This menu pauses the match.", _small);
 
+            Head("Finishers (after the K.O. that wins the match)");
+            GUILayout.EndHorizontal();
+            foreach (var def in Finishers.All)
+            {
+                var id = def.Id;
+                GUILayout.BeginHorizontal();
+                GUILayout.Label($"{def.Title}\n<size=17>{def.Character}: {FightHud.Command(def, 1)}</size>", _text, GUILayout.Width(300f));
+                if (GUILayout.Button("Watch", _button)) _pending = () => { Open = false; _room.TryFinisher(id, true); };
+                if (GUILayout.Button("Try it", _button)) _pending = () => { Open = false; _room.TryFinisher(id, false); };
+                GUILayout.EndHorizontal();
+            }
+
             if (_thoughts == null) return;
             Head("What the CPU is thinking (F3)");
             if (Choice("Hidden", !_thoughts.Visible)) _thoughts.Visible = false;

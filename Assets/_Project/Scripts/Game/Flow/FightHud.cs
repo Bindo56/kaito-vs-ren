@@ -30,6 +30,8 @@ namespace ConceptHaus.Fighting.Game
         const int DriveSegments = 6;
         /// <summary>How long FIGHT! still stands once the fighters can move.</summary>
         const int FightCallFrames = 12;
+        /// <summary>How long END IT stands over the dazed loser.</summary>
+        const int FinishCallFrames = 130;
         /// <summary>From the picture's edge to a profile card, and from the card's edge to its text.</summary>
         const float CardMargin = 28f, CardPadding = 40f;
 
@@ -45,6 +47,9 @@ namespace ConceptHaus.Fighting.Game
         string _p1Name = "KAITO", _p2Name = "REN", _p1Tag = "", _p2Tag = "";
         FightTextBoard _text;
         int _calledRound;
+        RectTransform _finish, _finishTime;
+        Text[] _finishLines;
+        int _finishFor = -1;
         string _roundText;
 
         public void Bind(MatchRunner matchRunner) => runner = matchRunner;
@@ -135,6 +140,7 @@ namespace ConceptHaus.Fighting.Game
             _timer = Text(timerBox, "99", 76, UiKit.Ink, TextAnchor.MiddleCenter);
             Stretch(_timer.rectTransform);
 
+            BuildFinish(_canvas.transform);
             BuildIntro(_canvas.transform);
         }
 
@@ -209,7 +215,9 @@ namespace ConceptHaus.Fighting.Game
             bool training = runner.Setup.Mode == GameMode.Training;
 
             // Hidden for the intro close-ups (bar the name banner), fading in for ROUND 1.
-            float target = runner.InIntro ? 0f : 1f;
+            float target = runner.InIntro || runner.Film != null ? 0f : 1f;
+            if (runner.Film != null) _group.alpha = 0f; // a cut
+            UpdateFinish(s, c);
             _group.alpha = Mathf.MoveTowards(_group.alpha, target, Time.unscaledDeltaTime * 3f);
             UpdateIntro();
 
@@ -224,6 +232,51 @@ namespace ConceptHaus.Fighting.Game
 
             UpdateCall(s, c);
         }
+
+        const float FinishRow = 62f, FinishWidth = 760f, FinishTimeHeight = 8f;
+
+        /// <summary>The commands of the winner's finishers and the time that is left for them, low in the middle.</summary>
+        void BuildFinish(Transform canvas)
+        {
+            _finish = Box(canvas, "Finish", new Vector2(0.5f, 0f), new Vector2(0f, 64f), new Vector2(FinishWidth, 200f), new Color(0.03f, 0.03f, 0.05f, 0.92f), new Vector2(0.5f, 0f));
+            var time = Box(_finish, "Time", new Vector2(0.5f, 0f), Vector2.zero, new Vector2(FinishWidth, FinishTimeHeight), Empty, new Vector2(0.5f, 0f));
+            _finishTime = Fill(time, "Left", UiKit.Accent, true);
+            _finishLines = new Text[4];
+            for (int i = 0; i < _finishLines.Length; i++)
+            {
+                bool name = i % 2 == 0;
+                _finishLines[i] = Text(_finish, "", 34, name ? UiKit.Accent : UiKit.Ink, name ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+                Place(_finishLines[i].rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -8f - i / 2 * FinishRow), new Vector2(FinishWidth - 2f * CardPadding, FinishRow), new Vector2(0.5f, 1f));
+            }
+            _finish.gameObject.SetActive(false);
+        }
+
+        void UpdateFinish(in GameState s, in RulesConfig c)
+        {
+            var r = s.Round;
+            bool on = r.Phase == RoundPhase.Finish && runner.PlaysHere(r.LastWinner);
+            if (_finish.gameObject.activeSelf != on) _finish.gameObject.SetActive(on);
+            if (!on) { _finishFor = -1; return; }
+            var winner = r.LastWinner == 1 ? s.P1 : s.P2;
+            SetFill(_finishTime, 1f - r.PhaseFrame / (float)c.FinishWindowFrames, true);
+            int now = r.LastWinner * 2 + (winner.Facing < 0 ? 1 : 0);
+            if (_finishFor == now) return;
+            _finishFor = now;
+            int row = 0;
+            foreach (var def in Finishers.All)
+            {
+                if (def.Character != runner.Data.Character(r.LastWinner - 1).Name || row >= 2) continue;
+                _finishLines[row * 2].text = def.Title;
+                _finishLines[row * 2 + 1].text = Command(def, winner.Facing);
+                row++;
+            }
+            for (int i = 0; i < _finishLines.Length; i++) _finishLines[i].gameObject.SetActive(i / 2 < row);
+            _finish.sizeDelta = new Vector2(FinishWidth, row * FinishRow + 16f + FinishTimeHeight);
+        }
+
+        /// <summary>A finisher's command as it is entered on this side.</summary>
+        public static string Command(FinisherDef def, int facing) =>
+            (def.Motion == Sim.Motion.DownDown ? "\u2193 \u2193" : facing < 0 ? "\u2193 \u2190" : "\u2193 \u2192") + (def.Button == InputBits.HP ? "  Heavy Punch" : "  Heavy Kick");
 
         /// <summary>Walk-in overlay: letterbox bars, a profile card per close-up, and the VS card.</summary>
         void BuildIntro(Transform canvas)
@@ -369,6 +422,8 @@ namespace ConceptHaus.Fighting.Game
             if (runner.InIntro) return null;
             var r = s.Round;
             bool training = runner.Setup.Mode == GameMode.Training;
+            if (r.Phase == RoundPhase.Finish) return r.PhaseFrame < FinishCallFrames ? "END IT" : null;
+            if (runner.Film != null && runner.PosingWinner == 0) return null;
             if (r.Phase != RoundPhase.Ready && r.Phase != RoundPhase.Fight && runner.PosingWinner != 0)
             {
                 posing = runner.PosingWinner;

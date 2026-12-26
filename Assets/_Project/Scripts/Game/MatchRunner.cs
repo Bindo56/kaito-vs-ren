@@ -157,6 +157,20 @@ namespace ConceptHaus.Fighting.Game
         public float IntroTime => InIntro ? _introElapsed : _intro.Length;
         /// <summary>The entrance of this match.</summary>
         public MatchIntro Intro => _intro;
+        /// <summary>The film of the finisher that plays, or whose last picture stands until a new match; null in a fight.</summary>
+        public FinisherFilm Film => InIntro || _data == null ? null : FinisherFilm.Of(State.Round.Finisher);
+        /// <summary>Seconds into <see cref="Film"/>: on the clock of the sim, so that it pauses and rolls back with it.</summary>
+        public float FilmTime
+        {
+            get
+            {
+                var r = State.Round;
+                return ((r.Phase == RoundPhase.Finisher ? 0 : Finishers.Get(r.Finisher).Frames) + r.PhaseFrame) / FinisherFilm.Fps;
+            }
+        }
+        /// <summary>A player (1 or 2) who sits at this machine: not the CPU, and not the one at the other end of the line.</summary>
+        public bool PlaysHere(int player) => _online != null ? player == _onlineSide : player == 1 || !(_p2Input is CpuInputSource || _setup.Mode == GameMode.Training);
+
         /// <summary>1 or 2 while that player's victory pose plays at the end of the match, otherwise 0.</summary>
         public int PosingWinner => _winStart >= 0f ? _winner : 0;
 
@@ -305,6 +319,7 @@ namespace ConceptHaus.Fighting.Game
             _vsFired = _cutFired = false;
             _cue = 0;
             EndStage(); // whatever the last one left standing
+            _finisher.Clear(fightCamera);
             _hazeFrom = Time.frameCount + 1;
             var vfx = Vfx;
             if (vfx == null) return;
@@ -668,9 +683,27 @@ namespace ConceptHaus.Fighting.Game
         void TrainingUpkeep(ref GameState s)
         {
             var c = _rules.Config;
+            if (s.Round.Phase != RoundPhase.Fight) return; // a finisher is tried
             s.Round.Timer = c.RoundTimerCounts * c.FramesPerTimerCount;
             Refill(ref s.P1, s.P2.ComboHits == 0, TrainingLowHealth ? c.CriticalArtHealth : c.MaxHealth, c);
             Refill(ref s.P2, s.P1.ComboHits == 0, c.MaxHealth, c);
+        }
+
+        /// <summary>
+        /// Offline only: the last K.O. of a match, won by player 1, to try a finisher. With <paramref name="play"/> its film starts at once,
+        /// otherwise the loser stands there dazed and the command has to be entered.
+        /// </summary>
+        public void TryFinisher(FinisherId play = FinisherId.None)
+        {
+            if (_syncTester != null || _netP1 != null) return;
+            var c = _rules.Config;
+            _state.P1.Health = c.MaxHealth;
+            _state.P2.Health = 0;
+            _state.Round.P1Wins = (byte)(c.RoundsToWin - 1);
+            _state.Round.LastWinner = 1;
+            _state.Round.PhaseFrame = 0;
+            _state.Round.Finisher = play;
+            _state.Round.Phase = play == FinisherId.None ? RoundPhase.Fight : RoundPhase.Finisher;
         }
 
         static void Refill(ref FighterState f, bool comboOver, int health, in RulesConfig c)
@@ -688,7 +721,7 @@ namespace ConceptHaus.Fighting.Game
         {
             RenderFight();
             if (fightCamera == null) return;
-            if (InIntro || p1View == null || p2View == null) _shots.Clear(fightCamera);
+            if (InIntro || Film != null || p1View == null || p2View == null) _shots.Clear(fightCamera);
             else _shots.Follow(fightCamera, State, _data, p1View, p2View, Time.deltaTime);
         }
 
@@ -697,6 +730,7 @@ namespace ConceptHaus.Fighting.Game
             ref readonly var s = ref State;
             if (InIntro) FightClock.Reset(); else FightClock.Follow(s);
             UpdateWinPose(s);
+            if (ShowFilm(s)) return;
             bool pair = !InIntro && p1View != null && p2View != null;
             bool slow = pair && s.Slow.Active;
             int frame = slow ? (s.Frame - s.Slow.Since) * 1000 + s.Slow.Frames : -1;
@@ -726,6 +760,27 @@ namespace ConceptHaus.Fighting.Game
             fightCamera.Downed = a is Vector2 one && b is Vector2 two ? new Vector2(Mathf.Min(one.x, two.x), Mathf.Max(one.y, two.y)) : a ?? b;
         }
 
+        readonly FinisherStage _finisher = new FinisherStage();
+
+        /// <summary>The picture of a finisher in place of the fight. False when none plays.</summary>
+        bool ShowFilm(in GameState s)
+        {
+            var film = Film;
+            if (film == null || p1View == null || p2View == null)
+            {
+                if (!_finisher.Shown) return false;
+                _finisher.Clear(fightCamera);
+                p1View.ForgetFrames();
+                p2View.ForgetFrames();
+                _drawnFrame = -1;
+                return false;
+            }
+            bool first = s.Round.LastWinner == 1;
+            _finisher.Show(film, FilmTime, (first ? s.P1 : s.P2).Facing < 0, first ? p1View : p2View, first ? p2View : p1View,
+                CharacterName(first ? 1 : 2), CharacterName(first ? 2 : 1), fightCamera, Vfx);
+            return true;
+        }
+
         void RenderFighter(FighterView view, int player, in FighterState f, CharacterTable table)
         {
             if (view == null) return;
@@ -751,7 +806,17 @@ namespace ConceptHaus.Fighting.Game
             var r = s.Round;
             var c = _rules.Config;
             int winner = 0;
-            if (r.Phase == RoundPhase.MatchOver) winner = r.MatchWinner is 1 or 2 ? r.MatchWinner : 0;
+            if (Film is FinisherFilm film)
+            {
+                // the film shows the pose itself, and only leaves the name to be written
+                _winner = r.LastWinner;
+                WinNameAt = (r.LastWinner == 1 ? s.P1 : s.P2).Facing < 0 ? 1f - film.NameX : film.NameX;
+                _winStart = FilmTime >= film.NameAt ? Time.unscaledTime - (FilmTime - film.NameAt) : -1f;
+                return;
+            }
+            if (RoundLogic.EndsInFinish(s, _data) || r.Phase == RoundPhase.Finish) winner = 0;
+            else if (r.Phase == RoundPhase.MatchOver && Falling(r.MatchWinner == 1 ? s.P2 : s.P1)) winner = 0;
+            else if (r.Phase == RoundPhase.MatchOver) winner = r.MatchWinner is 1 or 2 ? r.MatchWinner : 0;
             else if ((r.Phase == RoundPhase.KO || r.Phase == RoundPhase.TimeOver) && r.PhaseFrame >= winPoseDelayFrames &&
                      (r.LastWinner == 1 && r.P1Wins + 1 >= c.RoundsToWin || r.LastWinner == 2 && r.P2Wins + 1 >= c.RoundsToWin))
                 winner = r.LastWinner;
@@ -771,6 +836,12 @@ namespace ConceptHaus.Fighting.Game
             FrameWinner();
             if (view != null) Storm(winner, view.transform.position, f.Facing < 0, view.transform);
         }
+
+        /// <summary>The loser goes down only now, after nobody entered a finisher: the pose waits for that.</summary>
+        static bool Falling(in FighterState loser) => loser.ActionId == ActionId.KO && loser.ActionFrame < 45;
+
+        /// <summary>Seconds that the winner's pose has been in the picture.</summary>
+        public float PosedFor => PosingWinner != 0 ? PoseSeconds() : 0f;
 
         /// <summary>Where the middle of the winner's name goes in the win picture, as a share of its width.</summary>
         public float WinNameAt { get; private set; } = 0.76f;
@@ -792,6 +863,7 @@ namespace ConceptHaus.Fighting.Game
         void OnDestroy()
         {
             FightClock.Reset();
+            _finisher.Clear();
             SetInputSources(null, null);
             _backlight.Dispose();
             _silhouette.Dispose();

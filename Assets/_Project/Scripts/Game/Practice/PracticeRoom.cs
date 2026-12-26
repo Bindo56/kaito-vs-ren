@@ -105,6 +105,21 @@ namespace ConceptHaus.Fighting.Game
             PlaceApart(runner.Rules.Config.StartDistance);
         }
 
+        /// <summary>
+        /// The end of a match won by its character: the film straight away, or the dazed loser and the time to enter the command.
+        /// </summary>
+        public void TryFinisher(FinisherId id, bool play)
+        {
+            playerCharacter = NameOf(0) == Finishers.Get(id).Character ? 0 : 1;
+            Speed = 1f;
+            Practise();
+            PlaceApart(Units.Cm(150));
+            runner.TryFinisher(play ? id : FinisherId.None);
+        }
+
+        /// <summary>Seconds that the last picture of a finisher stands before practice goes on.</summary>
+        const float AfterFinisher = 3.5f;
+
         /// <summary>A whole match against the CPU, as in the game, with the entrance chosen on the runner.</summary>
         public void StartMatch()
         {
@@ -199,6 +214,7 @@ namespace ConceptHaus.Fighting.Game
             foreach (var pad in Gamepad.all) reset |= pad.selectButton.wasPressedThisFrame;
             // Once the combo has been shown, everyone goes back to the start for the player's try.
             if (reset || (_showing && !Input.Demo)) ResetPositions();
+            else if (!InMatch && runner.State.Round.Phase == RoundPhase.MatchOver && runner.State.Round.PhaseFrame > AfterFinisher * Simulation.TicksPerSecond) ResetPositions();
         }
     }
 }

@@ -66,12 +66,16 @@ namespace ConceptHaus.Fighting.Game
             }
         }
 
+        /// <summary>The winner's pose and name are seen for at least this long.</summary>
+        const float PoseSeconds = 3f;
+
         /// <summary>The match is over and the winner has had their moment (a draw goes straight to results).</summary>
         bool MatchOverShown()
         {
             var r = runner.State.Round;
             if (r.Phase != RoundPhase.MatchOver) return false;
-            return r.PhaseFrame >= (r.MatchWinner == 3 ? 60 : resultsDelayFrames);
+            // when nobody entered a finisher the pose starts later than after an ordinary last round
+            return r.PhaseFrame >= (r.MatchWinner == 3 ? 60 : resultsDelayFrames) && (r.MatchWinner == 3 || runner.PosedFor >= PoseSeconds || r.PhaseFrame > resultsDelayFrames + 240);
         }
 
         static bool PausePressed()

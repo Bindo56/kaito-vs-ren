@@ -121,7 +121,7 @@ namespace ConceptHaus.Fighting.Game
             if (_warm < WarmPictures) { WarmUp(); return; }
 
             ref readonly var s = ref _runner.State;
-            if (s.Frame + RestartFrames < _lastFrame || (s.Round.Phase == RoundPhase.Ready && _lastPhase != RoundPhase.Ready)) CutAll();
+            if (s.Frame + RestartFrames < _lastFrame || (s.Round.Phase != _lastPhase && s.Round.Phase is (RoundPhase.Ready or RoundPhase.Finisher))) CutAll();
             _lastFrame = s.Frame;
             _lastPhase = s.Round.Phase;
 
