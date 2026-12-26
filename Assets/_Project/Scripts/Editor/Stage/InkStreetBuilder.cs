@@ -239,13 +239,13 @@ namespace ConceptHaus.Fighting.Editor.Stage
     /// <summary>Import settings of the street: plain meshes with colours and three UV sets, and pictures whose values are used as they were drawn.</summary>
     sealed class InkStreetPostprocessor : AssetPostprocessor
     {
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         void OnPreprocessModel()
         {
             if (!assetPath.StartsWith(InkStreetBuilder.Folder)) return;
             var m = (ModelImporter)assetImporter;
-            m.bakeAxisConversion = true;
+            m.bakeAxisConversion = false; // the files are Y-up already and turned the right way round by export.py
             m.globalScale = 1f;
             m.materialImportMode = ModelImporterMaterialImportMode.ImportStandard; // for their names only
             m.materialLocation = ModelImporterMaterialLocation.InPrefab;

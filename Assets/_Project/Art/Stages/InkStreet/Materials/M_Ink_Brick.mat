@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Ink_Brick
+  m_Shader: {fileID: 4800000, guid: 1bf233fc16c82b346b86f4aa68d0985b, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _Art:
+        m_Texture: {fileID: 2800000, guid: b36b30976e3a25544bd1cc63658d2d2b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Paper:
+        m_Texture: {fileID: 2800000, guid: f3ce27cbc42302d4a955d0b194afabcd, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Kind: 0
+    - _Lift: 1
+    m_Colors:
+    - _DotColor: {r: 0.553, g: 0.541, b: 0.5759999, a: 1}
+    - _InkColor: {r: 0.07799999, g: 0.07099997, b: 0.09799997, a: 1}
+    - _PaperColor: {r: 0.95699996, g: 0.937, b: 0.894, a: 1}
+    - _RedColor: {r: 0.867, g: 0.10599997, b: 0.13299996, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

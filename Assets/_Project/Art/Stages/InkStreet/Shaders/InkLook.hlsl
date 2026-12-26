@@ -90,7 +90,8 @@ half4 frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
         spread = length(off) * rough;
         flipped = _InkFlip.w > 0 ? step(spread, _InkFlip.w) : step(-_InkFlip.w, spread);
     }
-    half3 paper = _PaperColor.rgb, ink = _InkColor.rgb;
+    // the project is linear, so Unity has turned the colours of the material into light: back to what was picked
+    half3 paper = LinearToSRGB(_PaperColor.rgb), ink = LinearToSRGB(_InkColor.rgb);
     half shine = _InkNight > 0.5h ? 0.42h : 0.92h;
     half3 lineColor = flipped > 0.5h ? lerp(ink, paper, shine) : ink;
 
@@ -102,7 +103,7 @@ half4 frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
     half reach = lerp(1.0h, 1.7h, near);
     {
         float d[8];
-        UNITY_LOOP for (int k = 0; k < 8; k++)
+        UNITY_LOOP for (uint k = 0; k < 8; k++)
         {
             float2 to = Way[k] * one;
             half4 n = Around(uv + to * 1.1);
@@ -110,8 +111,8 @@ half4 frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
             half differs = max(step(0.62h, dot(abs(n.rgb - n0.rgb), 1)), step(0.0025h, abs(n.a - n0.a)));
             inner += differs * other * (k % 4 < 2 ? 0.17h : 0.1h);
             d[k] = RawDepth(uv + to * reach);
-            body += step(Around(uv + to * 2.6).a, 0.05h);
-            rim += step(Around(uv + to * 6.2).a, 0.05h);
+            body += step(Around(uv + to * 2.0).a, 0.05h) + step(Around(uv + to * 3.9).a, 0.05h);
+            rim += step(Around(uv + to * 5.5).a, 0.05h) + step(Around(uv + to * 10).a, 0.05h);
         }
         // a plane is straight in the depth buffer, whichever way it is turned; a step is not
         UNITY_LOOP for (int q = 0; q < 4; q++) outer += step(0.035, abs(d[q] + d[q + 4] - 2 * d0) / max(d0, 1e-6)) * (q < 2 ? 0.34h : 0.24h);
@@ -136,7 +137,9 @@ half4 frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
         #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
         if (z < 45) shade = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.positionWS));
         #endif
-        half lit = 0.60h + 0.52h * saturate(dot(normal, _InkSun.xyz)) * shade;
+        // on the floor of the fight a shadow is hatched, further back it is only dotted
+        half deep = smoothstep(5.0, 3.0, i.positionWS.z) * step(0.5h, normal.y) * 0.17h;
+        half lit = 0.60h - deep + (0.52h + deep * 1.41h) * saturate(dot(normal, _InkSun.xyz)) * shade;
         lit *= normal.y < -0.5h ? 0.72h : 1;
         t = saturate(1 - Luma(art) * lit * 1.06h);
     }
@@ -147,9 +150,9 @@ half4 frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
     float2 at = px + _InkSlide.xy;
     half2 screen = Screen(t, at, grain.b * 0.25h);
     half3 c = paper * (1 + 0.05h * (grain.r - 0.5h));
-    c = lerp(c, _DotColor.rgb, screen.x * 0.75h * (1 - red) * (1 - 0.45h * behind));
-    c = lerp(c, ink, screen.y * (1 - red) * (1 - 0.38h * behind));
-    half3 paint = _RedColor.rgb * (1 - 0.5h * saturate(0.62h - art.r)) * (1 + 0.10h * (grain.b - 0.5h));
+    c = lerp(c, LinearToSRGB(_DotColor.rgb), screen.x * 0.75h * (1 - red) * (1 - 0.45h * behind));
+    c = lerp(c, ink, screen.y * (1 - red) * (1 - 0.5h * behind));
+    half3 paint = LinearToSRGB(_RedColor.rgb) * (1 - 0.5h * saturate(0.62h - art.r)) * (1 + 0.10h * (grain.b - 0.5h));
     c = lerp(c, paint, red);
     if (_Kind > 2.5) // clouds in ink wash
     {
@@ -161,7 +164,7 @@ half4 frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
     half press = 0.75h + 0.5h * grain.b;
     half far = saturate(1.2 - z / 95);
     half pen = max(saturate(inner * 1.5h * press) * max(far, 0.12h), saturate(outer * 1.6h) * clamp(1.35 - z / 95, 0.2, 1));
-    pen *= 1 - 0.40h * behind;
+    pen *= 1 - 0.45h * behind;
     c = lerp(c, ink, pen);
 
     if (_InkSpeed.z > 0.01)
@@ -191,7 +194,7 @@ half4 frag(Varyings i, bool front : SV_IsFrontFace) : SV_Target
         c = lerp(c, flipped > 0.5h ? ink : paper, saturate(1 - abs(spread - abs(_InkFlip.w)) / 0.35));
 
     // ------------------------------------------------ fighters stand clear of it
-    half clear = smoothstep(0.15h, 0.75h, rim / 8 * 1.6h), edge = smoothstep(0.1h, 0.6h, body / 8 * 1.5h);
+    half clear = smoothstep(0.05h, 0.38h, rim / 16), edge = smoothstep(0.06h, 0.36h, body / 16);
     c = lerp(c, flipped > 0.5h ? ink : paper, clear * (_InkNight > 0.5h ? 0 : 1));
     c = lerp(c, half3(0.043, 0.039, 0.078), edge);
     return half4(SRGBToLinear(c), 1);
