@@ -150,6 +150,20 @@ namespace ConceptHaus.Fighting.Tests
             }
         }
 
+        /// <summary>He stands in this pose for seconds beside his name: turned past upright, a fist looks wrung.</summary>
+        [Test]
+        public void KaitosWinPose_HoldsBothFistsUpright_OnStraightWrists()
+        {
+            if (_fighter != "Kaito") return;
+            var held = _every.Where(r => r.Key == "Win" && r.Frame >= 40).ToList();
+            Assert.Greater(held.Count, 20);
+            foreach (var r in held)
+            {
+                Assert.Less(r.Hand.Bend, MaxFistBend, $"wrist, frame {r.Frame} {(r.Left ? "left" : "right")}");
+                Assert.Greater(r.Hand.Thumb.y, 0.5f, $"thumb on top, frame {r.Frame} {(r.Left ? "left" : "right")}");
+            }
+        }
+
         [Test]
         public void OnGuard_AndAfterEveryHit_TheHandsAreClosedFists()
         {
