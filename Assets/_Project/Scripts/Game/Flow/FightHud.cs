@@ -29,6 +29,8 @@ namespace ConceptHaus.Fighting.Game
         const float NameTop = 126f, NameHeight = 46f;
         const float SuperX = 180f, SuperBottom = 54f, SuperHeight = 28f, SuperStep = 142f, SuperGap = 10f;
         const int DriveSegments = 6;
+        /// <summary>The sign for no time limit is drawn much smaller than the numbers are.</summary>
+        const int TimerSize = 92, EndlessSize = 190;
         /// <summary>How long FIGHT! still stands once the fighters can move.</summary>
         const int FightCallFrames = 12;
         /// <summary>How long END IT stands over the dazed loser.</summary>
@@ -151,7 +153,7 @@ namespace ConceptHaus.Fighting.Game
             // The timer on a blot of ink between the bars.
             var blot = Box(root, "Timer", new Vector2(0.5f, 1f), new Vector2(0f, 72f), new Vector2(280f, 280f), Frame);
             Picture(blot, "Blot_Wide");
-            _timer = Text(root, "99", 92, MenuArt.Paper, TextAnchor.MiddleCenter);
+            _timer = Text(root, "99", TimerSize, MenuArt.Paper, TextAnchor.MiddleCenter);
             Place(_timer.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(200f, 116f), new Vector2(0.5f, 1f));
 
             BuildFinish(_canvas.transform);
@@ -268,6 +270,7 @@ namespace ConceptHaus.Fighting.Game
 
             int secs = s.Round.TimerSeconds(c);
             _timer.text = training ? "∞" : secs.ToString("00");
+            _timer.fontSize = training ? EndlessSize : TimerSize;
             bool hurry = !training && secs <= 10 && s.Round.Phase == RoundPhase.Fight;
             _timer.color = hurry && Mathf.Repeat(Time.unscaledTime, 0.5f) < 0.25f ? HealthLow : MenuArt.Paper;
 

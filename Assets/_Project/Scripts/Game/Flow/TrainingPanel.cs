@@ -21,7 +21,7 @@ namespace ConceptHaus.Fighting.Game
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
             rt.anchoredPosition = new Vector2(40f, -340f);
             rt.sizeDelta = new Vector2(520f, 330f);
-            go.AddComponent<Image>().color = new Color(0.04f, 0.05f, 0.08f, 0.88f);
+            go.AddComponent<Image>().color = new Color(0.04f, 0.05f, 0.08f, 0.97f);
 
             var panel = go.AddComponent<TrainingPanel>();
             panel._runner = runner;
