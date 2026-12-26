@@ -45,8 +45,8 @@ namespace ConceptHaus.Fighting.Game
         [Header("Presentation")]
         [Tooltip("Play the walk-in (both fighters walk up to the camera, close-ups, VS) before round 1.")]
         [SerializeField] bool playIntro = true;
-        [Tooltip("Which of the two entrances plays: by turns, or always the same one (for trying it out). Online they always take turns.")]
-        [SerializeField] MatchIntro.Choice introChoice = MatchIntro.Choice.Automatic;
+        [Tooltip("Which of the two entrances plays: a random one for every match, or always the same one (for trying it out). Online it is always random, and the same for both players.")]
+        [SerializeField] MatchIntro.Choice introChoice = MatchIntro.Choice.Random;
         [Tooltip("Main light strength during the walk-in, as a share of its normal strength.")]
         [Range(0f, 1f)] [SerializeField] float introLightScale = 0.45f;
         [Tooltip("Sim frames after a deciding K.O. or time over before the winner strikes a victory pose.")]
@@ -85,8 +85,6 @@ namespace ConceptHaus.Fighting.Game
         readonly IntroRoom _room = new IntroRoom();
         IntroSplit _split;
         MatchIntro _intro = MatchIntro.First;
-        /// <summary>The last entrance that played on this machine, over changes of scene, so that two in a row differ.</summary>
-        static MatchIntro _lastIntro;
         readonly System.Collections.Generic.List<(ConceptHaus.Fighting.View.Vfx.VfxEffect effect, IntroPaint paint)> _introPaint =
             new System.Collections.Generic.List<(ConceptHaus.Fighting.View.Vfx.VfxEffect, IntroPaint)>();
         ConceptHaus.Fighting.View.Vfx.VfxSpawner _vfx;
@@ -297,8 +295,7 @@ namespace ConceptHaus.Fighting.Game
             bool intro = playIntro && _setup.Mode != GameMode.Training && (!loopbackRollback || _online != null);
             _introElapsed = intro ? 0f : -1f;
             if (!intro) { EndIntro(); return; }
-            _intro = MatchIntro.For(introChoice, CharacterName(1) != CharacterName(2), _online != null ? _onlineSeed : (uint?)null, _lastIntro, Random.value < 0.5f);
-            _lastIntro = _intro;
+            _intro = MatchIntro.For(introChoice, CharacterName(1) != CharacterName(2), _online != null ? _onlineSeed : (uint?)null, Random.value < 0.5f);
             _vsFired = _cutFired = false;
             _cue = 0;
             EndStage(); // whatever the last one left standing

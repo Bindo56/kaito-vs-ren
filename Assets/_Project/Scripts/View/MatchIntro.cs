@@ -16,24 +16,23 @@ namespace ConceptHaus.Fighting.View
             Alone, BehindHim, EyesClosed, HearsHim, NoHurry, FireKick, EyesOpen, WaterRises, FromAbove, FaceToFace, KicksCross, ThrownBack,
         }
 
-        /// <summary>Which entrance to play: by turns, or always the same one, for trying it out.</summary>
-        public enum Choice { Automatic, First, Second }
+        /// <summary>Which entrance to play: a random one for every match, or always the same one, for trying it out.</summary>
+        public enum Choice { Random, First, Second }
 
         public static readonly WalkInIntro First = new WalkInIntro();
         public static readonly KicksIntro Second = new KicksIntro();
 
         /// <summary>
-        /// The entrance of a match. Two in a row differ; the first of all is up to <paramref name="chance"/>. Online both machines
-        /// read it out of the seed they share, and the host sees to it that seeds take turns (MatchTicket.NextSeed). The second
-        /// entrance is a story about Kaito and Ren: two of a kind get the first one.
+        /// The entrance of a match, drawn by <paramref name="chance"/> each time. Online both machines read it out of the random
+        /// seed they share, so that both show the same one. The second entrance is a story about Kaito and Ren: two of a kind get
+        /// the first one.
         /// </summary>
-        public static MatchIntro For(Choice choice, bool rivals, uint? onlineSeed, MatchIntro last, bool chance)
+        public static MatchIntro For(Choice choice, bool rivals, uint? onlineSeed, bool chance)
         {
             if (!rivals) return First;
             if (onlineSeed is uint seed) return (seed & 1) == 0 ? (MatchIntro)First : Second;
-            if (choice != Choice.Automatic) return choice == Choice.First ? (MatchIntro)First : Second;
-            if (last == null) return chance ? (MatchIntro)First : Second;
-            return last == First ? (MatchIntro)Second : First;
+            if (choice != Choice.Random) return choice == Choice.First ? (MatchIntro)First : Second;
+            return chance ? (MatchIntro)First : Second;
         }
 
         protected const float Fps = 60f;

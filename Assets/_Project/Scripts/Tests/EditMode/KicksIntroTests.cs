@@ -316,40 +316,36 @@ namespace ConceptHaus.Fighting.Tests
         // ---------------------------------------------------------------- which one plays
 
         [Test]
-        public void Offline_TheyTakeTurns([Values(false, true)] bool chance)
+        public void Offline_ChanceDecidesEveryMatch()
         {
-            var first = MatchIntro.For(MatchIntro.Choice.Automatic, true, null, null, chance);
-            Assert.AreNotEqual(first, MatchIntro.For(MatchIntro.Choice.Automatic, true, null, null, !chance), "the first of all is up to chance");
-            MatchIntro last = first;
-            for (int i = 0; i < 6; i++)
+            Assert.AreEqual(MatchIntro.First, MatchIntro.For(MatchIntro.Choice.Random, true, null, true));
+            Assert.AreEqual(MatchIntro.Second, MatchIntro.For(MatchIntro.Choice.Random, true, null, false));
+            foreach (bool chance in new[] { false, true })
             {
-                var next = MatchIntro.For(MatchIntro.Choice.Automatic, true, null, last, chance);
-                Assert.AreNotEqual(last, next);
-                last = next;
+                Assert.AreEqual(MatchIntro.First, MatchIntro.For(MatchIntro.Choice.First, true, null, chance));
+                Assert.AreEqual(MatchIntro.Second, MatchIntro.For(MatchIntro.Choice.Second, true, null, chance));
+                Assert.AreEqual(MatchIntro.First, MatchIntro.For(MatchIntro.Choice.Random, false, null, chance), "two of a kind");
+                Assert.AreEqual(MatchIntro.First, MatchIntro.For(MatchIntro.Choice.Second, false, null, chance), "two of a kind");
             }
-            Assert.AreEqual(MatchIntro.First, MatchIntro.For(MatchIntro.Choice.First, true, null, MatchIntro.First, chance));
-            Assert.AreEqual(MatchIntro.Second, MatchIntro.For(MatchIntro.Choice.Second, true, null, MatchIntro.Second, chance));
-            Assert.AreEqual(MatchIntro.First, MatchIntro.For(MatchIntro.Choice.Second, false, null, null, chance), "two of a kind");
         }
 
         [Test]
-        public void Online_BothMachinesPlayTheSame_AndTwoInARowDiffer()
+        public void Online_BothMachinesPlayTheSame_AndBothEntrancesComeUp()
         {
             var random = new System.Random(7);
-            uint? last = null;
-            MatchIntro before = null;
-            for (int match = 0; match < 40; match++)
+            int second = 0;
+            const int Matches = 400;
+            for (int match = 0; match < Matches; match++)
             {
-                uint seed = MatchTicket.NextSeed((uint)random.Next(), last);
-                last = seed;
+                uint seed = (uint)random.Next();
                 uint read = MatchTicket.Decode(new MatchTicket(seed, "a", "b", "Kaito", "Ren").Encode()).Seed;
-                // whatever each machine played last, and whatever it is set to
-                var host = MatchIntro.For(MatchIntro.Choice.Automatic, true, seed, MatchIntro.First, true);
-                var guest = MatchIntro.For(MatchIntro.Choice.First, true, read, MatchIntro.Second, false);
+                // whatever each machine is set to, and whatever chance says there
+                var host = MatchIntro.For(MatchIntro.Choice.Random, true, seed, true);
+                var guest = MatchIntro.For(MatchIntro.Choice.First, true, read, false);
                 Assert.AreEqual(host, guest);
-                Assert.AreNotEqual(before, host);
-                before = host;
+                if (host == MatchIntro.Second) second++;
             }
+            Assert.That(second, Is.InRange(Matches * 4 / 10, Matches * 6 / 10));
         }
     }
 }
