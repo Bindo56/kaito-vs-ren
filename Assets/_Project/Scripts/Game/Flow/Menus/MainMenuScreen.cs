@@ -34,7 +34,7 @@ namespace ConceptHaus.Fighting.Game
             const float lean = 240f / 1080f;
             UiKit.Shape(sheet, "Panel", MenuArt.Ink, -1320f, 0f, 2000f, 1080f, lean);
             UiKit.Shape(sheet, "Panel Line", MenuArt.Ink, 698f, 0f, 14f, 1080f, lean);
-            Entrance.Stamp(UiKit.Picture(sheet, MenuArt.Get("Logo"), 62f, 36f, 390f), 0.12f);
+            Entrance.Stamp(UiKit.Picture(sheet, MenuArt.Get("Logo"), 62f, 24f, 402f), 0.12f);
 
             var footer = UiKit.Footer(sheet, "ENTER|A|SELECT");
             var help = UiKit.Words(footer, "", 30, MenuArt.Paper, 2150f, 14f, 700f, 48f, TextAnchor.MiddleRight);
