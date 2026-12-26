@@ -13,11 +13,11 @@ namespace ConceptHaus.Fighting.Tests
     /// </summary>
     public class PracticeTests
     {
-        static IEnumerable<TestCaseData> AllCombos()
+        static IEnumerable<TestCaseData> AllCombos(string kind)
         {
             foreach (var name in new[] { "Kaito", "Ren" })
                 foreach (var route in PracticeCombos.For(TestCharacters.ByName(name), RulesTable.CreateDefault().Config))
-                    yield return new TestCaseData(name, route.Name).SetName($"Practice_{name}_{route.Name}");
+                    yield return new TestCaseData(name, route.Name).SetName($"{kind}_{name}_{route.Name}");
         }
 
         /// <param name="stopAfter">Lets go of the controls after this many of the combo's steps.</param>
@@ -44,12 +44,43 @@ namespace ConceptHaus.Fighting.Tests
             return drill;
         }
 
-        [TestCaseSource(nameof(AllCombos))]
+        [TestCaseSource(typeof(PracticeTests), nameof(AllCombos), new object[] { "Practice" })]
         public void Combo_LandsAndCounts(string name, string route)
         {
             var drill = Play(name, route);
             Assert.IsTrue(drill.Landed, $"stopped at step {drill.DroppedAt + 1} of {drill.Items.Count}");
             Assert.AreEqual(1, drill.TimesLanded);
+        }
+
+        /// <summary>
+        /// "Show me" in the running game reads the controls on every tick, also on those between two frames of slow motion.
+        /// </summary>
+        [TestCaseSource(typeof(PracticeTests), nameof(AllCombos), new object[] { "Shown" })]
+        public void Combo_LandsWhenShown_ThroughSlowMotion(string name, string routeName)
+        {
+            var rules = RulesTable.CreateDefault();
+            var table = TestCharacters.ByName(name);
+            var data = new SimData(rules, table, TestCharacters.ByName(name == "Ren" ? "Kaito" : "Ren"));
+            var route = PracticeCombos.For(table, rules.Config).First(r => r.Name == routeName);
+            PracticeCombos.StartPositions(route, rules.Config, out int me, out int dummy);
+            var state = GameState.CreateFighting(rules);
+            state.P1.X = me;
+            state.P2.X = dummy;
+            state.P1.Super = rules.Config.SuperBar * rules.Config.SuperBars;
+            var events = new SimEvents();
+            var drill = new ComboDrill();
+            drill.Set(route);
+            var hands = new InputScript();
+            uint rng = 1;
+            for (int t = 0; t < 1500 && !drill.Landed; t++)
+            {
+                if (t == 40) hands.Begin(route.Steps, route.Steps.Length, 0);
+                var input = hands.Active ? hands.Next(state.P1, state.P2, table, rules.Config, ref rng, 0) : InputFrame.Neutral;
+                events.Clear();
+                Simulation.Step(ref state, input, InputFrame.Neutral, data, events);
+                drill.Step(state, events);
+            }
+            Assert.IsTrue(drill.Landed, $"stopped at step {drill.DroppedAt + 1} of {drill.Items.Count}");
         }
 
         [Test]
