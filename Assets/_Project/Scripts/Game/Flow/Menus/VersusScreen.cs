@@ -17,9 +17,12 @@ namespace ConceptHaus.Fighting.Game
             var s = screen.gameObject.AddComponent<VersusScreen>();
             s._seconds = Mathf.Max(0.1f, seconds);
             var sheet = UiKit.Sheet(screen);
-            // plain colour past the pictures on screens of another shape
+            // past the pictures, on wider screens, the street goes on in the fighter's colour
             UiKit.Shape(sheet, "Left Colour", MenuArt.ColorOf(left.name), -1000f, -500f, 1500f, 2080f);
             UiKit.Shape(sheet, "Right Colour", MenuArt.ColorOf(right.name), 1420f, -500f, 1500f, 2080f);
+            var street = MenuArt.Get("Street_Faint");
+            UiKit.Shape(sheet, "Left Street", StreetOf(left.name), -1920f, 0f, 1925f, 1080f, 0f, street);
+            UiKit.Shape(sheet, "Right Street", StreetOf(right.name), 1915f, 0f, 1925f, 1080f, 0f, street);
             Entrance.Slide(UiKit.Picture(sheet, MenuArt.Of("Versus", left.name, "_L"), 0f, 0f, 1080f), new Vector2(-1200f, 0f), 0f, 0.3f);
             Entrance.Slide(UiKit.Picture(sheet, MenuArt.Of("Versus", right.name, "_R"), 820f, 0f, 1080f), new Vector2(1200f, 0f), 0f, 0.3f);
             UiKit.Shape(sheet, "Cut Edge", MenuArt.Paper, 944f, 0f, 32f, 1080f, Lean);
@@ -43,6 +46,9 @@ namespace ConceptHaus.Fighting.Game
             s._bar.anchoredPosition = new Vector2(2524f, -39f);
             s.Update();
         }
+
+        /// <summary>The colour the versus pictures have at their outer edge.</summary>
+        static Color StreetOf(string fighter) => MenuArt.LooksLeft(fighter) ? new Color(0.86f, 0.22f, 0.11f) : new Color(0.14f, 0.36f, 0.94f);
 
         static void Name(Transform sheet, (string name, string player, string style) who, bool left)
         {
