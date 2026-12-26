@@ -57,6 +57,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         public float Life { get; set; }
         /// <summary>How much of the slam-in to play: 1 all of it, 0 none.</summary>
         public float Impact { get; set; } = 1f;
+        /// <summary>The slam-in never takes it over the left or right edge of the picture.</summary>
+        public bool StaysInside { get; set; }
 
         /// <summary>The point that stays where it is while the word slams in: 0 its middle, -1 its foot, so that it covers nothing below it.</summary>
         public float SlamFrom { get; set; }
@@ -285,7 +287,7 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         // ------------------------------------------------------------------ show
 
-        float Now => _clock ?? Time.time;
+        float Now => _clock ?? FightClock.Now;
 
         /// <summary>Pictures for review and tests: a fixed time instead of the game's.</summary>
         public void SetClock(float? seconds) => _clock = seconds;
@@ -316,6 +318,24 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         static float Step(float frames) => Mathf.Floor(frames / Hold + 0.01f) * Hold;
 
+        /// <summary>Works out which part of the picture the word covers, also before it is shown, and returns the height of its capitals.</summary>
+        public float Settle(float aspect)
+        {
+            float height = Height, wide = Size.x * height / aspect;
+            if (wide > MaxWidth) { height *= MaxWidth / wide; wide = MaxWidth; }
+            float high = Size.y * height;
+            Covers = new Rect(Place.x - Pivot * wide * 0.5f - wide * 0.5f, Place.y - high * 0.5f, wide, high);
+            return height;
+        }
+
+        /// <summary>The middle nearest to this one at which a word this wide is whole in the picture.</summary>
+        public static float Inside(float middle, float wide)
+        {
+            const float Edge = 0.01f;
+            float half = Mathf.Min(0.5f, wide * 0.5f + Edge);
+            return Mathf.Clamp(middle, half, 1f - half);
+        }
+
         /// <summary>Puts the word in the picture for this frame. Call after the camera has moved.</summary>
         public void Draw(Camera cam, float depth)
         {
@@ -326,15 +346,13 @@ namespace ConceptHaus.Fighting.View.Vfx
             if (gone >= 1f) { Cut(); return; }
 
             float tall = 2f * depth * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), aspect = cam.aspect;
-            float height = Height, wide = Size.x * height / aspect;
-            if (wide > MaxWidth) { height *= MaxWidth / wide; wide = MaxWidth; }
-            float high = Size.y * height;
-            var middle = new Vector2(Place.x - Pivot * wide * 0.5f, Place.y);
-            Covers = new Rect(middle.x - wide * 0.5f, middle.y - high * 0.5f, wide, high);
+            float height = Settle(aspect);
+            var middle = Covers.center;
 
             int drawing = Mathf.Min((int)(Step(age) / Hold), Slam.Length - 1);
             float slam = Mathf.Lerp(1f, Slam[drawing], Impact), size = height * tall * slam;
-            middle.y -= SlamFrom * (slam - 1f) * (high * 0.44f + height * 0.06f); // half the brush mark, which reaches as low as the letters
+            middle.y -= SlamFrom * (slam - 1f) * (Covers.height * 0.44f + height * 0.06f); // half the brush mark, which reaches as low as the letters
+            if (StaysInside) middle.x = Inside(middle.x, Covers.width * slam);
             var view = cam.transform;
             transform.SetPositionAndRotation(
                 view.position + view.forward * depth + view.right * ((middle.x - 0.5f) * tall * aspect) + view.up * ((middle.y - 0.5f) * tall),

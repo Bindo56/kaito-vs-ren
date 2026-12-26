@@ -10370,6 +10370,7 @@ MonoBehaviour:
   least: 0.95
   near: 0.5
   oneWay: 0
+  upOnly: 0
   fitted: 0
   lead: 0
   from: 14

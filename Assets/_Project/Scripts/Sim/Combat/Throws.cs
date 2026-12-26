@@ -99,11 +99,12 @@ namespace ConceptHaus.Fighting.Sim
         public const int SlamFrame = 6;
 
         /// <summary>The thrown body hits the floor: both hold still for a moment.</summary>
-        public static void Slam(ref FighterState victim, ref FighterState thrower, bool frozen, in RulesConfig c)
+        public static void Slam(ref FighterState victim, ref FighterState thrower, bool frozen, in RulesConfig c, ref SlowMotion slow, int throwerPlayer)
         {
             if (frozen || thrower.ActionId != ActionId.ThrowHold || victim.ActionFrame != SlamFrame) return;
             if (victim.ActionId != ActionId.Knockdown && victim.ActionId != ActionId.KO) return;
             victim.Hitstop = thrower.Hitstop = (byte)(victim.Health <= 0 ? c.PauseRoundEnd : c.PauseThrow);
+            if (victim.Health <= 0) slow.Begin(SlowKind.RoundEnd, throwerPlayer, -1, c.SlowRoundEndPercent, c.SlowRoundEndFrames, c.SlowEaseFrames);
         }
     }
 }

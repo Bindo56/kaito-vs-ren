@@ -51,6 +51,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         [Tooltip("How far out the ring runs, times the reach of the foot, and the least metres.")] public float wide = 1.12f, least = 0.95f;
         [Tooltip("Metres in front of the lane that the near side of the ring comes at most.")] public float near = 0.5f;
         [Tooltip("The limb draws only the strike, not its wind-up nor how it is drawn back.")] public bool oneWay;
+        [Tooltip("For a rising punch, also one that strikes several times: only the way up is drawn, and each time anew, or the paint would lie in loops.")] public bool upOnly;
         [Tooltip("The mesh is drawn out over the way there is, instead of being cut off where the way begins.")] public bool fitted;
         [Tooltip("Metres the trail runs on before the place where the limb began to draw.")] public float lead;
         [Tooltip("Frame from which the limb draws, on the effect's clock.")] public float from;
@@ -65,11 +66,22 @@ namespace ConceptHaus.Fighting.View.Vfx
         int _count;
         readonly Vector4[] _path = new Vector4[Points], _limb = new Vector4[Points];
         float _let, _clear, _length, _grown, _turned, _scale = 1f, _facing = 1f;
-        bool _open, _raised, _kick;
+        bool _open, _raised, _kick, _down;
+        Vector3 _lowest;
+        /// <summary>Metres a fist comes down before that counts, and that it goes up again before a new trail begins.</summary>
+        const float Down = 0.03f, UpAgain = 0.06f;
+        /// <summary>Metres of trail at the contact, less than nothing without one, and those the fist has gone since: a rising fist drags its wind-up in, which would lie across the way up.</summary>
+        float _before = -1f, _since;
+        /// <summary>Metres the end of the trail comes in for each that the fist goes on, and those it stays behind the contact.</summary>
+        const float DragIn = 2f, BehindContact = 0.2f;
+        /// <summary>How straight its way up becomes, and after how many metres.</summary>
+        const float Straight = 0.8f, StraightAfter = 0.2f;
+        /// <summary>Breadth of a rising trail that has hardly begun, against a full one.</summary>
+        const float Slimmest = 0.4f;
 
         /// <summary>Metres of trail there are to draw on.</summary>
         public float Length => _length;
-        public bool Drawing => _open;
+        public bool Drawing => _open && !_down;
         public Vector4[] Path => _path;
 
         /// <summary>
@@ -83,6 +95,8 @@ namespace ConceptHaus.Fighting.View.Vfx
             _count = 0;
             _let = _clear = _length = _grown = _turned = 0f;
             _raised = !level;
+            _down = false;
+            _before = -1f;
             _facing = facing < 0f ? -1f : 1f;
             _scale = scale * broad;
             _open = true;
@@ -100,7 +114,13 @@ namespace ConceptHaus.Fighting.View.Vfx
         }
 
         /// <summary>The limb has hit something: the paint makes room for the contact.</summary>
-        public void Contact() => _clear = clearFrames / Fps;
+        public void Contact()
+        {
+            _clear = clearFrames / Fps;
+            if (!upOnly) return;
+            _before = _length;
+            _since = 0f;
+        }
 
         /// <summary>
         /// One picture. <paramref name="frame"/> is the effect's own frame; <paramref name="opponent"/> the metres along the lane
@@ -155,12 +175,27 @@ namespace ConceptHaus.Fighting.View.Vfx
                 _way[0] = _way[_count - 1]; // that was the wind-up: the strike begins here
                 _count = 1;
             }
+            if (upOnly && _count > 0)
+            {
+                if (!_down && at.y < _way[_count - 1].y - Down) { _down = true; _lowest = at; }
+                if (_down)
+                {
+                    if (at.y < _lowest.y) _lowest = at;
+                    if (at.y < _lowest.y + UpAgain) return; // what it has drawn stays where it is
+                    _down = false;
+                    _way[0] = _lowest;
+                    _count = 1;
+                    _before = -1f;
+                }
+                else if (at.y < _way[_count - 1].y) return;
+            }
             if (_count == Remembered)
             {
                 Array.Copy(_way, 1, _way, 0, Remembered - 1);
                 _count--;
             }
             if (_count > 0) _turned += Mathf.DeltaAngle(Round(_way[_count - 1]), Round(at));
+            if (_count > 0) _since += Vector3.Distance(at, _way[_count - 1]);
             _way[_count++] = at;
         }
 
@@ -249,6 +284,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             }
             _length = put > 2 ? Mathf.Min((put - 1) * step + lead, reach) : 0f;
             if (level) _length = Mathf.Min(_length, _grown);
+            if (_before >= 0f) _length = Mathf.Min(_length, Mathf.Max(_since + BehindContact, _before - DragIn * _since));
             // past its beginning the way runs straight on
             Vector3 on = put > 1 ? (Vector3)(_path[put - 1] - _path[put - 2]) : Vector3.down * step;
             for (; put < Points; put++)
@@ -256,7 +292,23 @@ namespace ConceptHaus.Fighting.View.Vfx
                 Vector4 last = _path[put - 1];
                 _path[put] = new Vector4(last.x + on.x, last.y + on.y, last.z, last.w);
             }
+            Straighten();
             Smooth();
+        }
+
+        /// <summary>After the contact the fist goes up, but also back a little: the corner that makes would open the strands into a loop.</summary>
+        void Straighten()
+        {
+            if (_before < 0f || _length < Shortest) return;
+            int end = Mathf.Clamp(Mathf.RoundToInt(_length / step), 1, Points - 1);
+            float much = Straight * Mathf.SmoothStep(0f, 1f, _since / StraightAfter);
+            Vector4 head = _path[0], tail = _path[end];
+            for (int i = 1; i < Points; i++)
+            {
+                float t = i / (float)end;
+                _path[i].x = Mathf.Lerp(_path[i].x, head.x + (tail.x - head.x) * t, much);
+                _path[i].y = Mathf.Lerp(_path[i].y, head.y + (tail.y - head.y) * t, much);
+            }
         }
 
         /// <summary>Lifts a point of the foot's way to the height of the foot for a round kick, and to the leg for a straight one.</summary>
@@ -317,12 +369,14 @@ namespace ConceptHaus.Fighting.View.Vfx
             // the end of the trail burns up first, once the limb has let go
             float gap = _clear > 0f ? clearRoom / reach : 0f;
             float apart = ring > 0f || line > 0f ? reach / (Points - 1) : step; // the whole mesh is laid along a ring or a line
+            float across = _scale;
             if (fitted)
             {
+                if (upOnly) across *= Mathf.Clamp(shown, Slimmest, 1f); // the strands of a short trail lie closer, or gaps open between them
                 apart *= Mathf.Max(0.1f, 1f / Mathf.Max(0.01f, shown));
                 shown = _length >= Shortest ? 1f : 0f;
             }
-            foreach (var p in onPath) if (p != null) p.Along(_path, new Vector4(apart, _scale, _facing, upright ? 1f : 0f), Mathf.Clamp01(shown), gap);
+            foreach (var p in onPath) if (p != null) p.Along(_path, new Vector4(apart, across, _facing, upright ? 1f : 0f), Mathf.Clamp01(shown), gap);
             foreach (var p in onLimb) if (p != null) p.Along(_limb, new Vector4(step, 1f, _facing, 0f), 1f, _clear > 0f ? 0.3f : 0f);
         }
     }

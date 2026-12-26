@@ -87,6 +87,46 @@ namespace ConceptHaus.Fighting.Tests
             Assert.Greater(looked, 30);
         }
 
+        /// <summary>Furthest a planted foot may creep before it is lifted again, on the way up and while a crumple goes down, in metres.</summary>
+        const float MaxCreep = 0.05f, MaxCreepDown = 0.08f;
+
+        /// <summary>
+        /// On the way up the feet take steps: from the moment one is put down until it leaves the floor it stays where it is,
+        /// also on into the fighting stance.
+        /// </summary>
+        [Test]
+        public void PlantedFeetDoNotSlide([Values("Kaito", "Ren")] string fighter)
+        {
+            var bad = new List<string>();
+            int looked = 0;
+            foreach (var fall in Falls(fighter).GroupBy(p => p.Fall))
+                for (int foot = 0; foot < 2; foot++)
+                {
+                    float way = 0f;
+                    string last = "";
+                    bool down = false, falling = false;
+                    foreach (var p in fall.Append(default))
+                    {
+                        // Thrown, flying and bouncing bodies are carried by the blow, not by their feet.
+                        bool counts = p.Slid != null && !p.Airborne && p.Slid[foot] >= 0f && p.Action != ActionId.KO && p.Action != ActionId.Thrown;
+                        if (counts)
+                        {
+                            falling |= p.Action == ActionId.Crumple;
+                            if (down) way += p.Slid[foot];
+                            down = true;
+                            looked++;
+                            last = Where(p);
+                            continue;
+                        }
+                        if (way > (falling ? MaxCreepDown : MaxCreep)) bad.Add($"{last}: {(foot == 0 ? "left" : "right")} foot {way * 100f:0.0} cm since it was put down");
+                        way = 0f;
+                        down = falling = false;
+                    }
+                }
+            CollectionAssert.IsEmpty(bad);
+            Assert.Greater(looked, 500);
+        }
+
         [Test]
         public void SomebodyWhoIsOutLiesStill([Values("Kaito", "Ren")] string fighter)
         {

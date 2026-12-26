@@ -75,6 +75,10 @@ MonoBehaviour:
     prefab: {fileID: 6756756003577425251, guid: 5186179550efb8142b48be50a4bd128a, type: 3}
   - id: Kaito_SpearKick
     prefab: {fileID: 2988968052205563392, guid: 1e7a6e98ac7979549902f57544d91dbc, type: 3}
+  - id: Ren_SuperHit
+    prefab: {fileID: 4997877646482797697, guid: 63e9f6e799aed2049afc6c15485da616, type: 3}
+  - id: Kaito_SuperHit
+    prefab: {fileID: 1495847827686808441, guid: e877dc31cf1cdb045be7faa8a870e50d, type: 3}
   - id: Kaito_HeavenlyFist
     prefab: {fileID: 267548620139963366, guid: 263e496218d583c4493209a9c7af2224, type: 3}
   - id: Kaito_StormFocus

@@ -15,7 +15,7 @@ namespace ConceptHaus.Fighting.Tests
 
         const string Impacts = VfxIds.HitLight + "," + VfxIds.HitMedium + "," + VfxIds.HitHeavy + "," + VfxIds.HitCounter + "," + VfxIds.HitPunish + "," + VfxIds.DriveRushHit + "," + VfxIds.Block + ","
             + VfxIds.KaitoKiHit + "," + VfxIds.KaitoKiBlock + "," + VfxIds.RenFlameHit + "," + VfxIds.RenFlameBlock + "," + VfxIds.DriveParryHit + "," + VfxIds.KoBurst + "," + VfxIds.DustKnockdown + ","
-            + VfxIds.DriveImpactSplash + "," + VfxIds.DriveImpactPunish + "," + VfxIds.DriveImpactBlock;
+            + VfxIds.DriveImpactSplash + "," + VfxIds.DriveImpactPunish + "," + VfxIds.DriveImpactBlock + "," + VfxIds.KaitoSuperHit + "," + VfxIds.RenSuperHit;
         static IEnumerable<string> EveryImpact => Impacts.Split(',');
 
         /// <summary>Every length a pause has in the rules, and some more.</summary>

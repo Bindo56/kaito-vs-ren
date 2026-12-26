@@ -5535,8 +5535,8 @@ MonoBehaviour:
   shed:
   - {fileID: 5914338199524463284}
   step: 0.075
-  reach: 1.7
-  broad: 1
+  reach: 1.35
+  broad: 0.68
   upright: 0
   behind: 0.42
   behindFrom: 0.4
@@ -5552,7 +5552,8 @@ MonoBehaviour:
   least: 0.95
   near: 0.5
   oneWay: 0
-  fitted: 0
+  upOnly: 1
+  fitted: 1
   lead: 0.35
   from: 16
   to: 29

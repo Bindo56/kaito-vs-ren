@@ -365,7 +365,7 @@ namespace ConceptHaus.Fighting.Tests
                 var input = h.P1Dir(i % 9 + 1, i % 7 == 0 ? InputBits.MP : InputBits.None);
                 h.Step(input);
                 h.Events.Clear();
-                Simulation.Step(ref plain, input, default, h.Data, h.Events);
+                do Simulation.Step(ref plain, input, default, h.Data, h.Events); while (plain.Slow.Held);
                 Assert.AreEqual(GameState.Hash(ref h.State), GameState.Hash(ref plain), "the sim never reads it");
             }
         }

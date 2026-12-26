@@ -6,10 +6,13 @@ import math
 
 from pose_lib import merged
 from clips_basic import STANCE
+from footsteps import HEEL, down, flat, hand_down, steps, tipped
 
 FLOOR_FRAMES = 72  # RulesConfig.KnockdownFrames
 
-LEAD, REAR = STANCE["leg_L"]["ankle"], STANCE["leg_R"]["ankle"]
+# Where the feet of the idle stance are on the fighters. Their arms weigh more than those of this rig, which shifts a standing
+# body a little in Unity; the clips here keep their feet on the spot, so they have to end on the shifted ones.
+LEAD, REAR = (0.033, -0.307, 0.0), (-0.082, 0.234, 0.0)
 # a hand that carries weight lies flat, by the share claw_mix gives
 PALMS = dict(claw_L=(0.08, 0.12, 0.08), claw_R=(0.08, 0.12, 0.08), spread_L=10, spread_R=10)
 FLOORED = merged(STANCE, balance=0, fist_L=0.25, fist_R=0.1, upperchest=(2, 0, 0))
@@ -23,7 +26,7 @@ ON_BACK = merged(FLOORED, hips=(0.0, 0.42, -0.73), hips_rot=(-80, 0, -5), spine=
 # over on to the rear side: the forearm is down, the lead foot is planted, the lead arm swings across and carries the body round
 SIDE = merged(ON_BACK, hips=(-0.03, 0.42, -0.715), hips_rot=(-72, -38, -8), spine=(14, 0, 0), chest=(12, 0, 0), neck=(10, 0, 0), head=(12, 0, 6),
               arm_L=dict(reach=(0.02, 0.50, 0.46), elbow=(1, 0.4, 0.6), hand=(-0.3, -0.9, 0.0), knuckles=(-0.3, 0, 1)),
-              arm_R=dict(reach=(-0.36, 0.74, 0.10), elbow=(-0.5, 1, -0.2), hand=(-0.95, -0.2, -0.22), knuckles=(0.3, -0.95, 0.0)),
+              arm_R=dict(reach=(-0.36, 0.74, 0.10), elbow=(-0.5, 1, -0.2), hand=(-0.6, -0.75, -0.28), knuckles=(0.78, -0.6, 0.0)),
               leg_L=dict(ankle=LEAD, pole=(0.2, -0.5, 1.0), foot=STANCE["leg_L"]["foot"], pitch=0),
               leg_R=dict(ankle=(-0.10, -0.02, 0.0), pole=(-0.8, -0.6, 0.5), foot=(-0.8, -0.6), pitch=0), fist_R=0.1, claw_mix_R=1.0)
 # up on the straight rear arm, still sitting
@@ -46,7 +49,7 @@ RISE = merged(SQUAT, hips=(0.0, 0.07, -0.29), hips_rot=(4, 0, -26), spine=(18, 0
               arm_L=dict(reach=(0.19, -0.40, 0.86), elbow=(0.5, 0.4, -1), hand=(-0.05, -0.8, 0.3), knuckles=(0.1, 0.5, 1)),
               arm_R=dict(reach=(-0.18, -0.24, 0.84), elbow=(-0.6, 0.4, -1), hand=(0.05, -0.8, 0.3), knuckles=(-0.1, 0.5, 1)),
               leg_L=dict(pole=(0.4, -1, 0.0)), leg_R=dict(ankle=REAR, pole=(-0.5, -1, 0.0), pitch=0), fist_L=0.9, fist_R=0.9)
-UP = merged(STANCE, balance=0)
+UP = merged(STANCE, balance=0, leg_L=dict(ankle=LEAD), leg_R=dict(ankle=REAR))
 SUNK = merged(UP, hips=(0.0, 0.035, -0.135), spine=(8, 0, -4))
 
 # sat up straight over the rear hand, without rolling to the side
@@ -56,8 +59,8 @@ SIT = merged(PROP, hips=(0.0, 0.42, -0.74), hips_rot=(-46, -6, -8), spine=(20, 0
 
 # ---------------------------------------------------------------- on the front, after folding up on the knees
 ON_FRONT = merged(FLOORED, hips=(0.0, 0.26, -0.725), hips_rot=(87, 0, 0), spine=(0, 0, 0), chest=(0, 0, 0), upperchest=(0, 0, 0), neck=(4, 0, 10), head=(2, 0, 40),
-                  arm_L=dict(reach=(0.38, -0.36, 0.06), elbow=(1, 0.6, 0.1), hand=(0.1, -1, -0.05), knuckles=(-1, 0, 0)),
-                  arm_R=dict(reach=(-0.38, -0.30, 0.06), elbow=(-1, 0.6, 0.1), hand=(-0.1, -1, -0.1), knuckles=(1, 0, 0)),
+                  arm_L=dict(reach=(0.34, -0.38, 0.07), elbow=(1, 0.6, 0.1), hand=(0.1, -1, -0.05), knuckles=(-1, 0, 0)),
+                  arm_R=dict(reach=(-0.34, -0.34, 0.07), elbow=(-1, 0.6, 0.1), hand=(-0.1, -1, -0.1), knuckles=(1, 0, 0)),
                   leg_L=dict(ankle=(0.02, 0.975, 0.11), pole=(0.3, -0.3, -1.0), foot=(0.2, -1.0), pitch=-50, toe=1.0),
                   leg_R=dict(ankle=(-0.04, 0.975, 0.11), pole=(-0.3, -0.3, -1.0), foot=(-0.2, -1.0), pitch=-50, toe=1.0), fist_L=0.1, fist_R=0.1, claw_mix_L=1.0, claw_mix_R=1.0)
 # on hands and knees, hips up
@@ -140,34 +143,70 @@ def picked_up(keys, limb, start, end, height, drop=0.0, curl=0.0):
     for f, pose in keys:
         if start < f < end:
             x, y, z = pose[limb][part]
-            up = math.sin(math.pi * (f - start) / (end - start)) ** (1.2 if curl else 2)
+            t = (f - start) / (end - start)
+            up = math.sin(math.pi * t) ** (1.2 if curl else 2)
+            loose = math.sin(math.pi * t / 0.9) ** 1.2 if curl and t < 0.9 else 0.0  # flat again before it touches
             moved = {part: (x, y, z + height * up)}
             if drop:
                 hx, hy, hz = pose[limb]["hand"]
-                moved["hand"] = (hx, hy, hz - drop * up)
+                moved["hand"] = (hx, hy, hz - drop * loose)
             pose = {**pose, limb: {**pose[limb], **moved}}
             if curl:
                 fist = "fist_" + limb[-1]
-                pose[fist] = pose.get(fist, 0.0) + curl * math.sqrt(up)
+                pose[fist] = pose.get(fist, 0.0) + curl * math.sqrt(loose)
                 claw = "claw_mix_" + limb[-1]  # not a planted palm any more: the wrist keeps to the forearm
-                pose[claw] = pose.get(claw, 1.0) * (1.0 - 0.8 * math.sqrt(up))
+                pose[claw] = pose.get(claw, 1.0) * (1.0 - 0.8 * math.sqrt(loose))
         out.append((f, pose))
     return out
 
 
+LEAD_DOWN, REAR_DOWN = flat(UP["leg_L"]), flat(UP["leg_R"])
+REAR_TIPPED = tipped(REAR_DOWN, -25)  # on the ball of the foot, the heel still up
+TUCKED = flat(SIDE["leg_R"])  # the rear foot drawn in beside the hips, the knee out
+
+
+ON_FINGERS = (-0.55, 0.12, -0.83)  # the rear hand before it lets go: the wrist up over the fingers
+
+
+def lead_foot(keys, lies, lifts, lands):
+    """Lies on its heel, is drawn up through the air and put down where it stands to the end."""
+    return steps(keys, "leg_L", [down(lies, lifts, ON_BACK["leg_L"], point=HEEL), down(lands, FLOOR_FRAMES, LEAD_DOWN)], 0.08)
+
+
+def rear_foot(keys, lies, in_, under, stands):
+    """Two steps: drawn in beside the hips, then under them; in_ and under are (lifts, lands), stands is when its heel is down."""
+    return steps(keys, "leg_R", [down(lies, in_[0], ON_BACK["leg_R"], point=HEEL), down(in_[1], under[0], TUCKED),
+                                 down(under[1], stands, REAR_TIPPED, REAR_DOWN), down(stands, FLOOR_FRAMES, REAR_DOWN)], 0.08)
+
+
 def over_the_side(lies):
-    keys = glide(on_the_back(lies, 22) + [(38, SIDE), (45, PROP), (52, LIFT), (58, SQUAT), (64, RISE), (FLOOR_FRAMES, UP)])
-    return picked_up(picked_up(keys, "arm_R", 22, 41, 0.12, 0.14, 0.3), "leg_R", 45, 52, 0.05)
+    """The weight comes on to the forearm first, so the hand lies along it, with the fingers to the front."""
+    keys = glide(on_the_back(lies, 22) + [(38, SIDE), (45, merged(PROP, arm_R={k: SIDE["arm_R"][k] for k in ("hand", "knuckles")})), (52, LIFT), (58, SQUAT), (64, RISE), (FLOOR_FRAMES, UP)])
+    keys = hand_down(picked_up(keys, "arm_R", 21, 40, 0.14, 0.14, 0.3), "arm_R", 40, 46, 52, SIDE["arm_R"], (-0.5, 0.1, -0.86))
+    keys = picked_up(keys, "arm_L", 21, 36, 0.10, 0.0, 0.05)
+    return rear_foot(lead_foot(keys, lies, 23, 32), lies, (27, 37), (45, 53), 64)
 
 
 def over_the_hand(lies):
     keys = glide(on_the_back(lies, 19) + [(37, SIT), (45, PROP), (51, LIFT), (57, SQUAT), (63, RISE), (69, SUNK), (FLOOR_FRAMES, UP)])
-    return picked_up(picked_up(keys, "arm_R", 21, 40, 0.10, 0.2, 0.3), "leg_R", 44, 51, 0.05)
+    keys = hand_down(picked_up(keys, "arm_R", 19, 39, 0.13, 0.22, 0.3), "arm_R", 39, 45, 51, PROP["arm_R"], ON_FINGERS)
+    keys = picked_up(keys, "arm_L", 19, 34, 0.10, 0.0, 0.05)
+    return rear_foot(lead_foot(keys, lies, 22, 31), lies, (31, 41), (44, 52), 63)
+
+
+# spots of the feet on the front and on hands and knees: up on the toes
+TOES_L, TOES_R = ON_FRONT["leg_L"], ON_FRONT["leg_R"]
+KNELT_R = ALL_FOURS["leg_R"]
+PALM_L, PALM_R = ON_FRONT["arm_L"], ON_FRONT["arm_R"]
 
 
 def off_the_front(lies):
+    """The rear knee is drawn up under the hips, then the lead foot comes through between the hands, then the rear one follows."""
     keys = glide([(lies, ON_FRONT), (26, ON_FRONT), (33, ARCHED), (40, ALL_FOURS), (46, STEP), (51, PUSH), (57, SQUAT), (64, RISE), (FLOOR_FRAMES, UP)])
-    return picked_up(keys, "leg_L", 40, 51, 0.07)
+    keys = steps(keys, "leg_R", [down(lies, 27, TOES_R), down(36, 45, KNELT_R), down(53, 64, REAR_TIPPED, REAR_DOWN), down(64, FLOOR_FRAMES, REAR_DOWN)], (0.12, 0.08))
+    keys = hand_down(keys, "arm_L", lies, 40, 47, PALM_L, (0.15, -0.6, -0.8))
+    keys = hand_down(keys, "arm_R", lies, 44, 52, PALM_R, (-0.15, -0.6, -0.8))
+    return steps(keys, "leg_L", [down(lies, 27, TOES_L), down(27, 33, TOES_L, tipped(TOES_L, -65)), down(44, FLOOR_FRAMES, LEAD_DOWN)], 0.14)
 
 
 # ---------------------------------------------------------------- sat against the wall
@@ -184,8 +223,16 @@ PRESS = merged(GATHER, hips=(0.0, 0.11, -0.55), hips_rot=(10, 0, -22), spine=(22
                leg_R=dict(ankle=(REAR[0], REAR[1] - 0.08, 0.05), pole=(-0.7, -1, 0.1), foot=STANCE["leg_R"]["foot"], pitch=-20, toe=1.0), claw_mix_L=0.0)
 
 
+SPREAD = flat(SEATED["leg_R"])  # the rear leg stretched out to the front
+
+
 def off_the_wall(sits):
-    return glide([(sits, SEATED), (25, SEATED), (34, GATHER), (44, PRESS), (53, SQUAT), (61, RISE), (68, SUNK), (FLOOR_FRAMES, UP)])
+    keys = glide([(sits, SEATED), (25, SEATED), (34, GATHER), (44, PRESS), (53, SQUAT), (61, RISE), (68, SUNK), (FLOOR_FRAMES, UP)])
+    keys = steps(keys, "leg_L", [down(sits, FLOOR_FRAMES, LEAD_DOWN)])
+    keys = hand_down(keys, "arm_L", sits, 26, 34, SEATED["arm_L"], (0.35, -0.35, -0.87))
+    keys = hand_down(keys, "arm_R", sits, 27, 36, SEATED["arm_R"], (-0.35, -0.35, -0.87))
+    return steps(keys, "leg_R", [down(sits, 26, SPREAD), down(35, 37, flat(GATHER["leg_R"])), down(45, 61, REAR_TIPPED, REAR_DOWN),
+                                 down(61, FLOOR_FRAMES, REAR_DOWN)], 0.08)
 
 
 # ---------------------------------------------------------------- turning round on the way up, to an opponent behind the head
@@ -249,6 +296,17 @@ OTHER_RISE = flipped(RISE)
 STEPPED = merged(swung(merged(SQUAT, hips=(0.03, -0.02, -0.40)), -118), leg_R=OTHER_RISE["leg_R"], leg_L=dict(ankle=step("L", 0.0, -0.34, 0.08), pitch=-10))
 
 
+UNDER = flat(PIVOT["leg_R"], ankle=step("R", -0.06, 0.17))
+
+
 def turning_round(lies):
+    """The rear foot is drawn in under the hips and steps past the lead one, which turns on its ball and then steps round itself."""
     keys = glide(on_the_back(lies, 17) + [(35, SIT), (42, PROP), (48, PIVOT), (54, TURNED), (60, STEPPED), (66, OTHER_RISE), (FLOOR_FRAMES, OTHER_UP)])
-    return picked_up(picked_up(keys, "arm_R", 18, 36, 0.10, 0.2, 0.3), "leg_R", 42, 48, 0.05)
+    keys = hand_down(picked_up(keys, "arm_R", 17, 36, 0.12, 0.2, 0.3), "arm_R", 36, 42, 49, PROP["arm_R"], ON_FINGERS)
+    keys = picked_up(keys, "arm_L", 17, 32, 0.10, 0.0, 0.05)
+    over = flat(OTHER_RISE["leg_R"])
+    keys = steps(keys, "leg_R", [down(lies, 30, ON_BACK["leg_R"], point=HEEL), down(40, 46, UNDER, tipped(UNDER, -20)),
+                                 down(55, 62, tipped(over, -15), over), down(62, FLOOR_FRAMES, over)], (0.08, 0.13))
+    return steps(keys, "leg_L", [down(lies, 19, ON_BACK["leg_L"], point=HEEL), down(28, 46, LEAD_DOWN),
+                                 down(46, 56, LEAD_DOWN, {**TURNED["leg_L"], "pitch": -15, "toe": 1.0}),
+                                 down(64, FLOOR_FRAMES, OTHER_RISE["leg_L"], OTHER_UP["leg_L"])], 0.08)

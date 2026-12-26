@@ -276,6 +276,19 @@ namespace ConceptHaus.Fighting.Tests
             finally { Object.DestroyImmediate(root); }
         }
 
+        [TestCase(0.95f, 0.2f)]
+        [TestCase(0.03f, 0.16f)]
+        [TestCase(0.5f, 0.2f)]
+        [TestCase(0.9f, 1.4f)]
+        public void ANumberThatSlamsIn_IsWholeInThePicture(float middle, float wide)
+        {
+            float at = PaintWord.Inside(middle, wide);
+            if (wide >= 1f) { Assert.AreEqual(0.5f, at, 1e-4f); return; }
+            Assert.GreaterOrEqual(at - wide * 0.5f, 0f);
+            Assert.LessOrEqual(at + wide * 0.5f, 1f);
+            if (middle - wide * 0.5f > 0.02f && middle + wide * 0.5f < 0.98f) Assert.AreEqual(middle, at, 1e-4f);
+        }
+
         [Test]
         public void ChangingAWord_AllocatesNothing()
         {

@@ -23,6 +23,7 @@ namespace ConceptHaus.Fighting.Sim
             s.P1.Super = super1;
             s.P2.Super = super2;
             s.Projectiles = default;
+            s.Slow = default;
             s.Round.Round++;
             s.Round.Phase = RoundPhase.Ready;
             s.Round.PhaseFrame = 0;

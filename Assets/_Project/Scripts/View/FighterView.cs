@@ -49,6 +49,20 @@ namespace ConceptHaus.Fighting.View
 
         void OnDestroy() => _animator?.Dispose();
 
+        PoseBlend _blend;
+
+        /// <summary>Slow motion: the pose just drawn is a new frame of the fight.</summary>
+        public void RememberFrame()
+        {
+            if (_animator == null) return;
+            (_blend ??= new PoseBlend(transform, model.transform)).Remember();
+        }
+
+        /// <summary>Slow motion: shows the fighter on the way from the frame before (0) to the newest one (1).</summary>
+        public void ShowBetween(float between) => _blend?.Show(between);
+
+        public void ForgetFrames() => _blend?.Forget();
+
         SpringBoneChain _ropes; // belt and headband tails: they stop with the body when a hit lands
 
         /// <summary>
@@ -61,6 +75,7 @@ namespace ConceptHaus.Fighting.View
             _animator = null;
             if (model != null) Destroy(model.gameObject);
             model = null;
+            _blend = null;
             _ropes = null;
             animations = set;
             transform.localScale = _baseScale == Vector3.zero ? Vector3.one : _baseScale;
@@ -278,6 +293,26 @@ namespace ConceptHaus.Fighting.View
             transform.localScale = PoseScale(_baseScale, false); // solved unmirrored, like the contact
             BodyClearance.KeepArmsOutside(model);
             transform.localScale = scale;
+        }
+
+        static readonly HumanBodyBones[] Outermost =
+        {
+            HumanBodyBones.Head, HumanBodyBones.Hips, HumanBodyBones.LeftHand, HumanBodyBones.RightHand, HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot,
+        };
+
+        /// <summary>From where to where on X this body reaches while it falls, lies or gets up; null otherwise.</summary>
+        public Vector2? DownedReach(in FighterState f)
+        {
+            var id = f.ActionId;
+            if (_animator == null || id != ActionId.Knockdown && id != ActionId.KO && id != ActionId.WallSplat && id != ActionId.AirHit) return null;
+            float min = float.MaxValue, max = float.MinValue;
+            foreach (var part in Outermost)
+            {
+                float x = model.GetBoneTransform(part).position.x;
+                min = Mathf.Min(min, x);
+                max = Mathf.Max(max, x);
+            }
+            return new Vector2(min, max);
         }
 
         FloorContact _floor;

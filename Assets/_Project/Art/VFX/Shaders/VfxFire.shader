@@ -35,6 +35,7 @@ Shader "ConceptHaus/VFX/Fire"
         [HideInInspector] _Erode ("Erode", Float) = 0
         [HideInInspector] _Boil ("Boil", Float) = 0
         [HideInInspector] _Age ("Age", Float) = 0
+        [HideInInspector] _Steps ("Drawings per second of the flow", Float) = 20
         [HideInInspector] _InkOnly ("Ink only", Float) = 0
         [HideInInspector] _Pin ("Point it hangs on (world xyz), on (w)", Vector) = (0, 0, 0, 0)
     }
@@ -49,7 +50,7 @@ Shader "ConceptHaus/VFX/Fire"
         half4 _ColorA, _ColorB, _ColorC, _Ink, _White;
         float4 _Tile, _Pin;
         half _Cool, _Heat, _Round, _Brush, _Hairs, _Relief, _Hatch, _Dry, _Bright;
-        float _Flow, _Outline, _Head, _Tail, _Erode, _Boil, _Age, _InkOnly, _AlongPath;
+        float _Flow, _Outline, _Head, _Tail, _Erode, _Boil, _Age, _Steps, _InkOnly, _AlongPath;
     CBUFFER_END
 
     #include "VfxPath.hlsl"
@@ -71,7 +72,7 @@ Shader "ConceptHaus/VFX/Fire"
     {
         Varyings o;
         float3 n = TransformObjectToWorldNormal(v.normalOS);
-        float2 uv = float2(v.uv0.x - floor(_Age * 20) / 20 * _Flow, v.uv0.y) * _Tile.xy + v.uv2.x * float2(0.37, 0.21);
+        float2 uv = float2(v.uv0.x - floor(_Age * _Steps) / _Steps * _Flow, v.uv0.y) * _Tile.xy + v.uv2.x * float2(0.37, 0.21);
         float3 w = TransformObjectToWorld(v.positionOS.xyz);
         #ifdef _ALONG_PATH
         w = v.positionOS.xyz; n = v.normalOS;
@@ -79,7 +80,7 @@ Shader "ConceptHaus/VFX/Fire"
         #endif
         // the pen presses harder in some places
         w += n * grow * (0.55 + 0.9 * frac(sin(dot(floor(v.uv0 * 14), float2(12.99, 78.23))) * 43758.5));
-        if (_Pin.w > 0.5) w.xy += (_Pin.xy - _WorldSpaceCameraPos.xy) * (w.z - _Pin.z) / max(0.5, _Pin.z - _WorldSpaceCameraPos.z); // see VfxPaint.shader
+        if (_Pin.w > 0.5) Hang(_Pin.xyz, w, n);
         o.positionCS = TransformWorldToHClip(w);
         o.posWS = w;
         o.normalWS = n;

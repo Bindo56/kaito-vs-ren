@@ -255,6 +255,21 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(C.KnockdownFrames, down, "with the whole time to get up");
         }
 
+        /// <summary>The hit itself pushes the attacker off the wall, however close it was, so nobody gets up inside the other.</summary>
+        [Test]
+        public void WallSplat_LeavesRoomToGetUp([Values(-1, 1)] int wall, [Values(60, 70, 100, 130)] int cm)
+        {
+            int corner = wall * (C.StageHalfWidth - C.StandPushHalfWidth);
+            _sim.Place(corner - wall * Units.Cm(cm), corner);
+            _sim.P1.Facing = (sbyte)wall;
+            _sim.P2.Facing = (sbyte)-wall;
+            Play(28, i => i == 0 ? P1(5, InputBits.HP | InputBits.HK) : P1(5));
+            Assert.AreEqual(ActionId.WallSplat, _sim.P2.ActionId);
+            _sim.StepUntil(s => s.P2.ActionId.IsNeutral(), C.WallSplatFrames + C.KnockdownFrames + 80);
+            Assert.GreaterOrEqual(Units.Abs(_sim.P2.X - _sim.P1.X), C.WallSplatRoom - Units.Cm(5));
+            Assert.LessOrEqual(Units.Abs(_sim.P2.X - _sim.P1.X), Units.Cm(130));
+        }
+
         [Test]
         public void DriveImpact_Midscreen_KnocksDown()
         {

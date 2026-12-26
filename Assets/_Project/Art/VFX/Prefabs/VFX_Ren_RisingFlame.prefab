@@ -552,7 +552,8 @@ MonoBehaviour:
   least: 0.95
   near: 0.5
   oneWay: 0
-  fitted: 0
+  upOnly: 1
+  fitted: 1
   lead: 0.35
   from: 16
   to: 29

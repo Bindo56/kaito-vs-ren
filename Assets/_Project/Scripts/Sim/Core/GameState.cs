@@ -14,6 +14,8 @@ namespace ConceptHaus.Fighting.Sim
         public uint Rng;
         /// <summary>Frames left of a super freeze: nothing moves, inputs are still recorded.</summary>
         public byte SuperFreeze;
+        /// <summary>The slow motion after a special hit, a super or the last blow of a round.</summary>
+        public SlowMotion Slow;
 
         /// <summary>A new match, starting in the Ready phase of round 1.</summary>
         public static GameState Create(RulesTable rules, uint seed = 1)
@@ -45,6 +47,7 @@ namespace ConceptHaus.Fighting.Sim
             h.Add(s.Frame);
             h.Add(s.Rng);
             h.Add(s.SuperFreeze);
+            s.Slow.Hash(ref h);
             s.Round.Hash(ref h);
             s.P1.Hash(ref h);
             s.P2.Hash(ref h);
