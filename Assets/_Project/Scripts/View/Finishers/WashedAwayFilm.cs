@@ -58,6 +58,8 @@ namespace ConceptHaus.Fighting.View
         public override Vector2[] Knocks => _knocks;
         public override bool LeavesColour => true;
 
+        public override float LoserHeave(float t) => t * Fps < ColourEnd ? Rise(t * Fps, Hit, ColourEnd - 10, 1f, 0.15f) : Rise(t * Fps, HangsEnd, WalkEnd - 6, 0.15f, 0f);
+
         public override Look LoserLook(float t)
         {
             float f = t * Fps;

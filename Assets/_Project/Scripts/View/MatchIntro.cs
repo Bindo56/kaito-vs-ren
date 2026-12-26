@@ -58,6 +58,8 @@ namespace ConceptHaus.Fighting.View
             /// <summary>Frames in which the last pose gives way to this one (0: a cut), and the frames that this one is on.</summary>
             public int Flow;
             public float Since;
+            /// <summary>How deep the fighter breathes on top of it (0 to 1), and the clock of the breath in seconds.</summary>
+            public float Heave, Clock;
         }
 
         /// <summary>One end of a camera move: where it stands, what it looks at, its lens (vertical field of view) and tilt, in degrees.</summary>

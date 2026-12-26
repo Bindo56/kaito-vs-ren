@@ -154,6 +154,9 @@ namespace ConceptHaus.Fighting.View
         public virtual bool LeavesColour => false;
         /// <summary>Blows that the camera feels: second and strength.</summary>
         public virtual Vector2[] Knocks => System.Array.Empty<Vector2>();
+        /// <summary>How deep they breathe: the winner calm, the loser with the last air there is. A body that has turned into something has none.</summary>
+        public virtual float WinnerHeave(float t) => 0.45f;
+        public abstract float LoserHeave(float t);
         public virtual Look WinnerLook(float t) => default;
         public abstract Look LoserLook(float t);
         /// <summary>The clock of the pieces: they start slowly.</summary>
@@ -186,6 +189,8 @@ namespace ConceptHaus.Fighting.View
             p.Feet = Vector3.Lerp(part.From, part.To, part.Moves > 0 ? Smooth(into * Fps / part.Moves) : share);
             p.Flow = part.Flow;
             p.Since = into * Fps;
+            p.Heave = winner ? WinnerHeave(t) : LoserHeave(t);
+            p.Clock = winner ? t * FighterAnimator.WinnerPace : t;
             p.Yaw = part.Yaw;
             p.Mirrored = part.Mirrored != mirror;
             p.Take = 100 + i;

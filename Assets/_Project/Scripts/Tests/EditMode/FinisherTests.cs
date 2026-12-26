@@ -93,6 +93,55 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(FighterAnimationSet.Keys.Dazed, FighterAnimator.KeyFor(_h.P2, _h.Data.P2));
         }
 
+        [TestCase("Kaito")]
+        [TestCase("Ren")]
+        public void TheBeatenOneFightsForAir_AndTheBreathIsInTheSet(string fighter)
+        {
+            var set = AssetDatabase.LoadAssetAtPath<FighterAnimationSet>(AnimationSetGenerator.PathFor(fighter));
+            Assert.IsNotNull(set.heaving, "the deep breath");
+            Assert.AreEqual(BreathingClip.HeaveFrames / 60f, set.heaving.length, 1e-3f);
+            float Heave(ActionId action, int frame, HitZone zone = HitZone.None) =>
+                FighterAnimator.HeaveFor(new FighterState { Action = (short)action, ActionFrame = (short)frame, HitZone = zone });
+            Assert.AreEqual(0f, Heave(ActionId.Dazed, 1));
+            Assert.AreEqual(1f, Heave(ActionId.Dazed, RoundLogic.KneelFrames));
+            Assert.That(Heave(ActionId.KO, 60, HitZone.Slumped), Is.GreaterThan(0f).And.LessThan(0.5f), "out cold, but alive");
+            Assert.AreEqual(0f, Heave(ActionId.Stand, 60));
+            Assert.AreEqual(0f, Heave(ActionId.KO, 60));
+        }
+
+        [Test]
+        public void TheWinnerIsOutOfBreath_OnlyAfterTheFight()
+        {
+            float Winded(RoundPhase phase, int player, int frame, float posed = 0f, ActionId action = ActionId.Stand) =>
+                FighterAnimator.WindedFor(new RoundState { Phase = phase, PhaseFrame = (short)frame, LastWinner = 1 }, player,
+                    new FighterState { Action = (short)action, ActionFrame = (short)frame }, posed);
+            Assert.AreEqual(0f, Winded(RoundPhase.Fight, 1, 100), "a fight is on");
+            Assert.AreEqual(0f, Winded(RoundPhase.Finish, 2, 100), "the loser has a breath of their own");
+            Assert.AreEqual(0f, Winded(RoundPhase.KO, 1, 100, 0f, ActionId.Hitstun));
+            for (int i = 1; i < 60; i++)
+                Assert.Less(Mathf.Abs(Winded(RoundPhase.KO, 1, i) - Winded(RoundPhase.KO, 1, i - 1)), 0.05f, "it comes on softly");
+            Assert.AreEqual(Winded(RoundPhase.KO, 1, 100), Winded(RoundPhase.Finish, 1, 1), 1e-4f, "and runs on from one phase to the next");
+            Assert.AreEqual(FighterAnimator.PosedHeave, Winded(RoundPhase.MatchOver, 1, 9, 5f), 1e-4f, "calm in the victory pose");
+        }
+
+        [TestCase(FinisherId.WashedAway)]
+        [TestCase(FinisherId.FrozenSolid)]
+        [TestCase(FinisherId.BurntPage)]
+        public void InTheFilm_BothBreathe_UntilTheLoserIsAThing(FinisherId id)
+        {
+            var film = FinisherFilm.Of(id);
+            Assert.AreEqual(1f, film.LoserHeave(0f), 1e-4f);
+            float was = 1f;
+            for (float t = 0f; t < film.BreakAt; t += 1f / 60f)
+            {
+                float now = film.LoserHeave(t);
+                Assert.Less(Mathf.Abs(now - was), 0.1f, $"{t:0.00} s: the breath fades, it is not cut off");
+                Assert.Greater(film.WinnerHeave(t), 0f);
+                if (t >= film.StillAt) Assert.AreEqual(0f, now, 1e-4f, "what breaks stands still");
+                was = now;
+            }
+        }
+
         /// <summary>
         /// From the last blow to the knee and on: the legs give way out of the hit, he is never back in his stance in between, and apart from
         /// the blow itself no part of the body jumps from one frame to the next.

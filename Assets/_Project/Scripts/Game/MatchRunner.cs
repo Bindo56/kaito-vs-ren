@@ -787,7 +787,11 @@ namespace ConceptHaus.Fighting.Game
             if (InIntro && _intro.Fighter(_introElapsed, player, out var p, IntroP2First))
                 view.RenderStaged(p);
             else
+            {
+                bool posed = PosingWinner == player;
+                view.Breathe(InIntro ? 0f : FighterAnimator.WindedFor(State.Round, player, f, posed ? PoseSeconds() : 0f), State.Frame);
                 view.Render(f, table, _rules.Config, PoseKey(player), PoseSeconds());
+            }
         }
 
         string PoseKey(int player)

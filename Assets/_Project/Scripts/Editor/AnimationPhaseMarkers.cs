@@ -307,6 +307,18 @@ namespace ConceptHaus.Fighting.Editor
             return clip;
         }
 
+        /// <summary>The deep breath at the end of a match (<see cref="BreathingClip.BuildHeave"/>).</summary>
+        public static AnimationClip GetOrCreateHeavingClip()
+        {
+            const string path = BreathingFolder + "/Heaving.anim";
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+            if (clip != null) return clip;
+            Directory.CreateDirectory(BreathingFolder);
+            clip = BreathingClip.BuildHeave();
+            AssetDatabase.CreateAsset(clip, path);
+            return clip;
+        }
+
         public const int BreathingFrames = BreathingClip.Frames;
 
         public static AnimationClip BuildBreathingClip() => BreathingClip.Build();

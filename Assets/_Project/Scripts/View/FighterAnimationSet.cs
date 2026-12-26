@@ -177,6 +177,8 @@ namespace ConceptHaus.Fighting.View
 
         [Tooltip("Optional additive breathing loop (chest, upper chest and neck only), layered over walk, long recoveries and held poses.")]
         public AnimationClip breathing;
+        [Tooltip("Optional additive loop of a deep breath: chest, shoulders, arms and head. For the end of a match, when both are out of breath.")]
+        public AnimationClip heaving;
 
         [Tooltip("Optional additive flinches (spine, chest, neck and head), played when a fighter already in hit or block stun is hit again. Alternated left and right.")]
         public AnimationClip[] rehitJolts = new AnimationClip[0];

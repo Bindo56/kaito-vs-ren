@@ -1596,6 +1596,7 @@ MonoBehaviour:
     holdStrike: 0
     landing: 
   breathing: {fileID: 7400000, guid: 104c45d7312f8fb4d839a5ee45535e36, type: 2}
+  heaving: {fileID: 7400000, guid: b769ea4dbae2f5547a1c9e3c227c898d, type: 2}
   rehitJolts:
   - {fileID: 7400000, guid: 311a30626dc55824c9f3957b90fa43bd, type: 2}
   - {fileID: 7400000, guid: f197af1dbf6170f499a84017e1d5dd52, type: 2}

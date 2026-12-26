@@ -69,6 +69,11 @@ namespace ConceptHaus.Fighting.View
         readonly Vector2[] _knocks = { new Vector2(Blow / Fps, 1.2f), new Vector2(Contact / Fps, 0.6f), new Vector2(Shatter / Fps, 1.5f) };
         public override Vector2[] Knocks => _knocks;
 
+        // colder and colder, and then not even breath
+        public override float LoserHeave(float t) => Rise(t * Fps, CaughtEnd - 10, ClimbEnd - 28, 1f, 0f);
+        // the great breath before the blow is his own
+        public override float WinnerHeave(float t) => t * Fps < 122 ? 0.1f : 0.45f;
+
         public override Look LoserLook(float t)
         {
             float f = t * Fps;

@@ -119,12 +119,26 @@ namespace ConceptHaus.Fighting.View
         public void Render(in FighterState f, CharacterTable character, in RulesConfig rules) =>
             Render(f, character, rules, null, 0f);
 
+        float _winded, _windedClock;
+
+        /// <summary>How out of breath the fighter is after the fight (<see cref="FighterAnimator.WindedFor"/>), and the sim frame of it.</summary>
+        public void Breathe(float depth, int frame)
+        {
+            _winded = depth;
+            _windedClock = frame / (float)Simulation.TicksPerSecond * FighterAnimator.WinnerPace;
+        }
+
         /// <summary>
         /// As <see cref="Render(in FighterState, CharacterTable, in RulesConfig)"/>, but posed from the clip for
         /// <paramref name="poseKey"/> at <paramref name="poseSeconds"/> when the set has one (intros, win poses).
         /// </summary>
         public void Render(in FighterState f, CharacterTable character, in RulesConfig rules, string poseKey, float poseSeconds)
         {
+            if (_animator != null)
+            {
+                _animator.Winded = _winded;
+                _animator.WindedClock = _windedClock;
+            }
             _still = SimSpace.ToWorld(f.X, f.Y);
             _shake = HitstopShake(f, hitstopShake);
             Vector3 feet = _still + _shake;
@@ -194,6 +208,7 @@ namespace ConceptHaus.Fighting.View
         /// <summary>As above, at a moment of a match entrance, with the face that goes with it. Tails and cords start from rest where the fighter is put somewhere else.</summary>
         public void RenderStaged(in MatchIntro.Placement p)
         {
+            _animator?.Heave(p.Heave, p.Clock);
             RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds, p.Mirrored, p.Flow > 0 ? p.Flow : -1, p.Since);
             SetFace(p.Lids, p.Smile);
             if (p.Take == _take) return;

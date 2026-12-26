@@ -87,6 +87,12 @@ def _aim(r_inherited, target, twist=0.0):
     return r
 
 
+def _give(d, length):
+    """A limp arm never locks straight: from 86 % of its length on it gives way more and more, and about 25 degrees stay in the elbow."""
+    near, far = 0.86 * length, 0.975 * length
+    return d if d <= near else near + (far - near) * (1.0 - math.exp(-(d - near) / (far - near)))
+
+
 class Poser:
     def __init__(self, rig):
         self.rig = rig
@@ -369,7 +375,7 @@ class Poser:
                 bent = self._knuckle_line(s, want, spec.get("knuckles")) if want is not None else None
                 for _ in range(1 if want is None or fist <= 0.0 else 6):
                     d_vec = goal - sh
-                    d = min(d_vec.length, (l1 + l2) * 0.9995)
+                    d = min(_give(d_vec.length, l1 + l2) if spec.get("give") else d_vec.length, (l1 + l2) * 0.9995)
                     u = d_vec.normalized()
                     v = (pole - u * pole.dot(u)).normalized()
                     x = (l1 * l1 - l2 * l2 + d * d) / (2 * d)

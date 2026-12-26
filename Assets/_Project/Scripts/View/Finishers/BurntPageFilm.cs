@@ -72,6 +72,8 @@ namespace ConceptHaus.Fighting.View
         };
         public override Vector2[] Knocks => _knocks;
 
+        public override float LoserHeave(float t) => t >= CoalEnd / Fps ? 0f : Rise(t * Fps, TwoEnd + Kick, ThreeEnd - 8, 1f, 0f);
+
         public override Look LoserLook(float t)
         {
             float f = t * Fps;

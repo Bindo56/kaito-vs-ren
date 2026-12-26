@@ -42,7 +42,7 @@ namespace ConceptHaus.Fighting.View
         PlayableGraph _graph;
         AnimationMixerPlayable _mixer;
         AnimationLayerMixerPlayable _layers;
-        AnimationClipPlayable _breath;
+        AnimationClipPlayable _breath, _heave;
         readonly AnimationClipPlayable[] _jolts = new AnimationClipPlayable[2];
         int _joltSide = -1;   // flinch on screen: 0 or 1, -1 none
         int _blockRehits;     // alternates block flinches, which have no hit count
@@ -116,7 +116,7 @@ namespace ConceptHaus.Fighting.View
             _graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
 
             _mixer = AnimationMixerPlayable.Create(_graph, 2);
-            _layers = AnimationLayerMixerPlayable.Create(_graph, 4);
+            _layers = AnimationLayerMixerPlayable.Create(_graph, 5);
             _graph.Connect(_mixer, 0, _layers, 0);
             _layers.SetInputWeight(0, 1f);
             _layers.SetLayerAdditive(1, true);
@@ -128,6 +128,15 @@ namespace ConceptHaus.Fighting.View
                 _graph.Connect(_breath, 0, _layers, 1);
             }
             _layers.SetInputWeight(1, 0f);
+            _layers.SetLayerAdditive(HeaveLayer, true);
+            _layers.SetLayerMaskFromAvatarMask(HeaveLayer, TrunkAndArmsMask);
+            if (set != null && set.heaving != null)
+            {
+                _heave = AnimationClipPlayable.Create(_graph, set.heaving);
+                _heave.SetApplyFootIK(false);
+                _graph.Connect(_heave, 0, _layers, HeaveLayer);
+            }
+            _layers.SetInputWeight(HeaveLayer, 0f);
             var jolts = set != null && set.rehitJolts != null ? set.rehitJolts : new AnimationClip[0];
             for (int i = 0; i < 2; i++)
             {
@@ -150,7 +159,21 @@ namespace ConceptHaus.Fighting.View
             if (_graph.IsValid()) _graph.Destroy();
         }
 
-        static AvatarMask _upperBody;
+        const int HeaveLayer = 4;
+        static AvatarMask _upperBody, _trunkAndArms;
+
+        /// <summary>The same with both arms: a deep breath lifts the shoulders, and what hangs from them.</summary>
+        static AvatarMask TrunkAndArmsMask
+        {
+            get
+            {
+                if (_trunkAndArms != null) return _trunkAndArms;
+                _trunkAndArms = new AvatarMask { name = "Trunk And Arms Additive", hideFlags = HideFlags.HideAndDontSave };
+                for (var part = AvatarMaskBodyPart.Root; part < AvatarMaskBodyPart.LastBodyPart; part++)
+                    _trunkAndArms.SetHumanoidBodyPartActive(part, part == AvatarMaskBodyPart.Body || part == AvatarMaskBodyPart.Head || part == AvatarMaskBodyPart.LeftArm || part == AvatarMaskBodyPart.RightArm);
+                return _trunkAndArms;
+            }
+        }
 
         /// <summary>
         /// Spine, chest, neck and head only. A humanoid is placed by its centre of mass, so an additive bend of the
@@ -223,6 +246,9 @@ namespace ConceptHaus.Fighting.View
             ShowRehit(f.ActionFrame);
 
             float breath = Blending ? BreathFor(f, character) : 0f;
+            if (!Blending) Heave(0f, 0f);
+            else if (Winded > 0f && HeaveFor(f) <= 0f) Heave(Winded, WindedClock);
+            else Heave(HeaveFor(f), (f.ActionFrame - 1) / (float)Simulation.TicksPerSecond);
             float weight = Blending ? BlendWeightAt(frame, BlendFrames) : 1f;
             double time = ClipTime(entry, f, character, rules, Blending);
             if (frame != f.ActionFrame) time = (frame - 1) / (double)Simulation.TicksPerSecond % Mathf.Max(entry.clip.length, 1f / 60f);
@@ -294,6 +320,7 @@ namespace ConceptHaus.Fighting.View
             time = entry.loop ? time % length : System.Math.Min(time, length - 1e-4);
             _joltSide = -1;
             ShowRehit(0);
+            if (Winded > 0f) Heave(Blending ? Winded : 0f, WindedClock);
             Show(key, entry, time, weight, 0f, 0, on);
 
             _lastAction = PoseAction;
@@ -302,6 +329,55 @@ namespace ConceptHaus.Fighting.View
             _lastCategory = BlendCategory.Pose;
             return true;
         }
+
+        /// <summary>
+        /// How deep the fighter breathes (0 to 1) in the next pose, on top of whatever the body does, and the clock of it in seconds. The
+        /// clock runs on from one clip to the next, so that a breath is never cut off.
+        /// </summary>
+        public void Heave(float depth, float clock)
+        {
+            HeaveWeight = depth;
+            if (!_heave.IsValid()) return;
+            _layers.SetInputWeight(HeaveLayer, depth);
+            _heave.SetTime(Mathf.Max(0f, clock) % Mathf.Max(_set.heaving.length, 1f / 60f));
+        }
+
+        /// <summary>
+        /// How out of breath the winner is, 0 to 1, and the clock of it in seconds. Set by the match, because the fighter alone does not know
+        /// that the fight is over.
+        /// </summary>
+        public float Winded { get; set; }
+        public float WindedClock { get; set; }
+
+        /// <summary>
+        /// How deep the winner breathes: it comes on as soon as they stand still after the last blow, stays through the wait for a finisher, and
+        /// calms down in the victory pose.
+        /// </summary>
+        public static float WindedFor(in RoundState round, int player, in FighterState f, float posedFor)
+        {
+            if (round.LastWinner != player && round.MatchWinner != player) return 0f;
+            bool over = round.Phase == RoundPhase.KO || round.Phase == RoundPhase.Finish || round.Phase == RoundPhase.MatchOver;
+            if (!over || f.Airborne || !f.ActionId.IsNeutral()) return 0f;
+            float on = round.Phase == RoundPhase.KO ? FlowWeight(Mathf.Min(f.ActionFrame, round.PhaseFrame) / 40f) : 1f;
+            return on * Mathf.Lerp(WinnerHeave, PosedHeave, FlowWeight(posedFor / 1.5f));
+        }
+
+        public const float WinnerHeave = 0.75f, PosedHeave = 0.35f;
+        /// <summary>The winner breathes slower than the loser.</summary>
+        public const float WinnerPace = 0.62f;
+
+        /// <summary>How deep the breath of the picture is, 0 to 1.</summary>
+        public float HeaveWeight { get; private set; }
+
+        /// <summary>The beaten fighter fights for air as soon as the legs give way, and goes on breathing on the floor.</summary>
+        public static float HeaveFor(in FighterState f)
+        {
+            if (f.ActionId == ActionId.Dazed) return FlowWeight((f.ActionFrame - 8) / 34f);
+            if (f.ActionId == ActionId.KO && f.HitZone == HitZone.Slumped) return Mathf.Lerp(1f, FloorHeave, FlowWeight(f.ActionFrame / 26f));
+            return 0f;
+        }
+
+        const float FloorHeave = 0.35f;
 
         /// <summary>Not a sim action: marks the last thing shown as a staged pose.</summary>
         const short PoseAction = -1;
@@ -561,6 +637,8 @@ namespace ConceptHaus.Fighting.View
                     return WalkBreath;
                 case ActionId.Knockdown:
                     return RecoveryBreath;
+                case ActionId.KO when f.HitZone != HitZone.Slumped: // out cold, not dead (a slumped one has the deep breath)
+                    return RecoveryBreath * FlowWeight((f.ActionFrame - 60) / 40f);
                 default:
                     return 0f;
             }
