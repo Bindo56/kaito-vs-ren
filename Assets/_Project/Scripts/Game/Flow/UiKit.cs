@@ -14,7 +14,7 @@ namespace ConceptHaus.Fighting.Game
     {
         public static readonly Color Ink = new Color(0.95f, 0.95f, 0.97f);
         public static readonly Color Accent = new Color(1f, 0.78f, 0.2f);
-        public static readonly Color Shade = new Color(0.04f, 0.05f, 0.08f, 0.82f);
+        public static readonly Color Shade = new Color(0.04f, 0.05f, 0.08f, 0.93f);
 
         static Font _font;
         public static Font Font => _font != null ? _font : (_font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));

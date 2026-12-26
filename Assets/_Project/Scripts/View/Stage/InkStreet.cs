@@ -53,7 +53,7 @@ namespace ConceptHaus.Fighting.View.Stage
         /// <summary>Seconds after which the birds sit again and the next hard hit may send them up.</summary>
         public const float Quiet = 13.5f;
         const float LineSeconds = 0.32f, FarClip = 320f;
-        const int Splats = 28;
+        const int Splats = 18;
         const float OutSeconds = 0.10f, DrySeconds = 0.7f;
 
         static readonly int TimeId = Shader.PropertyToID("_InkTime"), GustId = Shader.PropertyToID("_InkGust"), RattleId = Shader.PropertyToID("_InkRattle"),
@@ -152,7 +152,7 @@ namespace ConceptHaus.Fighting.View.Stage
                 if (Eye != null) _linesAt = Eye.WorldToViewportPoint(at);
             }
             if (blocked || strength < paintHit) return;
-            int count = strength >= hardHit ? 3 : 1;
+            int count = strength >= hardHit ? 2 : 1;
             for (int i = 0; i < count; i++)
             {
                 float far = i * Random.Range(0.45f, 0.8f) + Random.Range(0.1f, 0.5f);

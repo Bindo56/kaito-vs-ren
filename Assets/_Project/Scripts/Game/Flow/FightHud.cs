@@ -235,7 +235,7 @@ namespace ConceptHaus.Fighting.Game
             _barTop = Box(_intro, "Letterbox Top", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(4000f, 120f), Color.black);
             _barBottom = Box(_intro, "Letterbox Bottom", new Vector2(0.5f, 0f), Vector2.zero, new Vector2(4000f, 120f), Color.black);
 
-            _introCard = Box(_intro, "Profile Card", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(760f, 420f), new Color(0.03f, 0.03f, 0.05f, 0.88f));
+            _introCard = Box(_intro, "Profile Card", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(760f, 420f), new Color(0.03f, 0.03f, 0.05f, 0.95f));
             _introHeader = CardText(_introCard, 30, UiKit.Accent, 0.84f, 1f);
             _introName = CardText(_introCard, 110, UiKit.Ink, 0.5f, 0.86f);
             _introTag = CardText(_introCard, 30, UiKit.Ink, 0.4f, 0.52f);
