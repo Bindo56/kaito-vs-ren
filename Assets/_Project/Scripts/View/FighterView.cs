@@ -294,6 +294,24 @@ namespace ConceptHaus.Fighting.View
             return new Vector2(min, max);
         }
 
+        /// <summary>Fills in the outer points of the head as drawn, with the hair, and then both shoulders. False without a model that has them.</summary>
+        public bool HeadAndShoulders(System.Collections.Generic.List<Vector3> points)
+        {
+            points.Clear();
+            if (model == null || animations == null || animations.skin == null || !model.isHuman) return false;
+            foreach (var p in animations.skin)
+            {
+                if (p.bone != HumanBodyBones.Head) continue;
+                Vector3 at = Vector3.zero;
+                foreach (var hold in p.holds) at += model.GetBoneTransform(hold.bone).TransformPoint(hold.at) * hold.share;
+                points.Add(at);
+            }
+            if (points.Count == 0) return false;
+            points.Add(model.GetBoneTransform(HumanBodyBones.LeftUpperArm).position);
+            points.Add(model.GetBoneTransform(HumanBodyBones.RightUpperArm).position);
+            return true;
+        }
+
         FloorContact _floor;
 
         /// <summary>Keeps a fighter on top of the floor: the feet of one who stands, all of one who falls, lies, kneels or gets up.</summary>

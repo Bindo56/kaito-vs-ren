@@ -43,19 +43,19 @@ namespace ConceptHaus.Fighting.View
             new HitShot("Kaito", "SA3",   ShotMoment.WindUp,    10f,  -10f,  2.60f,  34f,   4f,   -4f,  3f, -0.40f,           0,  10, 0.06f),
             new HitShot("Kaito", "SA3",   ShotMoment.Contact,  -32f,   -5f,  2.90f,  36f,  -5f,    8f,  0f, -0.25f,           0,  12),
             new HitShot("Kaito", "SA3",   ShotMoment.Last,      27f,  -15f,  3.10f,  41f,   7f,   -9f,  5f,  0.60f,           0,  16),
-            new HitShot("Kaito", "CA", ShotMoment.WindUp, 14f, -14f, 2.3f, 32f, 5f, -8f, 6f, -0.4f, 0, 10, 0.06f),
+            new HitShot("Kaito", "CA", ShotMoment.WindUp, 11f, -11f, 3.0f, 32f, 5f, -7f, 6f, -0.15f, 0, 10, 0.1f),
             new HitShot("Kaito", "CA", ShotMoment.Contact, -34f, -4f, 2.6f, 36f, -7f, 10f, 0f, -0.25f, 0, 12),
             new HitShot("Kaito", "CA", ShotMoment.Last, 25f, -18f, 2.9f, 42f, 9f, -12f, 8f, 0.8f, 0, 18),
             new HitShot("Kaito", "SA1", ShotMoment.WindUp, 16f, -6f, 2.5f, 34f, 3f, -8f, 2f, -0.4f, 0, 8, 0.02f),
             new HitShot("Kaito", "SA1", ShotMoment.Contact, -22f, 4f, 5.2f, 36f, -4f, 6f, 0f, -0.3f, 0, 14),
             new HitShot("Kaito", "SA1", ShotMoment.Last, 24f, -10f, 3.6f, 40f, 6f, -8f, 3f, 0.4f, 0, 16),
-            new HitShot("Ren", "SA1", ShotMoment.WindUp, -14f, -9f, 2.5f, 34f, -4f, 6f, 3f, -0.35f, 0, 10, 0.04f),
+            new HitShot("Ren", "SA1", ShotMoment.WindUp, -12f, -5f, 2.6f, 34f, -4f, 2f, 3f, -0.1f, 0, 10, 0.05f),
             new HitShot("Ren", "SA1", ShotMoment.Contact, 26f, -6f, 3.0f, 37f, 5f, -8f, 0f, -0.2f, 0, 12),
             new HitShot("Ren", "SA1", ShotMoment.Last, -27f, -14f, 3.2f, 42f, -7f, 9f, 4f, 0.5f, 0, 16),
-            new HitShot("Ren", "SA3", ShotMoment.WindUp, 12f, -12f, 2.5f, 34f, -4f, -6f, 4f, -0.4f, 0, 10, 0.05f),
+            new HitShot("Ren", "SA3", ShotMoment.WindUp, 18f, -10f, 2.8f, 34f, -4f, -4f, 4f, -0.1f, 0, 10, 0.08f),
             new HitShot("Ren", "SA3", ShotMoment.Contact, -30f, -3f, 2.9f, 36f, 6f, 8f, -2f, -0.25f, 0, 12),
             new HitShot("Ren", "SA3", ShotMoment.Last, 26f, -16f, 3.1f, 42f, 6f, -9f, 5f, 0.6f, 0, 16),
-            new HitShot("Ren", "CA", ShotMoment.WindUp, -16f, -14f, 2.3f, 32f, -5f, 8f, 6f, -0.4f, 0, 10, 0.06f),
+            new HitShot("Ren", "CA", ShotMoment.WindUp, -16f, -11f, 2.6f, 34f, -5f, 1f, 6f, -0.1f, 0, 10, 0.1f),
             new HitShot("Ren", "CA", ShotMoment.Contact, 30f, -5f, 2.6f, 36f, 7f, -10f, 0f, -0.2f, 0, 12),
             new HitShot("Ren", "CA", ShotMoment.Last, -25f, -18f, 2.9f, 42f, -9f, 12f, 8f, 0.8f, 0, 18),
             new HitShot(null,    "623",   ShotMoment.Contact,   24f,  -11f,  3.70f,  38f,   5f,   -6f, -4f, -0.25f,           7,  12),
@@ -161,6 +161,8 @@ namespace ConceptHaus.Fighting.View
         int _shot = -1, _player;
         float _time, _weight, _side;
         Vector3 _contact, _victimAt;
+        ShotFit _fit;
+        readonly System.Collections.Generic.List<Vector3> _opponent = new System.Collections.Generic.List<Vector3>();
         bool _touched, _ends;
         /// <summary>In the shot that ends a round the fighters are lower in the picture, clear of the K.O. sign, in metres.</summary>
         const float UnderTheSign = 0.42f;
@@ -192,13 +194,19 @@ namespace ConceptHaus.Fighting.View
                     _time = 0f;
                     _touched = false;
                     _ends = s.Slow.Active && s.Slow.Kind == SlowKind.RoundEnd;
-                    _contact = Middle(HitShots.Table[_shot].Moment == ShotMoment.WindUp ? attacker : victim);
+                    bool windUp = HitShots.Table[_shot].Moment == ShotMoment.WindUp;
+                    _contact = windUp ? Middle(attacker, 0.62f) : Middle(victim);
                     _victimAt = Middle(victim);
                     _side = SideFor(HitShots.Table[_shot], (r.Player == 0 ? s.P1 : s.P2).Facing, _contact.x, cam.Walls);
+                    _fit = windUp && victim.HeadAndShoulders(_opponent)
+                        ? ShotFit.For(HitShots.Table[_shot], _contact, _side, (r.Player == 0 ? s.P1 : s.P2).Facing, _opponent, cam.Aspect) : default;
                 }
-                if (HitShots.Table[_shot].Moment == ShotMoment.WindUp) { _contact = Middle(attacker, 0.62f); _victimAt = Middle(victim); }
-                else if (attacker.ContactPoint is Vector3 at) { _contact = at; _victimAt = Middle(victim); _touched = true; }
-                else if (!_touched) { _contact = Middle(victim); _victimAt = _contact; }
+                // a wind-up keeps the aim of its first picture: the attacker dips and lunges in it, and the opponent does not slide out
+                if (HitShots.Table[_shot].Moment != ShotMoment.WindUp)
+                {
+                    if (attacker.ContactPoint is Vector3 at) { _contact = at; _victimAt = Middle(victim); _touched = true; }
+                    else if (!_touched) { _contact = Middle(victim); _victimAt = _contact; }
+                }
                 _weight = r.Weight;
             }
             else if (_shot >= 0)
@@ -212,7 +220,7 @@ namespace ConceptHaus.Fighting.View
             Vector3 middle = _contact;
             if (HitShots.Table[_shot].Moment != ShotMoment.WindUp) middle += (Middle(hit) - _victimAt) * Along;
             if (_ends) middle.y = Mathf.Max(middle.y, LowestEnd) + UnderTheSign;
-            Place(HitShots.Table[_shot], middle, _side, _time / MoveSeconds, out var eye, out var turn, out float lens);
+            Place(HitShots.Table[_shot], middle, _side, _time / MoveSeconds, out var eye, out var turn, out float lens, _fit);
             cam.SetShot(eye, turn, lens, ask.HasValue ? _weight : HitShots.Smooth(_weight));
         }
 
@@ -225,12 +233,13 @@ namespace ConceptHaus.Fighting.View
         }
 
         /// <summary>Where the camera stands for a shot, <paramref name="along"/> (0 to 1) of the way through its move.</summary>
-        public static void Place(in HitShot shot, Vector3 middle, float side, float along, out Vector3 eye, out Quaternion turn, out float lens)
+        public static void Place(in HitShot shot, Vector3 middle, float side, float along, out Vector3 eye, out Quaternion turn, out float lens, in ShotFit fit = default)
         {
             float k = 1f - (1f - Mathf.Clamp01(along)) * (1f - Mathf.Clamp01(along));
             var angle = Quaternion.Euler(shot.Pitch + shot.PitchMove * k, -(shot.Yaw + shot.YawMove * k) * side, 0f);
-            middle.y += shot.Up;
-            eye = middle + angle * Vector3.back * (shot.Distance + shot.DistanceMove * k);
+            middle.x += fit.Aside;
+            middle.y += shot.Up + fit.Rise;
+            eye = middle + angle * Vector3.back * (shot.Distance + shot.DistanceMove * k + fit.Back);
             eye.y = Mathf.Max(eye.y, LowestEye);
             turn = Quaternion.LookRotation(middle - eye) * Quaternion.Euler(0f, 0f, shot.Roll * side);
             lens = shot.Lens;
