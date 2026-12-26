@@ -238,9 +238,14 @@ namespace ConceptHaus.Fighting.Game
         async void Run(string title, Func<Task> call, Action done, Action back, Action cancelled = null)
         {
             int operation = ++_operation;
-            var s = Open(title);
+            void Cancel()
+            {
+                _operation++;
+                (cancelled ?? back)();
+            }
+            var s = Open(title, Cancel);
             UiKit.Label(s, title + "...", 60, UiKit.Accent);
-            UiKit.Select(UiKit.Button(s, "CANCEL", () => { _operation++; (cancelled ?? back)(); }));
+            UiKit.Select(UiKit.Button(s, "CANCEL", Cancel));
 
             string error = null;
             var previous = _last;
@@ -289,11 +294,17 @@ namespace ConceptHaus.Fighting.Game
 
         // ------------------------------------------------------------------ screens
 
-        RectTransform Open(string name) => _flow.Open("Online " + name, GameFlow.Screen.Online);
+        /// <param name="back">Where Esc and B lead. None in a room: leaving it takes the button.</param>
+        RectTransform Open(string name, Action back = null)
+        {
+            var s = _flow.Open("Online " + name, GameFlow.Screen.Online);
+            _flow.BackLeadsTo(back);
+            return s;
+        }
 
         void ShowError(string message, Action back)
         {
-            var s = Open("Error");
+            var s = Open("Error", back);
             UiKit.Label(s, "ONLINE", 72, UiKit.Accent);
             UiKit.Label(s, message, 34, UiKit.Ink, 1400f, 100f);
             UiKit.Select(UiKit.Button(s, "BACK", back));
@@ -301,7 +312,7 @@ namespace ConceptHaus.Fighting.Game
 
         void ShowMenu()
         {
-            var s = Open("Menu");
+            var s = Open("Menu", _flow.ShowTitle);
             UiKit.Label(s, "ONLINE", 72, UiKit.Accent);
             UiKit.Label(s, "YOUR NAME", 26, UiKit.Ink);
             UiKit.Input(s, _playerName, LobbyText.MaxNameLength, SetPlayerName);
@@ -323,7 +334,7 @@ namespace ConceptHaus.Fighting.Game
         {
             string fallback = LobbyText.CleanName(_playerName + "'s room", "Room");
             string roomName = fallback;
-            var s = Open("Create");
+            var s = Open("Create", ShowMenu);
             UiKit.Label(s, "CREATE ROOM", 72, UiKit.Accent);
             UiKit.Label(s, "ROOM NAME", 26, UiKit.Ink);
             UiKit.Input(s, roomName, LobbyText.MaxNameLength, t => roomName = LobbyText.CleanName(t, fallback));
@@ -344,7 +355,7 @@ namespace ConceptHaus.Fighting.Game
 
         void ShowRooms(IReadOnlyList<LobbyInfo> rooms)
         {
-            var s = Open("Rooms");
+            var s = Open("Rooms", ShowMenu);
             UiKit.Label(s, "OPEN ROOMS", 72, UiKit.Accent);
             if (rooms.Count == 0) UiKit.Label(s, "Nobody is waiting right now. Create a room and it will show up here.", 30, UiKit.Ink);
             Button first = null;
@@ -364,7 +375,7 @@ namespace ConceptHaus.Fighting.Game
         void ShowCode()
         {
             string code = "";
-            var s = Open("Code");
+            var s = Open("Code", ShowMenu);
             UiKit.Label(s, "JOIN BY CODE", 72, UiKit.Accent);
             UiKit.Label(s, "Ask the other player for the code shown in their room.", 28, UiKit.Ink);
             var input = UiKit.Input(s, "", 12, t => code = LobbyText.CleanCode(t));

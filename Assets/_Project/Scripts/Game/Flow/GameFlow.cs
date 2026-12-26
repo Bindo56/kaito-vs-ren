@@ -4,6 +4,7 @@ using ConceptHaus.Fighting.Sim;
 using ConceptHaus.Fighting.View;
 using ConceptHaus.Fighting.View.Vfx;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
@@ -33,6 +34,7 @@ namespace ConceptHaus.Fighting.Game
         TrainingPanel _training;
         OnlineMenu _online;
         System.Action _back; // what Esc or B does on the open screen, if anything
+        bool _typing;        // in a text box, which those only leave
         bool _drawn;         // the slot machine has given both players a fighter
 
         public Screen Current { get; private set; }
@@ -66,9 +68,15 @@ namespace ConceptHaus.Fighting.Game
                     if (PausePressed()) Resume();
                     break;
                 default:
-                    if (_back != null && BackPressed()) _back();
+                    if (_back != null && !_typing && BackPressed()) _back();
                     break;
             }
+        }
+
+        void LateUpdate()
+        {
+            var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            _typing = selected != null && selected.TryGetComponent(out InputField field) && field.isFocused;
         }
 
         /// <summary>The winner's pose and name are seen for at least this long.</summary>
@@ -115,6 +123,9 @@ namespace ConceptHaus.Fighting.Game
             ShowTrainingPanel(screen == Screen.Fight || screen == Screen.Paused);
             return _current;
         }
+
+        /// <summary>What Esc or B does on the screen that was just opened.</summary>
+        internal void BackLeadsTo(System.Action back) => _back = back;
 
         /// <summary>A line of text over the fight. The caller destroys it.</summary>
         internal Text Notice(string message)
@@ -340,7 +351,7 @@ namespace ConceptHaus.Fighting.Game
             var r = runner.State.Round;
             string winner = r.MatchWinner == 1 ? NameOf(_setup.P1Character) : r.MatchWinner == 2 ? NameOf(_setup.P2Character) : null;
             var s = Open("Results", Screen.Results, 0.7f);
-            UiKit.Label(s, winner != null ? winner.ToUpperInvariant() + " WINS" : "DRAW", 100, UiKit.Accent);
+            UiKit.Label(s, "MATCH OVER", 80, UiKit.Accent); // the winner's name is painted beside them
             if (winner != null && r.MatchWinner == 2 && _setup.P2IsCpu) UiKit.Label(s, $"CPU level {_setup.CpuLevel}", 32, UiKit.Ink);
             UiKit.Label(s, $"Rounds  {r.P1Wins} - {r.P2Wins}", 40, UiKit.Ink);
             if (online)
