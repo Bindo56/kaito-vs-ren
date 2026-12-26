@@ -88,7 +88,7 @@ namespace ConceptHaus.Fighting.View
             {
                 for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue; // the frame count starts over
                 if (vfx != null) CutPaint();
-                if (InkStreet.Current != null) InkStreet.Current.Clean();
+                if (InkStreet.Current != null) InkStreet.Current.Clean(true); // a new round begins under paint, so nobody sees it go
                 if (Cine != null && _state.State.Round.Phase == RoundPhase.Ready) Cine.Reveal(0.45f); // the fighters step back to their places under paint
                 _before[0] = _before[1] = default;
             }
