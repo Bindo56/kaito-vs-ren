@@ -41,17 +41,17 @@ namespace ConceptHaus.Fighting.Tests
                     views[i].Model.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 }
                 int looked = 0;
-                for (float t = 0f; t < MatchIntro.BumpTime; t += 1f / 30f)
+                for (float t = 0f; t < WalkInIntro.BumpTime; t += 1f / 30f)
                 {
-                    var shot = MatchIntro.ShotAt(t, !kaitoLeft);
+                    var shot = MatchIntro.First.ShotAt(t, !kaitoLeft);
                     if (shot != MatchIntro.Shot.P1Close && shot != MatchIntro.Shot.P2Close) continue;
                     int player = shot == MatchIntro.Shot.P1Close ? 1 : 2;
-                    MatchIntro.Fighter(t, player, out var p, !kaitoLeft);
+                    MatchIntro.First.Fighter(t, player, out var p, !kaitoLeft);
                     views[player - 1].RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds, player == 1);
-                    MatchIntro.Camera(t, !kaitoLeft, out var from, out var turn, out float lens);
+                    MatchIntro.First.Camera(t, !kaitoLeft, out var from, out var turn, out float lens);
                     eye.fieldOfView = lens;
                     eye.transform.SetPositionAndRotation(from, turn);
-                    show.Invoke(hud, new object[] { player == 1, MatchIntro.ShotProgress(t) });
+                    show.Invoke(hud, new object[] { player == 1, MatchIntro.First.ShotProgress(t) });
 
                     // in the canvas's own units, from the middle of the picture
                     float outer = 960f + card.anchoredPosition.x * (player == 1 ? 1f : -1f);

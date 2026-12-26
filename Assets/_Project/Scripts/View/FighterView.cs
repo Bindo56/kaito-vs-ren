@@ -189,6 +189,27 @@ namespace ConceptHaus.Fighting.View
             transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, yaw, 0f));
         }
 
+        int _take;
+
+        /// <summary>As above, at a moment of a match entrance, with the face that goes with it. Tails and cords start from rest where the fighter is put somewhere else.</summary>
+        public void RenderStaged(in MatchIntro.Placement p)
+        {
+            RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds, p.Mirrored);
+            SetFace(p.Lids, p.Smile);
+            if (p.Take == _take) return;
+            _take = p.Take;
+            var ropes = model != null ? model.GetComponentInChildren<SpringBoneChain>() : null;
+            if (ropes == null || !ropes.isActiveAndEnabled) return;
+            ropes.ResetRopes();
+            for (int i = 0; i < 30; i++) ropes.Advance(1f / 30f); // hanging, not stiff, in the first picture
+        }
+
+        /// <summary>Closes the lids (0 open, 1 closed) and grins (0 to 1). The face is at rest with both at 0.</summary>
+        public void SetFace(float lids, float smile)
+        {
+            if (model != null && model.TryGetComponent(out Outfit.ModularOutfit outfit)) outfit.SetFace(lids, smile);
+        }
+
         /// <summary>
         /// Everything two posed fighters do to each other on screen: throws are lined up and gripped, a struck fighter
         /// is knocked back, an attacker with too little room steps back, and striking limbs meet the body or the guard.

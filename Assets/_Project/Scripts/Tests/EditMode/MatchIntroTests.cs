@@ -42,7 +42,7 @@ namespace ConceptHaus.Fighting.Tests
             {
                 for (int i = 0; i < 2; i++)
                 {
-                    Assert.IsTrue(MatchIntro.Fighter(t, i + 1, out var p));
+                    Assert.IsTrue(MatchIntro.First.Fighter(t, i + 1, out var p));
                     View[i].RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds, i == 0);
                 }
             }
@@ -57,8 +57,8 @@ namespace ConceptHaus.Fighting.Tests
             var set = Set(fighter);
             Assert.IsTrue(set.TryGet(FighterAnimationSet.Keys.WalkIn, out var walk));
             Assert.IsTrue(set.TryGet(FighterAnimationSet.Keys.Intro, out var intro));
-            Assert.AreEqual(MatchIntro.SplitTime, walk.clip.length, 0.01f);
-            Assert.AreEqual(MatchIntro.CutTime - MatchIntro.SplitTime, intro.clip.length, 0.01f);
+            Assert.AreEqual(WalkInIntro.SplitTime, walk.clip.length, 0.01f);
+            Assert.AreEqual(MatchIntro.First.CutTime - WalkInIntro.SplitTime, intro.clip.length, 0.01f);
             Assert.IsFalse(walk.loop, "the walk-in is one walk to a stop");
         }
 
@@ -69,11 +69,11 @@ namespace ConceptHaus.Fighting.Tests
             foreach (var foot in new[] { HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot })
             {
                 float low = float.MaxValue;
-                for (float t = 0.1f; t < MatchIntro.SplitTime; t += Step) { stage.At(t); low = Mathf.Min(low, stage.Bone(1, foot).y); }
+                for (float t = 0.1f; t < WalkInIntro.SplitTime; t += Step) { stage.At(t); low = Mathf.Min(low, stage.Bone(1, foot).y); }
                 Vector3? planted = null;
                 float worst = 0f;
                 int steps = 0;
-                for (float t = 0.1f; t < MatchIntro.SplitTime; t += Step)
+                for (float t = 0.1f; t < WalkInIntro.SplitTime; t += Step)
                 {
                     stage.At(t);
                     var at = stage.Bone(1, foot);
@@ -90,14 +90,14 @@ namespace ConceptHaus.Fighting.Tests
         public void Fists_MeetInTheMiddle([Values("Kaito", "Ren")] string p1, [Values("Kaito", "Ren")] string p2)
         {
             using var stage = new Stage(p1, p2);
-            stage.At(MatchIntro.BumpTime);
+            stage.At(WalkInIntro.BumpTime);
             // Both authored right hands are the inner ones; player 1 is mirrored by scale, which keeps the bone's name.
             var a = stage.Bone(0, HumanBodyBones.RightMiddleProximal);
             var b = stage.Bone(1, HumanBodyBones.RightMiddleProximal);
             Assert.Less(a.x, b.x);
             Assert.That(FistFront(stage.View[1], -1f) - FistFront(stage.View[0], 1f), Is.InRange(-0.01f, 0.005f), "skin to skin, not one fist in the other");
             Assert.Less(Mathf.Abs(a.y - b.y) + Mathf.Abs(a.z - b.z), 0.03f);
-            Assert.Less(Vector3.Distance((a + b) * 0.5f, MatchIntro.BumpPoint), 0.08f, "the splash is where the fists are");
+            Assert.Less(Vector3.Distance((a + b) * 0.5f, WalkInIntro.BumpPoint), 0.08f, "the splash is where the fists are");
         }
 
         /// <summary>How far the skin of the right fist reaches along x, to the right (1) or to the left (-1).</summary>
@@ -131,7 +131,7 @@ namespace ConceptHaus.Fighting.Tests
                 HumanBodyBones.LeftLowerArm, HumanBodyBones.RightLowerArm };
             var last = new Vector3[bones.Length];
             var turned = new Quaternion[bones.Length];
-            for (int i = 0; i * Step < MatchIntro.CutTime - Step; i++)
+            for (int i = 0; i * Step < MatchIntro.First.CutTime - Step; i++)
             {
                 stage.At(i * Step);
                 for (int n = 0; n < bones.Length; n++)
@@ -149,11 +149,11 @@ namespace ConceptHaus.Fighting.Tests
         [Test]
         public void SecondPlayersCloseUp_ComesFirstWhenTheyAreKaito()
         {
-            Assert.AreEqual(MatchIntro.Shot.P1Close, MatchIntro.ShotAt(3f));
-            Assert.AreEqual(MatchIntro.Shot.P2Close, MatchIntro.ShotAt(3f, true));
-            Assert.AreEqual(MatchIntro.Shot.P2Close, MatchIntro.ShotAt(5.5f));
-            Assert.AreEqual(MatchIntro.Shot.P1Close, MatchIntro.ShotAt(5.5f, true));
-            Assert.AreEqual(MatchIntro.Shot.Silhouette, MatchIntro.ShotAt(MatchIntro.BumpTime));
+            Assert.AreEqual(MatchIntro.Shot.P1Close, MatchIntro.First.ShotAt(3f));
+            Assert.AreEqual(MatchIntro.Shot.P2Close, MatchIntro.First.ShotAt(3f, true));
+            Assert.AreEqual(MatchIntro.Shot.P2Close, MatchIntro.First.ShotAt(5.5f));
+            Assert.AreEqual(MatchIntro.Shot.P1Close, MatchIntro.First.ShotAt(5.5f, true));
+            Assert.AreEqual(MatchIntro.Shot.Silhouette, MatchIntro.First.ShotAt(WalkInIntro.BumpTime));
         }
 
         [Test]
@@ -161,11 +161,11 @@ namespace ConceptHaus.Fighting.Tests
         {
             var seen = new System.Collections.Generic.List<MatchIntro.Shot>();
             float before = 0f;
-            for (int i = 0; i * Step < MatchIntro.Length; i++)
+            for (int i = 0; i * Step < MatchIntro.First.Length; i++)
             {
-                var shot = MatchIntro.ShotAt(i * Step, p2First);
+                var shot = MatchIntro.First.ShotAt(i * Step, p2First);
                 if (seen.Count == 0 || seen[seen.Count - 1] != shot) { seen.Add(shot); before = -1f; }
-                float progress = MatchIntro.ShotProgress(i * Step);
+                float progress = MatchIntro.First.ShotProgress(i * Step);
                 Assert.Greater(progress, before, $"{shot} runs through once, also over a cut within it");
                 before = progress;
             }
@@ -173,9 +173,9 @@ namespace ConceptHaus.Fighting.Tests
             var second = p2First ? MatchIntro.Shot.P1Close : MatchIntro.Shot.P2Close;
             CollectionAssert.AreEqual(new[] { MatchIntro.Shot.Feet, MatchIntro.Shot.Walk, first, second, MatchIntro.Shot.CallOut, MatchIntro.Shot.Salute,
                 MatchIntro.Shot.Behind, MatchIntro.Shot.Silhouette, MatchIntro.Shot.Crane, MatchIntro.Shot.Versus }, seen);
-            Assert.AreEqual(MatchIntro.Shot.Done, MatchIntro.ShotAt(MatchIntro.Length, p2First));
-            Assert.AreEqual(MatchIntro.Shot.CallOut, MatchIntro.ShotAt(456f / 60f), "Ren beckons");
-            Assert.AreEqual(MatchIntro.Shot.Salute, MatchIntro.ShotAt(480f / 60f), "Kaito salutes");
+            Assert.AreEqual(MatchIntro.Shot.Done, MatchIntro.First.ShotAt(MatchIntro.First.Length, p2First));
+            Assert.AreEqual(MatchIntro.Shot.CallOut, MatchIntro.First.ShotAt(456f / 60f), "Ren beckons");
+            Assert.AreEqual(MatchIntro.Shot.Salute, MatchIntro.First.ShotAt(480f / 60f), "Kaito salutes");
         }
 
         /// <summary>The bump is seen from so far away that nobody can make out a fist, with both fighters whole in the picture.</summary>
@@ -187,10 +187,10 @@ namespace ConceptHaus.Fighting.Tests
             try
             {
                 eye.aspect = 16f / 9f;
-                for (float t = MatchIntro.BumpTime; MatchIntro.ShotAt(t) == MatchIntro.Shot.Silhouette; t += Step)
+                for (float t = WalkInIntro.BumpTime; MatchIntro.First.ShotAt(t) == MatchIntro.Shot.Silhouette; t += Step)
                 {
                     stage.At(t);
-                    MatchIntro.Camera(t, p1 != "Kaito", out var from, out var turn, out float lens);
+                    MatchIntro.First.Camera(t, p1 != "Kaito", out var from, out var turn, out float lens);
                     eye.fieldOfView = lens;
                     eye.transform.SetPositionAndRotation(from, turn);
                     for (int i = 0; i < 2; i++)
@@ -212,11 +212,11 @@ namespace ConceptHaus.Fighting.Tests
         [Test]
         public void Camera_IsMirroredWithTheFighters()
         {
-            for (float t = 0f; t < MatchIntro.CutTime; t += Step)
+            for (float t = 0f; t < MatchIntro.First.CutTime; t += Step)
             {
-                Assert.IsTrue(MatchIntro.Camera(t, false, out var from, out var turn, out float lens));
-                Assert.IsTrue(MatchIntro.Camera(t, true, out var other, out var otherTurn, out float otherLens));
-                float knock = t >= MatchIntro.BumpTime && t < MatchIntro.BumpTime + 0.4f ? 0.03f : 0.001f; // the shake is not mirrored
+                Assert.IsTrue(MatchIntro.First.Camera(t, false, out var from, out var turn, out float lens));
+                Assert.IsTrue(MatchIntro.First.Camera(t, true, out var other, out var otherTurn, out float otherLens));
+                float knock = t >= WalkInIntro.BumpTime && t < WalkInIntro.BumpTime + 0.4f ? 0.03f : 0.001f; // the shake is not mirrored
                 Assert.AreEqual(lens, otherLens, 0.001f);
                 Assert.Less(Vector3.Distance(new Vector3(-from.x, from.y, from.z), other), knock);
                 Vector3 ahead = turn * Vector3.forward, otherAhead = otherTurn * Vector3.forward;
@@ -240,16 +240,16 @@ namespace ConceptHaus.Fighting.Tests
                 eye.fieldOfView = 40f;
                 eye.backgroundColor = Color.red;
                 bool wide = false, lit = false, dark = false;
-                foreach (float stop in new[] { 2.5f, 3.6f, 5f, 8.5f, 9f, MatchIntro.CutTime }) // skipped in different shots, and played to the end
+                foreach (float stop in new[] { 2.5f, 3.6f, 5f, 8.5f, 9f, MatchIntro.First.CutTime }) // skipped in different shots, and played to the end
                 {
                     for (float t = 0f; t < stop; t += Step)
                     {
-                        MatchIntro.Camera(t, false, out var from, out var turn, out float lens);
+                        MatchIntro.First.Camera(t, false, out var from, out var turn, out float lens);
                         fight.SetOverride(from, turn, lens);
                         Assert.AreEqual(lens, eye.fieldOfView, 0.001f);
-                        if (MatchIntro.Backlit(t)) backlight.Show(eye, null, false); else backlight.Clear();
-                        Assert.AreEqual(MatchIntro.Backlit(t), eye.backgroundColor != Color.red);
-                        if (MatchIntro.Silhouette(t)) silhouette.Show(); else silhouette.Clear();
+                        if (MatchIntro.First.Backlit(t)) backlight.Show(eye, null, false); else backlight.Clear();
+                        Assert.AreEqual(MatchIntro.First.Backlit(t), eye.backgroundColor != Color.red);
+                        if (MatchIntro.First.Silhouette(t)) silhouette.Show(); else silhouette.Clear();
                         dark |= silhouette.Shown && RenderSettings.ambientSkyColor != skyBefore;
                         wide |= lens != 40f;
                         lit |= backlight.Shown;

@@ -262,21 +262,20 @@ namespace ConceptHaus.Fighting.Game
                 return;
             }
             float t = runner.IntroTime;
-            var shot = ConceptHaus.Fighting.View.MatchIntro.ShotAt(t, runner.IntroP2First);
-            float k = ConceptHaus.Fighting.View.MatchIntro.ShotProgress(t);
-            float cut = ConceptHaus.Fighting.View.MatchIntro.CutTime;
+            var intro = runner.Intro;
+            float cut = intro.CutTime;
 
             // Letterbox slides in at the start and out at the cut.
             float bars = Mathf.Clamp01(t / 0.4f) * (1f - Mathf.InverseLerp(cut - 0.2f, cut, t));
             _barTop.anchoredPosition = new Vector2(0f, (1f - bars) * 120f);
             _barBottom.anchoredPosition = new Vector2(0f, -(1f - bars) * 120f);
 
-            bool card = shot == ConceptHaus.Fighting.View.MatchIntro.Shot.P1Close || shot == ConceptHaus.Fighting.View.MatchIntro.Shot.P2Close;
-            _introCard.gameObject.SetActive(card);
-            if (card) ShowCard(shot == ConceptHaus.Fighting.View.MatchIntro.Shot.P1Close, k);
+            int card = intro.Card(t, runner.IntroP2First, out float k);
+            _introCard.gameObject.SetActive(card != 0);
+            if (card != 0) ShowCard(card == 1, k);
 
             // VS slams in at the two-shot's end; the match wipes paint over the cut.
-            if (_text != null) _text.Versus(shot == ConceptHaus.Fighting.View.MatchIntro.Shot.Versus && t < cut);
+            if (_text != null) _text.Versus(intro.ShotAt(t, runner.IntroP2First) == ConceptHaus.Fighting.View.MatchIntro.Shot.Versus && t < cut);
         }
 
         /// <summary>The card of a fighter, a share of the way through their close-up.</summary>

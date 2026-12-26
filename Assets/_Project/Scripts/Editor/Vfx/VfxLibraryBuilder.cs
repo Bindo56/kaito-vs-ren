@@ -55,6 +55,10 @@ namespace ConceptHaus.Fighting.Editor.Vfx
         public static void BuildMoves() => Rebuild(VfxIds.DriveImpactBlock, MoveEffects.Parry, MoveEffects.Parried, MoveEffects.Burnout, MoveEffects.Land, MoveEffects.Knockdown, MoveEffects.Ko,
             MoveEffects.Haze, MoveEffects.WinKaito, MoveEffects.WinRen);
 
+        /// <summary>Rebuilds only the paint of the second entrance and puts it in the existing library. Needed after a change to Ren's fire kick.</summary>
+        [MenuItem("Concept Haus/VFX/Build Second Entrance")]
+        public static void BuildIntro() => Rebuild(VfxIds.IntroHaze, IntroEffects.Ring, IntroEffects.Water, IntroEffects.FireKick, IntroEffects.Scorch, IntroEffects.Glow, IntroEffects.Split);
+
         [MenuItem("Concept Haus/VFX/Build Fight Text")]
         public static void BuildFightText()
         {
@@ -121,7 +125,7 @@ namespace ConceptHaus.Fighting.Editor.Vfx
                 HitSparkEffects.ThrowBreak, MoveEffects.Land, MoveEffects.Knockdown, MoveEffects.Ko,
                 DriveImpactEffects.Aura, DriveImpactEffects.Hit, DriveImpactEffects.Punish, DriveImpactEffects.Blocked, MoveEffects.Parry, MoveEffects.Parried, DriveRushEffects.Trail, DriveRushEffects.Kick, HitSparkEffects.RushFist, HitSparkEffects.RushHit, MoveEffects.Burnout,
                 KiEffects.Charge, KiEffects.Orb, KiEffects.Launch, KiEffects.Unwind, KiEffects.Hit, KiEffects.Blocked, KiEffects.Clash, StrikeTrailEffects.KaitoRisingFist, StrikeTrailEffects.KaitoCycloneKick, StrikeTrailEffects.KaitoSpearKick, StrikeTrailEffects.KaitoHeavenlyFist, SuperEffects.KaitoStorm, SuperEffects.KaitoAura,
-                MoveEffects.Haze, MoveEffects.WinKaito, MoveEffects.WinRen,
+                MoveEffects.Haze, IntroEffects.Ring, IntroEffects.Water, IntroEffects.FireKick, IntroEffects.Scorch, IntroEffects.Glow, IntroEffects.Split, MoveEffects.WinKaito, MoveEffects.WinRen,
                 FireEffects.Orb, FireEffects.Throw, FireEffects.BurnOut, FireEffects.Hit, FireEffects.Blocked, FireEffects.Clash, StrikeTrailEffects.RenRisingFlame, StrikeTrailEffects.RenThunderStep, StrikeTrailEffects.RenCycloneKick, StrikeTrailEffects.RenInfernoDragon, StrikeTrailEffects.RenBlazingHeel, FireEffects.Burning, SuperEffects.RenStorm, SuperEffects.RenAura,
             };
 

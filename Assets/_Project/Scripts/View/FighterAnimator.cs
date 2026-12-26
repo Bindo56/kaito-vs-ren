@@ -344,7 +344,7 @@ namespace ConceptHaus.Fighting.View
         /// clips are made on, and Unity balances the body over it: without this the hips and both feet drift back whenever the
         /// hands come forward.
         /// </summary>
-        static bool FeetHold(string key) => key == FighterAnimationSet.Keys.WalkIn || key == FighterAnimationSet.Keys.Intro ||
+        static bool FeetHold(string key) => key is FighterAnimationSet.Keys.WalkIn or FighterAnimationSet.Keys.Intro or FighterAnimationSet.Keys.Intro2 ||
             key == FighterAnimationSet.Keys.Crumple || key.StartsWith(FighterAnimationSet.Keys.Knockdown, System.StringComparison.Ordinal);
 
         void Bind(int slot, AnimationClip clip)

@@ -48,6 +48,7 @@ namespace ConceptHaus.Fighting.Editor
         {
             if (!assetPath.StartsWith(CharactersRoot) || !assetPath.EndsWith(".fbx")) return;
             if (IsModularPiece(assetPath)) return; // the modular prefab gets the solver once the ropes are grafted on
+            if (assetPath == ModularBody) ShadeFace(root);
             // ropes (belt / headband tails) carry Phys_* bone chains: give the model the spring solver
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
             {
@@ -56,6 +57,60 @@ namespace ConceptHaus.Fighting.Editor
                     root.AddComponent<ConceptHaus.Fighting.View.SpringBoneChain>();
                 break;
             }
+        }
+
+        /// <summary>
+        /// The lids and the grin turn the skin as well as moving it: without that a closed eye is lit like an open one. The
+        /// fists keep the shading of the open hand.
+        /// </summary>
+        static void ShadeFace(GameObject root)
+        {
+            foreach (var skin in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                var mesh = skin.sharedMesh;
+                if (mesh == null || mesh.GetBlendShapeIndex(ConceptHaus.Fighting.View.Outfit.ModularOutfit.LidsClosed) < 0) continue;
+                var at = mesh.vertices;
+                var triangles = mesh.triangles;
+                var spots = new System.Collections.Generic.Dictionary<Vector3, int>();
+                var spot = new int[at.Length];
+                for (int i = 0; i < at.Length; i++) if (!spots.TryGetValue(at[i], out spot[i])) spots[at[i]] = spot[i] = spots.Count;
+                var rest = Normals(at, triangles, spot, spots.Count);
+                var shapes = new System.Collections.Generic.List<(string name, Vector3[] move, Vector3[] turn)>();
+                for (int s = 0; s < mesh.blendShapeCount; s++)
+                {
+                    string name = mesh.GetBlendShapeName(s);
+                    Vector3[] move = new Vector3[at.Length], turn = null;
+                    mesh.GetBlendShapeFrameVertices(s, mesh.GetBlendShapeFrameCount(s) - 1, move, null, null);
+                    if (!name.StartsWith("Fist"))
+                    {
+                        turn = new Vector3[at.Length];
+                        var moved = new Vector3[at.Length];
+                        for (int i = 0; i < at.Length; i++) moved[i] = at[i] + move[i];
+                        var now = Normals(moved, triangles, spot, spots.Count);
+                        for (int i = 0; i < at.Length; i++)
+                        {
+                            Vector3 d = now[spot[i]] - rest[spot[i]];
+                            turn[i] = d.sqrMagnitude > 1e-8f ? d : Vector3.zero;
+                        }
+                    }
+                    shapes.Add((name, move, turn));
+                }
+                mesh.ClearBlendShapes();
+                foreach (var (name, move, turn) in shapes) mesh.AddBlendShapeFrame(name, 100f, move, turn, null);
+            }
+        }
+
+        static Vector3[] Normals(Vector3[] at, int[] triangles, int[] spot, int count)
+        {
+            var sum = new Vector3[count];
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                int a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
+                Vector3 n = Vector3.Cross(at[b] - at[a], at[c] - at[a]);
+                sum[spot[a]] += n; sum[spot[b]] += n; sum[spot[c]] += n;
+            }
+            for (int i = 0; i < count; i++) { float l = sum[i].magnitude; sum[i] = l > 1e-14f ? sum[i] / l : Vector3.zero; }
+            return sum;
         }
 
         /// <summary>

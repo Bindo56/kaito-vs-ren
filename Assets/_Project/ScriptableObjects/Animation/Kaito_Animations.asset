@@ -951,6 +951,20 @@ MonoBehaviour:
     contactRoom: 0
     holdStrike: 0
     landing: 
+  - key: Intro2
+    clip: {fileID: -623603649343465320, guid: 7e9b8ab0a7ae7454b955eaf5a7720a14, type: 3}
+    loop: 0
+    timing: 0
+    strikeMarkers: 0
+    strikeStart: 0
+    strikeEnd: 0
+    startFrame: 0
+    overrideBlend: 0
+    blendIn: 0
+    contactLimb: 0
+    contactRoom: 0
+    holdStrike: 0
+    landing: 
   - key: Win
     clip: {fileID: -623603649343465320, guid: 1acea34b000b48443b375cb0d5e161d9, type: 3}
     loop: 0

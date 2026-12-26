@@ -348,8 +348,8 @@ namespace ConceptHaus.Fighting.View
         const int WarmPictures = 12;
         /// <summary>Seconds the warmed effects go on per picture: together enough for the latest thing in them to come out.</summary>
         const float WarmStep = 3f / Simulation.TicksPerSecond;
-        /// <summary>Out of sight behind the backdrop, but still in the camera's view.</summary>
-        const float WarmDepth = 30f;
+        /// <summary>Out of sight behind the backdrop, or under the floor where an entrance has taken the backdrop away, but still in the camera's view.</summary>
+        const float WarmDepth = 30f, WarmHeight = -5f;
         /// <summary>Milliseconds of one picture that go into making effects ahead of time.</summary>
         const double WarmBudget = 2.5;
         int _warmPictures;
@@ -387,7 +387,7 @@ namespace ConceptHaus.Fighting.View
                 vfx.PrewarmOne(id);
                 if (!draw) continue;
                 float x = fightCamera != null ? fightCamera.transform.position.x : 0f;
-                var fx = vfx.Spawn(id, new Vector3(x, 2f, WarmDepth));
+                var fx = vfx.Spawn(id, new Vector3(x, WarmHeight, WarmDepth));
                 if (fx == null) continue;
                 if (fx.TryGetComponent<VfxTrail>(out var trail)) trail.Warm(fx.transform.position);
                 fx.Finished += Warmed;

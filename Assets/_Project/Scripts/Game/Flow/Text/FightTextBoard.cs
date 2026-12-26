@@ -438,6 +438,10 @@ namespace ConceptHaus.Fighting.Game
             _versus.Place = new Vector2(0.5f, 0.71f); // between their heads, clear of the fists
             _versus.Height = 0.24f;
             _versus.Tilt = 4f;
+            bool split = _runner != null && _runner.Intro == MatchIntro.Second; // two faces fill that picture: it stays off them from the first drawing on
+            if (split) _versus.Place = new Vector2(0.5f, 0.735f);
+            _versus.Impact = split ? 0.4f : 1f;
+            _versus.SlamFrom = split ? -1f : 0f;
             _versus.Show();
         }
 
@@ -619,7 +623,8 @@ namespace ConceptHaus.Fighting.Game
                 side.Burnout.Height = 44f * unit;
             }
             foreach (var w in _calls) w.Draw(_cam, depth);
-            _versus.Draw(_cam, depth);
+            // before the split picture of the second entrance, which hangs close to the camera
+            _versus.Draw(_cam, _runner.InIntro && _runner.Intro == MatchIntro.Second ? IntroSplit.Depth * 0.85f : depth);
             for (int i = 0; i < 2; i++)
             {
                 _sides[i].Hits.Draw(_cam, depth);

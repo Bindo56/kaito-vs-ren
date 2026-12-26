@@ -71,6 +71,7 @@ namespace ConceptHaus.Fighting.Editor
             if (build == "text") Vfx.VfxLibraryBuilder.BuildFightText();
             if (all || build == "supers" || build == "strikes" || build == "new") Vfx.VfxLibraryBuilder.BuildSupers();
             if (all || build == "moves" || build == "new") Vfx.VfxLibraryBuilder.BuildMoves();
+            if (all || build == "intro") Vfx.VfxLibraryBuilder.BuildIntro();
             Render(System.Environment.GetEnvironmentVariable("CH_SCRIPT"), System.Environment.GetEnvironmentVariable("CH_OUT"));
         }
 
@@ -188,6 +189,7 @@ namespace ConceptHaus.Fighting.Editor
                 {
                     attacker = round ? null : part[1];
                     int me = part[1] == "Ren" ? 1 : 0;
+                    typeof(MatchRunner).GetField("introChoice", Private).SetValue(_runner, part[0].Contains("second") ? MatchIntro.Choice.Second : MatchIntro.Choice.First);
                     _runner.Configure(new MatchSetup { Mode = round ? GameMode.Versus : GameMode.Training, P1Character = me, P2Character = 1 - me });
                     if (Hud)
                     {
@@ -209,8 +211,8 @@ namespace ConceptHaus.Fighting.Editor
                     for (int i = 0; i < (part[0].Contains("whole") ? 870 : 220); i++)
                     {
                         // held, so that the clock is exactly the picture's however long the last one took: a slow start would skip the first splashes
-                        float at = (part[0].Contains("whole") ? 0f : MatchIntro.CutTime - 0.8f) + i / 60f;
-                        _runner.Paused = _runner.InIntro && at < MatchIntro.Length;
+                        float at = (part[0].Contains("whole") ? 0f : _runner.Intro.CutTime - 0.8f) + i / 60f;
+                        _runner.Paused = _runner.InIntro && at < _runner.Intro.Length;
                         if (_runner.InIntro) clock.SetValue(_runner, at);
                         else _sinceIntro++;
                         OneTick();

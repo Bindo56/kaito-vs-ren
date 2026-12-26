@@ -158,6 +158,12 @@ namespace ConceptHaus.Fighting.View.Vfx
 
         // cinematic
         public const string IntroHaze = "Cine_IntroHaze";
+        public const string IntroRing = "Cine_IntroRing";
+        public const string IntroWater = "Cine_IntroWater";
+        public const string IntroFireKick = "Cine_IntroFireKick";
+        public const string IntroScorch = "Cine_IntroScorch";
+        public const string IntroGlow = "Cine_IntroGlow";
+        public const string IntroSplit = "Cine_IntroSplit";
         public const string WinKaito = "Cine_WinKaito";
         public const string WinRen = "Cine_WinRen";
     }
