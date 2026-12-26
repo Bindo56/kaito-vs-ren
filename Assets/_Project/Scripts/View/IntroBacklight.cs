@@ -79,6 +79,10 @@ namespace ConceptHaus.Fighting.View
             blur.gaussianEnd.Override(BlurFull);
             blur.gaussianMaxRadius.Override(1f);
             blur.highQualitySampling.Override(false);
+            // only the blur: the project's default grading would turn the paper of the street grey for these shots alone
+            _profile.Add<Tonemapping>(true).mode.Override(TonemappingMode.None);
+            _profile.Add<Bloom>(true).intensity.Override(0f);
+            _profile.Add<Vignette>(true).intensity.Override(0f);
             volume.sharedProfile = _profile;
         }
     }

@@ -135,34 +135,9 @@ namespace ConceptHaus.Fighting.Editor
             RenderSettings.ambientGroundColor = new Color(0.2f, 0.2f, 0.2f);
 
             // --- Stage ---
-            // 5 m past the walls: beyond anything the corner view, a super or a win shot in the corner can show
-            float width = stageHalfWidth * 2f + 10f;
             var stage = new GameObject("Stage");
-            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            floor.name = "Floor";
-            floor.transform.SetParent(stage.transform);
-            floor.transform.localPosition = new Vector3(0f, -0.5f, 0f);
-            floor.transform.localScale = new Vector3(width, 1f, 6f);
-            floor.GetComponent<Renderer>().sharedMaterial = floorMat;
-
-            var centre = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            centre.name = "CentreLine";
-            centre.transform.SetParent(stage.transform);
-            centre.transform.localPosition = new Vector3(0f, 0.005f, 0f);
-            centre.transform.localScale = new Vector3(0.08f, 0.01f, 6f);
-            centre.GetComponent<Renderer>().sharedMaterial = lineMat;
-            Object.DestroyImmediate(centre.GetComponent<Collider>());
-
-            var backdrop = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            backdrop.name = "Backdrop";
-            backdrop.transform.SetParent(stage.transform);
-            backdrop.transform.localPosition = new Vector3(0f, 4f, 3f);
-            backdrop.transform.localScale = new Vector3(width, 10f, 1f);
-            backdrop.GetComponent<Renderer>().sharedMaterial = backdropMat;
-            Object.DestroyImmediate(backdrop.GetComponent<Collider>());
-
-            CreateWallMarker(stage.transform, "WallMarker_Left", -stageHalfWidth, lineMat);
-            CreateWallMarker(stage.transform, "WallMarker_Right", stageHalfWidth, lineMat);
+            if (flow == Flow.None) BuildGreybox(stage.transform, stageHalfWidth, floorMat, backdropMat, lineMat);
+            else Stage.InkStreetBuilder.Place(stage);
 
             // --- Fighters (positions come from the sim on the first frame) ---
             var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
@@ -178,7 +153,7 @@ namespace ConceptHaus.Fighting.Editor
             var cam = camGo.AddComponent<Camera>();
             cam.fieldOfView = 40f;
             cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 100f;
+            cam.farClipPlane = flow == Flow.None ? 100f : 320f; // the street has a horizon
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.1f, 0.11f, 0.14f);
             camGo.AddComponent<AudioListener>();
@@ -282,6 +257,38 @@ namespace ConceptHaus.Fighting.Editor
             }
             view.SetModel(animator, animations, capsule.GetComponent<Renderer>());
             return root;
+        }
+
+        /// <summary>The plain room of the test stage: a floor with its walls and its middle marked, and a wall behind.</summary>
+        static void BuildGreybox(Transform stage, float stageHalfWidth, Material floorMat, Material backdropMat, Material lineMat)
+        {
+            // 5 m past the walls: beyond anything the corner view, a super or a win shot in the corner can show
+            float width = stageHalfWidth * 2f + 10f;
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.name = "Floor";
+            floor.transform.SetParent(stage);
+            floor.transform.localPosition = new Vector3(0f, -0.5f, 0f);
+            floor.transform.localScale = new Vector3(width, 1f, 6f);
+            floor.GetComponent<Renderer>().sharedMaterial = floorMat;
+
+            var centre = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            centre.name = "CentreLine";
+            centre.transform.SetParent(stage);
+            centre.transform.localPosition = new Vector3(0f, 0.005f, 0f);
+            centre.transform.localScale = new Vector3(0.08f, 0.01f, 6f);
+            centre.GetComponent<Renderer>().sharedMaterial = lineMat;
+            Object.DestroyImmediate(centre.GetComponent<Collider>());
+
+            var backdrop = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            backdrop.name = "Backdrop";
+            backdrop.transform.SetParent(stage);
+            backdrop.transform.localPosition = new Vector3(0f, 4f, 3f);
+            backdrop.transform.localScale = new Vector3(width, 10f, 1f);
+            backdrop.GetComponent<Renderer>().sharedMaterial = backdropMat;
+            Object.DestroyImmediate(backdrop.GetComponent<Collider>());
+
+            CreateWallMarker(stage, "WallMarker_Left", -stageHalfWidth, lineMat);
+            CreateWallMarker(stage, "WallMarker_Right", stageHalfWidth, lineMat);
         }
 
         static void CreateWallMarker(Transform parent, string name, float x, Material mat)

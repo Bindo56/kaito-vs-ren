@@ -70,3 +70,7 @@ ArtSource/Blender/out/*.png
 ArtSource/Blender/out/*.txt
 ArtSource/Blender/vfx/out/
 ArtSource/Blender/*_v[0-9].py
+
+# The fonts and caches of the stage scripts
+ArtSource/Blender/stage/fonts
+__pycache__/

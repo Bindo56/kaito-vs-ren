@@ -1,4 +1,5 @@
 using ConceptHaus.Fighting.Sim;
+using ConceptHaus.Fighting.View.Stage;
 using ConceptHaus.Fighting.View.Vfx;
 using UnityEngine;
 
@@ -87,6 +88,7 @@ namespace ConceptHaus.Fighting.View
             {
                 for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue; // the frame count starts over
                 if (vfx != null) CutPaint();
+                if (InkStreet.Current != null) InkStreet.Current.Clean(true); // a new round begins under paint, so nobody sees it go
                 if (Cine != null && _state.State.Round.Phase == RoundPhase.Ready) Cine.Reveal(0.45f); // the fighters step back to their places under paint
                 _before[0] = _before[1] = default;
             }
@@ -100,6 +102,7 @@ namespace ConceptHaus.Fighting.View
                 if (vfx != null) PlayVfx(e);
             }
             if (vfx != null) { UpdateOrbs(); UpdateStances(); UpdateAuras(); UpdateBurning(); UpdateTints(fresh); UpdateLanded(); }
+            UpdateStreet();
             if (_state != null) { _before[0] = _state.State.P1; _before[1] = _state.State.P2; }
         }
 
@@ -187,7 +190,9 @@ namespace ConceptHaus.Fighting.View
             {
                 case SimEventType.Hit:
                 case SimEventType.Block:
-                    Shake(HitShake.For(LandedMove(e.Player), Strength(LandedMove(e.Player), e.Value), Ahead(e.Player), e.Type == SimEventType.Block, LastOfSuper()));
+                    var knock = HitShake.For(LandedMove(e.Player), Strength(LandedMove(e.Player), e.Value), Ahead(e.Player), e.Type == SimEventType.Block, LastOfSuper());
+                    Shake(knock);
+                    StreetFeels(e, knock);
                     break;
                 case SimEventType.Armor:
                     Shake(HitShake.For("", 1, Ahead(e.Player), false, false));
@@ -198,6 +203,7 @@ namespace ConceptHaus.Fighting.View
                 case SimEventType.KO:
                     Shake(HitShake.KnockOut(LandedMove(1 - e.Player), Ahead(1 - e.Player)));
                     if (Cine != null) Cine.KoFlash(1.6f);
+                    if (InkStreet.Current != null) InkStreet.Current.KnockOut();
                     break;
                 case SimEventType.SuperStart:
                     if (Cine != null)
@@ -211,6 +217,31 @@ namespace ConceptHaus.Fighting.View
                     Shake(HitShake.For("", 1, 1f, false, false));
                     break;
             }
+        }
+
+        /// <summary>How far a Drive Impact shakes the picture, in metres: the street takes the strength of every hit against it.</summary>
+        const float FullKnock = 0.19f;
+
+        /// <summary>A hit is felt by the street as hard as it shakes the picture, and leaves the attacker's paint on the floor.</summary>
+        void StreetFeels(in SimEvent e, in HitShake knock)
+        {
+            if (InkStreet.Current == null) return;
+            var paint = vfx != null && vfx.Library != null ? Colors(e.Player) : default;
+            InkStreet.Current.Strike(SimSpace.ToWorld(e.X, e.Y), knock.Metres / FullKnock, Ahead(e.Player), paint.main, paint.second, e.Type == SimEventType.Block);
+        }
+
+        /// <summary>The street is white on black for as long as somebody's super goes on.</summary>
+        void UpdateStreet()
+        {
+            if (InkStreet.Current == null || _state == null) return;
+            for (int p = 0; p < 2; p++)
+            {
+                var f = p == 0 ? _state.State.P1 : _state.State.P2;
+                if (_state.State.Round.Phase == RoundPhase.Ready || !IsSuper(CurrentMove(p))) continue;
+                InkStreet.Current.Negative(true, SimSpace.ToWorld(f.X, f.Y) + Vector3.up);
+                return;
+            }
+            InkStreet.Current.Negative(false);
         }
 
         void Shake(in HitShake knock)

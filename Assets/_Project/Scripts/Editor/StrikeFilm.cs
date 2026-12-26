@@ -273,6 +273,7 @@ namespace ConceptHaus.Fighting.Editor
         {
             int[] level = plan == "" ? levels.Split(' ').Select(int.Parse).ToArray() : new[] { 5, 5 };
             Directory.CreateDirectory(Path.Combine(_dir, name));
+            typeof(MatchRunner).GetField("introChoice", Private).SetValue(_runner, name.Contains("second") ? MatchIntro.Choice.Second : MatchIntro.Choice.First);
             _runner.Configure(new MatchSetup { Mode = GameMode.VsCpu, CpuLevel = level[1], P1Character = 0, P2Character = 1 });
             MatchDirector director = null;
             if (plan != "")

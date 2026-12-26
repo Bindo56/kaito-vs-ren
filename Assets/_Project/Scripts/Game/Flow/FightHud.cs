@@ -17,15 +17,15 @@ namespace ConceptHaus.Fighting.Game
         static readonly Color HealthFull = new Color(1f, 0.82f, 0.18f);
         static readonly Color HealthLow = new Color(1f, 0.28f, 0.12f);
         static readonly Color Trail = new Color(0.85f, 0.1f, 0.08f);
-        static readonly Color Frame = new Color(0.03f, 0.03f, 0.05f, 0.85f);
-        static readonly Color Empty = new Color(0.12f, 0.12f, 0.16f, 0.9f);
+        static readonly Color Frame = new Color(0.03f, 0.03f, 0.05f); // solid: the street behind it is white paper
+        static readonly Color Empty = new Color(0.12f, 0.12f, 0.16f);
         static readonly Color DriveColor = new Color(0.3f, 1f, 0.5f);
         static readonly Color BurnoutColor = new Color(0.45f, 0.45f, 0.45f);
         static readonly Color SuperColor = new Color(0.3f, 0.7f, 1f);
         static readonly Color P1Color = new Color(0.45f, 0.7f, 1f);
         static readonly Color P2Color = new Color(1f, 0.45f, 0.4f);
 
-        const float BarWidth = 760f, BarHeight = 34f, Margin = 60f, Top = 34f;
+        const float BarWidth = 760f, BarHeight = 34f, Margin = 60f, Top = 34f, Border = 5f;
         const float DriveWidth = 460f;
         const int DriveSegments = 6;
         /// <summary>How long FIGHT! still stands once the fighters can move.</summary>
@@ -146,7 +146,7 @@ namespace ConceptHaus.Fighting.Game
             var pivot = new Vector2(left ? 0f : 1f, 1f);
 
             // Health: frame, empty, red trail, fill. Each bar empties towards the timer.
-            var frame = Box(root, left ? "P1 Health" : "P2 Health", anchor, new Vector2(sign * Margin, -Top), new Vector2(BarWidth + 8f, BarHeight + 8f), Frame, pivot);
+            var frame = Box(root, left ? "P1 Health" : "P2 Health", anchor, new Vector2(sign * (Margin - Border), -Top + Border), new Vector2(BarWidth + 2f * Border, BarHeight + 2f * Border), Frame, pivot);
             var inner = Box(frame, "Empty", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(BarWidth, BarHeight), Empty);
             side.HealthTrail = Fill(inner, "Trail", Trail, left);
             side.Health = Fill(inner, "Fill", HealthFull, left);
@@ -154,6 +154,7 @@ namespace ConceptHaus.Fighting.Game
 
             // Name under the Drive gauge, round-win pips under the inner end of the bar.
             side.Name = Text(root, name, 40, left ? P1Color : P2Color, left ? TextAnchor.UpperLeft : TextAnchor.UpperRight);
+            Edge(side.Name);
             Place(side.Name.rectTransform, anchor, new Vector2(sign * Margin, -Top - BarHeight - 40f), new Vector2(600f, 54f), pivot);
             side.Pips = new Image[3];
             for (int i = 0; i < side.Pips.Length; i++)
@@ -167,6 +168,7 @@ namespace ConceptHaus.Fighting.Game
 
             // Drive: six segments under the name.
             float driveW = DriveWidth, segGap = 5f, segW = (driveW - segGap * (DriveSegments - 1)) / DriveSegments;
+            Box(root, "Drive Frame", anchor, new Vector2(sign * (Margin - Border), -Top - BarHeight - 18f + Border), new Vector2(driveW + 2f * Border, 14f + 2f * Border), Frame, pivot);
             side.Drive = new Image[DriveSegments];
             side.DriveFill = new RectTransform[DriveSegments];
             for (int i = 0; i < DriveSegments; i++)
@@ -184,6 +186,7 @@ namespace ConceptHaus.Fighting.Game
             side.Stock = Text(stockBox, "0", 54, SuperColor, TextAnchor.MiddleCenter);
             Stretch(side.Stock.rectTransform);
             float superW = 420f, gap = 6f, sw = (superW - gap * 2f) / 3f;
+            Box(root, "Super Frame", bottom, new Vector2(sign * (Margin + 86f - Border), 56f - Border), new Vector2(superW + 2f * Border, 20f + 2f * Border), Frame, bottomPivot);
             side.Super = new Image[3];
             side.SuperFill = new RectTransform[3];
             for (int i = 0; i < 3; i++)
@@ -232,7 +235,7 @@ namespace ConceptHaus.Fighting.Game
             _barTop = Box(_intro, "Letterbox Top", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(4000f, 120f), Color.black);
             _barBottom = Box(_intro, "Letterbox Bottom", new Vector2(0.5f, 0f), Vector2.zero, new Vector2(4000f, 120f), Color.black);
 
-            _introCard = Box(_intro, "Profile Card", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(760f, 420f), new Color(0f, 0f, 0f, 0.5f));
+            _introCard = Box(_intro, "Profile Card", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(760f, 420f), new Color(0.03f, 0.03f, 0.05f, 0.95f));
             _introHeader = CardText(_introCard, 30, UiKit.Accent, 0.84f, 1f);
             _introName = CardText(_introCard, 110, UiKit.Ink, 0.5f, 0.86f);
             _introTag = CardText(_introCard, 30, UiKit.Ink, 0.4f, 0.52f);
@@ -442,6 +445,15 @@ namespace ConceptHaus.Fighting.Game
             t.supportRichText = true;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             return t;
+        }
+
+        /// <summary>A dark edge that keeps small letters readable on white paper.</summary>
+        static void Edge(Text text)
+        {
+            var edge = text.gameObject.AddComponent<Outline>();
+            edge.effectColor = Frame;
+            edge.effectDistance = new Vector2(3f, 3f);
+            edge.useGraphicAlpha = true;
         }
 
         static void Place(RectTransform rt, Vector2 anchor, Vector2 position, Vector2 size, Vector2 pivot)
