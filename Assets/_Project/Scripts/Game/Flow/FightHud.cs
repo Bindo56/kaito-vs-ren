@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace ConceptHaus.Fighting.Game
 {
     /// <summary>
-    /// The fight HUD, built in code with uGUI: health bars with a draining damage trail, Drive gauges with
+    /// The fight HUD, built in code with uGUI: a portrait and leaning bars per fighter, health with a draining damage trail, Drive gauges with
     /// Burnout, Super gauges with stocked bars, the round timer, round wins and the fighters' names during the round 1
     /// intro. It also decides the round calls (ROUND, FIGHT, K.O., TIME OVER, PERFECT, the winner), which
     /// <see cref="FightTextBoard"/> paints in the picture together with the hit counters, damage numbers and move names.
@@ -17,16 +17,17 @@ namespace ConceptHaus.Fighting.Game
         static readonly Color HealthFull = new Color(1f, 0.82f, 0.18f);
         static readonly Color HealthLow = new Color(1f, 0.28f, 0.12f);
         static readonly Color Trail = new Color(0.85f, 0.1f, 0.08f);
-        static readonly Color Frame = new Color(0.03f, 0.03f, 0.05f); // solid: the street behind it is white paper
-        static readonly Color Empty = new Color(0.12f, 0.12f, 0.16f);
-        static readonly Color DriveColor = new Color(0.3f, 1f, 0.5f);
+        static readonly Color Frame = MenuArt.Ink; // solid: the street behind it is white paper
+        static readonly Color Empty = MenuArt.Empty;
+        static readonly Color DriveColor = new Color(0.18f, 0.88f, 0.48f);
         static readonly Color BurnoutColor = new Color(0.45f, 0.45f, 0.45f);
-        static readonly Color SuperColor = new Color(0.3f, 0.7f, 1f);
-        static readonly Color P1Color = new Color(0.45f, 0.7f, 1f);
-        static readonly Color P2Color = new Color(1f, 0.45f, 0.4f);
 
-        const float BarWidth = 760f, BarHeight = 34f, Margin = 60f, Top = 34f, Border = 5f;
-        const float DriveWidth = 460f;
+        /// <summary>Bars start beside the portrait and all lean the same way, mirrored on the right.</summary>
+        const float BarX = 178f, BarWidth = 658f, BarHeight = 46f, Top = 38f, Border = 10f, Lean = 0.35f;
+        const float PortraitX = 24f, PortraitTop = 16f;
+        const float DriveTop = 100f, DriveHeight = 14f, DriveStep = 74f, DriveGap = 7f;
+        const float NameTop = 126f, NameHeight = 46f;
+        const float SuperX = 180f, SuperBottom = 54f, SuperHeight = 28f, SuperStep = 142f, SuperGap = 10f;
         const int DriveSegments = 6;
         /// <summary>How long FIGHT! still stands once the fighters can move.</summary>
         const int FightCallFrames = 12;
@@ -60,8 +61,8 @@ namespace ConceptHaus.Fighting.Game
             _p2Name = p2;
             _p1Tag = p1Tagline ?? "";
             _p2Tag = p2Tagline ?? "";
-            if (_p1 != null) _p1.Name.text = p1;
-            if (_p2 != null) _p2.Name.text = p2;
+            if (_p1 != null) Dress(_p1, p1);
+            if (_p2 != null) Dress(_p2, p2);
         }
 
         /// <summary>Profile lines for the walk-in cards (height, weight, style...), one per line.</summary>
@@ -85,12 +86,19 @@ namespace ConceptHaus.Fighting.Game
         }
 
         /// <summary>The style of the painted text, from the effect library in the scene.</summary>
-        public FightTextStyle TextStyle { get; private set; }
+        public FightTextStyle TextStyle
+        {
+            get
+            {
+                if (_style != null) return _style;
+                var spawner = FindFirstObjectByType<VfxSpawner>(); // the options ask before the first fight
+                return _style = spawner != null && spawner.Library != null ? spawner.Library.TextStyle : null;
+            }
+        }
+        FightTextStyle _style;
 
         void Start()
         {
-            var spawner = FindFirstObjectByType<VfxSpawner>();
-            TextStyle = spawner != null && spawner.Library != null ? spawner.Library.TextStyle : null;
             if (TextStyle != null && runner != null) _text = FightTextBoard.Create(runner, TextStyle);
         }
 
@@ -100,7 +108,7 @@ namespace ConceptHaus.Fighting.Game
         }
 
         /// <summary>Where the Burnout sign goes, in the HUD's units from the outer edge and the top.</summary>
-        public const float BurnoutX = Margin + DriveWidth + 18f, BurnoutY = Top + BarHeight + 36f;
+        public const float BurnoutX = BarX + 176f, BurnoutY = NameTop + NameHeight * 0.5f + 2f;
 
         /// <summary>One of the HUD's units as a share of the picture's height, as the canvas scaler has it.</summary>
         public static float Unit(float aspect) => Mathf.Sqrt(aspect / (1920f * 1080f));
@@ -114,8 +122,13 @@ namespace ConceptHaus.Fighting.Game
             public Image HealthImage;
             public Image[] Drive, Super;
             public RectTransform[] DriveFill, SuperFill;
-            public Text Name, Stock;
+            public Text Name;
+            public RectTransform NamePlate;
+            public Image Portrait, Stock;
             public Image[] Pips;
+            public string Fighter;
+            public Color Color;
+            public int ShownStock = -1;
             public float Shown = 1f, TrailFill = 1f, LastHitTime;
         }
 
@@ -135,10 +148,11 @@ namespace ConceptHaus.Fighting.Game
             _p1 = BuildSide(root, true, _p1Name);
             _p2 = BuildSide(root, false, _p2Name);
 
-            // Timer box between the bars.
-            var timerBox = Box(root, "Timer", new Vector2(0.5f, 1f), new Vector2(0f, -Top + 14f), new Vector2(132f, 92f), Frame);
-            _timer = Text(timerBox, "99", 76, UiKit.Ink, TextAnchor.MiddleCenter);
-            Stretch(_timer.rectTransform);
+            // The timer on a blot of ink between the bars.
+            var blot = Box(root, "Timer", new Vector2(0.5f, 1f), new Vector2(0f, 72f), new Vector2(280f, 280f), Frame);
+            Picture(blot, "Blot_Wide");
+            _timer = Text(root, "99", 92, MenuArt.Paper, TextAnchor.MiddleCenter);
+            Place(_timer.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -8f), new Vector2(200f, 116f), new Vector2(0.5f, 1f));
 
             BuildFinish(_canvas.transform);
             BuildIntro(_canvas.transform);
@@ -147,63 +161,90 @@ namespace ConceptHaus.Fighting.Game
         Side BuildSide(Transform root, bool left, string name)
         {
             var side = new Side { Left = left };
-            var anchor = new Vector2(left ? 0f : 1f, 1f);
-            float sign = left ? 1f : -1f;
-            var pivot = new Vector2(left ? 0f : 1f, 1f);
+            var top = new Vector2(left ? 0f : 1f, 1f);
+            var bottom = new Vector2(left ? 0f : 1f, 0f);
+            float sign = left ? 1f : -1f, lean = sign * Lean;
 
-            // Health: frame, empty, red trail, fill. Each bar empties towards the timer.
-            var frame = Box(root, left ? "P1 Health" : "P2 Health", anchor, new Vector2(sign * (Margin - Border), -Top + Border), new Vector2(BarWidth + 2f * Border, BarHeight + 2f * Border), Frame, pivot);
-            var inner = Box(frame, "Empty", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(BarWidth, BarHeight), Empty);
-            side.HealthTrail = Fill(inner, "Trail", Trail, left);
-            side.Health = Fill(inner, "Fill", HealthFull, left);
+            // Health: frame, empty, red trail, fill with a light upper edge. Each bar empties towards the timer.
+            var frame = Box(root, left ? "P1 Health" : "P2 Health", top, new Vector2(sign * (BarX - 28f), -Top + Border), new Vector2(BarWidth + 38f, BarHeight + 2f * Border), Frame);
+            Leaning(frame, lean);
+            var inner = Leaning(Box(root, "Empty", top, new Vector2(sign * BarX, -Top), new Vector2(BarWidth, BarHeight), Empty), lean);
+            side.HealthTrail = Leaning(Fill(inner, "Trail", Trail, left), lean);
+            side.Health = Leaning(Fill(inner, "Fill", HealthFull, left), lean);
             side.HealthImage = side.Health.GetComponent<Image>();
+            var shine = Fill(side.Health, "Shine", new Color(1f, 1f, 1f, 0.5f), left);
+            shine.anchorMin = new Vector2(0f, 0.76f);
+            Leaning(shine, lean);
+            shine.anchoredPosition += new Vector2(lean * BarHeight * 0.38f, 0f); // it leans around its own middle, so it is moved onto the bar's slope
 
-            // Name under the Drive gauge, round-win pips under the inner end of the bar.
-            side.Name = Text(root, name, 40, left ? P1Color : P2Color, left ? TextAnchor.UpperLeft : TextAnchor.UpperRight);
-            Edge(side.Name);
-            Place(side.Name.rectTransform, anchor, new Vector2(sign * Margin, -Top - BarHeight - 40f), new Vector2(600f, 54f), pivot);
+            // Round wins under the inner end of the bar.
             side.Pips = new Image[3];
             for (int i = 0; i < side.Pips.Length; i++)
             {
-                var pip = Box(root, "Win " + (i + 1), anchor,
-                    new Vector2(sign * (Margin + BarWidth - 12f - i * 34f), -Top - BarHeight - 30f), new Vector2(22f, 22f), Empty,
-                    new Vector2(0.5f, 0.5f));
-                pip.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                var ring = Box(root, "Win Ring " + (i + 1), top, new Vector2(sign * (BarX + BarWidth - 38f - i * 42f), -112f), new Vector2(36f, 36f), Frame, new Vector2(0.5f, 0.5f));
+                Picture(ring, "Dot");
+                var pip = Box(ring, "Win", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(24f, 24f), Empty);
+                Picture(pip, "Dot");
                 side.Pips[i] = pip.GetComponent<Image>();
             }
 
-            // Drive: six segments under the name.
-            float driveW = DriveWidth, segGap = 5f, segW = (driveW - segGap * (DriveSegments - 1)) / DriveSegments;
-            Box(root, "Drive Frame", anchor, new Vector2(sign * (Margin - Border), -Top - BarHeight - 18f + Border), new Vector2(driveW + 2f * Border, 14f + 2f * Border), Frame, pivot);
+            // Drive: six segments under the health.
             side.Drive = new Image[DriveSegments];
             side.DriveFill = new RectTransform[DriveSegments];
+            Leaning(Box(root, "Drive Frame", top, new Vector2(sign * (BarX - 7f), -DriveTop + 5f), new Vector2(DriveStep * DriveSegments + 7f, DriveHeight + 10f), Frame), lean);
             for (int i = 0; i < DriveSegments; i++)
             {
-                var seg = Box(root, "Drive " + i, anchor, new Vector2(sign * (Margin + i * (segW + segGap)), -Top - BarHeight - 18f),
-                    new Vector2(segW, 14f), Empty, pivot);
-                side.DriveFill[i] = Fill(seg, "Fill", DriveColor, left);
+                var seg = Leaning(Box(root, "Drive " + i, top, new Vector2(sign * (BarX + i * DriveStep), -DriveTop), new Vector2(DriveStep - DriveGap, DriveHeight), Empty), lean);
+                side.DriveFill[i] = Leaning(Fill(seg, "Fill", DriveColor, left), lean);
                 side.Drive[i] = side.DriveFill[i].GetComponent<Image>();
             }
 
-            // Super: three segments and the stock count, bottom corner.
-            var bottom = new Vector2(left ? 0f : 1f, 0f);
-            var bottomPivot = new Vector2(left ? 0f : 1f, 0f);
-            var stockBox = Box(root, "Super Stock", bottom, new Vector2(sign * Margin, 40f), new Vector2(70f, 70f), Frame, bottomPivot);
-            side.Stock = Text(stockBox, "0", 54, SuperColor, TextAnchor.MiddleCenter);
-            Stretch(side.Stock.rectTransform);
-            float superW = 420f, gap = 6f, sw = (superW - gap * 2f) / 3f;
-            Box(root, "Super Frame", bottom, new Vector2(sign * (Margin + 86f - Border), 56f - Border), new Vector2(superW + 2f * Border, 20f + 2f * Border), Frame, bottomPivot);
+            side.Portrait = Box(root, "Portrait", top, new Vector2(sign * PortraitX, -PortraitTop), new Vector2(148f, 150f), Color.white).GetComponent<Image>();
+            side.NamePlate = Leaning(Box(root, "Name Plate", top, new Vector2(sign * BarX, -NameTop), new Vector2(120f, NameHeight), Frame), sign * 0.14f);
+            side.Name = Text(root, name, 38, Color.white, TextAnchor.MiddleCenter);
+            Place(side.Name.rectTransform, top, new Vector2(sign * BarX, -NameTop + 2f), new Vector2(120f, NameHeight), top);
+
+            // Super: the stocked bars painted in the corner, and three segments beside them.
+            Picture(Box(root, "Super Blot", bottom, new Vector2(sign * 20f, -10f), new Vector2(190f, 190f), Frame), "Blot");
+            Leaning(Box(root, "Super Frame", bottom, new Vector2(sign * (SuperX - 10f), SuperBottom - 8f), new Vector2(SuperStep * 3f + 10f, SuperHeight + 16f), Frame), lean);
             side.Super = new Image[3];
             side.SuperFill = new RectTransform[3];
             for (int i = 0; i < 3; i++)
             {
-                var seg = Box(root, "Super " + i, bottom, new Vector2(sign * (Margin + 86f + i * (sw + gap)), 56f), new Vector2(sw, 20f), Empty, bottomPivot);
-                side.SuperFill[i] = Fill(seg, "Fill", SuperColor, left);
+                var seg = Leaning(Box(root, "Super " + i, bottom, new Vector2(sign * (SuperX + i * SuperStep), SuperBottom), new Vector2(SuperStep - SuperGap, SuperHeight), Empty), lean);
+                side.SuperFill[i] = Leaning(Fill(seg, "Fill", Color.white, left), lean);
                 side.Super[i] = side.SuperFill[i].GetComponent<Image>();
             }
+            Box(root, "Super Plate", bottom, new Vector2(sign * 182f, 94f), new Vector2(82f, 36f), Frame);
+            Place(Text(root, "SUPER", 34, MenuArt.Paper, TextAnchor.MiddleCenter).rectTransform, bottom, new Vector2(sign * 182f, 95f), new Vector2(82f, 36f), bottom);
+            side.Stock = Box(root, "Super Stock", bottom, new Vector2(sign * 115f, 85f), new Vector2(234f, 198f), Color.white, new Vector2(0.5f, 0.5f)).GetComponent<Image>();
 
+            Dress(side, name);
             return side;
         }
+
+        /// <summary>Puts a fighter's name, portrait and colour on their side.</summary>
+        static void Dress(Side side, string fighter)
+        {
+            side.Fighter = fighter;
+            side.Color = MenuArt.ColorOf(fighter);
+            side.Name.text = fighter;
+            side.Name.color = side.Color;
+            float width = side.Name.preferredWidth + 36f;
+            side.NamePlate.sizeDelta = new Vector2(width, NameHeight);
+            side.Name.rectTransform.sizeDelta = new Vector2(width, NameHeight);
+            side.Portrait.sprite = MenuArt.Of("Portrait", fighter, side.Left ? "_L" : "_R");
+            side.Portrait.enabled = side.Portrait.sprite != null;
+            side.ShownStock = -1;
+        }
+
+        static RectTransform Leaning(RectTransform rt, float slope)
+        {
+            Slant.Add(rt.GetComponent<Image>(), slope);
+            return rt;
+        }
+
+        static void Picture(RectTransform rt, string picture) => rt.GetComponent<Image>().sprite = MenuArt.Get(picture);
 
         // ------------------------------------------------------------------ update
 
@@ -228,7 +269,7 @@ namespace ConceptHaus.Fighting.Game
             int secs = s.Round.TimerSeconds(c);
             _timer.text = training ? "∞" : secs.ToString("00");
             bool hurry = !training && secs <= 10 && s.Round.Phase == RoundPhase.Fight;
-            _timer.color = hurry && Mathf.Repeat(Time.unscaledTime, 0.5f) < 0.25f ? HealthLow : UiKit.Ink;
+            _timer.color = hurry && Mathf.Repeat(Time.unscaledTime, 0.5f) < 0.25f ? HealthLow : MenuArt.Paper;
 
             UpdateCall(s, c);
         }
@@ -342,7 +383,7 @@ namespace ConceptHaus.Fighting.Game
             foreach (var text in lines) text.alignment = first ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
             _introHeader.text = first ? "PLAYER 1" : "PLAYER 2";
             _introName.text = first ? _p1Name : _p2Name;
-            _introName.color = first ? P1Color : P2Color;
+            _introName.color = MenuArt.ColorOf(first ? _p1Name : _p2Name);
             _introTag.text = (first ? _p1Tag : _p2Tag).ToUpperInvariant();
             _introProfile.text = first ? _p1Profile : _p2Profile;
 
@@ -373,15 +414,15 @@ namespace ConceptHaus.Fighting.Game
             if (Time.unscaledTime - side.LastHitTime > 0.6f)
                 side.TrailFill = Mathf.MoveTowards(side.TrailFill, health, Time.unscaledDeltaTime * 0.6f);
             side.TrailFill = Mathf.Max(side.TrailFill, health);
-            SetFill(side.Health, health, side.Left);
-            SetFill(side.HealthTrail, side.TrailFill, side.Left);
+            SetFill(side.Health, health, !side.Left);
+            SetFill(side.HealthTrail, side.TrailFill, !side.Left);
             var hc = Color.Lerp(HealthLow, HealthFull, Mathf.InverseLerp(0.15f, 0.4f, health));
             if (LowHealthBlinks(health, fighting) && Mathf.Repeat(Time.unscaledTime, 0.4f) < 0.2f) hc = Color.Lerp(hc, Color.white, 0.5f);
             side.HealthImage.color = hc;
 
             for (int i = 0; i < side.Pips.Length; i++)
             {
-                side.Pips[i].gameObject.SetActive(i < c.RoundsToWin);
+                side.Pips[i].transform.parent.gameObject.SetActive(i < c.RoundsToWin);
                 side.Pips[i].color = i < wins ? UiKit.Accent : Empty;
             }
 
@@ -400,9 +441,12 @@ namespace ConceptHaus.Fighting.Game
                 float fill = Mathf.Clamp01((f.Super - i * superBar) / (float)superBar);
                 SetFill(side.SuperFill[i], fill, side.Left);
                 bool full = fill >= 1f;
-                side.Super[i].color = full ? Color.Lerp(SuperColor, Color.white, 0.25f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f)) : SuperColor * 0.7f;
+                side.Super[i].color = full ? Color.Lerp(side.Color, Color.white, 0.2f + 0.2f * Mathf.Sin(Time.unscaledTime * 6f)) : Color.Lerp(side.Color, Empty, 0.3f);
             }
-            side.Stock.text = stocked.ToString();
+            if (stocked == side.ShownStock) return;
+            side.ShownStock = stocked;
+            side.Stock.sprite = MenuArt.Of("Stock", side.Fighter, "_" + Mathf.Clamp(stocked, 0, 3)); // the third one reads MAX
+            side.Stock.enabled = side.Stock.sprite != null;
         }
 
         /// <summary>Low health is a warning, so it stands still again once the round is decided.</summary>
@@ -485,7 +529,7 @@ namespace ConceptHaus.Fighting.Game
             return rt;
         }
 
-        /// <summary>Fills from the screen edge: P1's bars are anchored left, P2's right, so both empty towards the centre.</summary>
+        /// <summary>Fills a part of the bar from its left or right end.</summary>
         static void SetFill(RectTransform fill, float amount, bool fromLeft)
         {
             amount = Mathf.Clamp01(amount);
@@ -501,15 +545,6 @@ namespace ConceptHaus.Fighting.Game
             t.supportRichText = true;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             return t;
-        }
-
-        /// <summary>A dark edge that keeps small letters readable on white paper.</summary>
-        static void Edge(Text text)
-        {
-            var edge = text.gameObject.AddComponent<Outline>();
-            edge.effectColor = Frame;
-            edge.effectDistance = new Vector2(3f, 3f);
-            edge.useGraphicAlpha = true;
         }
 
         static void Place(RectTransform rt, Vector2 anchor, Vector2 position, Vector2 size, Vector2 pivot)
