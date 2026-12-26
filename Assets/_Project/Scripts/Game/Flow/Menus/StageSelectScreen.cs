@@ -72,6 +72,7 @@ namespace ConceptHaus.Fighting.Game
         static void Difficulty(Transform sheet, Button stage, int level, Action<int> setLevel, Action fight)
         {
             UiKit.Shape(sheet, "CPU Panel", MenuArt.Ink, 1330f, 130f, 1000f, 440f, -40f / 440f);
+            var stroke = UiKit.Shape(sheet, "CPU Stroke", MenuArt.Red, 1346f, 146f, 300f, 92f, 0f, MenuArt.Get("Brush_Short"));
             UiKit.Words(sheet, "CPU LEVEL", 46, MenuArt.Paper, 1376f, 160f, 300f, 64f);
             var number = UiKit.Words(sheet, "", 64, MenuArt.Yellow, 1762f, 150f, 100f, 84f, TextAnchor.MiddleRight);
             var says = UiKit.Words(sheet, "", 32, MenuArt.Paper, 1376f, 462f, 480f, 50f);
@@ -84,6 +85,7 @@ namespace ConceptHaus.Fighting.Game
             {
                 number.text = now.ToString();
                 says.text = LevelText[now - 1];
+                stroke.enabled = chosen;
                 for (int i = 0; i < Levels; i++)
                 {
                     fills[i].color = i + 1 == now ? MenuArt.Red : i + 1 < now ? MenuArt.Yellow : MenuArt.Empty;
@@ -107,7 +109,12 @@ namespace ConceptHaus.Fighting.Game
                 bars[i].Submitted = fight;
                 bars[i].gameObject.AddComponent<SelectionWatch>().Changed = on =>
                 {
-                    if (!on) { edges[l - 1].color = MenuArt.Paper; return; }
+                    if (!on)
+                    {
+                        edges[l - 1].color = MenuArt.Paper;
+                        stroke.enabled = false;
+                        return;
+                    }
                     setLevel(l);
                     Show(l, true);
                 };
