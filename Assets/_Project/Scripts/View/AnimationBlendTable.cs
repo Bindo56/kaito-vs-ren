@@ -125,7 +125,9 @@ namespace ConceptHaus.Fighting.View
                 new CategoryRule(BlendCategory.Landing, BlendCategory.Attack, 1),
                 new CategoryRule(BlendCategory.Attack, BlendCategory.Kneel, 4),
                 new CategoryRule(BlendCategory.Air, BlendCategory.Kneel, 4),
-                new CategoryRule(BlendCategory.Kneel, BlendCategory.Neutral, 5),
+                // Hit out of the air: from flat on the back to feet first, over most of what is left of the fall.
+                new CategoryRule(BlendCategory.Reaction, BlendCategory.Kneel, 11),
+                new CategoryRule(BlendCategory.Kneel, BlendCategory.Neutral, 9),
                 new CategoryRule(BlendCategory.Kneel, BlendCategory.Attack, 3),
                 new CategoryRule(BlendCategory.Kneel, BlendCategory.Dash, 4),
                 new CategoryRule(BlendCategory.Any, BlendCategory.Dash, 2),

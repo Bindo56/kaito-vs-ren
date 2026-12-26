@@ -488,7 +488,7 @@ MonoBehaviour:
     contactLimb: 3
     contactRoom: 0.97
     holdStrike: 0
-    landing: 
+    landing: LandingKneel
   - key: j.LK
     clip: {fileID: -623603649343465320, guid: 2f7f55987bc7154428e419df3a3ff1ff, type: 3}
     loop: 0
@@ -544,7 +544,7 @@ MonoBehaviour:
     contactLimb: 1
     contactRoom: 1.05
     holdStrike: 0
-    landing: 
+    landing: LandingKneel
   - key: j.HK
     clip: {fileID: -623603649343465320, guid: d15cfbd680628d24d93b95509ced8c25, type: 3}
     loop: 0

@@ -13,20 +13,27 @@ using UnityEngine;
 namespace ConceptHaus.Fighting.Tests
 {
     /// <summary>
-    /// The one-knee landing after a jumping medium punch: which jumps get it, that any input lets go of it, that knee, foot
-    /// and fist meet the floor and stay there, and that it is a drawing of the sim state and nothing more.
+    /// The one-knee landing after a jumping punch or a hit in the air: who gets it, that anything pressed lets go of it while
+    /// a held direction lets the fighter get up first, that knee, foot and fist meet the floor and stay there, and that it is
+    /// drawn from the sim state alone.
     /// </summary>
     public class KneelLandingTests
     {
         const string Kneel = FighterAnimationSet.Keys.LandingKneel;
         static readonly string[] Fighters = { "Kaito", "Ren" };
+        static readonly InputBits[] Punches = { InputBits.LP, InputBits.MP, InputBits.HP };
 
         // ------------------------------------------------------------------ driving
 
         /// <summary>P1 jumps in and, unless none, presses the button on the way down. Stops on the first grounded frame.</summary>
         static SimHarness JumpIn(string fighter, InputBits button, int distanceCm = 190, bool guard = false, bool fromRight = false,
                                  Stage stage = null, List<GameState> states = null, int dir = 9)
+            => JumpIn(fighter, button, distanceCm, guard, fromRight, stage, states, dir, out _);
+
+        /// <summary>Also tells what the strike did to the opponent.</summary>
+        static SimHarness JumpIn(string fighter, InputBits button, int distanceCm, bool guard, bool fromRight, Stage stage, List<GameState> states, int dir, out string outcome)
         {
+            outcome = "whiff";
             var h = new SimHarness(null, TestCharacters.ByName(fighter), TestCharacters.ByName(Other(fighter)));
             int half = Units.Cm(distanceCm) / 2 * (fromRight ? -1 : 1);
             h.Place(-half, half);
@@ -34,6 +41,8 @@ namespace ConceptHaus.Fighting.Tests
             {
                 var input = i < 6 ? h.P1Dir(dir) : i == 27 && button != InputBits.None ? h.P1Dir(5, button) : default;
                 h.Step(input, guard && h.P1.InMove ? h.P2Dir(4) : default);
+                if (h.P2.ActionId.IsBlockstun()) outcome = "block";
+                else if (h.P2.ActionId.IsReaction()) outcome = "hit";
                 states?.Add(h.State);
                 stage?.Draw(h);
             }
@@ -136,29 +145,49 @@ namespace ConceptHaus.Fighting.Tests
         // ------------------------------------------------------------------ which jumps
 
         [Test]
-        public void OnlyTheJumpingMediumPunch_AsksForIt([ValueSource(nameof(Fighters))] string fighter)
+        public void EveryJumpingPunch_AsksForIt_AndNothingElse([ValueSource(nameof(Fighters))] string fighter)
         {
             var asking = SetOf(fighter).entries.Where(e => !string.IsNullOrEmpty(e.landing)).ToArray();
-            CollectionAssert.AreEqual(new[] { "j.MP" }, asking.Select(e => e.key).ToArray());
-            Assert.AreEqual(Kneel, asking[0].landing);
+            CollectionAssert.AreEquivalent(new[] { "j.LP", "j.MP", "j.HP" }, asking.Select(e => e.key).ToArray());
+            var punches = TestCharacters.ByName(fighter).Moves.Where(m => m.Posture == Posture.Airborne && m.IsPunch).Select(m => m.Id);
+            CollectionAssert.AreEquivalent(punches, asking.Select(e => e.key).ToArray(), "the ones the sim waits for");
+            foreach (var entry in asking) Assert.AreEqual(Kneel, entry.landing);
             Assert.IsTrue(SetOf(fighter).TryGet(Kneel, out var clip));
             Assert.Greater(clip.startFrame, 0, "the clip has airborne frames before its touchdown");
         }
 
         [Test]
-        public void JumpingMediumPunch_LandsOnOneKnee_OnHitBlockAndWhiff_FromBothSides(
-            [ValueSource(nameof(Fighters))] string fighter, [Values("hit", "block", "whiff")] string outcome, [Values(false, true)] bool fromRight)
+        public void JumpingPunch_LandsOnOneKnee_OnHitBlockAndWhiff_FromBothSides([ValueSource(nameof(Fighters))] string fighter,
+            [ValueSource(nameof(Punches))] InputBits punch, [Values("hit", "block", "whiff")] string outcome, [Values(false, true)] bool fromRight)
         {
-            var h = JumpIn(fighter, InputBits.MP, outcome == "whiff" ? 400 : 190, outcome == "block", fromRight);
-            Assert.AreEqual(outcome == "hit", h.P2.ActionId.IsReaction() && !h.P2.ActionId.IsBlockstun());
-            Assert.AreEqual(outcome == "block", h.P2.ActionId.IsBlockstun());
+            var h = JumpIn(fighter, punch, outcome == "whiff" ? 400 : 190, outcome == "block", fromRight, null, null, 9, out string happened);
+            Assert.AreEqual(outcome, happened);
             for (int i = 0; i < 30; i++, h.Step(1))
                 Assert.AreEqual(i, Offset(fighter, h), "counts on through the recovery and the standing after it");
         }
 
+        /// <summary>A direction held through the landing: on the knee and up from it, then walking; crouched, down there and into the crouch.</summary>
+        [Test]
+        public void AHeldDirection_StillLandsOnTheKnee_AndGetsUpFirst([ValueSource(nameof(Fighters))] string fighter,
+            [ValueSource(nameof(Punches))] InputBits punch, [Values(6, 4, 2)] int dir, [Values(false, true)] bool fromRight)
+        {
+            using var stage = new Stage(fighter);
+            var h = JumpIn(fighter, punch, 190, fromRight: fromRight, stage: stage);
+            int kneels = dir == 2 ? FighterLogic.KneelFrames : h.Rules.Config.KneelLandingFrames;
+            for (int frame = 1; frame <= kneels; frame++)
+            {
+                Assert.AreEqual(Kneel, stage.Key, $"frame {frame}");
+                Assert.AreEqual(frame - 1, stage.Animator.LandingOffset, $"frame {frame}");
+                h.Step(h.P1Dir(dir));
+                stage.Draw(h);
+            }
+            Assert.AreEqual(dir == 2 ? ActionId.Crouch : dir == 6 ? ActionId.WalkForward : ActionId.WalkBack, h.P1.ActionId);
+            Assert.AreNotEqual(Kneel, stage.Key);
+        }
+
         [Test]
         public void OtherJumps_KeepThePlainLanding([ValueSource(nameof(Fighters))] string fighter,
-            [Values(InputBits.None, InputBits.LP, InputBits.HP, InputBits.LK, InputBits.MK, InputBits.HK)] InputBits button)
+            [Values(InputBits.None, InputBits.LK, InputBits.MK, InputBits.HK)] InputBits button)
         {
             var h = JumpIn(fighter, button);
             using var stage = new Stage(fighter);
@@ -183,26 +212,24 @@ namespace ConceptHaus.Fighting.Tests
 
         // ------------------------------------------------------------------ letting go
 
-        [TestCase("walk", 6, InputBits.None)]
-        [TestCase("back", 4, InputBits.None)]
-        [TestCase("crouch", 2, InputBits.None)]
         [TestCase("jump", 8, InputBits.None)]
         [TestCase("attack", 5, InputBits.LP)]
         [TestCase("low attack", 2, InputBits.MK)]
         [TestCase("heavy", 5, InputBits.HP)]
-        public void AnyInput_LetsGoOfTheKneel_WithinAFewFrames(string what, int dir, InputBits buttons)
+        public void AnythingPressed_LetsGoOfTheKneel_WithinAFewFrames(string what, int dir, InputBits buttons)
         {
             foreach (string fighter in Fighters)
+            foreach (var punch in Punches)
             foreach (int wait in new[] { 0, 3, 12 })
             {
                 using var stage = new Stage(fighter);
-                var h = JumpIn(fighter, InputBits.MP, 400, stage: stage);
+                var h = JumpIn(fighter, punch, 400, stage: stage);
                 for (int i = 0; i < wait; i++) { h.Step(1); stage.Draw(h); }
                 Assert.AreEqual(Kneel, stage.Key);
                 int frames = 0;
                 do { h.Step(h.P1Dir(dir, buttons)); stage.Draw(h); frames++; }
                 while ((stage.Key == Kneel || stage.Animator.BlendWeight < 1f) && frames < 30);
-                Assert.LessOrEqual(frames, h.Rules.Config.LandingFrames + 5, $"{fighter} {what} after {wait}: only the stance is on screen");
+                Assert.LessOrEqual(frames, h.Rules.Config.LandingFrames + 5, $"{fighter} {punch} {what} after {wait}: only the stance is on screen");
                 Assert.IsNull(stage.Animator.LandingOffset);
             }
         }
@@ -246,11 +273,11 @@ namespace ConceptHaus.Fighting.Tests
         // ------------------------------------------------------------------ the floor
 
         [Test]
-        public void KneeFootAndFist_MeetTheFloor_AndStayPut([ValueSource(nameof(Fighters))] string fighter, [Values(190, 400)] int distance,
+        public void KneeFootAndFist_MeetTheFloor_AndStayPut([ValueSource(nameof(Fighters))] string fighter, [ValueSource(nameof(Punches))] InputBits punch, [Values(190, 400)] int distance,
                                                             [Values(false, true)] bool fromRight)
         {
             using var stage = new Stage(fighter);
-            var h = JumpIn(fighter, InputBits.MP, distance, fromRight: fromRight, stage: stage);
+            var h = JumpIn(fighter, punch, distance, fromRight: fromRight, stage: stage);
             Vector3 knee = default, foot = default, fist = default;
             for (int offset = 0; offset <= 13; offset++)
             {
@@ -273,33 +300,35 @@ namespace ConceptHaus.Fighting.Tests
 
         /// <summary>The bowed head stays out of the opponent, from the touchdown until the fighter is up again.</summary>
         [Test]
-        public void HeadStaysClear_OfTheOpponent([ValueSource(nameof(Fighters))] string fighter, [Values(false, true)] bool fromRight)
+        public void HeadStaysClear_OfTheOpponent([ValueSource(nameof(Fighters))] string fighter, [ValueSource(nameof(Punches))] InputBits punch, [Values(false, true)] bool fromRight,
+            [Values(5, 6)] int dir)
         {
             using var stage = new Stage(fighter);
-            var h = JumpIn(fighter, InputBits.MP, 190, fromRight: fromRight, stage: stage);
+            var h = JumpIn(fighter, punch, 190, fromRight: fromRight, stage: stage);
             for (int i = 0; i < 42; i++)
             {
-                if (i > 0) { h.Step(1); stage.Draw(h); }
+                if (i > 0) { h.Step(h.P1Dir(dir)); stage.Draw(h); }
                 Assert.Less(stage.HeadInOther(), 0.03f, $"head in the opponent {i} frames after landing");
             }
         }
 
         [Test]
-        public void Rising_GoesIntoTheStanceWithoutAJump([ValueSource(nameof(Fighters))] string fighter)
+        public void Rising_GoesOnWithoutAJump([ValueSource(nameof(Fighters))] string fighter, [ValueSource(nameof(Punches))] InputBits punch, [Values(5, 6, 4, 2)] int dir)
         {
             using var stage = new Stage(fighter);
-            var h = JumpIn(fighter, InputBits.MP, 400, stage: stage);
+            var h = JumpIn(fighter, punch, 400, stage: stage);
             var last = stage.Pose();
             for (int i = 1; i < 60; i++)
             {
-                h.Step(1);
+                h.Step(h.P1Dir(dir));
                 stage.Draw(h);
                 var now = stage.Pose();
-                float limit = i < 3 ? 0.28f : i == 3 ? 0.2f : 0.16f; // the drop is as fast as the fall it comes out of, and throws the head on down
+                float limit = i < 3 ? 0.32f : i == 3 || dir == 2 ? 0.2f : 0.16f; // the drop is as fast as the fall it comes out of, and throws the head on down; a crouch takes the hands down with it
                 for (int p = 0; p < now.Length; p++) Assert.Less(Vector3.Distance(last[p], now[p]), limit, $"point {p} on frame {i}, {stage.Key}");
                 last = now;
             }
-            Assert.AreEqual(FighterAnimationSet.Keys.Idle, stage.Key);
+            if (dir == 5) Assert.AreEqual(FighterAnimationSet.Keys.Idle, stage.Key);
+            Assert.AreNotEqual(Kneel, stage.Key);
         }
 
         /// <summary>
@@ -337,8 +366,8 @@ namespace ConceptHaus.Fighting.Tests
 
             void Draw(GameState s) { h.State = s; rolled.Draw(h); }
             for (int i = 0; i <= touchdown + 1; i++) Draw(states[i]);
-            // guessed wrong: walks off after landing, and the correction arrives five frames later
-            for (int i = 0; i < 5; i++) { h.Step(h.P1Dir(6)); rolled.Draw(h); }
+            // guessed wrong: strikes after landing, and the correction arrives five frames later
+            for (int i = 0; i < 5; i++) { h.Step(h.P1Dir(5, InputBits.LP)); rolled.Draw(h); }
             Assert.AreNotEqual(Kneel, rolled.Key);
             Draw(states[touchdown - 2]);
             for (int i = touchdown + 6; i < states.Count; i++) Draw(states[i]);
@@ -351,13 +380,12 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
-        public void WhatTheViewRemembers_IsNotPartOfTheHash()
+        public void HowCloseItCameDown_IsForDrawing_AndNotInTheHash()
         {
             var h = JumpIn("Kaito", InputBits.MP);
-            Assert.AreEqual(h.MoveIndex(0, "j.MP") + 1, h.P1.AirMove);
+            Assert.Greater(h.P1.LandGap, 0);
             uint before = GameState.Hash(ref h.State);
             var plain = h.State;
-            plain.P1.AirMove = 0;
             plain.P1.LandGap = 0;
             Assert.AreEqual(before, GameState.Hash(ref plain));
             for (int i = 0; i < 60; i++)
@@ -368,6 +396,90 @@ namespace ConceptHaus.Fighting.Tests
                 do Simulation.Step(ref plain, input, default, h.Data, h.Events); while (plain.Slow.Held);
                 Assert.AreEqual(GameState.Hash(ref h.State), GameState.Hash(ref plain), "the sim never reads it");
             }
+        }
+
+        // ------------------------------------------------------------------ hit out of the air
+
+        /// <summary>P1 jumps in and P2's strike meets them in the air. Stops on the first frame of the hit.</summary>
+        static SimHarness MeetInTheAir(string fighter, int dir, InputBits button, Stage stage)
+        {
+            for (int at = 8; at < 44; at++)
+            {
+                var h = new SimHarness(null, TestCharacters.ByName(fighter), TestCharacters.ByName(Other(fighter)));
+                h.Place(-Units.Cm(75), Units.Cm(75));
+                for (int i = 0; i < 60; i++)
+                {
+                    h.Step(i < 6 ? h.P1Dir(9) : default, i == at ? h.P2Dir(dir, button) : default);
+                    if (h.P1.ActionId != ActionId.AirHit) continue;
+                    stage.Draw(h);
+                    return h;
+                }
+            }
+            Assert.Fail("never met");
+            return null;
+        }
+
+        [Test]
+        public void HitOutOfTheAir_TurnsUpright_AndLandsOnTheKnee([ValueSource(nameof(Fighters))] string fighter,
+            [Values(InputBits.LP, InputBits.HP)] InputBits button, [Values(5, 6, 4)] int held)
+        {
+            using var stage = new Stage(fighter);
+            var h = MeetInTheAir(fighter, 5, button, stage);
+            Vector3[] last = null;
+            int down = 0;
+            for (int i = 0; i < 140 && down < 60; i++)
+            {
+                bool still = h.P1.Hitstop > 0;
+                h.Step(h.P1Dir(held));
+                stage.Draw(h);
+                var now = stage.Pose();
+                if (last != null && !still)
+                    for (int p = 0; p < now.Length; p++) Assert.Less(Vector3.Distance(last[p], now[p]), 0.37f, $"point {p}, {down} frames down, {stage.Key}");
+                last = now;
+                Assert.AreNotEqual(ActionId.Knockdown, h.P1.ActionId);
+                if (!h.P1.Airborne && ++down == 1)
+                {
+                    Assert.AreEqual(Kneel, stage.Key);
+                    Assert.Greater(stage.Bone(HumanBodyBones.Head).y, stage.Bone(HumanBodyBones.Hips).y + 0.2f, "comes down head up");
+                    Assert.Less(stage.Bone(HumanBodyBones.LeftFoot).y, stage.Bone(HumanBodyBones.Hips).y, "feet first");
+                }
+                if (down > 0 && down <= h.Rules.Config.KneelLandingFrames) Assert.AreEqual(down - 1, stage.Animator.LandingOffset, "through the whole rise");
+            }
+            Assert.AreEqual(60, down);
+            Assert.AreNotEqual(Kneel, stage.Key);
+        }
+
+        // ------------------------------------------------------------------ getting up from the floor
+
+        /// <summary>Whatever the victim holds or mashes, a fall is followed by its own clip from the floor to the stance, all of it.</summary>
+        [Test]
+        public void AfterAKnockdown_TheWholeGetUpIsDrawn([ValueSource(nameof(Fighters))] string fighter, [Values("none", "back", "down", "forward", "mash")] string what)
+        {
+            var other = Other(fighter);
+            using var stage = new Stage(fighter);
+            var h = new SimHarness(null, TestCharacters.ByName(fighter), TestCharacters.ByName(other));
+            h.Place(-Units.Cm(50), Units.Cm(50));
+            int frames = 0, first = -1, last = -1;
+            string key = null;
+            for (int i = 0; i < 160; i++)
+            {
+                int dir = what == "back" ? 4 : what == "down" ? 2 : what == "forward" ? 6 : 5;
+                var mash = what == "mash" && i > 30 && (i & 1) == 0 ? InputBits.LP | InputBits.HK : InputBits.None;
+                h.Step(i < 20 ? h.P1Dir(6) : h.P1Dir(dir, mash), i == 0 ? h.P2Dir(2, InputBits.HK) : default);
+                stage.Draw(h);
+                if (h.P1.ActionId != ActionId.Knockdown) { if (frames > 0) break; continue; }
+                if (h.P1.Hitstop > 0) continue;
+                int at = Mathf.RoundToInt((float)(stage.Animator.CurrentTime * Simulation.TicksPerSecond));
+                if (frames == 0) { key = stage.Key; first = at; }
+                Assert.AreEqual(key, stage.Key, "one clip from the floor to the stance");
+                Assert.GreaterOrEqual(at, last, "never back");
+                last = at;
+                frames++;
+            }
+            Assert.AreEqual(FighterAnimationSet.Keys.KnockdownLeg, key);
+            Assert.AreEqual(h.Rules.Config.KnockdownFrames, frames);
+            Assert.LessOrEqual(first, 1);
+            Assert.GreaterOrEqual(last, h.Rules.Config.KnockdownFrames - 2, "to its last frame");
         }
     }
 }

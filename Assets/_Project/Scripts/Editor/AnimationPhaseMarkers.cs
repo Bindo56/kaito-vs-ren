@@ -148,7 +148,9 @@ namespace ConceptHaus.Fighting.Editor
         /// </summary>
         public static readonly Dictionary<string, string> Landings = new Dictionary<string, string>
         {
+            ["j.LP"] = FighterAnimationSet.Keys.LandingKneel,
             ["j.MP"] = FighterAnimationSet.Keys.LandingKneel,
+            ["j.HP"] = FighterAnimationSet.Keys.LandingKneel,
         };
 
         /// <summary>Clip frame of LandingKneel on which the feet arrive (TOUCHDOWN in clips_landing.py).</summary>

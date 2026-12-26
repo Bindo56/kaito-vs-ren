@@ -441,7 +441,12 @@ namespace ConceptHaus.Fighting.View
                 _kneelLast = landed;
                 left = ContactCorrection.KneelStep(_kneelFrom, ContactCorrection.KneelRoomShort(f), landed, _animator.LandingFrames);
             }
-            else _kneelLast = -1;
+            else
+            {
+                _kneelLast = -1;
+                // from the knee into the crouch the action goes on, so the step is given up from here
+                if (_animator.CrouchedFromLanding > 0) left = ContactCorrection.StepBackAfter(ContactCorrection.KneelRoomShort(f), _animator.CrouchedFromLanding);
+            }
             float step = striking ? ContactCorrection.StepBack(f, character, victim, limb, _animator.CurrentContactRoom) : left;
             _step = step < 0f && left < 0.01f ? step : Mathf.Max(left, step); // below zero it drives in
             transform.position += new Vector3(-f.Facing * _step, 0f, 0f);

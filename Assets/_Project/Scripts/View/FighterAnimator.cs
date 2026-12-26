@@ -95,6 +95,8 @@ namespace ConceptHaus.Fighting.View
         /// negative in the last airborne frames; null when none is.
         /// </summary>
         public int? LandingOffset { get; private set; }
+        /// <summary>Frames since a crouch took over from a special landing, 1 on the first; 0 otherwise.</summary>
+        public int CrouchedFromLanding { get; private set; }
         /// <summary>Clip frames of the special landing on screen after its touchdown.</summary>
         public int LandingFrames { get; private set; }
         /// <summary>The same for the strike pose still fading out after a cancel.</summary>
@@ -195,12 +197,14 @@ namespace ConceptHaus.Fighting.View
 
             var category = AnimationBlendTable.CategoryOf(f);
             LandingOffset = null;
+            CrouchedFromLanding = 0;
             int frame = f.ActionFrame; // counts the state on screen
             if (Blending && TryLanding(_set, f, character, rules, out var landing, out int offset))
             {
-                int last = LastLandingFrame(landing);
-                if (offset <= last) return PoseLanding(_set.entries[landing], offset, last, f, character, stateKey);
-                frame = offset - last; // up again: the stance starts from its first frame there
+                int up = LastLandingFrame(landing), last = f.ActionId == ActionId.Crouch ? FighterLogic.KneelFrames - 1 : up;
+                if (offset <= last) return PoseLanding(_set.entries[landing], offset, up, f, character, stateKey);
+                frame = offset - last; // up again: the stance starts from its first frame there, or the crouch
+                if (f.ActionId == ActionId.Crouch) CrouchedFromLanding = frame;
             }
             bool started = !_shown || f.Action != _lastAction || f.ActionFrame < _lastActionFrame || stateKey != _lastStateKey;
             if (started)
@@ -245,7 +249,7 @@ namespace ConceptHaus.Fighting.View
             _joltSide = -1;
             ShowRehit(0);
             float weight = BlendWeightAt(offset - _landingFrom + 1, BlendFrames);
-            double time = System.Math.Min((entry.startFrame + offset) / (double)Simulation.TicksPerSecond, entry.clip.length - 1e-4);
+            double time = System.Math.Min(Mathf.Max(0, entry.startFrame + offset) / (double)Simulation.TicksPerSecond, entry.clip.length - 1e-4);
             Show(entry.key, entry, time, weight, 0f, 0);
             LandingOffset = offset;
             LandingFrames = last;
@@ -377,21 +381,41 @@ namespace ConceptHaus.Fighting.View
         // ------------------------------------------------------------------ special landings
 
         /// <summary>
-        /// Whether this state belongs to a jump attack that comes down with a landing of its own, and how many frames it is
+        /// Whether this state belongs to a jump attack that comes down with a landing of its own, or to a fighter who was hit
+        /// out of the air and lands on the feet, and how many frames it is
         /// from touchdown: negative in the air once the strike is over, 0 on the first grounded frame, and on through the
-        /// recovery and the standing still after it. Anything else the fighter does ends it. Worked out from the state
+        /// recovery and the standing or crouching after it. Anything else the fighter does ends it. Worked out from the state
         /// alone, so a rollback or a replay lands the same way.
         /// </summary>
         public static bool TryLanding(FighterAnimationSet set, in FighterState f, CharacterTable t, in RulesConfig c, out int entry, out int offset)
         {
             entry = -1;
             offset = 0;
+            if (set == null) return false;
+            if (f.ActionId == ActionId.AirHit)
+            {
+                // Hit out of the air but not knocked down: turns upright on the way down.
+                if ((f.Flags & FighterFlags.KnockdownOnLanding) != 0) return false;
+                offset = -FramesToLand(f, c.JuggleGravity);
+                entry = set.IndexOf(FighterAnimationSet.Keys.LandingKneel);
+                return entry >= 0 && offset >= -RecoverFrames;
+            }
+            if (f.AirMove == FighterState.Recovered)
+            {
+                offset = f.LandAge - 1;
+                entry = set.IndexOf(FighterAnimationSet.Keys.LandingKneel);
+                return entry >= 0 && offset >= 0;
+            }
             int row = f.AirMove - 1;
-            if (set == null || t == null || row < 0 || row >= t.Moves.Length) return false;
+            if (t == null || row < 0 || row >= t.Moves.Length) return false;
             switch (f.ActionId)
             {
-                case ActionId.Landing: offset = f.ActionFrame - 1; break;
-                case ActionId.Stand: offset = c.LandingFrames + f.ActionFrame - 1; break;
+                case ActionId.Landing:
+                case ActionId.Stand:
+                case ActionId.Crouch:
+                    if (f.LandAge <= 0) return false;
+                    offset = f.LandAge - 1;
+                    break;
                 case ActionId.Jump: offset = -FramesToLand(f, c); break;
                 default:
                     if (f.Action != CharacterTable.ActionFor(row) || !f.Airborne) return false;
@@ -410,9 +434,14 @@ namespace ConceptHaus.Fighting.View
             Mathf.RoundToInt(_set.entries[entry].clip.length * Simulation.TicksPerSecond) - _set.entries[entry].startFrame;
 
         /// <summary>Sim frames until a falling fighter touches down, by the sim's own steps.</summary>
-        public static int FramesToLand(in FighterState f, in RulesConfig c)
+        public static int FramesToLand(in FighterState f, in RulesConfig c) => FramesToLand(f, RulesTable.GravityOf(c));
+
+        /// <summary>Airborne frames in which a fighter hit out of the air gets the feet under the body again.</summary>
+        public const int RecoverFrames = 13;
+
+        static int FramesToLand(in FighterState f, int gravity)
         {
-            int y = f.Y, speed = f.VelY, gravity = RulesTable.GravityOf(c), frames = 0;
+            int y = f.Y, speed = f.VelY, frames = 0;
             while (y > 0)
             {
                 y += speed;
