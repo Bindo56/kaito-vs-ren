@@ -513,6 +513,7 @@ namespace ConceptHaus.Fighting.Game
             word.Tilt = 6f * side.NumberWay[side.Number];
             word.Life = NumberFrames;
             word.Impact = 0.7f;
+            word.StaysInside = true;
             if (isNew) word.Show();
         }
 
@@ -565,7 +566,7 @@ namespace ConceptHaus.Fighting.Game
             float edge = player == 0 ? Margin : 1f - Margin;
             Fix(side.Hits, player, edge, HitsY, 0.055f);
             Fix(side.Total, player, edge, TotalY, 0.034f);
-            if (_shot && !side.Hits.Visible)
+            if (!side.Hits.Holding) // it comes once nobody stands in front of it
             {
                 side.Hits.Settle(_cam.aspect);
                 side.Total.Settle(_cam.aspect);
@@ -662,6 +663,7 @@ namespace ConceptHaus.Fighting.Game
                     y = Mathf.Max(y, _cam.WorldToViewportPoint(new Vector3(victim.position.x, top + (painted ? OverPaint : 0f), 0f)).y + high * 0.5f + 0.01f);
                     y = Mathf.Min(y, UnderBars - high * 0.5f);
                     x = Mathf.Clamp(body - way * 0.1f * metre, Margin + (way > 0f ? 0f : wide), 1f - Margin - (way > 0f ? wide : 0f));
+                    w.Impact = OverHead;
                     if (painted) depth *= InFront; // flames may still reach up there
                 }
             }
@@ -676,6 +678,8 @@ namespace ConceptHaus.Fighting.Game
         const float OverPaint = 0.2f, UnderBars = 0.85f;
         /// <summary>Share of the fighters' distance at which a number stands that has to be read over paint.</summary>
         const float InFront = 0.75f;
+        /// <summary>How much of the slam-in a number over a head plays, so that it does not come down on the face.</summary>
+        const float OverHead = 0.2f;
 
         /// <summary>Moves a number until it is clear of the calls and the hit counters: down, or up where that would bring it near the floor.</summary>
         float Clear(float y, float left, float wide, float high, float lowest)

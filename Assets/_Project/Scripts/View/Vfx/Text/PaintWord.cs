@@ -57,6 +57,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         public float Life { get; set; }
         /// <summary>How much of the slam-in to play: 1 all of it, 0 none.</summary>
         public float Impact { get; set; } = 1f;
+        /// <summary>The slam-in never takes it over the left or right edge of the picture.</summary>
+        public bool StaysInside { get; set; }
 
         /// <summary>Size of the text itself, for capitals 1 high.</summary>
         public Vector2 Size { get; private set; }
@@ -323,6 +325,14 @@ namespace ConceptHaus.Fighting.View.Vfx
             return height;
         }
 
+        /// <summary>The middle nearest to this one at which a word this wide is whole in the picture.</summary>
+        public static float Inside(float middle, float wide)
+        {
+            const float Edge = 0.01f;
+            float half = Mathf.Min(0.5f, wide * 0.5f + Edge);
+            return Mathf.Clamp(middle, half, 1f - half);
+        }
+
         /// <summary>Puts the word in the picture for this frame. Call after the camera has moved.</summary>
         public void Draw(Camera cam, float depth)
         {
@@ -337,7 +347,8 @@ namespace ConceptHaus.Fighting.View.Vfx
             var middle = Covers.center;
 
             int drawing = Mathf.Min((int)(Step(age) / Hold), Slam.Length - 1);
-            float size = height * tall * Mathf.Lerp(1f, Slam[drawing], Impact);
+            float slam = Mathf.Lerp(1f, Slam[drawing], Impact), size = height * tall * slam;
+            if (StaysInside) middle.x = Inside(middle.x, Covers.width * slam);
             var view = cam.transform;
             transform.SetPositionAndRotation(
                 view.position + view.forward * depth + view.right * ((middle.x - 0.5f) * tall * aspect) + view.up * ((middle.y - 0.5f) * tall),
