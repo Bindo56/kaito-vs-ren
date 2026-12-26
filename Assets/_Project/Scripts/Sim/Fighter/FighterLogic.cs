@@ -21,6 +21,7 @@ namespace ConceptHaus.Fighting.Sim
 
             Gauges.Regen(ref f, player, frame, c, events);
             f.ActionFrame++;
+            if (f.LandAge > 0 && f.LandAge < short.MaxValue) f.LandAge++;
             switch (f.ActionId)
             {
                 case ActionId.PreJump:
@@ -181,10 +182,33 @@ namespace ConceptHaus.Fighting.Sim
                 f.Start(ActionId.PreJump);
                 f.JumpDir = JumpDirection(dir, 0);
             }
-            else if (dir <= 3) f.Continue(ActionId.Crouch);
-            else if (dir == 6) f.Continue(ActionId.WalkForward);
-            else if (dir == 4) f.Continue(ActionId.WalkBack);
-            else f.Continue(ActionId.Stand);
+            else if (dir <= 3)
+            {
+                if (f.ActionId != ActionId.Crouch) LeaveKnee(ref f);
+                f.Continue(ActionId.Crouch);
+            }
+            else
+            {
+                if (f.ActionId == ActionId.Crouch) LeaveKnee(ref f);
+                if (dir == 5 || GetsUpFirst(f, table, c)) f.Continue(ActionId.Stand);
+                else f.Continue(dir == 6 ? ActionId.WalkForward : ActionId.WalkBack);
+            }
+        }
+
+        /// <summary>
+        /// Down on one knee after a jumping punch, or after being hit out of the air and landing on the feet: a held direction alone does not walk yet. Only the steps wait. Everything
+        /// that is pressed has been looked at before this, and blocking goes by the direction held.
+        /// </summary>
+        static bool GetsUpFirst(in FighterState f, CharacterTable table, in RulesConfig c) =>
+            f.LandAge > 0 && f.LandAge <= c.KneelLandingFrames
+            && (f.AirMove == FighterState.Recovered || f.AirMove > 0 && table.Moves[f.AirMove - 1].IsPunch);
+
+        /// <summary>Frames after touchdown on which a crouch still begins or ends on the knee. After them it is a crouch like any other.</summary>
+        public const int KneelFrames = 10;
+
+        static void LeaveKnee(ref FighterState f)
+        {
+            if (f.LandAge > KneelFrames) f.ForgetLanding();
         }
 
         // ------------------------------------------------------------------ Drive Parry and Drive Rush
@@ -282,6 +306,7 @@ namespace ConceptHaus.Fighting.Sim
             f.HitsLanded = 0;
             f.ArmorUsed = 0;
             f.AirMove = (short)(m.Posture == Posture.Airborne ? moveIndex + 1 : 0);
+            f.LandAge = 0;
             f.Stun = 0;
             f.Flags &= ~(FighterFlags.DriveRushBonus | FighterFlags.Parried);
             Gauges.LoseDrive(ref f, m.Command.DriveCost, player, frame, c, events);

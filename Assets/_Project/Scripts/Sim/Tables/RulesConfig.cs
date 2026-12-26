@@ -143,6 +143,11 @@ namespace ConceptHaus.Fighting.Sim
         public int JumpForwardDistance;
         public int JumpBackDistance;
         public int LandingFrames;
+        /// <summary>
+        /// Frames from touchdown, <see cref="LandingFrames"/> among them, that a fighter coming down from a jumping punch, or
+        /// hit out of the air without being knocked down, gets up from the knee before a held direction walks. Attacks, blocks, jumps and dashes do not wait for it.
+        /// </summary>
+        public int KneelLandingFrames;
         public int DashForwardFrames;
         public int DashForwardMoveFrames;
         public int DashForwardDistance;
@@ -275,6 +280,7 @@ namespace ConceptHaus.Fighting.Sim
             JumpForwardDistance = Units.Cm(200),
             JumpBackDistance = Units.Cm(170),
             LandingFrames = 3,
+            KneelLandingFrames = 23,
             DashForwardFrames = 19,
             DashForwardMoveFrames = 13,
             DashForwardDistance = Units.Cm(120),

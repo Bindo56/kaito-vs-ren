@@ -63,12 +63,17 @@ namespace ConceptHaus.Fighting.Sim
         public bool HitHeavy;
 
         /// <summary>
-        /// For drawing only: row + 1 of the air attack this fighter is coming down from, until it does anything but fall,
-        /// land and stand; 0 for none. Saved and rolled back with the state, never read by the sim and not hashed.
+        /// Row + 1 of the air attack this fighter is coming down from, until it does anything but fall, land, stand and
+        /// crouch; 0 for none. A punch is landed on one knee, see <see cref="RulesConfig.KneelLandingFrames"/>.
+        /// <see cref="Recovered"/> after being hit out of the air without being knocked down.
         /// </summary>
         public short AirMove;
+        public const short Recovered = -1;
 
-        /// <summary>For drawing only, like <see cref="AirMove"/>: distance to the opponent on the frame it touched down.</summary>
+        /// <summary>Frames since it touched down out of <see cref="AirMove"/>, 1 on the first; 0 in the air and without one.</summary>
+        public short LandAge;
+
+        /// <summary>For drawing only: distance to the opponent on the frame it touched down. Never read by the sim and not hashed.</summary>
         public int LandGap;
 
         /// <summary>Damage dealt when a throw finishes.</summary>
@@ -91,7 +96,13 @@ namespace ConceptHaus.Fighting.Sim
         {
             Action = (short)action;
             ActionFrame = 1;
-            if (action != ActionId.Jump && action != ActionId.Landing && action != ActionId.Stand) AirMove = 0;
+            if (action != ActionId.Jump && action != ActionId.Landing && action != ActionId.Stand && action != ActionId.Crouch) ForgetLanding();
+        }
+
+        public void ForgetLanding()
+        {
+            AirMove = 0;
+            LandAge = 0;
         }
 
         /// <summary>Enters a looping action, or keeps counting if already in it.</summary>
@@ -132,7 +143,7 @@ namespace ConceptHaus.Fighting.Sim
             h.Add((byte)Move); h.Add(HitsLanded);
             h.Add(ComboHits); h.Add(Juggle); h.Add(ComboScaling); h.Add(ComboDamage); h.Add(ComboSlowed);
             h.Add(Pushback); h.Add(PushDir); h.Add((byte)HitZone); h.Add(HitHeavy); h.Add(PendingDamage);
-            h.Add((byte)Buffered); h.Add(BufferedMove); h.Add(BufferAge);
+            h.Add((byte)Buffered); h.Add(BufferedMove); h.Add(BufferAge); h.Add(AirMove); h.Add(LandAge);
             Input.Hash(ref h);
         }
     }

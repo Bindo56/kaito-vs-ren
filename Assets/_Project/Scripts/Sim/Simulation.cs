@@ -68,10 +68,10 @@ namespace ConceptHaus.Fighting.Sim
             RoundLogic.PostTick(ref s, rules.Config, events);
         }
 
-        /// <summary>Notes how close a jump attack came down, for drawing its landing. Nothing in the sim reads it.</summary>
+        /// <summary>Notes how close a fighter came down out of a jump attack or a hit in the air, for drawing its landing. Nothing in the sim reads it.</summary>
         static void MarkLanding(ref FighterState f, in FighterState other)
         {
-            if (f.ActionId == ActionId.Landing && f.ActionFrame == 1 && f.AirMove > 0) f.LandGap = Units.Abs(other.X - f.X);
+            if (f.ActionId == ActionId.Landing && f.ActionFrame == 1 && f.AirMove != 0) f.LandGap = Units.Abs(other.X - f.X);
         }
 
         /// <summary>A super that started this tick stops the fight for its flash.</summary>

@@ -54,6 +54,7 @@ namespace ConceptHaus.Fighting.Sim
                 throw new ArgumentException("DashBackMoveFrames must be between 1 and DashBackFrames");
             if (c.StageHalfWidth <= c.StandPushHalfWidth) throw new ArgumentException("Stage is narrower than a fighter");
             if (c.MaxSeparation <= 2 * c.StandPushHalfWidth) throw new ArgumentException("MaxSeparation is too small");
+            if (c.KneelLandingFrames < 0 || c.KneelLandingFrames > 60) throw new ArgumentException("KneelLandingFrames must be 0 to 60");
             if (c.InputBufferFrames < 0) throw new ArgumentException("InputBufferFrames cannot be negative");
             if (c.JuggleGravity < 1) throw new ArgumentException("JuggleGravity must be positive");
             if (c.DriveBar < 1 || c.DriveMax < c.DriveBar) throw new ArgumentException("Drive gauge must hold at least one bar");
@@ -117,7 +118,7 @@ namespace ConceptHaus.Fighting.Sim
             h.Add(c.InputBufferFrames); h.Add(c.MotionWindow); h.Add(c.SuperMotionWindow);
             h.Add(c.ButtonAfterMotionWindow); h.Add(c.DashInputWindow); h.Add(c.TwoButtonWindow);
             h.Add(c.WalkForwardSpeed); h.Add(c.WalkBackSpeed); h.Add(c.PreJumpFrames); h.Add(c.JumpAirFrames);
-            h.Add(c.JumpHeight); h.Add(c.JumpForwardDistance); h.Add(c.JumpBackDistance); h.Add(c.LandingFrames);
+            h.Add(c.JumpHeight); h.Add(c.JumpForwardDistance); h.Add(c.JumpBackDistance); h.Add(c.LandingFrames); h.Add(c.KneelLandingFrames);
             h.Add(c.DashForwardFrames); h.Add(c.DashForwardMoveFrames); h.Add(c.DashForwardDistance);
             h.Add(c.DashBackFrames); h.Add(c.DashBackMoveFrames); h.Add(c.DashBackDistance);
             h.Add(c.StageHalfWidth); h.Add(c.MaxSeparation); h.Add(c.StartDistance);

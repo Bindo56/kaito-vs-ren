@@ -148,6 +148,8 @@ namespace ConceptHaus.Fighting.Data
         public float jumpForwardDistanceCm = 200f;
         public float jumpBackDistanceCm = 170f;
         [Min(0)] public int landingFrames = 3;
+        [Tooltip("Frames from touchdown that getting up from the knee takes after a jumping punch or a hit in the air, before a held direction walks. Attacks, blocks, jumps and dashes do not wait.")]
+        [Range(0, 60)] public int kneelLandingFrames = 23;
         [Min(1)] public int dashForwardFrames = 19;
         [Min(1)] public int dashForwardMoveFrames = 13;
         public float dashForwardDistanceCm = 120f;
@@ -287,6 +289,7 @@ namespace ConceptHaus.Fighting.Data
             JumpForwardDistance = Cm(jumpForwardDistanceCm),
             JumpBackDistance = Cm(jumpBackDistanceCm),
             LandingFrames = landingFrames,
+            KneelLandingFrames = kneelLandingFrames,
             DashForwardFrames = dashForwardFrames,
             DashForwardMoveFrames = dashForwardMoveFrames,
             DashForwardDistance = Cm(dashForwardDistanceCm),

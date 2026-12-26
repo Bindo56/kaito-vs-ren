@@ -172,6 +172,8 @@ namespace ConceptHaus.Fighting.Sim
         public Posture Posture;
         /// <summary>Light normals are what chain cancels go into.</summary>
         public bool IsLight;
+        /// <summary>Done with the hands: a punch button and no kick.</summary>
+        public bool IsPunch => (Command.Buttons & InputBits.Punches) != 0 && (Command.Buttons & InputBits.Kicks) == 0;
 
         public short Startup, Active, Recovery;
         public short OnHit, OnBlock;

@@ -90,14 +90,22 @@ namespace ConceptHaus.Fighting.Sim
                         f.Stun = (short)data.Rules.Config.KnockdownFrames;
                         events.Add(SimEventType.Knockdown, player, frame);
                     }
-                    else f.Start(ActionId.Landing);
+                    else
+                    {
+                        f.Start(ActionId.Landing);
+                        f.AirMove = FighterState.Recovered;
+                        f.LandAge = 1;
+                    }
                     break;
                 case ActionId.KO:
                     break;
                 default:
                     // Air normals end on landing; grounded moves that rose (uppercuts) finish their recovery.
                     if (!f.InMove || data.Character(player).MoveFor(f.Action).Posture == Posture.Airborne)
+                    {
                         f.Start(ActionId.Landing);
+                        if (f.AirMove > 0) f.LandAge = 1;
+                    }
                     break;
             }
             events.Add(SimEventType.Land, player, frame);
