@@ -10,7 +10,8 @@ namespace ConceptHaus.Fighting.Game
     /// <summary>
     /// The Practice scene: starts a training fight at once, with P1 on keyboard or pad against a dummy that
     /// stands and takes hits. F5 opens the menu (<see cref="PracticeMenu"/>) with controls, combos, moves and
-    /// dummy settings; R puts both fighters back.
+    /// dummy settings; R puts both fighters back. The menu can also put the CPU in the dummy's place, with health
+    /// that refills, or start a whole match against it with an entrance, rounds and the winner's pose.
     /// </summary>
     public sealed class PracticeRoom : MonoBehaviour
     {
@@ -22,6 +23,8 @@ namespace ConceptHaus.Fighting.Game
         [SerializeField] int playerCharacter = 1;
 
         int _p1X, _p2X;
+        int _cpuLevel = 4;
+        bool _sparring;
         float _speed = 1f;
         bool _showing;
 
@@ -31,6 +34,26 @@ namespace ConceptHaus.Fighting.Game
         public ComboDrill Drill { get; } = new ComboDrill();
         public List<ComboRoute> Combos { get; private set; } = new List<ComboRoute>();
         public int PlayerCharacter => playerCharacter;
+
+        /// <summary>A whole match against the CPU is on, not practice.</summary>
+        public bool InMatch => runner.Setup.Mode == GameMode.VsCpu;
+        /// <summary>In practice the CPU fights back in place of the dummy.</summary>
+        public bool Sparring
+        {
+            get => _sparring;
+            set { _sparring = value; if (!InMatch) Practise(); }
+        }
+        /// <summary>1 to 8, for sparring and for matches. A change starts the current one over.</summary>
+        public int CpuLevel
+        {
+            get => _cpuLevel;
+            set
+            {
+                _cpuLevel = Mathf.Clamp(value, 1, 8);
+                if (InMatch) StartMatch();
+                else if (_sparring) Practise();
+            }
+        }
 
         /// <summary>1 is full speed. Slows the fight and its effects together.</summary>
         public float Speed
@@ -71,14 +94,37 @@ namespace ConceptHaus.Fighting.Game
         public void Play(int character)
         {
             playerCharacter = character;
-            int dummy = character == 0 ? 1 : 0;
-            runner.Configure(new MatchSetup { Mode = GameMode.Training, P1Character = character, P2Character = dummy });
+            if (InMatch) StartMatch();
+            else Practise();
+        }
+
+        /// <summary>Endless practice against the dummy, or against the CPU while sparring.</summary>
+        public void Practise()
+        {
+            Begin(GameMode.Training);
+            PlaceApart(runner.Rules.Config.StartDistance);
+        }
+
+        /// <summary>A whole match against the CPU, as in the game, with the entrance chosen on the runner.</summary>
+        public void StartMatch()
+        {
+            Speed = 1f;
+            Begin(GameMode.VsCpu);
+        }
+
+        void Begin(GameMode mode)
+        {
+            int other = playerCharacter == 0 ? 1 : 0;
+            runner.Configure(new MatchSetup { Mode = mode, P1Character = playerCharacter, P2Character = other, CpuLevel = _cpuLevel });
             Input = new PracticeInput(runner, controls);
-            runner.SetInputSources(Input, new TrainingDummyInput(runner, runner.Data, 1, runner.Dummy));
+            bool cpu = mode == GameMode.VsCpu || _sparring;
+            runner.SetInputSources(Input, cpu
+                ? new CpuInputSource(runner, runner.Data, 1, _cpuLevel, (uint)Random.Range(1, int.MaxValue))
+                : new TrainingDummyInput(runner, runner.Data, 1, runner.Dummy));
             Combos = PracticeCombos.For(runner.Data.P1, runner.Rules.Config);
             Drill.Set(null);
-            if (hud != null) hud.SetNames(NameOf(character).ToUpperInvariant(), NameOf(dummy).ToUpperInvariant());
-            PlaceApart(runner.Rules.Config.StartDistance);
+            _showing = false;
+            if (hud != null) hud.SetNames(NameOf(playerCharacter).ToUpperInvariant(), NameOf(other).ToUpperInvariant());
         }
 
         public string NameOf(int character) => runner.Roster.Get(character).displayName;
@@ -96,14 +142,16 @@ namespace ConceptHaus.Fighting.Game
 
         void Place(int p1X, int p2X)
         {
+            if (InMatch) Begin(GameMode.Training);
             _p1X = p1X;
             _p2X = p2X;
             ResetPositions();
         }
 
-        /// <summary>Back to where the fighters were last placed.</summary>
+        /// <summary>Back to where the fighters were last placed. A match starts again.</summary>
         public void ResetPositions()
         {
+            if (InMatch) { StartMatch(); return; }
             Input.StopDemo();
             _showing = false;
             Drill.Counting = true;
@@ -114,6 +162,11 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>Practise a combo (null for free play), starting from where it works.</summary>
         public void Pick(ComboRoute route)
         {
+            if (InMatch)
+            {
+                Practise();
+                if (route != null) route = Combos.Find(r => r.Name == route.Name);
+            }
             Drill.Set(route);
             if (route == null) return;
             PracticeCombos.StartPositions(route, runner.Rules.Config, out int me, out int dummy);
@@ -125,6 +178,12 @@ namespace ConceptHaus.Fighting.Game
         {
             if (Drill.Route == null) return;
             // It is meant for a dummy that stands and takes it.
+            if (_sparring)
+            {
+                string name = Drill.Route.Name;
+                Sparring = false;
+                Pick(Combos.Find(r => r.Name == name));
+            }
             runner.Dummy.Stance = DummyStance.Stand;
             runner.Dummy.Guard = DummyGuard.None;
             ResetPositions();

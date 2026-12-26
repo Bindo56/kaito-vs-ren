@@ -12,16 +12,17 @@ namespace ConceptHaus.Fighting.Game
     /// </summary>
     public sealed class PracticeMenu : MonoBehaviour
     {
-        enum Tab { Combos, Moves, Dummy, Controls }
+        enum Tab { Combos, Moves, Dummy, Match, Controls }
 
-        static readonly string[] TabNames = { "Combos", "Moves", "Dummy", "Controls" };
+        static readonly string[] TabNames = { "Combos", "Moves", "Dummy", "Match", "Controls" };
         static readonly float[] Speeds = { 1f, 0.5f, 0.25f };
-        static readonly Color Panel = new Color(0.04f, 0.05f, 0.08f, 0.86f);
+        static readonly Color Panel = new Color(0.04f, 0.05f, 0.08f, 0.97f); // the street behind it is nearly white
         static readonly Color Good = new Color(0.45f, 1f, 0.55f);
         static readonly Color Bad = new Color(1f, 0.5f, 0.42f);
         static readonly Color Dim = new Color(0.72f, 0.74f, 0.8f);
 
         PracticeRoom _room;
+        CpuOverlay _thoughts;
         Tab _tab;
         Vector2 _scroll;
         System.Action _pending; // changes are made between frames, so the layout holds still during one
@@ -35,7 +36,11 @@ namespace ConceptHaus.Fighting.Game
         int Facing => Runner.State.P1.Facing;
         bool Pad => _room.Input.OnPad;
 
-        public void Bind(PracticeRoom room) => _room = room;
+        public void Bind(PracticeRoom room)
+        {
+            _room = room;
+            _thoughts = room.Runner.GetComponent<CpuOverlay>();
+        }
 
         /// <summary>Opens a tab by name.</summary>
         public void ShowTab(string tab) => _tab = (Tab)System.Array.IndexOf(TabNames, tab);
@@ -50,6 +55,7 @@ namespace ConceptHaus.Fighting.Game
             }
             _pending?.Invoke();
             _pending = null;
+            if (_room != null && _room.InMatch) Runner.Paused = Open;
             if (_room != null && _room.Input != null) _crowded = CrowdedSide();
         }
 
@@ -62,10 +68,12 @@ namespace ConceptHaus.Fighting.Game
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             // At a wall the camera stops and the fighters sit at one edge, so everything moves to the other one.
             const float edge = 40f, menuW = 600f, numbersW = 380f, inputsW = 180f, gap = 20f;
+            if (_room.InMatch) { MatchView(edge, menuW); return; }
             bool menuRight = _crowded < 0, numbersLeft = _crowded > 0;
             float beside = edge + (Open && _crowded != 0 ? menuW + gap : 0f);
             float top = !Open && numbersLeft ? 250f : 190f;
-            Numbers(new Rect(numbersLeft ? beside : _width - beside - numbersW, top, numbersW, 212f));
+            bool thoughts = _thoughts != null && _thoughts.Visible && Runner.P2Cpu != null; // they are written in the same place
+            if (!thoughts) Numbers(new Rect(numbersLeft ? beside : _width - beside - numbersW, top, numbersW, 212f));
             Inputs(new Rect(numbersLeft ? beside : _width - beside - inputsW, top + 224f, inputsW, 376f));
             Combo();
             if (Open) Menu(new Rect(menuRight ? _width - edge - menuW : edge, 190f, menuW, 740f));
@@ -77,15 +85,26 @@ namespace ConceptHaus.Fighting.Game
             }
         }
 
-        /// <summary>-1 while the fighters stand at the left edge of the picture, 1 at the right one, 0 between.</summary>
+        /// <summary>Over a match there is only the menu when asked for, and a line about the keys.</summary>
+        void MatchView(float edge, float menuW)
+        {
+            if (Open) { Menu(new Rect(edge, 190f, menuW, 740f)); return; }
+            if (Runner.InIntro) return;
+            bool over = Runner.State.Round.Phase == RoundPhase.MatchOver;
+            var r = over ? new Rect((_width - 420f) * 0.5f, 1000f, 420f, 48f) : new Rect(edge, 190f, 330f, 44f);
+            Box(r, Panel);
+            GUI.Label(Inset(r, 14f, 0f), over ? "R  fight again      F5  menu" : "F5  menu      R  restart", _text);
+        }
+
+        /// <summary>
+        /// -1 while the fighters stand at the left wall, 1 at the right one, 0 between. By where they stand and not by the
+        /// picture, so that the camera shots of a super do not move the boxes about.
+        /// </summary>
         int CrowdedSide()
         {
-            var cam = Camera.main;
-            if (cam == null) return 0;
             float middle = SimSpace.ToMeters((Runner.State.P1.X + Runner.State.P2.X) / 2);
-            float x = cam.WorldToViewportPoint(new Vector3(middle, 1f, 0f)).x - 0.5f;
-            float limit = _crowded == 0 ? 0.13f : 0.08f; // a little slack, so nothing flips back and forth
-            return x > limit ? 1 : x < -limit ? -1 : 0;
+            float limit = SimSpace.ToMeters(Runner.Rules.Config.StageHalfWidth) - (_crowded == 0 ? 1.8f : 2.2f); // a little slack, so nothing flips back and forth
+            return middle > limit ? 1 : middle < -limit ? -1 : 0;
         }
 
         // ------------------------------------------------------------------ F5 menu
@@ -111,6 +130,7 @@ namespace ConceptHaus.Fighting.Game
                 case Tab.Combos: CombosTab(); break;
                 case Tab.Moves: MovesTab(); break;
                 case Tab.Dummy: DummyTab(); break;
+                case Tab.Match: MatchTab(); break;
                 default: ControlsTab(); break;
             }
             GUILayout.EndArea();
@@ -184,9 +204,14 @@ namespace ConceptHaus.Fighting.Game
                 if (Choice(_room.NameOf(i), _room.PlayerCharacter == i)) { int c = i; _pending = () => _room.Play(c); }
             GUILayout.EndHorizontal();
 
-            Head("The dummy");
+            Head($"The opponent (CPU: it fights back at level {_room.CpuLevel}, health refills)");
             foreach (DummyStance s in System.Enum.GetValues(typeof(DummyStance)))
-                if (Choice(Capital(TrainingPanel.Name(s)), d.Stance == s)) d.Stance = s;
+                if (Choice(Capital(TrainingPanel.Name(s)), !_room.Sparring && d.Stance == s))
+                {
+                    d.Stance = s;
+                    if (_room.Sparring) _pending = () => _room.Sparring = false;
+                }
+            if (Choice("CPU", _room.Sparring)) _pending = () => _room.Sparring = true;
             GUILayout.EndHorizontal();
 
             Head("Its guard");
@@ -214,6 +239,43 @@ namespace ConceptHaus.Fighting.Game
             if (Choice("Hidden", !_room.Boxes.Visible)) _room.Boxes.Visible = false;
             if (Choice("Shown", _room.Boxes.Visible)) _room.Boxes.Visible = true;
             GUILayout.EndHorizontal();
+        }
+
+        void MatchTab()
+        {
+            Head("CPU level (1 easy, 8 hardest)");
+            for (int i = 1; i <= 8; i++)
+                if (Choice(i.ToString(), _room.CpuLevel == i)) { int level = i; _pending = () => _room.CpuLevel = level; }
+            GUILayout.EndHorizontal();
+
+            Head("Entrance");
+            bool on = Runner.PlayIntro;
+            if (Choice("Random", on && Runner.IntroChoice == MatchIntro.Choice.Random)) Entrance(true, MatchIntro.Choice.Random);
+            if (Choice("First", on && Runner.IntroChoice == MatchIntro.Choice.First)) Entrance(true, MatchIntro.Choice.First);
+            if (Choice("Second", on && Runner.IntroChoice == MatchIntro.Choice.Second)) Entrance(true, MatchIntro.Choice.Second);
+            if (Choice("None", !on)) Entrance(false, Runner.IntroChoice);
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(16f);
+            if (GUILayout.Button(_room.InMatch ? "Start the match again" : "Fight the CPU", _button)) _pending = () => { Open = false; _room.StartMatch(); };
+            GUI.enabled = _room.InMatch;
+            if (GUILayout.Button("Back to practice", _button)) _pending = _room.Practise;
+            GUI.enabled = true;
+            GUILayout.Space(8f);
+            GUILayout.Label($"You are {_room.NameOf(_room.PlayerCharacter)}. A whole match: the entrance, rounds, K.O. and the winner's pose. " +
+                            "Space, Enter or U skips the entrance. This menu pauses the match.", _small);
+
+            if (_thoughts == null) return;
+            Head("What the CPU is thinking (F3)");
+            if (Choice("Hidden", !_thoughts.Visible)) _thoughts.Visible = false;
+            if (Choice("Shown", _thoughts.Visible)) _thoughts.Visible = true;
+            GUILayout.EndHorizontal();
+        }
+
+        void Entrance(bool play, MatchIntro.Choice which)
+        {
+            Runner.PlayIntro = play;
+            Runner.IntroChoice = which;
         }
 
         void Head(string text)
