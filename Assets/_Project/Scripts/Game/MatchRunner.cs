@@ -137,6 +137,10 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>Offline game speed for practice, 1 is normal. The caller slows Unity's clock to match.</summary>
         public float Speed { get; set; } = 1f;
 
+        /// <summary>Whether offline matches begin with an entrance, and which one. Read when a match starts.</summary>
+        public bool PlayIntro { get => playIntro; set => playIntro = value; }
+        public MatchIntro.Choice IntroChoice { get => introChoice; set => introChoice = value; }
+
         public int FrameEventCount => _frameEventCount;
         public SimEvent FrameEvent(int index) => _frameEvents[index];
         public CharacterRoster Roster => roster;
