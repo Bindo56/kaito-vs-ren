@@ -3,6 +3,7 @@ using ConceptHaus.Fighting.Data;
 using ConceptHaus.Fighting.Net;
 using ConceptHaus.Fighting.Sim;
 using ConceptHaus.Fighting.View;
+using ConceptHaus.Fighting.View.Stage;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -347,6 +348,7 @@ namespace ConceptHaus.Fighting.Game
             _backlight.Clear();
             _silhouette.Clear();
             _room.Clear();
+            Street(InkStreet.Mood.Fight);
             if (_split != null) _split.Clear();
             if (p1View != null) p1View.SetFace(0f, 0f);
             if (p2View != null) p2View.SetFace(0f, 0f);
@@ -371,10 +373,17 @@ namespace ConceptHaus.Fighting.Game
             else StageRoom(t);
         }
 
+        static void Street(InkStreet.Mood mood)
+        {
+            if (InkStreet.Current != null) InkStreet.Current.Show(mood);
+        }
+
         /// <summary>The rooms, lamps and paint of the second entrance.</summary>
         void StageRoom(float t)
         {
-            _room.Show(_intro.Look(t), Eye, _sun, IntroP2First);
+            var look = _intro.Look(t);
+            _room.Show(look, Eye, _sun, IntroP2First);
+            Street(look == null ? InkStreet.Mood.Fight : look.NoFloor ? InkStreet.Mood.Away : InkStreet.Mood.Night);
             for (int i = _introPaint.Count - 1; i >= 0; i--)
             {
                 if (t < _introPaint[i].paint.To) continue;
@@ -409,6 +418,7 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>The mist, the splashes, the storms and the light of the first entrance.</summary>
         void StageWalkIn(float t)
         {
+            Street(t < _intro.CutTime ? InkStreet.Mood.Entrance : InkStreet.Mood.Fight);
             // Not on the frame the match starts: the event player clears the last match's paint at the end of that one.
             if (_hazeFrom >= 0 && Time.frameCount >= _hazeFrom)
             {

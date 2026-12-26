@@ -109,8 +109,9 @@ namespace ConceptHaus.Fighting.Tests
             try
             {
                 var set = stage.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Renderer>(true)).ToArray();
-                Bounds backdrop = set.Single(r => r.name == "Backdrop").bounds, floor = set.Single(r => r.name == "Floor").bounds;
-                Rect shown = _view.ViewAt(backdrop.center.z);
+                Bounds backdrop = set.Single(r => r.name == "Front").bounds, floor = set.Single(r => r.name == "Ground").bounds;
+                const float HouseFronts = 6.2f;
+                Rect shown = _view.ViewAt(HouseFronts);
                 Assert.GreaterOrEqual(shown.xMin - Shake, Mathf.Max(backdrop.min.x, floor.min.x));
                 Assert.LessOrEqual(shown.xMax + Shake, Mathf.Min(backdrop.max.x, floor.max.x));
                 Assert.LessOrEqual(shown.yMax + Shake, backdrop.max.y);
