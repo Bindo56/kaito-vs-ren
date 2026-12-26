@@ -39,6 +39,8 @@ namespace ConceptHaus.Fighting.View
             public bool Mirrored;
             /// <summary>Pressed flat on the road: a share of the body's height.</summary>
             public float Tall = 1f;
+            public int Flow, Moves;
+            float _creepAt = float.PositiveInfinity, _creep;
             float _stopAt = float.PositiveInfinity, _stopFor;
             int _thenAt = int.MaxValue;
             Part _then;
@@ -48,6 +50,12 @@ namespace ConceptHaus.Fighting.View
             /// <summary>As the fight shows a fighter who looks to the left.</summary>
             public Part Turned() { Mirrored = true; return this; }
             public Part Until(float second) { Hold = second; return this; }
+            /// <summary>The body goes over into this from what it did before, in so many frames, instead of being there at once.</summary>
+            public Part Flows(int frames) { Flow = frames; return this; }
+            /// <summary>It is at the other spot after so many frames, not at the end of the shot.</summary>
+            public Part Within(int frames) { Moves = frames; return this; }
+            /// <summary>From this second of the clip on it hardly moves any more, but it does.</summary>
+            public Part Creeps(float second, float speed) { _creepAt = second; _creep = speed; return this; }
             public Part At(float speed) { Speed = speed; return this; }
             /// <summary>The blow lands on this second of the clip, and everything holds its breath for some frames.</summary>
             public Part Lands(float second, int frames) { _stopAt = second; _stopFor = frames / Fps; return this; }
@@ -59,13 +67,14 @@ namespace ConceptHaus.Fighting.View
             {
                 if (_then == null || into * Fps < _thenAt - 0.01f) return this;
                 into -= _thenAt / Fps;
-                return _then;
+                return _then.Now(ref into);
             }
 
             public float ClipAt(float into)
             {
                 float at = Seconds + into * Speed;
                 if (at > _stopAt) at = Mathf.Max(_stopAt, at - _stopFor * Speed);
+                if (at > _creepAt) at = _creepAt + (at - _creepAt) / Speed * _creep;
                 return Mathf.Min(Hold, at);
             }
         }
@@ -174,7 +183,9 @@ namespace ConceptHaus.Fighting.View
             p.Key = part.Key;
             p.Fallback = winner ? FighterAnimationSet.Keys.Idle : FighterAnimationSet.Keys.HitStand;
             p.Seconds = part.ClipAt(into);
-            p.Feet = Vector3.Lerp(part.From, part.To, share);
+            p.Feet = Vector3.Lerp(part.From, part.To, part.Moves > 0 ? Smooth(into * Fps / part.Moves) : share);
+            p.Flow = part.Flow;
+            p.Since = into * Fps;
             p.Yaw = part.Yaw;
             p.Mirrored = part.Mirrored != mirror;
             p.Take = 100 + i;

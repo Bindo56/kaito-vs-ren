@@ -155,7 +155,7 @@ namespace ConceptHaus.Fighting.Sim
 
             if (f.Health <= 0)
             {
-                // beaten in the last round: up once more, and then the legs give way
+                // beaten in the last round, and up once more: the legs give way
                 f.Start(ActionId.Dazed);
                 return;
             }

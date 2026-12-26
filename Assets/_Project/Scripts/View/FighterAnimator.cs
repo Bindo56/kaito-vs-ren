@@ -210,7 +210,7 @@ namespace ConceptHaus.Fighting.View
             if (started)
             {
                 int frames = _shown && Blending ? BlendFramesFor(_lastCategory, _lastStateKey, category, stateKey, entry, f, character, Table) : 0;
-                Begin(frames);
+                Begin(frames, FlowsInto(stateKey));
                 _joltSide = -1;
                 if (_shown && Blending && IsRehit(_lastAction, f))
                 {
@@ -226,7 +226,7 @@ namespace ConceptHaus.Fighting.View
             float weight = Blending ? BlendWeightAt(frame, BlendFrames) : 1f;
             double time = ClipTime(entry, f, character, rules, Blending);
             if (frame != f.ActionFrame) time = (frame - 1) / (double)Simulation.TicksPerSecond % Mathf.Max(entry.clip.length, 1f / 60f);
-            Show(stateKey, entry, time, weight, breath, frame);
+            Show(stateKey, entry, time, weight, breath, frame, frame);
 
             _lastAction = f.Action;
             _lastActionFrame = f.ActionFrame;
@@ -272,20 +272,29 @@ namespace ConceptHaus.Fighting.View
         /// frame unless it loops. For poses the sim has no state for (walk-in, intros, win poses): the first one snaps, one
         /// staged pose crossfades into the next by the blend table, timed by the new clip's own clock, and the first sim
         /// state after them blends out of the pose. False without a clip.
+        /// <paramref name="flow"/>: frames in which the last pose runs on and gives way to this one, <paramref name="since"/> the
+        /// frames that this one is on already; without it the blend table decides. The victory pose flows out of the fight.
         /// </summary>
-        public bool PoseAt(string key, float seconds)
+        public bool PoseAt(string key, float seconds, int flow = -1, float since = 0f)
         {
             if (!_set.TryGet(key, out var entry)) return false;
             if (!_shown || _lastStateKey != key || _lastAction != PoseAction)
-                Begin(_shown && Blending && _lastAction == PoseAction ? Table.FramesFor(BlendCategory.Pose, _lastStateKey, BlendCategory.Pose, key) : 0);
-            float weight = BlendFrames > 0 ? Mathf.Clamp01(seconds * Simulation.TicksPerSecond / BlendFrames) : 1f;
+            {
+                bool staged = _lastAction == PoseAction, wins = !staged && key == FighterAnimationSet.Keys.Win;
+                if (flow < 0 && wins) flow = VictoryFlow;
+                if (!_shown || !Blending) Begin(0);
+                else if (flow >= 0) Begin(flow, true);
+                else Begin(staged ? Table.FramesFor(BlendCategory.Pose, _lastStateKey, BlendCategory.Pose, key) : 0);
+            }
+            float on = flow >= 0 && since > 0f ? since : seconds * Simulation.TicksPerSecond;
+            float weight = BlendFrames > 0 ? Mathf.Clamp01(on / BlendFrames) : 1f;
 
             double length = Mathf.Max(entry.clip.length, 1f / 60f);
             double time = Mathf.Max(0f, seconds);
             time = entry.loop ? time % length : System.Math.Min(time, length - 1e-4);
             _joltSide = -1;
             ShowRehit(0);
-            Show(key, entry, time, weight, 0f, 0);
+            Show(key, entry, time, weight, 0f, 0, on);
 
             _lastAction = PoseAction;
             _lastActionFrame = 0;
@@ -297,9 +306,32 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Not a sim action: marks the last thing shown as a staged pose.</summary>
         const short PoseAction = -1;
 
-        /// <summary>Starts a transition: the clip on screen becomes the frozen from-pose unless it snaps.</summary>
-        void Begin(int frames)
+        /// <summary>Frames in which the winner goes from the stance into the victory pose.</summary>
+        const int VictoryFlow = 14;
+
+        /// <summary>
+        /// Whether the clip before this one runs on under it while it takes over, slowly at first and slowly at the end, so that no part of the
+        /// body stops or jerks. For a body without a will of its own; an answer to a button has to be there at once.
+        /// </summary>
+        public static bool FlowsInto(string key) => key == FighterAnimationSet.Keys.DazedDrop || key == FighterAnimationSet.Keys.KOSlump;
+
+        /// <summary>The share of the new clip in a flowing transition, from the share of its time that has passed.</summary>
+        public static float FlowWeight(float x)
         {
+            x = Mathf.Clamp01(x);
+            return x * x * (3f - 2f * x);
+        }
+
+        bool _flows, _shownLoops, _fromLoops, _fromStaged;
+        double _fromTime;
+
+        /// <summary>Starts a transition: the clip on screen becomes the frozen from-pose unless it snaps, or runs on if it flows.</summary>
+        void Begin(int frames, bool flow = false)
+        {
+            _flows = flow;
+            _fromTime = CurrentTime;
+            _fromLoops = _shownLoops;
+            _fromStaged = _lastAction == PoseAction; // a hit reaction has come to rest by then, and would only go back to the stance
             BlendFrames = frames;
             _fromBreath = _lastBreath;
             if (frames > 0 && _shown && _slotClips[_to] != null)
@@ -314,8 +346,15 @@ namespace ConceptHaus.Fighting.View
             }
         }
 
-        void Show(string key, in FighterAnimationSet.Entry entry, double time, float weight, float breath, int actionFrame)
+        void Show(string key, in FighterAnimationSet.Entry entry, double time, float weight, float breath, int actionFrame, float since = 0f)
         {
+            _shownLoops = entry.loop;
+            if (_flows && FromKey != null && _slotClips[1 - _to] != null)
+            {
+                weight = FlowWeight(weight);
+                double length = Mathf.Max(_slotClips[1 - _to].length, 1f / 60f), from = _fromTime + since / Simulation.TicksPerSecond;
+                if (_fromLoops || _fromStaged) _slots[1 - _to].SetTime(_fromLoops ? from % length : System.Math.Min(from, System.Math.Max(_fromTime, length - 1e-4)));
+            }
             Bind(_to, entry.clip);
             CurrentKey = key;
             CurrentContactLimb = entry.contactLimb;
@@ -615,6 +654,7 @@ namespace ConceptHaus.Fighting.View
                 case ActionId.DashForward: return c.DashForwardFrames;
                 case ActionId.DashBack: return c.DashBackFrames;
                 case ActionId.Knockdown: return c.KnockdownFrames;
+                case ActionId.Dazed: return RoundLogic.KneelFrames;
                 case ActionId.Hitstun:
                 case ActionId.CrouchHitstun:
                 case ActionId.Blockstun:

@@ -2,9 +2,10 @@
 (View/Finishers); the kicks, the walk and the victory pose in between are the clips of the fight.
 
   DazedDrop     the loser's legs give way: from the stance down on one knee, DROP frames long
-  Dazed         the loser on that knee: a loop, entered on frame DROP
+  Dazed         the loser on that knee: a loop, entered on frame DROP; he pants and nearly goes under
   KOSlump       nobody finished him: off the knee and down on the face
   FinishLift    a kick from below takes him off the knee and on to his feet
+  FinishReel    on his feet between two kicks: a loop
   FinishBreath  Kaito breathes in and out, and drives a fist into the road on frame BLOW; stays down
   FinishFreeze  the loser held by the ice: looks down, pulls at one leg, then the other, twists, and stops
   FinishFire    Ren strikes the fire alight on frame SNAP, throws both arms down and stamps
@@ -22,10 +23,61 @@ from clips_getup import ON_FRONT, PALMS, TOES_L, TOES_R
 from clips_feel_reactions import TOPPLE, down, steps
 from pose_lib import blend, merged
 
-BLOW, SNAP, DROP = 122, 34, 40
+BLOW, SNAP, DROP = 122, 34, 52
 
 FEET = dict(leg_L=dict(STANCE["leg_L"], pitch=0), leg_R=dict(STANCE["leg_R"], pitch=0))
 GUARD = {**CONTROLS, **STANCE, **FEET, "fist_L": 1.0, "fist_R": 1.0, "balance": 0.0}
+
+# ---------------------------------------------------------------- weight
+# How a part follows where the poses want it: swings a second, and how soon they die down (1: no swing at all). The further
+# from the hips, the looser: the head and the hands arrive last and go past the mark.
+SPRINGS = {"hips": (3.4, 0.80), "hips_rot": (3.0, 0.70), "spine": (2.7, 0.62), "chest": (2.4, 0.56), "upperchest": (2.4, 0.56), "neck": (2.1, 0.50),
+           "head": (1.8, 0.44), "reach": (1.9, 0.52), "elbow": (1.9, 0.75), "hand": (1.6, 0.50), "knuckles": (1.6, 0.60)}
+FIRM = 1.9                                                 # a fighter who is awake: how much quicker everything follows
+EARLY = 0.6                                                # share of the delay that is taken off again, so that the timing stays
+
+
+def loose(keys, firm=1.0, exact=(), end=None):
+    """`keys` (one pose per frame) with weight: trunk, head and arms are drawn after the poses on springs. Legs stay as they are.
+    exact: (control, from, to) where a part has to be on its spot, as a hand that holds something. end: frames before the last one over
+    which everything comes back to the poses, so that the next clip can go on from there."""
+    first, last = keys[0][0], keys[-1][0]
+    poses = dict(keys)
+    out = {f: dict(p) for f, p in keys}
+
+    def follow(name, get, put):
+        spring = SPRINGS[name.split(".")[-1]]
+        w, z = 2 * math.pi * spring[0] * firm / 60.0, spring[1] + (1 - spring[1]) * (0.0 if firm == 1.0 else 0.35)
+        ahead, n = EARLY * 2 * z / w, 4
+
+        def want(f):
+            f = min(max(f, first), last)
+            a, t = int(math.floor(f)), f - math.floor(f)
+            va = get(poses[a])
+            return va if t == 0 else tuple(x + (y - x) * t for x, y in zip(va, get(poses[min(a + 1, last)])))
+        at, speed = list(want(first)), [0.0] * len(want(first))
+        for f in range(first, last + 1):
+            if f > first:
+                for k in range(n):
+                    goal = want(f - 1 + (k + 1) / n + ahead)
+                    for i in range(len(at)):
+                        speed[i] += (w * w * (goal[i] - at[i]) - 2 * z * w * speed[i]) / n
+                        at[i] += speed[i] / n
+            held = 0.0
+            for control, a, b in exact:
+                if control == name or control == name.split(".")[0]:
+                    held = max(held, ease(f, a - 8, a) * (1 - ease(f, b, b + 8)) if b < last else ease(f, a - 8, a))
+            if end:
+                held = max(held, ease(f, last - end, last))
+            put(out[f], tuple(x + (y - x) * held for x, y in zip(at, want(f))))
+
+    for c in ("hips", "hips_rot", "spine", "chest", "upperchest", "neck", "head"):
+        follow(c, lambda p, c=c: p[c], lambda p, v, c=c: p.__setitem__(c, v))
+    for arm in ("arm_L", "arm_R"):
+        for part in ("reach", "elbow", "hand", "knuckles"):
+            follow(arm + "." + part, lambda p, a=arm, b=part: tuple(p[a][b]), lambda p, v, a=arm, b=part: p.__setitem__(a, {**p[a], b: v}))
+    return [(f, out[f]) for f in range(first, last + 1)]
+
 
 # ---------------------------------------------------------------- the loser
 # Down on the rear knee, the back round, the chin on the chest. The lead hand holds on to the raised knee; the rear arm hangs beside the hip. The wrists are loose, not bent: each hand goes on nearly the way its forearm does.
@@ -44,73 +96,115 @@ KNELT = merged(
     leg_L=dict(ankle=(0.05, -0.29, 0.0), pole=(0.45, -1, 0.3), foot=(0.25, -1.0), pitch=0),
     fist_L=0.25, fist_R=0.25)
 SLACK = on_knee(KNELT)
-LOOP = 120
+LOOP = 240
 
 
 def dazed(f):
-    """The trunk goes round over the hips, head and the hanging arm swing after it; the forearm stays where it lies."""
+    """He hangs over the knee and pants; the trunk goes round over the hips, the head and the hanging arm swing after it. Once in every loop the
+    head sinks away and he catches it. The forearm stays where it lies."""
     a = 2 * math.pi * f / LOOP
 
-    def late(by, times=1):
+    def late(by, times=2):
         return math.sin(times * a - by)
+
+    def odd(by):                                           # not the same swing twice
+        return 0.72 * late(by, 2) + 0.42 * late(1.7 * by + 0.8, 3)
+    pant = late(0.0, 5)
+    x = (f % LOOP) / LOOP
+    nod = ease(x, 0.50, 0.72) * (1 - ease(x, 0.735, 0.80)) - 0.22 * ease(x, 0.75, 0.81) * (1 - ease(x, 0.82, 0.95))
     arm = KNELT["arm_R"]
     return on_knee(merged(
-        KNELT, hips=add(KNELT["hips"], (0.012 * late(0), 0.018 * late(1.3), 0)),
-        hips_rot=add(KNELT["hips_rot"], (2.0 * late(1.6), 2.5 * late(0.1), 2 * late(0.7))),
-        spine=add(KNELT["spine"], (2.5 * late(1.9), -3.0 * late(0.5), 2 * late(1.0))),
-        chest=add(KNELT["chest"], (3.0 * late(2.3, 2), -3.0 * late(0.9), 3 * late(1.4))),
-        neck=add(KNELT["neck"], (4 * late(2.6), 4 * late(1.2), 3 * late(1.6))), head=add(KNELT["head"], (6 * late(2.9), 7 * late(1.5), 6 * late(1.9))),
-        arm_L=dict(hand=add(KNELT["arm_L"]["hand"], (0.05 * late(2.2), 0, 0.08 * late(2.8)))),
-        arm_R=dict(arm, reach=add(arm["reach"], (0.030 * late(1.5), 0.040 * late(2.4), 0.010 * late(0.6, 2))), hand=add(arm["hand"], (0.08 * late(2.4), 0.12 * late(3.2), 0)))))
+        KNELT, hips=add(KNELT["hips"], (0.013 * odd(0), 0.016 * odd(1.3) + 0.008 * nod, 0)),
+        hips_rot=add(KNELT["hips_rot"], (1.8 * odd(1.6), 2.6 * odd(0.1), 2 * odd(0.7))),
+        spine=add(KNELT["spine"], (2.0 * odd(1.9) - 1.2 * pant + 3 * nod, -3.0 * odd(0.5), 2 * odd(1.0))),
+        chest=add(KNELT["chest"], (1.5 * odd(2.3) - 2.4 * late(0.3, 5) + 3 * nod, -3.0 * odd(0.9), 3 * odd(1.4))),
+        upperchest=add(KNELT["upperchest"], (-1.6 * late(0.5, 5), 0, 0)),
+        neck=add(KNELT["neck"], (2.5 * odd(2.6) + 1.0 * late(1.0, 5) + 6 * nod, 3.5 * odd(1.2), 3 * odd(1.6))),
+        head=add(KNELT["head"], (3.5 * odd(2.9) + 1.5 * late(1.5, 5) + 11 * nod, 6 * odd(1.5), 5 * odd(1.9))),
+        arm_L=dict(hand=add(KNELT["arm_L"]["hand"], (0.05 * odd(2.2), 0, 0.08 * odd(2.8)))),
+        arm_R=dict(arm, reach=add(arm["reach"], (0.030 * odd(1.5), 0.034 * odd(2.4), 0.008 * late(0.6, 5))), hand=add(arm["hand"], (0.08 * odd(2.4), 0.12 * odd(3.2), 0)),
+                   shrug=(0, 1.8 * late(0.4, 5), 0))))
 
 
 def drop():
-    """He stands up once more and the legs do not hold: the guard falls, the rear foot goes back on its toes, the knee lands."""
-    sag = merged(GUARD, hips=(0.02, 0.06, -0.150), hips_rot=(5, 2, -20), spine=(12, 0, -2), chest=(9, 0, 0), neck=(6, 0, 8), head=(10, 0, 10),
-                 arm_L=dict(reach=(0.30, -0.30, 0.86), elbow=(0.7, 0.7, -0.4), hand=(0.03, -0.55, -0.85), knuckles=(-0.5, -0.8, 0.5)),
-                 arm_R=dict(reach=(-0.31, -0.16, 0.82), elbow=(-0.7, 0.8, -0.3), hand=(-0.03, -0.40, -0.92), knuckles=(0.5, -0.9, 0.4)), fist_L=0.45, fist_R=0.45)
-    buckle = merged(sag, hips=(0.0, 0.10, -0.300), hips_rot=(12, 0, -14), spine=(18, 0, 0), chest=(12, 0, 2), neck=(2, 0, 6), head=(2, 0, 8),
-                    arm_L=dict(reach=(0.30, -0.42, 0.66), hand=(-0.05, -0.75, -0.65), knuckles=(-0.9, -0.3, 0.3)),
-                    arm_R=dict(reach=(-0.32, -0.20, 0.58), elbow=(-0.7, 0.8, -0.2), hand=(-0.05, -0.35, -0.9), knuckles=(0.4, -1, 0.3)),
+    """Straight on from the blow, still leaning back from it: the arms fall, the weight comes forward on to the lead leg, which holds it for a
+    moment, and then the rear knee goes to the road and everything above it follows."""
+    limp = dict(fist_L=0.35, fist_R=0.35)
+    reel = merged(GUARD, hips=(0.0, 0.160, -0.165), hips_rot=(-3, 1, -30), spine=(-9, 0, -8), chest=(-8, 0, -8), neck=(-6, -6, -4), head=(-10, -6, -8),
+                  arm_L=dict(reach=(0.30, -0.36, 1.06), elbow=(0.9, 0.6, -0.5), hand=(0.10, -0.75, -0.45), knuckles=(-0.6, -0.6, 0.6)),
+                  arm_R=dict(reach=(-0.42, 0.02, 0.98), elbow=(-0.8, 0.7, -0.4), hand=(-0.20, -0.45, -0.80), knuckles=(0.5, -0.8, 0.5)),
+                  leg_R=dict(ankle=(-0.08, 0.36, 0.0)), fist_L=0.6, fist_R=0.6)
+    tip = merged(reel, hips=(0.025, 0.045, -0.165), hips_rot=(7, 3, -20), spine=(11, 2, -3), chest=(8, 0, -2), neck=(8, 0, 6), head=(14, 4, 10),
+                 arm_L=dict(reach=(0.30, -0.24, 0.84), elbow=(0.7, 0.8, -0.4), hand=(0.03, -0.35, -0.95), knuckles=(-0.5, -0.9, 0.4)),
+                 arm_R=dict(reach=(-0.34, -0.10, 0.81), elbow=(-0.7, 0.8, -0.3), hand=(-0.05, -0.30, -0.95), knuckles=(0.5, -0.9, 0.4)), **limp)
+    hold = merged(tip, hips=(0.045, -0.005, -0.200), hips_rot=(9, 5, -16), spine=(15, 3, -2), chest=(11, 1, 0), head=(16, 6, 12),
+                  leg_R=dict(ankle=(-0.07, 0.355, 0.045), foot=(-0.4, -1.0), pitch=-20))
+    buckle = merged(hold, hips=(0.0, 0.085, -0.330), hips_rot=(13, 0, -14), spine=(16, 0, 0), chest=(11, 0, 2), neck=(3, 0, 6), head=(4, 0, 8),
+                    arm_L=dict(reach=(0.31, -0.40, 0.68), hand=(-0.03, -0.70, -0.70), knuckles=(-0.9, -0.3, 0.3)),
+                    arm_R=dict(reach=(-0.34, -0.16, 0.60), elbow=(-0.7, 0.8, -0.2), hand=(-0.08, -0.30, -0.95), knuckles=(0.4, -1, 0.3)),
                     leg_L=KNELT["leg_L"], leg_R=dict(ankle=(-0.01, 0.335, 0.115), pole=(-0.2, -1, -0.3), foot=(-0.1, -1.0), pitch=-42), fist_L=0.25, fist_R=0.25)
-    landed = on_knee(merged(KNELT, spine=(17, 0, 0), chest=(10, 0, 2), neck=(2, 0, 4), head=(4, 0, 6)))
-    deep = on_knee(merged(KNELT, hips=(0.0, 0.16, 0.0), spine=(25, 0, 0), chest=(19, 0, 3), neck=(14, 0, 4), head=(22, 0, 6), arm_R=dict(reach=(-0.285, -0.250, 0.330))))
-    at = through([(-8, GUARD), (0, GUARD), (12, sag), (17, merged(sag, hips=(0.02, 0.055, -0.140))), (23, buckle), (27, landed), (32, deep), (DROP, dazed(DROP)), (DROP + 8, dazed(DROP + 8))])
-    out = []
-    for f in range(DROP + 1):
-        p = {**at(f), "balance": 0.0}
-        out.append((f, on_knee(p) if f >= 27 else p))
-    return dict(frames=DROP, loop=False, keys=out)
+    landed = on_knee(merged(KNELT, hips=(0.0, 0.105, 0.0), spine=(17, 0, 0), chest=(11, 0, 2), neck=(4, 0, 4), head=(6, 0, 6)))
+    deep = on_knee(merged(KNELT, hips=(0.0, 0.155, 0.0), spine=(26, 0, 0), chest=(20, 0, 3), neck=(15, 0, 4), head=(24, 0, 6)))
+    KNEE_AT = 31
+    at = through([(-10, reel), (0, reel), (13, tip), (20, hold), (27, buckle), (KNEE_AT, landed), (37, deep), (46, dazed(46)), (DROP, dazed(DROP)), (DROP + 10, dazed(DROP + 10))])
+    keys = [(f, {**blend(at(f), dazed(f), ease(f, 40, 48)), "balance": 0.0}) for f in range(DROP + 1)]
+    keys = loose(keys, exact=[("arm_L", 38, DROP), ("hips", KNEE_AT, DROP), ("hips_rot", KNEE_AT, DROP)], end=10)
+    return dict(frames=DROP, loop=False, keys=[(f, on_knee(p) if f >= KNEE_AT else p) for f, p in keys])
 
 
 def slump():
-    """The last strength goes: over the front knee on to the hands, and down on the face."""
-    keys = [(0, SLACK), (5, on_knee(merged(KNELT, hips=(0.0, 0.10, 0.0), hips_rot=(20, 0, -10), spine=(26, 0, 0), chest=(18, 0, 2)))),
-            (13, {**TOPPLE, **PALMS}), (21, {**ON_FRONT, **PALMS}), (60, {**ON_FRONT, **PALMS})]
+    """The last strength goes: over the front knee on to the hands, which give way, and down on the face. The body gives once on the road and
+    lies still, the arms slide out a little."""
+    flat = {**ON_FRONT, **PALMS}
+    up = merged(flat, hips=add(flat["hips"], (0, 0, 0.022)), spine=add(flat["spine"], (-2.5, 0, 0)))
+    keys = [(-8, SLACK), (0, SLACK), (8, on_knee(merged(KNELT, hips=(0.0, 0.085, 0.0), hips_rot=(22, 0, -10), spine=(27, 0, 0), chest=(19, 0, 2), neck=(16, 0, 4), head=(24, 0, 6)))),
+            (12, merged(blend(SLACK, {**TOPPLE, **PALMS}, 0.55), arm_L=dict(reach=(0.27, -0.50, 0.40), elbow=(1, 0.5, 0.0), hand=(0.02, -0.72, -0.70)))),
+            (17, {**TOPPLE, **PALMS}), (25, flat), (29, up), (34, flat), (70, flat)]
     at = through(keys)
-    out = [(f, {**at(min(f, 21)), "balance": 0.0}) for f in range(61)]
-    out = steps(out, "leg_L", [down(0, 6, SLACK["leg_L"]), down(20, 60, TOES_L)], 0.12)
-    return dict(frames=60, loop=False, keys=steps(out, "leg_R", [down(0, 7, SLACK["leg_R"]), down(21, 60, TOES_R)], 0.08))
+    out = [(f, {**at(f), "balance": 0.0}) for f in range(71)]
+    out = steps(out, "leg_L", [down(0, 9, SLACK["leg_L"]), down(24, 70, TOES_L)], 0.12)
+    return dict(frames=70, loop=False, keys=steps(out, "leg_R", [down(0, 10, SLACK["leg_R"]), down(25, 70, TOES_R)], 0.08))
 
 
 def lift():
     """Struck on frame 0: the head is thrown back, the body comes up after it, and he is on his feet again, reeling."""
     struck = on_knee(merged(KNELT, hips=(0.0, 0.17, 0.0), hips_rot=(-4, 0, -12), spine=(-2, 0, 0), chest=(-10, 0, 0), neck=(-16, 0, 4), head=(-24, 0, 6),
-                            arm_L=dict(reach=(0.36, -0.40, 0.80), elbow=(1, 0.4, -0.3), hand=(0.2, -0.9, 0.1), knuckles=(-0.8, 0.0, 0.6)),
-                            arm_R=dict(reach=(-0.38, -0.20, 0.62), elbow=(-1, 0.5, -0.1), hand=(-0.3, -0.6, -0.7), knuckles=(0.5, -0.8, 0.4))))
+                            arm_L=dict(reach=(0.33, -0.18, 0.84), elbow=(1, 0.4, -0.3), hand=(0.2, -0.9, 0.1), knuckles=(-0.8, 0.0, 0.6)),
+                            arm_R=dict(reach=(-0.36, 0.06, 0.82), elbow=(-1, 0.5, -0.1), hand=(-0.3, -0.6, -0.7), knuckles=(0.5, -0.8, 0.4))))
     fly = merged(struck, hips=(0.0, 0.18, -0.150), hips_rot=(-16, 0, -14), spine=(-12, 0, 0), chest=(-12, 0, 0), neck=(-14, 0, 4), head=(-20, 0, 6),
-                 arm_L=dict(reach=(0.46, -0.34, 1.20), hand=(0.4, -0.8, 0.3)), arm_R=dict(reach=(-0.48, -0.14, 1.10), hand=(-0.5, -0.7, 0.1), knuckles=(0.5, -0.3, 0.8)),
+                 arm_L=dict(reach=(0.38, 0.00, 1.08), hand=(0.4, -0.8, 0.3)), arm_R=dict(reach=(-0.38, 0.26, 1.12), hand=(-0.5, -0.7, 0.1), knuckles=(0.5, -0.3, 0.8)),
                  leg_L=dict(ankle=(0.05, -0.29, 0.03), pitch=-14), leg_R=dict(ankle=(-0.05, 0.335, 0.11), pole=(-0.3, -1, 0.0), foot=(-0.3, -0.9), pitch=-40))
-    reel = merged(GUARD, hips=(0.0, 0.16, -0.130), hips_rot=(-4, 0, -18), spine=(4, 0, 0), chest=(4, 0, 0), neck=(2, 0, 6), head=(4, 0, 8),
-                  arm_L=dict(reach=(0.36, -0.20, 0.88), elbow=(0.8, 0.7, -0.3), hand=(0.08, -0.45, -0.9), knuckles=(-0.4, -0.9, 0.4)),
-                  arm_R=dict(reach=(-0.37, 0.02, 0.86), elbow=(-0.8, 0.8, -0.3), hand=(-0.08, -0.35, -0.95), knuckles=(0.4, -0.9, 0.3)),
-                  leg_L=dict(ankle=(0.05, -0.22, 0.0)), leg_R=dict(ankle=(-0.08, 0.36, 0.0)), fist_L=0.3, fist_R=0.3)
-    return clip(48, [(-4, struck), (0, struck), (9, fly), (24, reel), (48, merged(reel, hips=(0.0, 0.14, -0.145), spine=(8, 0, 0), head=(9, 0, 8)))], sway=0.0, life=0.3)
+    keys = [(f, {**through([(-4, struck), (0, struck), (9, fly), (24, REELS), (34, reel(34)), (48, reel(48))])(f), "balance": 0.0}) for f in range(49)]
+    keys = steps(keys, "leg_R", [down(0, 3, SLACK["leg_R"]), down(20, 48, reel(0)["leg_R"])], 0.10)
+    keys = steps(keys, "leg_L", [down(0, 4, SLACK["leg_L"]), down(15, 48, reel(0)["leg_L"])], 0.06)
+    return dict(frames=48, loop=False, keys=loose(keys, exact=[("hips", 0, 2)], end=8))
 
 
-def clip(frames, keys, first=0, **life):
+# On his feet, but only just.
+REELS = merged(GUARD, hips=(0.0, 0.12, -0.150), hips_rot=(3, 0, -18), spine=(10, 0, 0), chest=(8, 0, 0), neck=(8, 0, 6), head=(12, 0, 8),
+               arm_L=dict(reach=(0.34, -0.24, 0.90), elbow=(0.7, 0.8, -0.4), hand=(0.03, -0.35, -0.95), knuckles=(-0.5, -0.9, 0.4)),
+               arm_R=dict(reach=(-0.36, -0.12, 0.88), elbow=(-0.7, 0.8, -0.3), hand=(-0.05, -0.30, -0.95), knuckles=(0.5, -0.9, 0.4)),
+               leg_L=dict(ankle=(0.05, -0.22, 0.0)), leg_R=dict(ankle=(-0.08, 0.36, 0.0)), fist_L=0.35, fist_R=0.35)
+
+
+def reel(f):
+    """He sways over his feet, and everything that hangs from him comes after."""
+    a = 2 * math.pi * f / 120
+
+    def late(by, times=1):
+        return math.sin(times * a - by)
+    return {**merged(
+        REELS, hips=add(REELS["hips"], (0.030 * late(0), 0.045 * late(1.2), -0.012 - 0.012 * late(0.4, 2))), hips_rot=add(REELS["hips_rot"], (2.5 * late(1.5), 3 * late(0.2), 4 * late(0.6))),
+        spine=add(REELS["spine"], (4 * late(1.9), -4 * late(0.5), 3 * late(1.0))), chest=add(REELS["chest"], (4 * late(2.3), -4 * late(0.9), 4 * late(1.4))),
+        neck=add(REELS["neck"], (5 * late(2.7), 5 * late(1.3), 4 * late(1.8))), head=add(REELS["head"], (8 * late(3.1), 8 * late(1.7), 6 * late(2.2))),
+        arm_L=dict(reach=add(REELS["arm_L"]["reach"], (0.045 * late(0.9), 0.065 * late(2.3), 0.012 * late(0.5, 2))), hand=add(REELS["arm_L"]["hand"], (0.10 * late(1.6), 0.16 * late(3.0), 0))),
+        arm_R=dict(reach=add(REELS["arm_R"]["reach"], (0.045 * late(1.1), 0.065 * late(2.5), 0.012 * late(0.8, 2))), hand=add(REELS["arm_R"]["hand"], (0.10 * late(1.8), 0.16 * late(3.2), 0)))),
+        "balance": 0.0}
+
+
+def clip(frames, keys, first=0, firm=FIRM, exact=(), **life):
     at = through(keys)
-    return dict(frames=frames, loop=False, keys=[(f, alive(at(f), f, **life)) for f in range(first, frames + 1)])
+    return dict(frames=frames, loop=False, keys=loose([(f, alive(at(f), f, **life)) for f in range(first, frames + 1)], firm, exact))
 
 
 CLAW = dict(claw_L=(0.45, 0.75, 0.45), claw_R=(0.45, 0.75, 0.45), claw_mix_L=1.0, claw_mix_R=1.0, spread_L=9.0, spread_R=9.0)
@@ -131,14 +225,14 @@ def freeze():
     knelt_look = on_knee(merged(KNELT, spine=(16, 0, 0), chest=(13, 0, -4), neck=(12, 0, -6), head=(18, 0, -14)))
     heave = open_hands(merged(GUARD, hips=(0.01, -0.02, -0.300), hips_rot=(18, 0, -14), spine=(20, 0, 0), chest=(8, 0, 0), neck=(-4, 0, 4), head=(0, 0, 6),
                               arm_L=dict(reach=(0.27, -0.42, 0.70), elbow=(1, 0.5, 0.0), hand=(-0.15, -0.75, -0.65), knuckles=(-1, 0.1, 0.3)),
-                              arm_R=dict(reach=(-0.32, -0.26, 0.66), elbow=(-1, 0.5, 0.0), hand=(0.1, -0.7, -0.7), knuckles=(1, -0.2, 0.3)),
+                              arm_R=dict(reach=(-0.32, -0.28, 0.74), elbow=(-1, 0.5, 0.0), hand=(0.1, -0.7, -0.7), knuckles=(0.9, -0.3, 0.35)),
                               leg_L=KNELT["leg_L"], leg_R=dict(ankle=(-0.04, 0.315, 0.085), pole=(-0.3, -1, -0.1), foot=(-0.3, -0.9), pitch=-32)))
     look = open_hands(merged(GUARD, hips=(0.0, 0.06, -0.12), hips_rot=(4, 0, -20), spine=(12, 0, 0), chest=(12, 0, 0), neck=(14, 0, 2), head=(24, 0, 2),
                              arm_L=dict(reach=(0.42, -0.30, 1.00), elbow=(0.9, 0.5, -0.2), hand=(0.4, -0.8, -0.2), knuckles=(-0.4, -0.3, 0.9)),
                              arm_R=dict(reach=(-0.42, -0.22, 0.98), elbow=(-0.9, 0.5, -0.2), hand=(-0.4, -0.8, -0.2), knuckles=(0.4, -0.3, 0.9))))
     pull_l = merged(look, hips=(-0.055, 0.10, -0.075), hips_rot=(10, -7, -34), spine=(20, 5, -6), chest=(14, 4, -4), neck=(6, 0, 10), head=(16, 0, 16),
-                    arm_L=dict(reach=(0.20, -0.42, 0.68), elbow=(1, 0.5, 0.1), hand=(-0.35, -0.5, -0.9), knuckles=(-0.7, -0.4, 0.4)),
-                    arm_R=dict(reach=(-0.02, -0.42, 0.72), elbow=(-1, 0.4, 0.2), hand=(0.35, -0.5, -0.9), knuckles=(0.7, -0.4, 0.4)))
+                    arm_L=dict(reach=(0.20, -0.40, 0.76), elbow=(1, 0.5, 0.1), hand=(-0.35, -0.5, -0.9), knuckles=(-0.7, -0.4, 0.4)),
+                    arm_R=dict(reach=(-0.16, -0.32, 0.86), elbow=(-1, 0.4, 0.2), hand=(0.35, -0.5, -0.9), knuckles=(0.7, -0.4, 0.4)))
     give = merged(pull_l, hips=(-0.03, 0.05, -0.150), spine=(26, 3, -4), head=(10, 0, 12))
     pull_r = merged(look, hips=(0.050, -0.01, -0.085), hips_rot=(8, 8, -4), spine=(20, -6, 4), chest=(13, -4, 6), neck=(4, 0, -8), head=(14, 0, -14),
                     arm_L=dict(reach=(0.10, -0.12, 0.78), elbow=(1, 0.3, 0.1), hand=(-0.35, -0.3, -0.9), knuckles=(-0.7, -0.4, 0.4)),
@@ -156,9 +250,10 @@ def freeze():
         on = 1 - ease(f, 128, 156)                          # colder and colder, and then not even breath
         p = alive(at(f), f, life=on, sway=0.004)
         shiver = 0.0035 * ease(f, 60, 100) * on
-        out.append((f, {**p, "hips": add(p["hips"], (shiver * math.sin(f * 2.3), shiver * math.sin(f * 1.7), 0)),
-                        "head": add(p["head"], (0, 260 * shiver * math.sin(f * 2.0), 0))}))
-    return dict(frames=170, loop=False, keys=out)
+        out.append((f, p, shiver))
+    drawn = loose([(f, p) for f, p, _ in out], 1.35, exact=[("hips", 0, 14)], end=20)
+    return dict(frames=170, loop=False, keys=[(f, {**p, "hips": add(p["hips"], (k * math.sin(f * 2.3), k * math.sin(f * 1.7), 0)), "head": add(p["head"], (0, 260 * k * math.sin(f * 2.0), 0))})
+                                              for (f, p), (_, _, k) in zip(drawn, out)])
 
 
 def drown():
@@ -185,7 +280,7 @@ def drown():
                    arm_L=dict(reach=(0.56, -0.18, 1.52), hand=(0.8, -0.2, 0.1)), arm_R=dict(reach=(-0.62, -0.12, 1.46), hand=(-0.8, -0.2, 0.0)),
                    leg_L=leg("L", 0.06, 0.16, 0.18, -52), leg_R=leg("R", 0.05, 0.08, 0.12, -48))
     sunk = merged(limp, head=(18, 4, 4), arm_L=dict(reach=(0.36, -0.10, 0.92), elbow=(0.6, 0.7, -0.4), hand=(0.15, -0.1, -1.0)), arm_R=dict(reach=(-0.36, -0.04, 0.90), elbow=(-0.6, 0.7, -0.4), hand=(-0.15, -0.1, -1.0)))
-    return clip(240, [(-8, SLACK), (4, SLACK), (14, hit), (34, rise), (56, fight), (76, rise), (104, limp), (150, drift), (196, limp), (240, sunk)], sway=0.0, ride=0.4, breath=0.0)
+    return clip(240, [(-8, SLACK), (4, SLACK), (14, hit), (34, rise), (56, fight), (76, rise), (104, limp), (150, drift), (196, limp), (240, sunk)], firm=1.0, exact=[("hips", 0, 6), ("hips_rot", 0, 6)], sway=0.0, ride=0.4, breath=0.0)
 
 
 COAL = open_hands(merged(
@@ -199,7 +294,9 @@ def breath():
     knee, ankle = KNEE_STYLE["knee"], KNEE_STYLE["ankle"]
 
     def down(name):
-        p = _on_knee(KNEE_STYLE[name], knee, ankle)
+        # the free forearm comes down on the raised knee
+        free = dict(hit=(0.29, -0.36, 0.68), low=(0.22, -0.30, 0.545), rest=(0.23, -0.31, 0.56), look=(0.23, -0.31, 0.565))[name]
+        p = _on_knee(merged(KNEE_STYLE[name], arm_L=dict(reach=free, elbow=(1.0, 0.6, 0.1), hand=(-0.35, -0.85, -0.25), knuckles=(-0.8, 0.2, 0.5))), knee, ankle)
         return {**GUARD, **p, "fist_L": 1.0, "fist_R": 1.0, "leg_L": dict(p["leg_L"], pitch=0)}
     low = open_hands(merged(GUARD, hips=(0.0, 0.03, -0.070), hips_rot=(0, 0, -12), spine=(2, 0, 0), chest=(0, 0, -2), neck=(0, 0, 6), head=(4, 0, 8),
                             arm_L=dict(reach=(0.33, -0.26, 0.98), elbow=(1, 0.4, -0.2), hand=(0.1, -1, -0.3), knuckles=(-1, 0.1, 0.2)),
@@ -217,9 +314,10 @@ def breath():
     keys = through([(-10, GUARD), (2, GUARD), (20, low), (42, full), (72, out), (84, merged(out, hips=(0.0, 0.0, -0.105))), (103, wind), (109, wind), (117, fall)])
     end = through([(0, down("hit")), (4, down("low")), (16, down("rest")), (30, down("look")), (120, down("look"))])
     out = []
+    before = dict(loose([(f, alive(keys(f), f, life=0.4, sway=0.004, ride=0.4, breath=0)) for f in range(BLOW)], FIRM))
     for f in range(181):
         if f < BLOW:
-            p = alive(keys(f), f, life=0.4, sway=0.004, ride=0.4, breath=0)
+            p = before[f]
             t = max(0.0, (f - 117) / (BLOW - 117))
             if t > 0:
                 p = {**blend(p, down("hit"), t), "balance": 0.0}
@@ -277,11 +375,12 @@ def touch():
                  arm_R=dict(reach=(-0.10, -0.62, 1.235), elbow=(-0.8, 0.2, -1), hand=(0.02, -0.55, 0.9), knuckles=(0.95, 0, 0.3)))
     more = merged(lay, hips=(0.0, -0.065, -0.04), arm_R=dict(reach=(-0.10, -0.655, 1.235)))
     away = merged(lay, hips=(0.0, 0.0, -0.025), chest=(-2, 0, 4), arm_R=dict(reach=(-0.20, -0.46, 1.16), hand=(0.0, -0.8, 0.4)))
-    return clip(120, [(-8, calm), (6, calm), (28, raise_), (46, lay), (66, lay), (72, more), (90, more), (120, away)], sway=0.003, life=0.8)
+    return clip(120, [(-8, calm), (6, calm), (28, raise_), (46, lay), (66, lay), (72, more), (90, more), (120, away)], exact=[("arm_R", 46, 90), ("hips", 46, 90)], sway=0.003, life=0.8)
 
 
 CLIPS = {
     "DazedDrop": drop(), "Dazed": dict(frames=LOOP, loop=True, keys=[(f, dazed(f)) for f in range(LOOP + 1)]), "KOSlump": slump(), "FinishLift": lift(),
+    "FinishReel": dict(frames=120, loop=True, keys=[(f, reel(f)) for f in range(121)]),
     "FinishBreath": breath(), "FinishFreeze": freeze(), "FinishFire": fire(), "FinishTide": tide(), "FinishDrown": drown(), "FinishTouch": touch(),
     "FinishCoal": dict(frames=60, loop=False, keys=[(0, COAL), (60, merged(COAL, head=(-4, 4, 11)))]),
 }

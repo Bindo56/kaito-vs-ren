@@ -147,7 +147,7 @@ namespace ConceptHaus.Fighting.View
             public const string FinishFreeze = "FinishFreeze";
             public const string FinishDrown = "FinishDrown";
             public const string FinishCoal = "FinishCoal";
-            public const string FinishLift = "FinishLift";
+            public const string FinishLift = "FinishLift", FinishReel = "FinishReel";
             public const string FinishBreath = "FinishBreath";
             public const string FinishTide = "FinishTide";
             public const string FinishTouch = "FinishTouch";
@@ -164,13 +164,13 @@ namespace ConceptHaus.Fighting.View
                 AirHit, AirHitBody, AirHitLeg, Knockdown, KnockdownBody, KnockdownLeg, KnockdownLand, KnockdownSlump, KnockdownWall, KnockdownTurn,
                 Thrown, ThrowHold, BackThrowHold, ThrowVictim, BackThrowVictim, ThrowTech,
                 KO, KOBody, KOLeg, KOLand, KOSlump, Parry, ParryRecovery, DriveRush, Crumple, WallSplat, WalkIn, Intro, Intro2, Win,
-                DazedDrop, Dazed, FinishFreeze, FinishDrown, FinishCoal, FinishLift, FinishBreath, FinishTide, FinishTouch, FinishFire,
+                DazedDrop, Dazed, FinishFreeze, FinishDrown, FinishCoal, FinishLift, FinishReel, FinishBreath, FinishTide, FinishTouch, FinishFire,
             };
 
             /// <summary>Loops by default: everything else plays once over the action.</summary>
             public static bool LoopsByDefault(string key) =>
                 key == Idle || key == WalkForward || key == WalkBack || key == Crouch ||
-                key == BlockStand || key == BlockCrouch || key == Parry || key == DriveRush || key == Dazed;
+                key == BlockStand || key == BlockCrouch || key == Parry || key == DriveRush || key == Dazed || key == FinishReel;
         }
 
         public List<Entry> entries = new List<Entry>();

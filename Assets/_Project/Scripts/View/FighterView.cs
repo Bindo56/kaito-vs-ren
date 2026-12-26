@@ -180,11 +180,11 @@ namespace ConceptHaus.Fighting.View
         /// <paramref name="feet"/>, turned to <paramref name="yaw"/>, posed from <paramref name="key"/> (or
         /// <paramref name="fallback"/> when the set lacks it) at <paramref name="seconds"/>.
         /// </summary>
-        public void RenderStaged(Vector3 feet, float yaw, string key, string fallback, float seconds, bool mirrored = false)
+        public void RenderStaged(Vector3 feet, float yaw, string key, string fallback, float seconds, bool mirrored = false, int flow = -1, float since = 0f)
         {
             if (model != null && greybox != null && greybox.gameObject.activeSelf) greybox.gameObject.SetActive(false);
             transform.localScale = PoseScale(_baseScale, false);
-            if (_animator != null && !_animator.PoseAt(key, seconds) && fallback != null) _animator.PoseAt(fallback, seconds);
+            if (_animator != null && !_animator.PoseAt(key, seconds, flow, since) && fallback != null) _animator.PoseAt(fallback, seconds);
             transform.localScale = PoseScale(_baseScale, mirrored);
             transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, yaw, 0f));
         }
@@ -194,7 +194,7 @@ namespace ConceptHaus.Fighting.View
         /// <summary>As above, at a moment of a match entrance, with the face that goes with it. Tails and cords start from rest where the fighter is put somewhere else.</summary>
         public void RenderStaged(in MatchIntro.Placement p)
         {
-            RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds, p.Mirrored);
+            RenderStaged(p.Feet, p.Yaw, p.Key, p.Fallback, p.Seconds, p.Mirrored, p.Flow > 0 ? p.Flow : -1, p.Since);
             SetFace(p.Lids, p.Smile);
             if (p.Take == _take) return;
             _take = p.Take;

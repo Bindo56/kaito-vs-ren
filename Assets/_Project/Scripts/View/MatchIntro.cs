@@ -55,6 +55,9 @@ namespace ConceptHaus.Fighting.View
             public float Lids, Smile;
             /// <summary>Changes when the fighter is put somewhere else: what hangs loose on them starts from rest there.</summary>
             public int Take;
+            /// <summary>Frames in which the last pose gives way to this one (0: a cut), and the frames that this one is on.</summary>
+            public int Flow;
+            public float Since;
         }
 
         /// <summary>One end of a camera move: where it stands, what it looks at, its lens (vertical field of view) and tilt, in degrees.</summary>

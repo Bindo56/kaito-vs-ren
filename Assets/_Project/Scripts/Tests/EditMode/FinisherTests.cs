@@ -1,7 +1,12 @@
+using System.Linq;
 using ConceptHaus.Fighting.AI;
+using ConceptHaus.Fighting.Editor;
+using ConceptHaus.Fighting.Game;
 using ConceptHaus.Fighting.Sim;
 using ConceptHaus.Fighting.View;
 using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
 
 namespace ConceptHaus.Fighting.Tests
 {
@@ -86,6 +91,55 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(RoundPhase.Finish, Round.Phase);
             Assert.Greater(_h.P2.ActionFrame, RoundLogic.KneelFrames);
             Assert.AreEqual(FighterAnimationSet.Keys.Dazed, FighterAnimator.KeyFor(_h.P2, _h.Data.P2));
+        }
+
+        /// <summary>
+        /// From the last blow to the knee and on: the legs give way out of the hit, he is never back in his stance in between, and apart from
+        /// the blow itself no part of the body jumps from one frame to the next.
+        /// </summary>
+        [TestCase("Kaito", "Ren", InputBits.HP)]
+        [TestCase("Ren", "Kaito", InputBits.HP)]
+        [TestCase("Kaito", "Ren", InputBits.MK)]
+        [TestCase("Ren", "Kaito", InputBits.LP)]
+        public void FromTheLastBlowToTheKnee_NothingStopsOrJumps(string p1, string p2, InputBits button)
+        {
+            Start(p1, p2);
+            _h.Place(-Units.Cm(45), Units.Cm(45));
+            _h.P2.Health = 1;
+            var entry = AssetDatabase.LoadAssetAtPath<CharacterRoster>(TestStageBuilder.RosterPath).entries.First(e => e.character.name == p2);
+            var view = new GameObject(p2).AddComponent<FighterView>();
+            try
+            {
+                view.SetCharacter(entry.model, entry.animations, Color.white, Color.white);
+                view.Model.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                var bones = new[] { HumanBodyBones.Hips, HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.Head, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm,
+                    HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.LeftUpperLeg, HumanBodyBones.RightUpperLeg }.Select(b => view.Model.GetBoneTransform(b)).ToArray();
+                Quaternion[] was = null;
+                var speed = new float[bones.Length];
+                int dazed = 0;
+                for (int i = 0; i < 300 && dazed < 300 && Round.Phase != RoundPhase.Finisher; i++)
+                {
+                    _h.Step(i < 3 ? new InputFrame(button) : InputFrame.Neutral);
+                    view.Render(_h.P2, _h.Data.P2, C);
+                    if (_h.P2.Health > 0) continue;
+                    Assert.AreNotEqual(ActionId.Stand, _h.P2.ActionId, "no way back to the stance");
+                    var now = bones.Select(b => b.localRotation).ToArray();
+                    if (_h.P2.ActionId == ActionId.Dazed && was != null)
+                    {
+                        dazed++;
+                        for (int b = 0; b < bones.Length; b++)
+                        {
+                            float turned = Quaternion.Angle(was[b], now[b]);
+                            Assert.Less(Mathf.Abs(turned - speed[b]), _h.P2.ActionFrame > 40 ? 4f : 12f, $"{bones[b].name} on frame {_h.P2.ActionFrame} of the drop: {speed[b]:0.0} and then {turned:0.0} degrees");
+                            speed[b] = turned;
+                        }
+                    }
+                    else if (was != null) for (int b = 0; b < bones.Length; b++) speed[b] = Quaternion.Angle(was[b], now[b]);
+                    was = now;
+                }
+                Assert.Greater(dazed, 150);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(view.gameObject); }
         }
 
         [TestCase(FinisherId.WashedAway)]

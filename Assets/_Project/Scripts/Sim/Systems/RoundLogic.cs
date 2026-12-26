@@ -92,6 +92,7 @@ namespace ConceptHaus.Fighting.Sim
                     if (EndsInFinish(s, data))
                     {
                         KeepUp(ref Loser(ref s), c);
+                        GiveWay(ref Loser(ref s), Winner(ref s), data.Character(r.LastWinner - 1));
                         if (r.PhaseFrame >= FinishDelay && ReadyToFinish(ref s) || r.PhaseFrame >= LongestWait)
                         {
                             r.Phase = RoundPhase.Finish;
@@ -123,7 +124,7 @@ namespace ConceptHaus.Fighting.Sim
         /// <summary>Fight frames between the K.O. and the time for a finisher, at least and at most.</summary>
         const int FinishDelay = 75, LongestWait = 420;
         /// <summary>Frames it takes the beaten fighter to drop on one knee.</summary>
-        public const int KneelFrames = 40;
+        public const int KneelFrames = 52;
 
         /// <summary>This K.O. has decided the match for one fighter, who has a finisher to end it with.</summary>
         public static bool EndsInFinish(in GameState s, SimData data)
@@ -166,6 +167,27 @@ namespace ConceptHaus.Fighting.Sim
         }
 
         const short StaggerFrames = 34;
+
+        /// <summary>
+        /// The loser does not come back to the stance from the last blow first: the legs give way while the body still leans back from it,
+        /// as soon as the move that struck has no more hits to come.
+        /// </summary>
+        static void GiveWay(ref FighterState v, in FighterState winner, CharacterTable winners)
+        {
+            if (v.ActionId != ActionId.Hitstun && v.ActionId != ActionId.CrouchHitstun) return;
+            if (v.Hitstop > 0 || v.ActionFrame <= ReelFrames) return;
+            if (winner.InMove && winners.IsMove(winner.Action))
+            {
+                var m = winners.MoveFor(winner.Action);
+                if (winner.ActionFrame < m.Startup + m.Active) return;
+            }
+            v.ResetCombo();
+            v.Stun = 0;
+            v.Start(ActionId.Dazed);
+        }
+
+        /// <summary>Frames of the hit reaction until the body has gone as far back as it goes.</summary>
+        const int ReelFrames = 10;
 
         static bool ReadyToFinish(ref GameState s)
         {

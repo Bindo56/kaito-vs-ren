@@ -282,6 +282,22 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
+        public void AFlow_BeginsAndEndsSoftly()
+        {
+            Assert.AreEqual(0f, FighterAnimator.FlowWeight(0f), 1e-6f);
+            Assert.AreEqual(0.5f, FighterAnimator.FlowWeight(0.5f), 1e-6f);
+            Assert.AreEqual(1f, FighterAnimator.FlowWeight(1f), 1e-6f);
+            Assert.Less(FighterAnimator.FlowWeight(0.1f), 0.03f);
+            Assert.Greater(FighterAnimator.FlowWeight(0.9f), 0.97f);
+
+            Pose(ActionId.Stand, 30);
+            Assert.IsTrue(_animator.PoseAt(FighterAnimationSet.Keys.Win, 0f));
+            Assert.Less(_bone.localPosition.x, 0.03f, "the victory pose does not jump out of the stance");
+            Assert.IsTrue(_animator.PoseAt(FighterAnimationSet.Keys.Win, 0.5f));
+            Assert.AreEqual(1f, _bone.localPosition.x, 1e-3f);
+        }
+
+        [Test]
         public void Hitstop_FreezesTheBlend()
         {
             Pose(ActionId.Stand, 30);

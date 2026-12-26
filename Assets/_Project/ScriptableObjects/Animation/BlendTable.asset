@@ -143,7 +143,7 @@ MonoBehaviour:
     frames: 0
   - from: 
     to: DazedDrop
-    frames: 6
+    frames: 14
   - from: Dazed
     to: KOSlump
-    frames: 8
+    frames: 10

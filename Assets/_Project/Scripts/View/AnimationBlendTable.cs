@@ -157,10 +157,10 @@ namespace ConceptHaus.Fighting.View
                 new KeyRule(FighterAnimationSet.Keys.KnockdownLand, FighterAnimationSet.Keys.Idle, 0),
                 new KeyRule(FighterAnimationSet.Keys.KnockdownSlump, FighterAnimationSet.Keys.Idle, 0),
                 new KeyRule(FighterAnimationSet.Keys.KnockdownWall, FighterAnimationSet.Keys.Idle, 0),
-                // The legs give way out of the stance, and the loop goes on in the very pose the drop ends in.
+                // The legs give way out of whatever the last blow left him in, and the loop goes on in the very pose the drop ends in.
                 new KeyRule(FighterAnimationSet.Keys.DazedDrop, FighterAnimationSet.Keys.Dazed, 0),
-                new KeyRule("", FighterAnimationSet.Keys.DazedDrop, 6),
-                new KeyRule(FighterAnimationSet.Keys.Dazed, FighterAnimationSet.Keys.KOSlump, 8),
+                new KeyRule("", FighterAnimationSet.Keys.DazedDrop, 14),
+                new KeyRule(FighterAnimationSet.Keys.Dazed, FighterAnimationSet.Keys.KOSlump, 10),
                 // An escape is no hit: the hands leave the grip and push off.
                 new KeyRule("", FighterAnimationSet.Keys.ThrowTech, 5),
                 // Out of a juggle onto the floor: no new hit, so it flows.
@@ -322,6 +322,7 @@ namespace ConceptHaus.Fighting.View
                 case FighterAnimationSet.Keys.FinishDrown:
                 case FighterAnimationSet.Keys.FinishCoal:
                 case FighterAnimationSet.Keys.FinishLift:
+                case FighterAnimationSet.Keys.FinishReel:
                 case FighterAnimationSet.Keys.FinishBreath:
                 case FighterAnimationSet.Keys.FinishTide:
                 case FighterAnimationSet.Keys.FinishTouch:
