@@ -517,7 +517,6 @@ namespace ConceptHaus.Fighting.Game
             word.Tilt = 6f * side.NumberWay[side.Number];
             word.Life = NumberFrames;
             word.Impact = 0.7f;
-            word.StaysInside = true;
             if (isNew) word.Show();
         }
 
