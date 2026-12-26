@@ -10,14 +10,14 @@ using UnityEngine.UI;
 namespace ConceptHaus.Fighting.Game
 {
     /// <summary>
-    /// The game outside the fight (TECH_DESIGN section 11): Title → mode select → character select (and
+    /// The game outside the fight (TECH_DESIGN section 11): main menu → fighter slot machine → stage (and
     /// CPU level) → VS → fight → results, with a pause menu. Online play opens <see cref="OnlineMenu"/>
     /// instead. The fight itself, round calls included, is the sim's; this only configures
     /// <see cref="MatchRunner"/>, pauses it and shows the screens.
     /// </summary>
     public sealed class GameFlow : MonoBehaviour
     {
-        public enum Screen { Title, ModeSelect, Online, CharacterSelect, Vs, Fight, Paused, Results }
+        public enum Screen { Title, Options, Online, CharacterSelect, StageSelect, Vs, Fight, Paused, Results }
 
         [SerializeField] MatchRunner runner;
         [SerializeField] FightHud hud;
@@ -32,6 +32,8 @@ namespace ConceptHaus.Fighting.Game
         float _vsUntil;
         TrainingPanel _training;
         OnlineMenu _online;
+        System.Action _back; // what Esc or B does on the open screen, if anything
+        bool _drawn;         // the slot machine has given both players a fighter
 
         public Screen Current { get; private set; }
         public MatchSetup Setup => _setup;
@@ -63,6 +65,9 @@ namespace ConceptHaus.Fighting.Game
                 case Screen.Paused:
                     if (PausePressed()) Resume();
                     break;
+                default:
+                    if (_back != null && BackPressed()) _back();
+                    break;
             }
         }
 
@@ -87,15 +92,25 @@ namespace ConceptHaus.Fighting.Game
             return false;
         }
 
+        static bool BackPressed()
+        {
+            var kb = Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) return true;
+            foreach (var pad in Gamepad.all)
+                if (pad.buttonEast.wasPressedThisFrame) return true;
+            return false;
+        }
+
         // ------------------------------------------------------------------ screens
 
-        internal RectTransform Open(string name, Screen screen, float shade = 0.82f)
+        internal RectTransform Open(string name, Screen screen, float shade = 0.82f, bool stacked = true)
         {
             if (_current != null) Destroy(_current.gameObject);
+            _back = null;
             Current = screen;
             var bg = UiKit.Shade;
             bg.a = shade;
-            _current = UiKit.Screen(_canvas.transform, name, bg);
+            _current = UiKit.Screen(_canvas.transform, name, bg, stacked);
             if (hud != null) hud.enabled = screen == Screen.Fight || screen == Screen.Paused || screen == Screen.Results;
             ShowTrainingPanel(screen == Screen.Fight || screen == Screen.Paused);
             return _current;
@@ -123,26 +138,27 @@ namespace ConceptHaus.Fighting.Game
         public void ShowTitle()
         {
             runner.Paused = true;
-            var s = Open("Title", Screen.Title, 0.6f);
-            UiKit.Label(s, "KAITO  VS  REN", 120, UiKit.Accent);
-            UiKit.Label(s, "a 1v1 fighting game demo", 32, UiKit.Ink);
-            UiKit.Label(s, "", 20, UiKit.Ink);
-            var start = UiKit.Button(s, "START", ShowModeSelect);
-            UiKit.Button(s, "QUIT", Quit);
-            UiKit.Select(start);
+            var s = Open("Title", Screen.Title, 1f, false);
+            MainMenuScreen.Build(s,
+                new MainMenuScreen.Item("VS CPU", "Fight the computer, level 1 to 8", () => ChooseMode(GameMode.VsCpu)),
+                new MainMenuScreen.Item("VERSUS", "Two players on this computer", () => ChooseMode(GameMode.Versus)),
+                new MainMenuScreen.Item("ONLINE", "Fight another player over the internet", ShowOnline),
+                new MainMenuScreen.Item("TRAINING", "Try every move on a dummy", () => ChooseMode(GameMode.Training)),
+                new MainMenuScreen.Item("OPTIONS", "Screen, fight text and the controls", ShowOptions),
+                new MainMenuScreen.Item("QUIT", "Leave the game", Quit));
         }
 
-        public void ShowModeSelect()
+        public void ShowOptions()
         {
-            var s = Open("Mode Select", Screen.ModeSelect);
-            UiKit.Label(s, "SELECT MODE", 72, UiKit.Accent);
-            var first = UiKit.Button(s, "VERSUS  (2 players)", () => ChooseMode(GameMode.Versus));
-            UiKit.Button(s, "VS CPU", () => ChooseMode(GameMode.VsCpu));
-            UiKit.Button(s, "ONLINE", ShowOnline);
-            UiKit.Button(s, "TRAINING", () => ChooseMode(GameMode.Training));
-            UiKit.Button(s, "BACK", ShowTitle);
-            UiKit.Label(s, ControlsHelp, 24, UiKit.Ink, 1600f, 120f);
-            UiKit.Select(first);
+            var s = Open("Options", Screen.Options, 0.9f);
+            _back = ShowTitle;
+            UiKit.Label(s, "OPTIONS", 72, UiKit.Accent);
+            bool full = UnityEngine.Screen.fullScreen; // the screen itself only changes at the end of the frame
+            CycleButton(s, "FULL SCREEN", () => "FULL SCREEN: " + (full ? "ON" : "OFF"), () => UnityEngine.Screen.fullScreen = full = !full);
+            AddTextOptions(s);
+            var back = UiKit.Button(s, "BACK", ShowTitle);
+            UiKit.Label(s, ControlsHelp, 30, UiKit.Ink, 1700f, 120f);
+            UiKit.Select(back);
         }
 
         public void ShowOnline()
@@ -158,65 +174,40 @@ namespace ConceptHaus.Fighting.Game
         void ChooseMode(GameMode mode)
         {
             _setup.Mode = mode;
-            ShowCharacterSelect(0);
+            ShowCharacterSelect(false);
         }
 
-        /// <summary>Step 0: P1 picks. Step 1: P2 (or the CPU's fighter). Step 2: CPU level.</summary>
-        public void ShowCharacterSelect(int step)
+        /// <summary>The slot machine that gives each player a fighter.</summary>
+        /// <param name="keep">Open it with the fighters it gave last time.</param>
+        public void ShowCharacterSelect(bool keep)
         {
-            var roster = runner.Roster;
-            int count = roster != null ? roster.Count : 0;
-            var s = Open("Character Select", Screen.CharacterSelect);
-            string who = step == 0 ? "PLAYER 1" : _setup.P2IsCpu ? "CPU" : _setup.Mode == GameMode.Training ? "TRAINING DUMMY" : "PLAYER 2";
-
-            if (step < 2)
-            {
-                UiKit.Label(s, who + " — CHOOSE YOUR FIGHTER", 60, UiKit.Accent);
-                if (step == 1)
-                    UiKit.Label(s, "P1: " + NameOf(_setup.P1Character), 30, UiKit.Ink);
-                var row = UiKit.Row(s, 1400f, 120f);
-                Button first = null;
-                int preferred = step == 0 ? _setup.P1Character : (_setup.P1Character == 0 && count > 1 ? 1 : 0);
-                for (int i = 0; i < Mathf.Max(count, 1); i++)
-                {
-                    int index = i;
-                    string label = count == 0 ? "DEFAULT" : roster.Get(i).displayName.ToUpperInvariant();
-                    if (step == 1 && index == _setup.P1Character) label += "  (alt colour)";
-                    var b = UiKit.Button(row, label, () => PickCharacter(step, index), 520f, 110f);
-                    if (first == null || index == preferred) first = b;
-                }
-                UiKit.Button(s, "BACK", () => { if (step == 0) ShowModeSelect(); else ShowCharacterSelect(0); });
-                UiKit.Select(first);
-                return;
-            }
-
-            UiKit.Label(s, "CPU LEVEL", 60, UiKit.Accent);
-            UiKit.Label(s, $"{NameOf(_setup.P1Character)}  vs  {NameOf(_setup.P2Character)} (CPU)", 30, UiKit.Ink);
-            var levels = UiKit.Row(s, 1500f, 110f);
-            Button selected = null;
-            for (int level = 1; level <= 8; level++)
-            {
-                int l = level;
-                var b = UiKit.Button(levels, level.ToString(), () => { _setup.CpuLevel = l; ShowVs(); }, 140f, 100f);
-                if (level == _setup.CpuLevel) selected = b;
-            }
-            UiKit.Label(s, "1 = learning the controls · 4 = holds its own · 8 = punishes everything", 26, UiKit.Ink);
-            UiKit.Button(s, "BACK", () => ShowCharacterSelect(1));
-            UiKit.Select(selected);
+            runner.Paused = true;
+            var s = Open("Character Select", Screen.CharacterSelect, 1f, false);
+            string p2 = _setup.P2IsCpu ? "CPU" : _setup.Mode == GameMode.Training ? "DUMMY" : "PLAYER 2";
+            var machine = FighterSelectScreen.Build(s, Mathf.Max(FighterCount, 2), NameOf, TaglineOf, MovesOf, p2,
+                keep && _drawn ? (_setup.P1Character, _setup.P2Character) : ((int, int)?)null, GiveFighters, ShowTitle);
+            _back = machine.Back;
         }
 
-        void PickCharacter(int step, int index)
+        void GiveFighters(int first, int second)
         {
-            if (step == 0)
-            {
-                _setup.P1Character = index;
-                ShowCharacterSelect(1);
-                return;
-            }
-            _setup.P2Character = index;
-            if (_setup.P2IsCpu) ShowCharacterSelect(2);
-            else ShowVs();
+            _setup.P1Character = first;
+            _setup.P2Character = second;
+            _drawn = true;
+            ShowStageSelect();
         }
+
+        public void ShowStageSelect()
+        {
+            var s = Open("Stage Select", Screen.StageSelect, 1f, false);
+            _back = () => ShowCharacterSelect(true);
+            StageSelectScreen.Build(s, _setup.P2IsCpu ? _setup.CpuLevel : 0, level => _setup.CpuLevel = level, ShowVs);
+        }
+
+        /// <summary>Three special moves of a fighter with their commands, for the card beside them.</summary>
+        string[] MovesOf(int index) => index == 0
+            ? new[] { "Ki Blast|236 + P", "Rising Fist|623 + P", "Spear Kick|236 + K" }
+            : new[] { "Flame Ki Blast|236 + P", "Flame Rising Fist|623 + P", "Cyclone Kick|214 + K" };
 
         void SetHudNames()
         {
@@ -231,13 +222,10 @@ namespace ConceptHaus.Fighting.Game
             runner.Configure(_setup);
             runner.Paused = true;
             SetHudNames();
-            var s = Open("VS", Screen.Vs, 0.55f);
-            string p2 = NameOf(_setup.P2Character) + (_setup.P2IsCpu ? $"  (CPU {_setup.CpuLevel})" : "");
-            UiKit.Label(s, NameOf(_setup.P1Character).ToUpperInvariant(), 96, new Color(0.45f, 0.7f, 1f));
-            UiKit.Label(s, "VS", 140, UiKit.Accent);
-            UiKit.Label(s, p2.ToUpperInvariant(), 96, new Color(1f, 0.45f, 0.4f));
-            if (_setup.Mode == GameMode.Training)
-                UiKit.Label(s, "TRAINING — health and gauges refill after each combo", 30, UiKit.Ink);
+            var s = Open("VS", Screen.Vs, 1f, false);
+            string p2 = _setup.P2IsCpu ? "CPU LEVEL " + _setup.CpuLevel : _setup.Mode == GameMode.Training ? "DUMMY" : "PLAYER 2";
+            string rules = _setup.Mode == GameMode.Training ? "HEALTH AND GAUGES REFILL" : $"FIRST TO {runner.Rules.Config.RoundsToWin} ROUNDS";
+            VersusScreen.Build(s, (NameOf(_setup.P1Character), "PLAYER 1", StyleOf(_setup.P1Character)), (NameOf(_setup.P2Character), p2, StyleOf(_setup.P2Character)), rules, vsSeconds);
             _vsUntil = Time.unscaledTime + vsSeconds;
         }
 
@@ -301,6 +289,16 @@ namespace ConceptHaus.Fighting.Game
                 CycleButton(s, "GUARD", () => "GUARD: " + TrainingPanel.Name(d.Guard).ToUpperInvariant(),
                     () => d.Guard = (DummyGuard)(((int)d.Guard + 1) % 4));
             }
+            AddTextOptions(s);
+            UiKit.Button(s, _setup.Mode == GameMode.Training ? "RESET POSITIONS" : "RESTART MATCH", Rematch);
+            UiKit.Button(s, "CHARACTER SELECT", () => ShowCharacterSelect(true));
+            UiKit.Button(s, "MAIN MENU", ShowTitle);
+            UiKit.Select(resume);
+        }
+
+        /// <summary>How the damage numbers and move names in the fight look.</summary>
+        void AddTextOptions(Transform s)
+        {
             if (hud != null && hud.TextStyle is FightTextStyle style)
             {
                 CycleButton(s, "DAMAGE NUMBERS", () => "DAMAGE NUMBERS: " + FightTextOptions.Describe(FightTextOptions.DamageNumbers(style), FightTextOptions.DamageNumberSize(style)),
@@ -308,10 +306,6 @@ namespace ConceptHaus.Fighting.Game
                 CycleButton(s, "MOVE NAMES", () => "MOVE NAMES: " + FightTextOptions.Describe(FightTextOptions.MoveNames(style), FightTextOptions.MoveNameSize(style)),
                     () => FightTextOptions.NextMoveNames(style));
             }
-            UiKit.Button(s, _setup.Mode == GameMode.Training ? "RESET POSITIONS" : "RESTART MATCH", Rematch);
-            UiKit.Button(s, "CHARACTER SELECT", () => ShowCharacterSelect(0));
-            UiKit.Button(s, "QUIT TO TITLE", ShowTitle);
-            UiKit.Select(resume);
         }
 
         /// <summary>A button that changes a setting in place and shows its new value.</summary>
@@ -355,8 +349,8 @@ namespace ConceptHaus.Fighting.Game
                 return;
             }
             var again = UiKit.Button(s, "REMATCH", Rematch);
-            UiKit.Button(s, "CHARACTER SELECT", () => ShowCharacterSelect(0));
-            UiKit.Button(s, "TITLE", ShowTitle);
+            UiKit.Button(s, "CHARACTER SELECT", () => ShowCharacterSelect(true));
+            UiKit.Button(s, "MAIN MENU", ShowTitle);
             UiKit.Select(again);
         }
 
@@ -378,6 +372,14 @@ namespace ConceptHaus.Fighting.Game
         string ProfileOf(int index) => runner.Roster != null ? runner.Roster.Get(index)?.profile ?? "" : "";
 
         string TaglineOf(int index) => runner.Roster != null ? runner.Roster.Get(index)?.tagline ?? "" : "";
+
+        /// <summary>The fighting style, from its line in the profile.</summary>
+        string StyleOf(int index)
+        {
+            foreach (var line in ProfileOf(index).Split('\n'))
+                if (line.TrimStart().StartsWith("Style")) return line.Trim().Substring(5).Trim().ToUpperInvariant();
+            return "";
+        }
 
         static void Quit()
         {

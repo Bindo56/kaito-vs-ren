@@ -217,7 +217,7 @@ namespace ConceptHaus.Fighting.Game
         {
             // The room is kept alive by regular messages, which must go on while the window is in the background.
             Application.runInBackground = true;
-            Run("CONNECTING", () => _lobby.SignInAsync(), () => ShowMenu(), _flow.ShowModeSelect);
+            Run("CONNECTING", () => _lobby.SignInAsync(), () => ShowMenu(), _flow.ShowTitle);
         }
 
         internal void LeaveRoom()
@@ -309,7 +309,7 @@ namespace ConceptHaus.Fighting.Game
             UiKit.Button(s, "CREATE ROOM", ShowCreate);
             UiKit.Button(s, "BROWSE ROOMS", Browse);
             UiKit.Button(s, "JOIN BY CODE", ShowCode);
-            UiKit.Button(s, "BACK", _flow.ShowModeSelect);
+            UiKit.Button(s, "BACK", _flow.ShowTitle);
             UiKit.Select(first);
         }
 
