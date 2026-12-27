@@ -125,6 +125,23 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
+        public void TheHitPause_RepeatsNothing([Values(1, 5, KneelSound.KneeLands + 1, KneelSound.BreathFrames + 1)] int pausesOn)
+        {
+            Start();
+            _h.P2.Health = 0;
+            for (int i = 0; i < 200; i++)
+            {
+                _h.Step(1);
+                Picture();
+                if (_h.P2.ActionId != ActionId.Dazed || _h.P2.ActionFrame != pausesOn) continue;
+                for (int k = 0; k < 16; k++) { _h.State.Frame++; Picture(); } // the fight counts on, the fighter stands still
+            }
+            Assert.AreEqual(1, _heard.Count(h => h.id == "KneeGive"));
+            Assert.AreEqual(1, _heard.Count(h => h.id == "KneeDrop"));
+            Assert.AreEqual(3, _heard.Count(h => h.id == "BreathHard"));
+        }
+
+        [Test]
         public void ARollback_RepeatsNothing()
         {
             Start();
