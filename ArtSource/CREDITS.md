@@ -24,8 +24,8 @@ Taken from the pages on 28 December 2026. `ArtSource/Audio/fight_music.py` parts
 | File in `ArtSource/Audio/Sources/FightMusic` | Round | Piece | Author | Source | Licence |
 |---|---|---|---|---|---|
 | samurai_nights.zip | 1 | Samurai Nights | Majadroid (Maik Hoffmann), http://www.majadroid.com | https://opengameart.org/content/samurai-nights | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| thug_street.flac | 2 | Thug Street | KarateStudios | https://opengameart.org/content/thug-street | CC0 1.0 |
-| determination.wav | 3 | Determination - Anime Style Music | HydroGene | https://opengameart.org/content/determination-anime-style-music | CC0 1.0 |
+| ninja_anthem.mp3 | 2 | Ninja Anthem EDM Beat, its main part | SOUND AIRYLUVS by ISAo, https://airyluvs.com/ | https://opengameart.org/content/ninja-anthem-edm-beat | [OGA-BY 3.0](https://opengameart.org/content/oga-by-30-faq) |
+| boss_battle_9.wav | 3 | Boss Battle #9 [Metal], the loop | nene | https://opengameart.org/content/boss-battle-9-metal | CC0 1.0 |
 
 ### Music and buttons of the menus
 

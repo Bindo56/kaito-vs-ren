@@ -16,11 +16,12 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "Asse
 RATE = 44100
 STEMS = "Calm", "Drive", "Peak"
 
-# round: file, length of the loop in samples, where the sound is parted in Hz, gain in dB
+# round: file, first sample, length of the loop in samples, where the sound is parted in Hz, gain in dB
 MIXES = {
-    2: ("thug_street.flac", 3984565, (420, 2600), -5.5),  # 32 bars at 85 beats a minute
-    3: ("determination.wav", 3024000, (420, 2600), -6.0),  # 40 bars at 140 beats a minute, the whole file
+    2: ("ninja_anthem.mp3", 793580, 1499400, (420, 2600), -5.0),  # its main part from second 18 on, without the calm beginning: 17 bars at 120 beats a minute
+    3: ("boss_battle_9.wav", 0, 1873274, (420, 2600), -7.0),  # 30 bars at 170 beats a minute, the whole file
 }
+BLEND = 441  # samples over which the end of a cut-out loop runs into what comes before its beginning
 
 # Samurai Nights: loops of 1, 2 or 3 units of 16 beats at 140 a minute, behind the silence every MP3 starts with.
 UNIT, SKIP, UNITS = 302400, 2257, 12
@@ -51,9 +52,17 @@ def run(inputs, graph, outs):
 
 
 def parted(number):
-    file, length, (low, high), gain = MIXES[number]
+    file, start, length, (low, high), gain = MIXES[number]
     # the piece runs three times and the middle one is taken, so the filters sound the same at both ends of the loop
-    graph = (f"[0:a]aformat=channel_layouts=stereo,aresample={RATE},apad,atrim=end_sample={length},asetpts=N/SR/TB,aloop=loop=2:size={length},volume={gain}dB,"
+    head = f"[0:a]aformat=channel_layouts=stereo:sample_fmts=fltp,aresample={RATE},"
+    body = f"atrim=start_sample={start}:end_sample={start + length},asetpts=N/SR/TB"
+    if start:
+        head += (f"asplit[x][y];[x]{body},afade=t=out:ss={length - BLEND}:ns={BLEND}[body];"
+                 f"[y]atrim=start_sample={start - BLEND}:end_sample={start},asetpts=N/SR/TB,afade=t=in:ss=0:ns={BLEND},adelay={length - BLEND}S:all=1[lead];"
+                 f"[body][lead]amix=inputs=2:duration=longest:normalize=0,")
+    else:
+        head += body + ","
+    graph = (head + f"aloop=loop=2:size={length},volume={gain}dB,"
              f"acrossover=split={low} {high}:order=4th[a][b][c];")
     graph += ";".join(f"[{x}]atrim=start_sample={length}:end_sample={2 * length},asetpts=N/SR/TB[{x}o]" for x in "abc")
     run([os.path.join(SOURCES, file)], graph, [(x + "o", f"Round{number}_{s}") for x, s in zip("abc", STEMS)])

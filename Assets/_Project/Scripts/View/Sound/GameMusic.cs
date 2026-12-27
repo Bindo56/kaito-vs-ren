@@ -26,7 +26,7 @@ namespace ConceptHaus.Fighting.View.Sound
         /// <summary>The three stems of every round. All together are the whole piece.</summary>
         static readonly Stem[] FightStems = { new Stem("Calm", 0f, 0f), new Stem("Drive", 0.22f, 0.48f), new Stem("Peak", 0.58f, 0.82f) };
         /// <summary>The whole music of a round is this much quieter while nothing happens. Rounds 2 and 3 are finished mixes and need more room to grow.</summary>
-        static readonly float[] QuietShares = { 0.62f, 0.35f, 0.35f };
+        static readonly float[] QuietShares = { 0.62f, 0.5f, 0.35f };
 
         public static int Rounds => QuietShares.Length;
         /// <summary>The clip of a stem of a round's music in Audio/Music; the round counts from 1.</summary>

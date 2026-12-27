@@ -204,7 +204,7 @@ namespace ConceptHaus.Fighting.Game
             "Music of the entrances, shortened: \"Samurai\" by TAD (CC BY 4.0) · \"Blackmoor Ninjas\" by Matthew Pablo (CC BY 3.0) · " +
             "\"Taiko drums\" by jobro, cut by congusbongus (CC BY 3.0)\n" +
             "Music of the menus: \"Japanese Modern loop\" by F_kaiba (CC BY 4.0) · \"Pause Menu Music\" by CleytonKauffman · \"Japanese Lofi HipHop Track\" by pickentcode · Buttons: Kenney, kenney.nl\n" +
-            "Music of the rounds, parted into layers: \"Samurai Nights\" by Majadroid (CC BY 4.0) · \"Thug Street\" by KarateStudios · \"Determination\" by HydroGene\n" +
+            "Music of the rounds, parted into layers: \"Samurai Nights\" by Majadroid (CC BY 4.0) · \"Ninja Anthem EDM Beat\", shortened, sound airyluvs by ISAo, airyluvs.com (OGA-BY 3.0) · \"Boss Battle #9\" by nene\n" +
             "opengameart.org · creativecommons.org/licenses/by/4.0 · creativecommons.org/licenses/by/3.0";
 
         const string ControlsHelp =
