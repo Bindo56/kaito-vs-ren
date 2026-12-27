@@ -56,7 +56,13 @@ namespace ConceptHaus.Fighting.Tests
         [Test]
         public void Settings_KeepTheBalanceOfTheClips_AndFollowTheFight()
         {
-            Assert.AreEqual(1, Bank.entries.Select(e => e.volume).Distinct().Count(), "the clips are level with each other already");
+            // the clips are level with each other already; only what always peaks together with other loud sounds is taken down
+            string[] together = { VfxIds.KoBurst, VfxIds.KaitoKiHit, VfxIds.RenFlameHit };
+            float level = Bank.entries.First(e => e.id == VfxIds.HitHeavy).volume;
+            foreach (var e in Bank.entries)
+                if (together.Contains(e.id)) Assert.Less(e.volume, level, e.id);
+                else Assert.AreEqual(level, e.volume, e.id);
+            Assert.AreEqual(Bank.entries.First(e => e.id == VfxIds.KaitoKiHit).volume, Bank.entries.First(e => e.id == VfxIds.RenFlameHit).volume, "both fighters alike");
             CollectionAssert.AreEquivalent(Loops, Bank.entries.Where(e => e.loop).Select(e => e.id));
             foreach (var e in Bank.entries)
             {
