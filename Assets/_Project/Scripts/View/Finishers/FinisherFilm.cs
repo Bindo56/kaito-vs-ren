@@ -1,4 +1,5 @@
 using ConceptHaus.Fighting.Sim;
+using ConceptHaus.Fighting.View.Sound;
 using ConceptHaus.Fighting.View.Stage;
 using UnityEngine;
 
@@ -154,6 +155,8 @@ namespace ConceptHaus.Fighting.View
         public abstract IntroPaint[] Paint { get; }
         /// <summary>The sounds, in the order they start. The clips are made for these frames (ArtSource/Audio/finisher_sounds.py).</summary>
         public abstract Sound[] Sounds { get; }
+        /// <summary>The sounds as a list by time, for <see cref="SoundCues"/>.</summary>
+        public SoundCues.Cue[] Cues() => System.Array.ConvertAll(Sounds, s => new SoundCues.Cue(s.Frame / Fps, s.Id, GameSound.Db(s.Db), s.Side, s.Until / Fps));
         public virtual Crystals[] Ice => System.Array.Empty<Crystals>();
         public abstract Burst Break { get; }
         /// <summary>The loser stands still from this second on, so that the pieces can be made ready, and breaks at the other.</summary>

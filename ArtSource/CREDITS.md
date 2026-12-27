@@ -11,4 +11,5 @@ Gi, belt, hems, hair, headband, gloves, rig, weights and textures are generated 
 
 | Sounds | Source | Licence |
 |---|---|---|
+| The knee, the breath and the three finishers (`Assets/_Project/Audio/Finishers`) | Original: synthesised by `ArtSource/Audio/finisher_sounds.py`, without any recordings | Own work |
 | Menu, calls of the match, music, street (`Assets/_Project/Audio/Menu`, `Music`, `Street`) | Original: synthesised by the code in `ArtSource/Audio/SoundMaker`, without any recordings | Own work |

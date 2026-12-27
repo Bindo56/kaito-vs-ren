@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ConceptHaus.Fighting.View.Sound;
 using ConceptHaus.Fighting.View.Stage;
 using ConceptHaus.Fighting.View.Vfx;
 using UnityEngine;
@@ -54,6 +55,7 @@ namespace ConceptHaus.Fighting.View
         GameObject[] _ice;
         Material[] _iceLook;
         readonly List<(VfxEffect effect, IntroPaint paint)> _paint = new List<(VfxEffect, IntroPaint)>();
+        SoundCues _sounds;
         int _cue;
         float _last;
         bool _splashed;
@@ -93,6 +95,7 @@ namespace ConceptHaus.Fighting.View
             }
             Crystals(t);
             Paint(t, vfx);
+            _sounds.Follow(t, mirror);
 
             if (camera == null) return;
             film.Camera(t, mirror, out var at, out var turn, out float lens);
@@ -104,6 +107,7 @@ namespace ConceptHaus.Fighting.View
             Clear();
             var ink = vfx != null && vfx.Library != null ? vfx.Library.FinisherBody : null;
             _film = film;
+            _sounds = new SoundCues(SoundArea.Finishers, film.Cues());
             _mirror = mirror;
             _winner = Ink(winner, ink);
             _loser = Ink(loser, ink);
@@ -255,7 +259,7 @@ namespace ConceptHaus.Fighting.View
             {
                 var paint = all[_cue];
                 if (t >= paint.To) continue;
-                var fx = vfx.Spawn(paint.Id, _mirror ? Vector3.Scale(paint.At, new Vector3(-1f, 1f, 1f)) : paint.At, paint.Left != _mirror);
+                var fx = vfx.Spawn(paint.Id, _mirror ? Vector3.Scale(paint.At, new Vector3(-1f, 1f, 1f)) : paint.At, paint.Left != _mirror, silent: true); // the film has its own sounds
                 if (fx == null) continue;
                 fx.transform.localScale = Vector3.Scale(fx.transform.localScale, new Vector3(paint.Size, paint.Turned ? -paint.Size : paint.Size, paint.Size));
                 fx.SetColors(_colours);
@@ -269,6 +273,7 @@ namespace ConceptHaus.Fighting.View
         {
             if (_film == null) return;
             _film = null;
+            _sounds.Stop(0.15f);
             _cue = 0;
             _last = 0f;
             _splashed = false;

@@ -66,17 +66,17 @@ namespace ConceptHaus.Fighting.View
             new Sound(Snap, "FingerSnap", -5f, -0.1f),
             new Sound(Flames, "FireUp", -3f),
             new Sound(LightEnd + 1, "KickAir1", -10f, -0.1f),
-            new Sound(LightEnd + Kick, "FireKick1", -4f, 0.1f),
+            new Sound(LightEnd + Kick, "FireKick1", -5f, 0.1f),
             new Sound(OneEnd, "KickAir2", -9f, 0.1f),
-            new Sound(OneEnd + Kick, "FireKick2", -2.5f),
+            new Sound(OneEnd + Kick, "FireKick2", -3.5f),
             new Sound(TwoEnd - 2, "KickAir3", -8f, -0.1f),
-            new Sound(TwoEnd + Kick, "FireKick3", -1f),
+            new Sound(TwoEnd + Kick, "FireKick3", -2.5f),
             new Sound(TwoEnd + 18, "Charring", -8f),
             new Sound(ThreeEnd, "Embers", -9f, 0.1f, Falls),
             new Sound(CoalEnd + 4, "TurnAway", -16f, -0.3f),
             new Sound(CrowdEnd, "KickAir2", -10f, -0.1f),
             new Sound(Back, "CoalKick", -5f, 0.1f),
-            new Sound(Falls, "AshFall", -1f, 0.1f),
+            new Sound(Falls, "AshFall", 0f, 0.1f),
         };
         public override Sound[] Sounds => _sounds;
 

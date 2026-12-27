@@ -13,4 +13,505 @@ MonoBehaviour:
   m_Name: Finishers
   m_EditorClassIdentifier: 
   area: 6
-  entries: []
+  entries:
+  - id: AshFall
+    clips:
+    - {fileID: 8300000, guid: 1d4637976d294694bb404758a33018fb, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: BodyFall
+    clips:
+    - {fileID: 8300000, guid: 7872bea7bd5711d419c82981886065cf, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: BreathCalm
+    clips:
+    - {fileID: 8300000, guid: 77dbb409d0e50274b8b9a8e9cdc8bfef, type: 3}
+    - {fileID: 8300000, guid: 97250d96511083c49916474b00f73330, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0.02
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: BreathHard
+    clips:
+    - {fileID: 8300000, guid: 3cb9711727f3fb2418c76a0765863f72, type: 3}
+    - {fileID: 8300000, guid: b56021f0ce521094ab6b82b47f98beeb, type: 3}
+    - {fileID: 8300000, guid: 0580743d6b8b8f449a7fe5bf4ae81830, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0.02
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Charring
+    clips:
+    - {fileID: 8300000, guid: 4360e486913598b45bbcddf2c995c73a, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: CoalKick
+    clips:
+    - {fileID: 8300000, guid: f60ed4fbd996f6247a022cad8b23b479, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: ColdAir
+    clips:
+    - {fileID: 8300000, guid: a9d1e71bd83f54e4a8920ff2decf8ca1, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: ColdBreath
+    clips:
+    - {fileID: 8300000, guid: 4534a4f7b3fdbf645b925392257af31d, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: ColourWash
+    clips:
+    - {fileID: 8300000, guid: bd8e7abd43c257d47ab749da353eb2df, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Drip
+    clips:
+    - {fileID: 8300000, guid: 0097a4abeffd46047950fd99e5e63944, type: 3}
+    - {fileID: 8300000, guid: a1ded5e86140f914d8d501238df0c974, type: 3}
+    - {fileID: 8300000, guid: 17f776ee60d8343418598c824305cde2, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0.04
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Embers
+    clips:
+    - {fileID: 8300000, guid: 24e9a015466bfb84381e89fd8e8d24a8, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: FingerSnap
+    clips:
+    - {fileID: 8300000, guid: d0a36be402833b14ea67e3f9db94e602, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: FireKick1
+    clips:
+    - {fileID: 8300000, guid: 4e5532a16e7f5c442adf9e68fc3dd174, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: FireKick2
+    clips:
+    - {fileID: 8300000, guid: f33368a57b9e1534e88f317938ea2e31, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: FireKick3
+    clips:
+    - {fileID: 8300000, guid: 1036a50430d58ba4ab10f7aa364ded43, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: FireUp
+    clips:
+    - {fileID: 8300000, guid: 8afb475d597914444ae857cf2e404110, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: GroundBlow
+    clips:
+    - {fileID: 8300000, guid: f8883986d19437f48ab7b0ee69a8cc91, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IceClimb
+    clips:
+    - {fileID: 8300000, guid: c4a1c34113fd82048a3a0644073ecae4, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IceClose
+    clips:
+    - {fileID: 8300000, guid: b9bb3bd2840a82448b1aed7f0a7990d7, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IceCracks
+    clips:
+    - {fileID: 8300000, guid: 445c0e18f098c5047baee084d8b98cb5, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IceGrow
+    clips:
+    - {fileID: 8300000, guid: 9ce1c1fe0fe1d8547bd79b90c55452c4, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IceKick
+    clips:
+    - {fileID: 8300000, guid: aebc89b0c5eb6904c92545e024f150ce, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IceRain
+    clips:
+    - {fileID: 8300000, guid: 0eb3c2db387d0c849a85da524b47fa53, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IceRun
+    clips:
+    - {fileID: 8300000, guid: 06745c87abb47aa469006aa2abe38d7f, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IceShatter
+    clips:
+    - {fileID: 8300000, guid: 5b8ff2a433b68ae4586fafa02287c1b3, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: KiHum
+    clips:
+    - {fileID: 8300000, guid: bddb050c47e6a2a4fa6cf560570fadb0, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: KickAir1
+    clips:
+    - {fileID: 8300000, guid: ca6a265d92fa3d0498dc93aaa079c201, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: KickAir2
+    clips:
+    - {fileID: 8300000, guid: 4176de09bc910774ea737197353067c1, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: KickAir3
+    clips:
+    - {fileID: 8300000, guid: 1a5f650637f00254b98df28730e644e8, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: KneeDrop
+    clips:
+    - {fileID: 8300000, guid: a9ad1c0c1eb6f814f825b36651b7b5f1, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: KneeGive
+    clips:
+    - {fileID: 8300000, guid: c93301e2d7933b34881b116e67b438cf, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: PaintBurst
+    clips:
+    - {fileID: 8300000, guid: cc939e35d6fe9cc48b2a9a972f962ea4, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: SoftTouch
+    clips:
+    - {fileID: 8300000, guid: 66831e551cbe28c4cb89828ae8320f3d, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Step
+    clips:
+    - {fileID: 8300000, guid: 030b9117e8f852a44a2dc82889bab97e, type: 3}
+    - {fileID: 8300000, guid: 1f9a07a903511e1468f43453e71941f1, type: 3}
+    - {fileID: 8300000, guid: 4847db75781a3344988eb63050aaae90, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0.04
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: TideHit
+    clips:
+    - {fileID: 8300000, guid: cf35db570440bbe4e8e4a8debc236d46, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: TideRise
+    clips:
+    - {fileID: 8300000, guid: 41d404d1879daf34985364543b8370ea, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: TideWhirl
+    clips:
+    - {fileID: 8300000, guid: f54e4ea3af5c43c4e82eff902df63ffe, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: TurnAway
+    clips:
+    - {fileID: 8300000, guid: d5722810812f4b14983409bd29f64015, type: 3}
+    volume: 0.56
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0

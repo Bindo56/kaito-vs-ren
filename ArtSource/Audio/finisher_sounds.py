@@ -1,6 +1,8 @@
 """Every sound of the knee, the breath and the three finishers, made from nothing: noise, damped tones and bubbles. No recordings.
 
     blender -b --factory-startup -P finisher_sounds.py -- <folder> [regex]      (Blender only for its numpy)
+
+The game takes them from Assets/_Project/Audio/Finishers; when they play stands in the films (Scripts/View/Finishers) and in KneelSound.
 """
 import math, os, re, sys, wave
 import numpy as np
@@ -245,13 +247,19 @@ def breath(seconds, into, out, size=1.0, rough=0.0, lift=0.45):
 
 
 # ---------------------------------------------------------------- the sounds
+def knee_give():
+    """His legs give way: the gi, up to the knee on frame 31."""
+    out = np.zeros(n(0.5))
+    add(out, 0.10, cloth(0.4, (0, 0.34, 1)), 1)
+    return dry(out)
+
+
 def knee_drop():
-    """0 is the moment his legs give way, the knee meets the road on frame 31."""
-    out = np.zeros(n(1.0))
-    add(out, 0.10, cloth(0.4, (0, 0.34, 1)), 0.22)
-    add(out, 31 / 60, thump(60, 170, 0.07), 0.9)
-    add(out, 31 / 60, body(0.25, 160, 1300, 0.03), 0.65)
-    add(out, 33 / 60, norm(paint(0.25, lambda t, f: swell(t, 0.01, 0.02, 0.05) * band(f, 1200, 6500))), 0.14)
+    """The knee meets the road."""
+    out = np.zeros(n(0.6))
+    add(out, 0, thump(60, 170, 0.07), 0.9)
+    add(out, 0, body(0.25, 160, 1300, 0.03), 0.65)
+    add(out, 2 / 60, norm(paint(0.25, lambda t, f: swell(t, 0.01, 0.02, 0.05) * band(f, 1200, 6500))), 0.14)
     return room(out, 0.6, 0.16)
 
 
@@ -555,9 +563,9 @@ def ash_fall():
 
 
 SOUNDS = dict(
-    KneeDrop=knee_drop, BodyFall=body_fall, BreathHard1=lambda: breath_hard(1), BreathHard2=lambda: breath_hard(2), BreathHard3=lambda: breath_hard(3),
-    BreathCalm1=lambda: breath_winner(1), BreathCalm2=lambda: breath_winner(2), Step1=lambda: room(step(), 0.6, 0.16), Step2=lambda: room(step(), 0.6, 0.16), Step3=lambda: room(step(), 0.6, 0.16),
-    TideRise=tide_rise, TideHit=tide_hit, TideWhirl=tide_whirl, ColourWash=colour_wash, Drip1=lambda: drip(1), Drip2=lambda: drip(2), Drip3=lambda: drip(3), SoftTouch=soft_touch, PaintBurst=paint_burst,
+    KneeGive=knee_give, KneeDrop=knee_drop, BodyFall=body_fall, BreathHard_1=lambda: breath_hard(1), BreathHard_2=lambda: breath_hard(2), BreathHard_3=lambda: breath_hard(3),
+    BreathCalm_1=lambda: breath_winner(1), BreathCalm_2=lambda: breath_winner(2), Step_1=lambda: room(step(), 0.6, 0.16), Step_2=lambda: room(step(), 0.6, 0.16), Step_3=lambda: room(step(), 0.6, 0.16),
+    TideRise=tide_rise, TideHit=tide_hit, TideWhirl=tide_whirl, ColourWash=colour_wash, Drip_1=lambda: drip(1), Drip_2=lambda: drip(2), Drip_3=lambda: drip(3), SoftTouch=soft_touch, PaintBurst=paint_burst,
     ColdBreath=cold_breath, IceGrow=ice_grow, KiHum=ki_hum, GroundBlow=ground_blow, IceRun=ice_run, IceClimb=ice_climb, IceClose=ice_close, ColdAir=cold_air, IceKick=ice_kick, IceCracks=ice_cracks,
     IceShatter=ice_shatter, IceRain=ice_rain,
     FingerSnap=finger_snap, FireUp=fire_up, KickAir1=lambda: kick_air(1), KickAir2=lambda: kick_air(2), KickAir3=lambda: kick_air(3), FireKick1=lambda: fire_kick(1), FireKick2=lambda: fire_kick(2),

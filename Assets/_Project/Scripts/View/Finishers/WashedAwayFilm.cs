@@ -51,23 +51,23 @@ namespace ConceptHaus.Fighting.View
 
         readonly Sound[] _sounds =
         {
-            new Sound(0, "BreathHard1", -13f, 0.5f),
+            new Sound(0, "BreathHard", -9f, 0.5f),
             new Sound(12, "TurnAway", -19f, -0.4f),
             new Sound(Rises, "TideRise", -6f, -0.4f),
-            new Sound(72, "BreathHard2", -15f, 0.5f),
+            new Sound(72, "BreathHard", -10f, 0.5f),
             new Sound(LiftEnd, "TideHit", -3f, 0.15f), // breaks 12 frames in, on Hit
             new Sound(114, "TideWhirl", -9f),
             new Sound(TakenEnd, "ColourWash", -10f),
-            new Sound(270, "Drip1", -17f, 0.3f),
-            new Sound(301, "Drip2", -19f, 0.4f),
-            new Sound(334, "Step1", -14f, -0.4f),
-            new Sound(349, "Drip3", -18f, 0.3f),
-            new Sound(364, "Step2", -13f, -0.2f),
-            new Sound(408, "Drip2", -18f, 0.2f),
+            new Sound(270, "Drip", -17f, 0.3f),
+            new Sound(301, "Drip", -19f, 0.4f),
+            new Sound(334, "Step", -14f, -0.4f),
+            new Sound(349, "Drip", -18f, 0.3f),
+            new Sound(364, "Step", -13f, -0.2f),
+            new Sound(408, "Drip", -18f, 0.2f),
             new Sound(Touches, "SoftTouch", -7f, 0.1f),
             new Sound(Bursts, "PaintBurst", 0f, 0.1f),
-            new Sound(504, "Drip1", -14f, 0.3f),
-            new Sound(531, "Drip3", -17f, 0.2f),
+            new Sound(504, "Drip", -14f, 0.3f),
+            new Sound(531, "Drip", -17f, 0.2f),
         };
         public override Sound[] Sounds => _sounds;
 
