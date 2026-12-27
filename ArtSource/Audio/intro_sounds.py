@@ -1,8 +1,9 @@
 """Builds the sounds of the two match entrances and mixes them on the entrances' clock.
 
-    python intro_sounds.py <folder for the game's clips> [<folder for the two mixes>]
+    python intro_sounds.py <folder for the game's clips> [<folder for the six mixes>]
 
-Recordings come from Sources/ (all CC0, listed in ArtSource/CREDITS.md); drums, plucked strings, breath, fire and water rumble are made here.
+Recordings come from Sources/ (all CC0) and the music from Sources/Music (CC BY: its authors are named in the game), all listed in
+ArtSource/CREDITS.md. Drums, breath, fire and water rumble are made here. No clip but the music has a tune, so they go with all three pieces.
 Every clip starts at the moment its cue names, apart from those with a wind-up: LEAD holds the seconds before their hit.
 The cue lists at the end are the ones of WalkInIntro.cs and KicksIntro.cs: frame, clip, volume, side (-1 left, 1 right, for Kaito on the left).
 """
@@ -137,35 +138,6 @@ def rim(pitch=520, length=0.35):
     return peak(x + 0.5 * band(noise(length), 1800, 7000) * np.exp(-t / 0.006))
 
 
-def string(pitch, length=2.4, bright=0.5, bite=0.3, damp=0.9965, bend=0.0):
-    """A plucked string (koto when long and round, shamisen when short with a hard edge)."""
-    n = int(length * SR)
-    period = SR / pitch
-    size = int(period)
-    burst = np.random.default_rng(int(pitch * 10)).uniform(-1, 1, size)
-    burst = np.convolve(np.concatenate([burst, burst]), np.ones(3) / 3, "same")[:size] * (1 - bright) + burst * bright
-    line = np.zeros(n + size + 2)
-    line[:size] = burst
-    for a in range(size + 1, n, size - 1):                    # one period at a time: each is the last one, softened
-        b = min(a + size - 1, n)
-        i = np.arange(a, b)
-        line[a:b] = damp * (0.5 * line[i - size] + 0.5 * line[i - size - 1])
-    x = line[:n]
-    tune = (SR / (size + 0.5)) / pitch
-    t = seconds(length)[:n]
-    at = np.cumsum((1 + bend * np.exp(-t / 0.05)) / tune)
-    x = np.interp(at, np.arange(n), x, right=0)
-    pick = band(noise(length)[:n], 900, 5200) * np.exp(-t / 0.005) * bite
-    body = band(x, 90, 380) * 0.5
-    return peak(fade(x + body + pick, 0.0005, 0.25))
-
-
-def bowed(name, start, length, ratio, high=1800):
-    x = recording(name, start, length * ratio, ratio, 40, high)
-    return fade(x, 0.7, 0.7)
-
-
-D3, EB3, G3, A3, BB3, D4, EB4, G4, A4 = (146.8 * 2 ** (n / 12) for n in (0, 1, 5, 7, 8, 12, 13, 17, 19))
 
 
 # ---------------------------------------------------------------- foley
@@ -280,10 +252,10 @@ def build():
     boom = drum(52, 2.4, 0.55, 0.6, 0.55)
     out["FistsMeet"] = room(layers((0, -1, boom), (0, -4, recording("impact_punch_heavy_002.ogg", 0.012, None, 0.85)), (0, -6, skin), (0, -5, low_hit()), (0.015, -8, paint(0.9)),
                                    (0.0, -13, recording("spell_fire_06.ogg", 0, None, 0.8, 150))), 0.42, 1.7, 3200)
-    out["CardKaito"] = room(layers(*[(0.105 * i, l, string(p, 2.6, 0.35, 0.22, 0.9972)) for i, (p, l) in enumerate(((D3, -2), (A3, -4), (D4, -4), (EB4, -7)))], (0, -9, drum(70, 0.9, 0.3))), 0.34, 1.6, 4200)
-    out["CardRen"] = room(layers(*[(a, l, string(p, 1.0, 0.85, 0.75, 0.990, 0.05)) for a, p, l in ((0, D3, -1), (0.10, D3, -6), (0.205, G3, -3), (0.31, A3, -2), (0.415, G3, -7))], (0, -7, drum(78, 0.8, 0.5)), (0.31, -13, rim())), 0.24, 1.0, 4600)
+    out["CardKaito"] = room(layers((0, 0, drum(70, 0.9, 0.3)), (0, -6, drum(52, 1.4, 0.35))), 0.34, 1.6, 4200) * db(-3)
+    out["CardRen"] = room(layers((0, 0, drum(78, 0.8, 0.5)), (0, -6, drum(56, 1.2, 0.4)), (0.31, -9, rim())), 0.24, 1.0, 4600) * db(-3)
     out["Versus"] = room(layers((0, -1, drum(48, 2.6, 0.6, 0.7, 0.6)), (0.0, -4, drum(74, 1.4, 0.7)), (0, -5, low_hit(2.0)), (0, -9, recording("gong_01.ogg", 0, None, 0.42, 120, 5200)), (0, -13, recording("crash.wav", 0, 2.6, 0.9, 500)),
-                                (0.005, -8, paint(1.1)), (0, -8, string(D3 / 2, 2.0, 0.8, 0.6, 0.994)), (0, -10, string(A3 / 2, 2.0, 0.8, 0.4, 0.994))), 0.36, 1.7, 4000)
+                                (0.005, -8, paint(1.1))), 0.36, 1.7, 4000)
     t = seconds(1.05)
     out["StormWater"] = fade(layers((0, 0, surf(1.05, curve(t, (0, 0), (0.28, 0.75), (0.7, 1), (1.05, 0.2)))), (0.05, -7, recording("splash_07.ogg", pitch=0.6, low=150, high=7000))), 0.01, 0.2)
     out["StormFire"] = fade(layers((0, 0, flames(1.05, curve(t, (0, 0), (0.12, 0.9), (0.6, 1), (1.05, 0.2)))), (0, -7, recording("spell_fire_04.ogg", pitch=0.8, low=120))), 0.01, 0.2)
@@ -298,7 +270,7 @@ def build():
     out["FireKick"] = room(layers((0, -2, flames(1.55, curve(t, (0, 0), (0.14, 0.10), (0.36, 0.85), (0.46, 1), (0.8, 0.45), (1.55, 0)), 8, 0.7)), (0.10, -3, whoosh(0.62, 0.5, 130, 1500, 14, 2.2)),
                                   (0.30, -7, recording("spell_fire_03.ogg", 0.05, None, 0.85, 120)), (0.40, -5, drum(56, 1.6, 0.35, 0.5))), 0.26, 1.3, 3600)
     out["FootLands"] = room(layers((0, 0, step(2, 6)), (0, -6, recording("impact_soft_heavy_003.ogg", 0, None, 0.9)), (0, -12, cloth("cloth_1.ogg"))), 0.2, 0.7).mean(1)
-    out["EyesOpen"] = room(layers((0, -2, low_hit(1.5, 70, 41)), (0, -4, droplet(0.5)), (0.0, -8, string(D4, 2.2, 0.3, 0.1, 0.9975)), (0.0, -12, string(EB4, 2.2, 0.3, 0.1, 0.9975))), 0.6, 2.2, 4600)
+    out["EyesOpen"] = room(layers((0, -2, low_hit(1.5, 70, 41)), (0, -4, droplet(0.5))), 0.6, 2.2, 4600)
     t = seconds(1.75)
     out["WaterRises"] = room(layers((0, 0, surf(1.75, curve(t, (0, 0), (0.35, 0.25), (0.75, 0.75), (1.05, 1), (1.30, 0.75), (1.75, 0)), 16)), (0.42, -5, recording("splash_01.ogg", pitch=0.5, low=130, high=7000)),
                                     (0.62, -4, recording("splash_05.ogg", pitch=0.55, low=130, high=7000)), (0.62, -8, drum(58, 1.2, 0.2)), (0.95, -8, recording("splash_07.ogg", pitch=0.7, low=200, high=7500))), 0.25, 1.4, 4500)
@@ -317,6 +289,9 @@ def build():
     out["Slide"] = fade(layers((0, -2, peak(grit * shape)), (0, -8, slide * shape), (0, -3, recording("footstep_carpet_001.ogg", pitch=0.7)), (0.0, -8, recording("rock_falling_01.ogg", pitch=0.85, low=500, high=5000))), 0.001, 0.08)
     out["BedWalkIn"] = bed_walk_in()
     out["BedKicks"] = bed_kicks()
+    for entrance in HIT:
+        for piece in PIECES:
+            out[f"Score{entrance}{piece}"] = score(piece, entrance)
     return out
 
 
@@ -348,80 +323,74 @@ def air(length, seed, low=120, high=900):
     return np.stack(ends, 1)
 
 
-# The walk sets the pulse: a step every 38 frames. After it the beats are spread evenly up to the fists.
-PULSE = [0, 38, 76, 114, 152, 190] + [190 + 346 / 9 * i for i in range(1, 9)]
-
-
 def bed_walk_in():
-    length, bump = 11.35, 536 / FPS
+    length = 11.35
     b = bed(length)
-    put(b, 0, -29, air(length, 51))
+    put(b, 0, -26, air(length, 51))
     city = recording("city_hum.ogg", 0, 7.0, 0.7, 60, 900)
     for k in range(3):
-        put(b, k * 4.6, -31, fade(city[:int(5.6 * SR)], 0.9, 0.9), (-0.3, 0.3, 0)[k])
-    put(b, 0.0, -15, bowed("cello_C2.wav", 6, 5.4, 2 ** (2 / 12)), -0.15)
-    put(b, 4.55, -15, bowed("cello_G2.wav", 5, 2.7, 1.0), -0.15)
-    put(b, 6.5, -14, bowed("cello_C2.wav", 12, 2.35, 2 ** (2 / 12)), -0.15)
-    put(b, 7.4, -17, fade(recording("cello_A3.wav", 5, 1.5, 1.0, 100, 3000), 0.6, 0.12), 0.2)
-    soft, small, tick = room(drum(64, 1.3, 0.25), 0.3, 1.2, 2600), room(drum(96, 0.7, 0.45, 0.3, 0.2), 0.25, 0.9), room(rim(), 0.3, 0.9)
-    for i, f in enumerate(PULSE):
-        lift = 1.0 * max(i - 9, 0)
-        put(b, f / FPS, -12 + lift + (1.5 if i % 4 == 0 else 0), soft)
-        gap = 38.4 / FPS
-        if i >= 2:
-            put(b, f / FPS + gap / 2, -21 + lift, small, 0.25)
-        if i >= 5:
-            put(b, f / FPS + gap * 0.75, -27 + lift, tick, -0.3)
-        if i >= 11:
-            put(b, f / FPS + gap * 0.25, -25 + lift, small, -0.2)
-    # Holds its breath just before the fists meet; they answer with the drum.
-    t = np.arange(len(b)) / SR
-    b *= curve(t, (0, 0), (0.25, 1), (bump - 0.30, 1), (bump - 0.12, 0.10), (bump + 0.25, 0.10), (bump + 0.6, 1))[:, None]
-    put(b, bump + 0.45, -14, fade(recording("cello_D3.wav", 9, 2.0, 1.0, 60, 2600), 0.5, 0.2), 0.1)
-    for f, level in ((571, -15), (580, -13), (588, -11), (624, -10), (633, -12), (642, -9)):
-        put(b, f / FPS, level, small if f % 2 else soft)
-    return b * curve(t, (length - 0.75, 1), (length - 0.15, 0.0))[:, None]
-
-
-def heart(level=1.0):
-    return layers((0, 0, band(low_hit(0.5, 62, 44), None, 160)), (0.23, -5, band(low_hit(0.45, 56, 42), None, 150)))
+        put(b, k * 4.6, -28, fade(city[:int(5.6 * SR)], 0.9, 0.9), (-0.3, 0.3, 0)[k])
+    return b * curve(seconds(length), (0, 0), (0.25, 1), (length - 0.75, 1), (length - 0.15, 0))[:, None]
 
 
 def bed_kicks():
-    length, meet = 13.2, 634 / FPS
+    length = 13.2
     b = bed(length)
-    put(b, 0, -30, air(length, 61, 90, 520))
-    put(b, 0.0, -17, bowed("cello_C2.wav", 5, 6.4, 2 ** (-10 / 12), 900))
-    put(b, 0.3, -21, bowed("cello_C2.wav", 11, 5.6, 2 ** (2 / 12), 1200), 0.2)
-    put(b, 0.75, -17, room(string(D3, 3.0, 0.3, 0.12, 0.9978), 0.6, 2.4), -0.2)
-    put(b, 1.95, -19, room(string(A3, 3.0, 0.3, 0.12, 0.9978), 0.6, 2.4), -0.2)
-    put(b, 2.55, -21, room(string(BB3, 3.0, 0.3, 0.12, 0.9978), 0.6, 2.4), -0.2)
-    for k, at in enumerate((2.42, 3.32, 6.42)):              # his heart, close to his face
-        put(b, at, -11, heart())
-    # Up with the water.
-    put(b, 6.9, -15, fade(recording("cello_D3.wav", 5, 1.9, 1.0, 60, 2400), 1.2, 0.35), -0.1)
-    put(b, 7.2, -17, fade(recording("cello_A3.wav", 5, 1.5, 1.0, 100, 3000), 1.0, 0.35), 0.15)
-    roll = drum(68, 0.7, 0.3)
-    for i in range(15):
-        put(b, 7.30 + 1.15 * i / 15, -29 + i * 0.9, roll, (-1) ** i * 0.2)
-    put(b, 8.5, -11, room(drum(58, 1.6, 0.4), 0.4, 1.6))
-    put(b, 8.5, -16, bowed("cello_C2.wav", 14, 1.9, 2 ** (2 / 12), 1300))
-    put(b, 9.0, -20, fade(recording("cello_D3.wav", 9, 1.5, 2 ** (1 / 12), 60, 2600), 0.8, 0.12), 0.2)   # a half tone against it
-    for at, level in ((9.32, -10), (9.86, -9)):
-        put(b, at, level, heart())
-    t = np.arange(len(b)) / SR
-    b *= curve(t, (0, 0), (0.4, 1), (10.28, 1), (10.40, 0.12), (meet + 0.35, 0.10), (meet + 0.7, 1))[:, None]
-    put(b, 11.15, -14, fade(recording("cello_C2.wav", 9, 2.0, 2 ** (2 / 12), 50, 1900), 0.4, 0.2))
-    small = room(drum(96, 0.7, 0.45, 0.3, 0.2), 0.25, 0.9)
-    for i in range(7):
-        put(b, 11.95 + 0.105 * i, -19 + 1.3 * i, small, (-1) ** i * 0.25)
-    return b * curve(t, (length - 0.75, 1), (length - 0.15, 0.0))[:, None]
+    put(b, 0, -26, air(length, 61, 90, 700))
+    return b * curve(seconds(length), (0, 0), (0.4, 1), (length - 0.75, 1), (length - 0.15, 0))[:, None]
+
+
+# ---------------------------------------------------------------- the music
+# Each piece is cut twice for each entrance: what leads up to the hit, and what starts on it. The two numbers are the seconds of the
+# recording that fall on the hit, then comes how loud the lead-up is, by the entrance's clock.
+HIT = {"WalkIn": 536 / FPS, "Kicks": 634 / FPS}
+CUT = {"WalkIn": 10.9, "Kicks": 12.8}
+PIECES = {
+    "Samurai": ("samurai.wav", {"WalkIn": (10.90, 13.97, ((0, -3), (8, 0))), "Kicks": (45.97, 45.97, ((0, 3), (9, 3), (10.5, 0)))}),
+    "Ninjas": ("blackmoor_ninjas_no_vocals.mp3", {"WalkIn": (8.85, 8.85, ((0, 0), (9, 0))), "Kicks": (37.08, 37.08, ((0, -3), (6, -2), (10, 0)))}),
+    "Taiko": ("taiko_drums.ogg", {"WalkIn": (109.71, 109.71, ((0, -6), (8.5, 0))), "Kicks": (206.77, 109.71, ((0, 2), (10, 4)))}),
+}
+SCORE = -16.0   # LUFS of every cut, so that one volume in the tables does for all
+
+
+def loudness(x):
+    """Integrated loudness after ITU-R BS.1770, in LUFS."""
+    from scipy.signal import lfilter
+    y = lfilter([1.53512485958697, -2.69169618940638, 1.19839281085285], [1, -1.69065929318241, 0.73248077421585], x, axis=0)
+    y = lfilter([1, -2, 1], [1, -1.99004745483398, 0.99007225036621], y, axis=0)
+    n = int(0.1 * SR)
+    tenths = (y[:len(y) // n * n] ** 2).reshape(-1, n, 2).mean(1).sum(1)
+    blocks = np.convolve(tenths, np.ones(4) / 4, "valid")
+    blocks = blocks[blocks > 10 ** ((-70 + 0.691) / 10)]
+    return -0.691 + 10 * np.log10(blocks[blocks > blocks.mean() * 0.1].mean())
+
+
+def score(piece, entrance):
+    file, cuts = PIECES[piece]
+    before, after, rise = cuts[entrance]
+    hit, length = HIT[entrance], CUT[entrance] + 0.5
+    x, rate = sf.read(os.path.join(HERE, "Sources", "Music", file), always_2d=True)
+
+    def part(start, seconds_long):
+        g = np.gcd(rate, SR)
+        return resample_poly(x[int(start * rate):int((start + seconds_long) * rate)], SR // g, rate // g)
+
+    lead, at = bed(length), max(hit - before, 0)
+    put(lead, at, 0, part(before - hit + at, hit - at))
+    t = seconds(length)[:len(lead)]
+    # It holds its breath just before the hit. Where the drums have stopped by themselves already, less so.
+    breath = 0.6 if before != after and entrance == "WalkIn" else 0.12
+    lead *= (curve(t, (0, 0), (0.03, 1), (hit - 0.30, 1), (hit - 0.10, breath), (hit - 0.012, 0.05), (hit - 0.004, 0), (length, 0))
+             * db(np.interp(t, *zip(*rise))))[:, None]
+    put(lead, hit - 0.006, 0, fade(part(after - 0.006, length - hit + 0.006), 0.004, 0.01))
+    lead *= curve(t, (0, 1), (CUT[entrance], 1), (length - 0.05, 0), (length, 0))[:, None]
+    return limited(lead * db(SCORE - loudness(lead)), db(-1))
 
 
 # ---------------------------------------------------------------- the cue lists: frame, clip, volume in dB, side
 K, R = -0.35, 0.35
 WALK_IN = [
-    (0, "BedWalkIn", -5, 0),
+    (0, "BedWalkIn", 0, 0), (0, "Score", 0, 0),
     # The feet, close to the ground, then the two of them coming on; the last steps are under the close-ups.
     (0, "Step1", -8, K), (1, "Step3", -13, 0.55), (4, "Cloth3", -17, K), (38, "Step2", -7, K), (40, "Step4", -12, 0.55),
     (52, "FistInPalm", -8, R), (76, "Step3", -13, K), (78, "Step1", -13, R), (80, "FistInPalm", -5, R),
@@ -438,7 +407,7 @@ WALK_IN = [
     (654, "Wipe", -5, 0),
 ]
 KICKS = [
-    (0, "BedKicks", -3, 0), (20, "WaterDrop", -11, K), (62, "WaterDropLow", -14, K),
+    (0, "BedKicks", 0, 0), (0, "Score", 0, 0), (20, "WaterDrop", -11, K), (62, "WaterDropLow", -14, K),
     (80, "Step1", -19, 0.5), (92, "BreathOut", -22, K), (120, "Step2", -13, R),
     # Eyes closed: he hears the feet come nearer before the picture shows them again.
     (150, "BreathIn", -14, -0.05), (160, "Step3", -10, 0.6), (200, "Step4", -10, R), (222, "Cloth3", -20, R), (240, "Step1", -9, R),
@@ -481,7 +450,7 @@ if __name__ == "__main__":
     made = build()
     for name, x in made.items():
         x = band(x, 28)
-        if not name.startswith("Bed"):
+        if not name.startswith(("Bed", "Score")):
             heard = np.nonzero(np.abs(x).reshape(len(x), -1).max(1) > np.abs(x).max() * db(-54))[0][-1]
             x = peak(fade(x[:heard + 1], 0, min(0.12, heard / SR / 4)), db(-1))
         made[name] = x
@@ -492,6 +461,6 @@ if __name__ == "__main__":
     if len(sys.argv) > 2:
         os.makedirs(sys.argv[2], exist_ok=True)
         for name, cues in (("WalkIn", WALK_IN), ("Kicks", KICKS)):
-            x = mix(made, cues)
-            sf.write(os.path.join(sys.argv[2], f"{name}_raw.wav"), x, SR, "FLOAT")
-            sf.write(os.path.join(sys.argv[2], f"{name}.wav"), limited(x), SR, "PCM_16")
+            for piece in PIECES:
+                x = mix({**made, "Score": made[f"Score{name}{piece}"]}, cues)
+                sf.write(os.path.join(sys.argv[2], f"{name}{piece}.wav"), limited(x), SR, "PCM_16")

@@ -12,8 +12,18 @@ Gi, belt, hems, hair, headband, gloves, rig, weights and textures are generated 
 | Sounds | Source | Licence |
 |---|---|---|
 | Menu, calls of the match, music, street (`Assets/_Project/Audio/Menu`, `Music`, `Street`) | Original: synthesised by the code in `ArtSource/Audio/SoundMaker`, without any recordings | Own work |
-| Match entrances (`Assets/_Project/Audio/Intros`): drums, plucked strings, breath, whooshes, fire, water drops, rumble and the mix | Original: made by `ArtSource/Audio/intro_sounds.py` | Own work |
+| Match entrances (`Assets/_Project/Audio/Intros`): drums, breath, whooshes, fire, water drops, rumble and the mix | Original: made by `ArtSource/Audio/intro_sounds.py` | Own work |
 | Match entrances: the recordings below | See the next table; the files are in `ArtSource/Audio/Sources` | CC0 1.0 or Unlicense (public domain) |
+
+### Music of the match entrances
+
+Free for commercial use as long as the authors are named: the game does so on its options screen. `ArtSource/Audio/intro_sounds.py` shortens each piece for each entrance, moves its loudest part onto the hit and evens out the volume.
+
+| File in `ArtSource/Audio/Sources/Music` | Piece | Author | Source | Licence |
+|---|---|---|---|---|
+| samurai.wav | Samurai | TAD | https://opengameart.org/content/samurai | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| blackmoor_ninjas_no_vocals.mp3 | Blackmoor Ninjas (battle theme, no vocals) | Matthew Pablo, http://www.matthewpablo.com | https://opengameart.org/content/blackmoor-ninjas-battle-theme | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| taiko_drums.ogg | Taiko drums (seamless loop) | jobro, cut by congusbongus | https://opengameart.org/content/taiko-drums-seamless-loop, from https://freesound.org/people/jobro/sounds/112248/ | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
 ### Recordings used for the match entrances
 
@@ -21,10 +31,6 @@ All free for commercial use, no credit needed.
 
 | File in `ArtSource/Audio/Sources` | Original file | Source | Licence |
 |---|---|---|---|
-| cello_A3.wav | bb - Novice Cello (Nov 2021)/A3 - Sustain 1.wav | Ben Burnes, in the CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
-| cello_C2.wav | bb - Novice Cello (Nov 2021)/C2 - Sustain 1.wav | Ben Burnes, in the CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
-| cello_D3.wav | bb - Novice Cello (Nov 2021)/D3 - Sustain 1.wav | Ben Burnes, in the CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
-| cello_G2.wav | bb - Novice Cello (Nov 2021)/G2 - Sustain 1.wav | Ben Burnes, in the CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
 | city_hum.ogg | 30-cc0-sfx-loops/ambient_01.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
 | cloth_1.ogg | cloth_1.ogg | Kenney, RPG Audio, https://kenney.nl/assets/rpg-audio | CC0 1.0 |
 | cloth_2.ogg | cloth_2.ogg | Kenney, RPG Audio, https://kenney.nl/assets/rpg-audio | CC0 1.0 |
