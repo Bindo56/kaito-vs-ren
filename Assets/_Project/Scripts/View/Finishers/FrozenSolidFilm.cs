@@ -61,6 +61,30 @@ namespace ConceptHaus.Fighting.View
         };
         public override Crystals[] Ice => _ice;
 
+        readonly Sound[] _sounds =
+        {
+            new Sound(0, "ColdBreath", -10f, -0.1f),
+            new Sound(28, "IceGrow", -15f, -0.1f),
+            new Sound(66, "KiHum", -13f, -0.1f),
+            new Sound(Blow - 14, "KickAir3", -9f, -0.3f),
+            new Sound(Blow, "GroundBlow", -4f, -0.3f),
+            new Sound(Blow, "IceRun", -6f),
+            new Sound(BlowEnd, "IceClimb", -5f),
+            new Sound(216, "BreathHard", -10f),
+            new Sound(ClimbEnd - 78, "IceClose", -5f), // shuts on ClimbEnd
+            new Sound(288, "BreathHard", -14f),
+            new Sound(ClimbEnd, "ColdAir", -14f),
+            new Sound(366, "Step", -14f, -0.4f),
+            new Sound(396, "Step", -13f, -0.3f),
+            new Sound(424, "Step", -12f, -0.2f),
+            new Sound(Contact - 12, "KickAir2", -9f, -0.1f),
+            new Sound(Contact, "IceKick", -4f),
+            new Sound(Shatter - 34, "IceCracks", -6f, 0.1f),
+            new Sound(Shatter, "IceShatter", 0f, 0.1f),
+            new Sound(Shatter + 16, "IceRain", -7f, 0.3f),
+        };
+        public override Sound[] Sounds => _sounds;
+
         public override Burst Break => new Burst
         {
             Kind = Kind.Ice, Pieces = 64, Crumbs = 110, Out = 2.6f, Along = 2.3f, Up = 1.9f, Gravity = 9.8f, Spin = 6f, Shrink = new Vector2(90f, 91f), Height = 1.3f,
