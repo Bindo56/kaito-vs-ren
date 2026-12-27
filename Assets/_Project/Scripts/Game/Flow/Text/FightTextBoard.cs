@@ -744,7 +744,7 @@ namespace ConceptHaus.Fighting.Game
             {
                 foreach (var each in _all) each.Clear().Line("0123456789").Build(_style.calls); // meshes at their size from the start
                 w.Place = new Vector2(0.5f, 0.6f);
-                w.Height = 0.05f;
+                w.Height = 0.0002f; // drawn, but smaller than a pixel: an entrance may already be in the picture
                 w.Show();
             }
             w.Draw(_cam, 30f);
