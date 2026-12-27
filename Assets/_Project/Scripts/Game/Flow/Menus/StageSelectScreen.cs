@@ -115,6 +115,8 @@ namespace ConceptHaus.Fighting.Game
                         stroke.enabled = false;
                         return;
                     }
+                    if (l != level) MenuSound.Play("Level", 1f, 0f, 0.8f + 0.07f * l); // the higher the harder
+                    level = l;
                     setLevel(l);
                     Show(l, true);
                 };

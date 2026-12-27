@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ConceptHaus.Fighting.View.Sound;
 using UnityEngine;
 
 namespace ConceptHaus.Fighting.View.Vfx
@@ -31,7 +32,9 @@ namespace ConceptHaus.Fighting.View.Vfx
                 for (int i = 0; i < prewarmPerEffect; i++) Release(Create(e.id));
         }
 
-        public VfxEffect Spawn(string id, Vector3 position, bool faceLeft = false, Transform follow = null)
+        /// <summary>An effect is heard as well as seen when the Effects bank has a sound of the same id; a looping one ends with it.</summary>
+        /// <param name="silent">Without its sound: warmed up out of sight, or part of a film with sound of its own.</param>
+        public VfxEffect Spawn(string id, Vector3 position, bool faceLeft = false, Transform follow = null, bool silent = false)
         {
             var fx = Take(id);
             if (fx == null) return null;
@@ -42,6 +45,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             fx.SetFacing(faceLeft);
             fx.gameObject.SetActive(true);
             fx.Play();
+            if (!silent) fx.Sound = GameSound.PlayAt(SoundArea.Effects, id, t.position);
             return fx;
         }
 
@@ -82,6 +86,7 @@ namespace ConceptHaus.Fighting.View.Vfx
         void Release(VfxEffect fx)
         {
             if (fx == null) return;
+            fx.Silence();
             fx.gameObject.SetActive(false);
             fx.transform.SetParent(transform, false);
             if (!_free.TryGetValue(fx.Id, out var stack)) _free[fx.Id] = stack = new Stack<VfxEffect>();

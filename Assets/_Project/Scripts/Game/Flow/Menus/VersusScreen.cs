@@ -31,6 +31,7 @@ namespace ConceptHaus.Fighting.Game
             Name(sheet, left, true);
             Name(sheet, right, false);
 
+            MenuSound.Play("Versus");
             var blot = UiKit.Shape(sheet, "Blot", MenuArt.Ink, 650f, 190f, 620f, 620f, 0f, MenuArt.Get("Blot_Wide"));
             Entrance.Stamp(blot, 0.3f);
             Entrance.Stamp(UiKit.Picture(sheet, MenuArt.Get("Title_VS"), 775f, 305f, 380f), 0.34f);

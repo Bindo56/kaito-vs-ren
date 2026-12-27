@@ -1,0 +1,323 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd1918635345b3d468e6ef828791fe50, type: 3}
+  m_Name: Menu
+  m_EditorClassIdentifier: 
+  area: 2
+  entries:
+  - id: Back
+    clips:
+    - {fileID: 8300000, guid: 994a471067451f04dbee13e6346f0bfb, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Call_EndIt
+    clips:
+    - {fileID: 8300000, guid: 8122b79273e4e1d4f959df82e2869b3a, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Call_Fight
+    clips:
+    - {fileID: 8300000, guid: 1fb9de85db503904ab3952defd176987, type: 3}
+    volume: 0.9
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0.25
+    duck: 0
+    duckSeconds: 0
+  - id: Call_KO
+    clips:
+    - {fileID: 8300000, guid: dc60ca31fd749484db1947f2b43f7212, type: 3}
+    volume: 0.95
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0.7
+    duckSeconds: 1.6
+  - id: Call_Round
+    clips:
+    - {fileID: 8300000, guid: 29c94aefa37bf81439936a533c461b1c, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Call_Time
+    clips:
+    - {fileID: 8300000, guid: 2ad44dccba6f3c541852e32519261c77, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0.6
+    duckSeconds: 1.2
+  - id: Drawn
+    clips:
+    - {fileID: 8300000, guid: 1af57e6ff0fa0af46b2ebb620d8f491e, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Flip
+    clips:
+    - {fileID: 8300000, guid: 207af560ad99bbf4d85eae828f673c7f, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Level
+    clips:
+    - {fileID: 8300000, guid: 78417d97812e81243bc145c222ad6687, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Lever
+    clips:
+    - {fileID: 8300000, guid: a29578b6d9ce76d44b6b2b442ef3e3b4, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Move
+    clips:
+    - {fileID: 8300000, guid: 1ec5a366955b92f479827979f5f2a4bc, type: 3}
+    - {fileID: 8300000, guid: e15e922ec788acf40b8efc73404290f7, type: 3}
+    - {fileID: 8300000, guid: d09b7d13516e67247b99af8f8fafc95c, type: 3}
+    - {fileID: 8300000, guid: 7c4640c647a965842a4b2d2c0e42bf7f, type: 3}
+    volume: 0.7
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Name_Kaito
+    clips:
+    - {fileID: 8300000, guid: 0751a40ff62fffa4d8e9e0980fc90444, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Name_Ren
+    clips:
+    - {fileID: 8300000, guid: 4413d820001904a4c85e0758c457e3ae, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Pause
+    clips:
+    - {fileID: 8300000, guid: d00e71db2403cf14a9176c0396af5155, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Reel_Roll
+    clips:
+    - {fileID: 8300000, guid: 920071c1f61d1364d9d719ff3d99940a, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0.45
+    duckSeconds: 2
+  - id: Reel_Stop
+    clips:
+    - {fileID: 8300000, guid: 4c8ded92149dc9d47bfb6510974d92fd, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Reel_Tick
+    clips:
+    - {fileID: 8300000, guid: 6c89eee6bdbfc7f418073a255852e099, type: 3}
+    - {fileID: 8300000, guid: cbe6f689fac02ee4180f24bfd8cffa15, type: 3}
+    - {fileID: 8300000, guid: 19d15a6381326274ba253deef3d4ea81, type: 3}
+    volume: 0.6
+    pitch: 1
+    spread: 0.02
+    voices: 6
+    gap: 0.025
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Select
+    clips:
+    - {fileID: 8300000, guid: b09c3b9004408b44a90fb795372c4a80, type: 3}
+    - {fileID: 8300000, guid: 1f3e8c32e428d104f93abe887b2789ad, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Timer
+    clips:
+    - {fileID: 8300000, guid: 0e68760ae120ba64aabb37686e952acc, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Timer_Last
+    clips:
+    - {fileID: 8300000, guid: fb73f682d8a79f34da5ad84007895ff5, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Type
+    clips:
+    - {fileID: 8300000, guid: 6d21758ee2fb34c4eb6a5384931addce, type: 3}
+    - {fileID: 8300000, guid: 2defa99137031054faab036c3d506605, type: 3}
+    - {fileID: 8300000, guid: e26a04bf8784c1b41bfb22525736ec31, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Versus
+    clips:
+    - {fileID: 8300000, guid: cafc3d0f885f35c49ae269ddfb88668b, type: 3}
+    volume: 0.95
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Win
+    clips:
+    - {fileID: 8300000, guid: 933386083ef25b24481274b1f27e6d7b, type: 3}
+    volume: 0.9
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0

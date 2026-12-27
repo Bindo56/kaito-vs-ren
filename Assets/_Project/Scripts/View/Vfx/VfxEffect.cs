@@ -34,6 +34,8 @@ namespace ConceptHaus.Fighting.View.Vfx
         bool _playing;
 
         public string Id { get; internal set; }
+        /// <summary>The sound that began with it. Free to be moved, bent or stopped by whoever drives the effect.</summary>
+        public Sound.SoundHandle Sound { get; internal set; }
         public bool Loop => loop;
         public float Duration => duration;
         public bool IsPlaying => _playing;
@@ -220,6 +222,7 @@ namespace ConceptHaus.Fighting.View.Vfx
             SetPace(1f);
             _stopTime = _time;
             _driven = false;
+            Silence();
             foreach (var ps in _systems) ps.Stop(false, ParticleSystemStopBehavior.StopEmitting);
         }
 
@@ -234,6 +237,12 @@ namespace ConceptHaus.Fighting.View.Vfx
 
             bool done = loop ? _time >= _stopTime + linger : _time >= duration;
             if (done) Finish();
+        }
+
+        /// <summary>Ends a looping sound with the effect; one that is played once rings out.</summary>
+        internal void Silence()
+        {
+            if (Sound.Loops) Sound.Stop(0.15f);
         }
 
         void Finish()

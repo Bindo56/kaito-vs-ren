@@ -90,6 +90,10 @@ namespace ConceptHaus.Fighting.View.Stage
         public bool IsNegative => _negative;
         /// <summary>The share of the crowd that is on its feet, 0 to 1.</summary>
         public float Cheer => Mathf.Max(calmCrowd, _cheer);
+        /// <summary>How hard the signs shake, 0 to 1.</summary>
+        public float Rattle => _rattle;
+        /// <summary>Where the front of the tram is on x while one comes past, otherwise null.</summary>
+        public float? TramAt => tram != null && tram.gameObject.activeSelf && Shown == Mood.Fight ? tram.localPosition.x : (float?)null;
         /// <summary>Seconds since birds and pages were last blown up.</summary>
         public float SinceBurst => _burst;
         /// <summary>Splats of paint on the floor right now.</summary>

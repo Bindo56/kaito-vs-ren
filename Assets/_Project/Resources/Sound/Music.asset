@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd1918635345b3d468e6ef828791fe50, type: 3}
+  m_Name: Music
+  m_EditorClassIdentifier: 
+  area: 0
+  entries:
+  - id: Fight_Calm
+    clips:
+    - {fileID: 8300000, guid: b68181aa21922b54b9faaf5ea3cac7d4, type: 3}
+    volume: 0.5
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Fight_Drive
+    clips:
+    - {fileID: 8300000, guid: 819c00bb4b53b9d4a803d7b3946634d0, type: 3}
+    volume: 0.42
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Fight_Peak
+    clips:
+    - {fileID: 8300000, guid: f71774fa6e7f5af4baf353c4a93596ee, type: 3}
+    volume: 0.42
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Menu_Beat
+    clips:
+    - {fileID: 8300000, guid: a5a36f162d4f5054280a286ab2deb7ba, type: 3}
+    volume: 0.5
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Menu_Calm
+    clips:
+    - {fileID: 8300000, guid: bf2acd971f140104b954aefc565b6558, type: 3}
+    volume: 0.6
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
