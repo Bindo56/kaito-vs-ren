@@ -1,3 +1,4 @@
+using ConceptHaus.Fighting.View.Sound;
 using UnityEngine;
 
 namespace ConceptHaus.Fighting.View
@@ -140,6 +141,42 @@ namespace ConceptHaus.Fighting.View
 
         /// <summary>The paint of this entrance, in the order it starts.</summary>
         public virtual IntroPaint[] Paint => System.Array.Empty<IntroPaint>();
+
+        /// <summary>One line of the table of sounds: the frame on which it is to be heard, its clip in Audio/Intros, how loud, and from which side.</summary>
+        protected readonly struct Heard
+        {
+            public readonly int Frame;
+            public readonly string Id;
+            public readonly float Db, Side;
+            /// <param name="side">-1 on the left, 1 on the right, for Kaito on the left.</param>
+            public Heard(int frame, string id, float db, float side = 0f) { Frame = frame; Id = id; Db = db; Side = side; }
+        }
+
+        /// <summary>Where the two are heard, as in ArtSource/Audio/intro_sounds.py.</summary>
+        protected const float Left = -0.35f, Right = 0.35f;
+
+        /// <summary>Clips that swell before they strike, and the seconds until they do: they start that much ahead of their frame.</summary>
+        static float Swell(string id) => id switch
+        {
+            "IntroFireKick" => 0.46f, "IntroWipe" => 0.30f, "IntroKickSwing" => 0.24f, "IntroHairSweep" => 0.22f,
+            "IntroHeadbandSnap" => 0.16f, "IntroFistSwing" => 0.16f, "IntroSleeveWhip" => 0.12f, "IntroPushOff" => 0.05f,
+            _ => 0f,
+        };
+
+        /// <summary>Everything that is heard, in the order it starts, for Kaito on the left. The first line of a table is the bed under all the others.</summary>
+        public abstract SoundCues.Cue[] Sounds { get; }
+
+        protected static SoundCues.Cue[] Timed(params Heard[] table)
+        {
+            var cues = new SoundCues.Cue[table.Length];
+            for (int i = 0; i < table.Length; i++)
+            {
+                var h = table[i];
+                cues[i] = new SoundCues.Cue(h.Frame / Fps - Swell(h.Id), h.Id, GameSound.Db(h.Db), h.Side, bed: i == 0);
+            }
+            System.Array.Sort(cues, (a, b) => a.At.CompareTo(b.At));
+            return cues;
+        }
 
         /// <summary>
         /// Where fighter <paramref name="player"/> (1 or 2) stands and how it is posed at time t. False from the cut

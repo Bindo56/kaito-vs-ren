@@ -139,6 +139,7 @@ namespace ConceptHaus.Fighting.Game
         {
             if (screen is Screen.Vs or Screen.Fight or Screen.Paused) return;
             runner.Sound.InMatch = false;
+            runner.HushIntro();
             GameMusic.Muffle = false;
             GameMusic.Show(screen is Screen.CharacterSelect or Screen.StageSelect ? GameMusic.Tune.Select : GameMusic.Tune.Menu);
         }
