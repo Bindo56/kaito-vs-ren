@@ -131,6 +131,29 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
+        public void Music_ScrambleKeepsTheTopFree_SuperTakesIt_AndItSinksInAPause()
+        {
+            var m = new MusicEnergy { Floor = 0.12f };
+            m.Reset();
+            // half a minute of trading blows: a jab, a heavy and a special every two seconds
+            float top = 0f;
+            for (int i = 0; i < 15; i++)
+                foreach (var (move, strength) in new[] { ("5LP", 0), ("5HP", 2), ("236HP", 2) })
+                {
+                    m.Push(FightStir.Push(SimEventType.Hit, move, strength));
+                    Run(m, 0.66f);
+                    top = Mathf.Max(top, m.Level);
+                }
+            Assert.Less(top, 0.75f, "the music is at its height without a super");
+            m.Push(FightStir.Push(SimEventType.SuperStart, "SA3", 0));
+            m.Push(FightStir.Push(SimEventType.MoveStart, "SA3", 2));
+            Run(m, 1f);
+            Assert.Greater(m.Level, top + 0.1f, "a super does not stand out");
+            Run(m, 4f);
+            Assert.Less(m.Level, 0.35f, "the music does not sink when nothing happens");
+        }
+
+        [Test]
         public void Music_MakesRoomAndComesBack()
         {
             var m = new MusicEnergy();

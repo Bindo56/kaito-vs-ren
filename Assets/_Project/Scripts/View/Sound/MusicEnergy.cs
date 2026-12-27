@@ -9,7 +9,7 @@ namespace ConceptHaus.Fighting.View.Sound
     /// </summary>
     public sealed class MusicEnergy
     {
-        const float RiseSeconds = 0.3f, FallSeconds = 2.2f, CoolPerSecond = 0.09f, Holds = 1.2f;
+        const float RiseSeconds = 0.25f, FallSeconds = 1.1f, CoolSeconds = 2.0f, Holds = 0.5f;
 
         float _heat, _held, _duck, _duckLeft;
 
@@ -24,8 +24,8 @@ namespace ConceptHaus.Fighting.View.Sound
         public void Push(float amount)
         {
             if (amount <= 0f) return;
-            // the higher it is already, the less one more blow adds
-            _heat = Math.Min(1f, Math.Max(_heat, Level * 0.9f) + amount * (1f - 0.5f * _heat));
+            // the higher it is already, the less one more blow adds: only something big gets it to the top
+            _heat += (1f - _heat) * Math.Min(1f, amount);
             _held = Holds;
         }
 
@@ -41,7 +41,7 @@ namespace ConceptHaus.Fighting.View.Sound
         {
             if (seconds <= 0f) return;
             if (_held > 0f) _held -= seconds;
-            else _heat = Math.Max(0f, _heat - CoolPerSecond * seconds);
+            else _heat *= (float)Math.Exp(-seconds / CoolSeconds);
             float to = Math.Max(Floor, _heat);
             Level += (to - Level) * (1f - (float)Math.Exp(-seconds / (to > Level ? RiseSeconds : FallSeconds)));
             _duckLeft -= seconds;
