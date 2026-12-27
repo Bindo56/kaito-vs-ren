@@ -64,6 +64,8 @@ namespace ConceptHaus.Fighting.Net
         public RollbackSettings Settings => _settings;
         /// <summary>True while replaying frames after a misprediction: effects should not be re-triggered.</summary>
         public bool IsResimulating { get; private set; }
+        /// <summary>The first frame the last rollback ran again.</summary>
+        public int RolledBackTo { get; private set; }
         public NetStats Stats => _stats;
 
         /// <param name="localSide">1 if this machine plays P1, 2 for P2.</param>
@@ -128,6 +130,7 @@ namespace ConceptHaus.Fighting.Net
         void Rollback(int from)
         {
             int depth = _frame - from;
+            RolledBackTo = from;
             _stats.Rollbacks++;
             _stats.RolledBackFrames += depth;
             _stats.LastRollback = depth;

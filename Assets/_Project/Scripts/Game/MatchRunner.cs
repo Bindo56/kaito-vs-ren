@@ -631,7 +631,7 @@ namespace ConceptHaus.Fighting.Game
         void HearRollback()
         {
             var stats = _sessionP1.Stats;
-            if (stats.Rollbacks > _rollbacks) GameSound.RolledBack(stats.LastRollback);
+            if (stats.Rollbacks > _rollbacks) GameSound.RolledBack(_sessionP1.RolledBackTo);
             _rollbacks = stats.Rollbacks;
         }
 

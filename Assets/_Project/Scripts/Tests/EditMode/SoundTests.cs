@@ -61,24 +61,22 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
-        public void Echo_ARollbackIsNotHeardTwice_QuickHitsAre()
+        public void Echo_ARollbackIsNotHeardTwice_TheNextHitIs()
         {
-            const double frame = 1.0 / 60.0;
             var echo = new RollbackEcho();
             object punch = "punch", dash = "dash";
-            echo.Heard(dash, 0f, 1, 0);
-            echo.Heard(punch, 0.1f, 2, 1.0);
-            Assert.IsFalse(echo.Is(punch, 0.1f, 1.0 + 4 * frame, out _), "no rollback: the next hit is a real one");
-            echo.RolledBack(5 * frame, 1.0 + 4 * frame);
-            Assert.IsFalse(echo.Is(punch, -0.3f, 1.0 + 4 * frame, out _), "the other fighter's");
-            Assert.IsFalse(echo.Is(dash, 0f, 1.0 + 4 * frame, out _), "long before the frames that ran again");
-            Assert.IsTrue(echo.Is(punch, 0.12f, 1.0 + 6 * frame, out int voice), "the same one two frames later");
+            echo.Heard(dash, 0f, 1, 40);
+            echo.Heard(punch, 0.1f, 2, 100);
+            Assert.IsFalse(echo.Is(punch, 0.1f, 101, out _), "no rollback, nothing is held back");
+            echo.RolledBack(98);
+            Assert.IsFalse(echo.Is(punch, 0.1f, 100 + RollbackEcho.Shift + 1, out _), "the next hit of a super, straight after the rollback");
+            Assert.IsFalse(echo.Is(punch, -0.3f, 100, out _), "the other fighter's");
+            Assert.IsFalse(echo.Is(dash, 0f, 41, out _), "before the frames that ran again");
+            Assert.IsTrue(echo.Is(punch, 0.12f, 102, out int voice), "the same one two frames later");
             Assert.AreEqual(2, voice);
-            Assert.IsFalse(echo.Is(punch, 0.12f, 1.0 + 7 * frame, out _), "one echo each, so the next hit is heard");
-            echo.RolledBack(5 * frame, 1.0 + 7 * frame);
-            Assert.IsTrue(echo.Is(punch, 0.1f, 1.0 + 7 * frame, out _), "rolled back again");
-            echo.RolledBack(5 * frame, 1.0 + 7 * frame);
-            Assert.IsFalse(echo.Is(punch, 0.1f, 1.0 + 30 * frame, out _), "long after it");
+            Assert.IsFalse(echo.Is(punch, 0.12f, 102, out _), "one echo each");
+            echo.RolledBack(99);
+            Assert.IsTrue(echo.Is(punch, 0.1f, 100, out _), "rolled back again");
         }
 
         // ---- films
