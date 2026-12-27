@@ -49,6 +49,28 @@ namespace ConceptHaus.Fighting.View
         };
         public override IntroPaint[] Paint => _paint;
 
+        readonly Sound[] _sounds =
+        {
+            new Sound(0, "BreathHard1", -13f, 0.5f),
+            new Sound(12, "TurnAway", -19f, -0.4f),
+            new Sound(Rises, "TideRise", -6f, -0.4f),
+            new Sound(72, "BreathHard2", -15f, 0.5f),
+            new Sound(LiftEnd, "TideHit", -3f, 0.15f), // breaks 12 frames in, on Hit
+            new Sound(114, "TideWhirl", -9f),
+            new Sound(TakenEnd, "ColourWash", -10f),
+            new Sound(270, "Drip1", -17f, 0.3f),
+            new Sound(301, "Drip2", -19f, 0.4f),
+            new Sound(334, "Step1", -14f, -0.4f),
+            new Sound(349, "Drip3", -18f, 0.3f),
+            new Sound(364, "Step2", -13f, -0.2f),
+            new Sound(408, "Drip2", -18f, 0.2f),
+            new Sound(Touches, "SoftTouch", -7f, 0.1f),
+            new Sound(Bursts, "PaintBurst", 0f, 0.1f),
+            new Sound(504, "Drip1", -14f, 0.3f),
+            new Sound(531, "Drip3", -17f, 0.2f),
+        };
+        public override Sound[] Sounds => _sounds;
+
         public override Burst Break => new Burst
         {
             Kind = Kind.Colours, Pieces = 150, Crumbs = 0, Out = 3.4f, Along = 1.4f, Up = 1.6f, Gravity = 6f, Spin = 8f, Shrink = new Vector2(0.2f, 0.95f), Height = 1.2f,

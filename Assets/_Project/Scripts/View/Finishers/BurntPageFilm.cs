@@ -60,6 +60,26 @@ namespace ConceptHaus.Fighting.View
         };
         public override IntroPaint[] Paint => _paint;
 
+        readonly Sound[] _sounds =
+        {
+            new Sound(14, "TurnAway", -18f, -0.1f),
+            new Sound(Snap, "FingerSnap", -5f, -0.1f),
+            new Sound(Flames, "FireUp", -3f),
+            new Sound(LightEnd + 1, "KickAir1", -10f, -0.1f),
+            new Sound(LightEnd + Kick, "FireKick1", -4f, 0.1f),
+            new Sound(OneEnd, "KickAir2", -9f, 0.1f),
+            new Sound(OneEnd + Kick, "FireKick2", -2.5f),
+            new Sound(TwoEnd - 2, "KickAir3", -8f, -0.1f),
+            new Sound(TwoEnd + Kick, "FireKick3", -1f),
+            new Sound(TwoEnd + 18, "Charring", -8f),
+            new Sound(ThreeEnd, "Embers", -9f, 0.1f, Falls),
+            new Sound(CoalEnd + 4, "TurnAway", -16f, -0.3f),
+            new Sound(CrowdEnd, "KickAir2", -10f, -0.1f),
+            new Sound(Back, "CoalKick", -5f, 0.1f),
+            new Sound(Falls, "AshFall", -1f, 0.1f),
+        };
+        public override Sound[] Sounds => _sounds;
+
         public override Burst Break => new Burst
         {
             Kind = Kind.Coal, Pieces = 90, Crumbs = 160, Out = 1.7f, Along = 1.5f, Up = 1.5f, Gravity = 1.1f, Spin = 5f, Shrink = new Vector2(0.35f, 1.5f), Height = 1.25f,
