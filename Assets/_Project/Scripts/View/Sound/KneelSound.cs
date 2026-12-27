@@ -26,6 +26,28 @@ namespace ConceptHaus.Fighting.View.Sound
         readonly Func<long, bool> _once;
         readonly Func<string, float, Vector3, SoundHandle> _play;
         readonly SoundHandle[] _breath = new SoundHandle[2];
+        readonly Going[] _going = new Going[2];
+
+        /// <summary>What a beaten fighter is doing, and the frame it began on.</summary>
+        struct Going { public ActionId Action; public int Start, Frame, Since; }
+
+        /// <summary>Frames after which the same action is a new one, and that a rollback may take back.</summary>
+        const int Apart = 20;
+
+        /// <summary>
+        /// The frame an action began on. In a hit pause the fight goes on counting while the fighter stands still, so the first answer is
+        /// kept for as long as the action lasts: otherwise every frame of the pause would be a new beginning.
+        /// </summary>
+        int StartOf(int player, ActionId action, int frame, int since)
+        {
+            ref var g = ref _going[player];
+            bool same = g.Action == action && Math.Abs(frame - g.Frame) <= Apart && since >= g.Since - Apart;
+            if (!same) g.Start = frame - since;
+            g.Action = action;
+            g.Frame = frame;
+            g.Since = since;
+            return g.Start;
+        }
 
         /// <param name="once">Whether a key is new; left out, by <see cref="GameSound.Once"/>.</param>
         /// <param name="play">Id, volume and place; left out, by <see cref="GameSound.PlayAt"/>.</param>
@@ -58,25 +80,25 @@ namespace ConceptHaus.Fighting.View.Sound
         {
             bool kneels = f.ActionId == ActionId.Dazed, falls = f.ActionId == ActionId.KO && f.HitZone == HitZone.Slumped;
             if (!kneels && !falls) return;
-            int since = f.ActionFrame - 1;
+            int since = f.ActionFrame - 1, start = StartOf(player, f.ActionId, s.Frame, since);
             if (kneels)
             {
-                At(s, player, since, 0, Give, "KneeGive", -13f, at);
-                At(s, player, since, KneeLands, Knee, "KneeDrop", -4f, at);
+                At(start, player, since, 0, Give, "KneeGive", -13f, at);
+                At(start, player, since, KneeLands, Knee, "KneeDrop", -4f, at);
             }
-            else if (At(s, player, since, 0, Fall, "BodyFall", -2f, at)) _breath[player].Stop(0.1f);
+            else if (At(start, player, since, 0, Fall, "BodyFall", -2f, at)) _breath[player].Stop(0.1f);
 
             int breath = since / BreathFrames;
             if (falls && (breath < 1 || breath > FloorBreaths)) return;
             var then = f;
             then.ActionFrame = (short)(breath * BreathFrames + BreathOut);
             float loud = GameSound.Db(-8f) * FighterAnimator.HeaveFor(then);
-            if (since - breath * BreathFrames <= Late && _once(SoundMemory.Key(s.Frame - since + breath * BreathFrames, player, Breath))) _breath[player] = _play("BreathHard", loud, at);
+            if (since - breath * BreathFrames <= Late && _once(SoundMemory.Key(start + breath * BreathFrames, player, Breath))) _breath[player] = _play("BreathHard", loud, at);
         }
 
-        bool At(in GameState s, int player, int since, int frame, int what, string id, float db, Vector3 at)
+        bool At(int start, int player, int since, int frame, int what, string id, float db, Vector3 at)
         {
-            if (since < frame || since > frame + Late || !_once(SoundMemory.Key(s.Frame - since, player, what))) return false;
+            if (since < frame || since > frame + Late || !_once(SoundMemory.Key(start, player, what))) return false;
             _play(id, GameSound.Db(db), at);
             return true;
         }
