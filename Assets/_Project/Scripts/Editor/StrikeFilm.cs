@@ -40,6 +40,9 @@ namespace ConceptHaus.Fighting.Editor
     /// CH_HUD=1 films from the fight camera with the HUD and the screen effects; CH_SIZE=1728x1080 is another picture size.
     ///   film.csv                             name, tick, in a move, hitstop, hits so far, clips on both fighters
     ///   done.txt                             when finished
+    ///   log.jsonl, moves.jsonl               with CH_LOG=1: what is in each picture, for placing sound (<see cref="FilmLog"/>)
+    /// "match" with "opening" in the name films the first round only, from its call to the start of the second, and picks one of ordinary length.
+    /// "drained" with "round": the defender has next to no Drive left, so that the next block is a Burnout.
     /// </summary>
     [InitializeOnLoad]
     public static class StrikeFilm
@@ -104,6 +107,7 @@ namespace ConceptHaus.Fighting.Editor
         readonly Script _p1 = new Script(), _p2 = new Script();
         readonly StringBuilder _csv = new StringBuilder("name,tick,inMove,hitstop,hits,attackerClip,victimClip\n");
         readonly SemaphoreSlim _writers = new SemaphoreSlim(4);
+        FilmLog _log;
         MatchRunner _runner;
         FieldInfo _state, _accumulator;
         FighterView _view1, _view2;
@@ -143,6 +147,7 @@ namespace ConceptHaus.Fighting.Editor
             Object.FindFirstObjectByType<GameFlow>().gameObject.SetActive(false);
             if (Hud) Object.FindFirstObjectByType<FightHud>(FindObjectsInactive.Include).enabled = true;
             else foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)) c.enabled = false;
+            if (System.Environment.GetEnvironmentVariable("CH_LOG") == "1") _log = new FilmLog(_dir, _runner);
             _steps = Steps();
             var loop = PlayerLoop.GetCurrentPlayerLoop();
             StrikeReviewCapture.Hook<UnityEngine.PlayerLoop.Update, BeforeScripts>(ref loop, Step, null);
@@ -157,6 +162,7 @@ namespace ConceptHaus.Fighting.Editor
             try { if (_steps.MoveNext()) return; }
             catch (System.Exception e) { Debug.LogException(e); end = e.ToString(); }
             _steps = null;
+            _log?.Close();
             for (int i = 0; i < 4; i++) _writers.Wait();
             File.WriteAllText(Path.Combine(_dir, "film.csv"), _csv.ToString());
             File.WriteAllText(Path.Combine(_dir, "done.txt"), end);
@@ -271,6 +277,7 @@ namespace ConceptHaus.Fighting.Editor
         /// </summary>
         IEnumerable<bool> Match(string name, string plan, string levels, int longest)
         {
+            bool opening = name.Contains("opening");
             int[] level = plan == "" ? levels.Split(' ').Select(int.Parse).ToArray() : new[] { 5, 5 };
             Directory.CreateDirectory(Path.Combine(_dir, name));
             typeof(MatchRunner).GetField("introChoice", Private).SetValue(_runner, name.Contains("second") ? MatchIntro.Choice.Second : MatchIntro.Choice.First);
@@ -283,7 +290,7 @@ namespace ConceptHaus.Fighting.Editor
             }
             else
             {
-                uint seed = Lively(level[0], level[1], longest);
+                uint seed = opening ? Opening(level[0], level[1]) : Lively(level[0], level[1], longest);
                 _runner.SetInputSources(new CpuInputSource(_runner, _runner.Data, 0, level[0], seed), new CpuInputSource(_runner, _runner.Data, 1, level[1], seed + 1000));
             }
             typeof(GameFlow).GetMethod("SetHudNames", Private).Invoke(Object.FindFirstObjectByType<GameFlow>(FindObjectsInactive.Include), null);
@@ -303,9 +310,37 @@ namespace ConceptHaus.Fighting.Editor
                     director.Tick(g, out _p1.Now, out _p2.Now);
                 }
                 OneTick();
-                _shot = name;
+                _shot = opening && _runner.InIntro ? null : name;
                 yield return true;
+                if (opening && _runner.State.Round is { Round: 2, Phase: RoundPhase.Fight, PhaseFrame: > 40 }) yield break;
             }
+        }
+
+        /// <summary>Plays first rounds without pictures and picks the one with the most different moves among those that end within 25 to 32 seconds.</summary>
+        uint Opening(int level1, int level2)
+        {
+            uint best = 1;
+            int most = -1;
+            var events = new SimEvents();
+            for (uint seed = 1; seed <= 120; seed++)
+            {
+                var g = _runner.State;
+                CpuBrain a = new CpuBrain(_runner.Data, 0, DifficultyProfile.ForLevel(level1), seed), b = new CpuBrain(_runner.Data, 1, DifficultyProfile.ForLevel(level2), seed + 1000);
+                var seen = new HashSet<string>();
+                int t = 0;
+                for (; t < 33 * 60 && g.Round.Phase is RoundPhase.Ready or RoundPhase.Fight; t++)
+                {
+                    events.Clear();
+                    InputFrame p1 = a.Tick(g), p2 = b.Tick(g);
+                    Simulation.Step(ref g, p1, p2, _runner.Data, events);
+                    for (int i = 0; i < events.Count; i++) seen.Add(events[i].Type.ToString());
+                    if (g.P1.InMove) seen.Add("1" + _runner.Data.P1.Moves[g.P1.MoveIndex].Id);
+                    if (g.P2.InMove) seen.Add("2" + _runner.Data.P2.Moves[g.P2.MoveIndex].Id);
+                }
+                if (g.Round.Phase != RoundPhase.KO || t < 25 * 60) continue;
+                if (seen.Count > most) { most = seen.Count; best = seed; Debug.Log($"Opening film: seed {seed}, {t / 60} s, {string.Join(" ", seen)}"); }
+            }
+            return best;
         }
 
         /// <summary>Plays some matches without pictures and picks the one that shows the most different moves in the time.</summary>
@@ -415,6 +450,7 @@ namespace ConceptHaus.Fighting.Editor
             if (name.Contains("final")) g.Round.P2Wins = 1;
             if (name.Contains("time")) g.Round.Timer = Settle + LeadIn;
             if (name.Contains("double")) g.P1.Health = g.P2.Health = 0;
+            if (name.Contains("drained")) { g.P2.Drive = 1; g.P2.Health = _runner.Rules.Config.MaxHealth; }
             if (name.Contains("burnout")) { g.P2.Flags |= FighterFlags.Burnout; g.P2.Drive = 0; g.P2.Health = _runner.Rules.Config.MaxHealth; }
             _state.SetValue(_runner, g);
         }
@@ -452,6 +488,7 @@ namespace ConceptHaus.Fighting.Editor
             ref readonly var g = ref _runner.State;
             _hits = Mathf.Max(_hits, g.P2.ComboHits);
             _csv.AppendLine($"{name},{_tick},{(g.P1.InMove ? 1 : 0)},{Mathf.Max(g.P1.Hitstop, g.P2.Hitstop)},{g.P2.ComboHits},{_view1.CurrentClipKey},{_view2.CurrentClipKey}");
+            _log?.Picture(name, _tick, _cam);
             if (Hud || name.Contains("combo")) Shoot($"{name}/w{_tick:0000}.jpg");
             else
             {
