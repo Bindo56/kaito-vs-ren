@@ -32,14 +32,14 @@ namespace ConceptHaus.Fighting.View.Sound
             Keep(ref _shops, "Shops", _loud);
             float cheer = street.Cheer;
             Keep(ref _crowd, "Crowd", _loud * Mathf.Lerp(0.35f, 1f, cheer));
-            if (cheer > 0.75f && _clock - _cheered > 5f)
+            if (cheer > 0.62f && _clock - _cheered > 5f)
             {
                 _cheered = _clock;
-                GameSound.Play(SoundArea.Street, "Cheer", _loud * Mathf.InverseLerp(0.6f, 1f, cheer), Random.Range(-0.3f, 0.3f));
+                GameSound.Play(SoundArea.Street, "Cheer", _loud * Mathf.Lerp(0.45f, 1f, Mathf.InverseLerp(0.62f, 1f, cheer)), Random.Range(-0.3f, 0.3f));
             }
             if (street.SinceBurst < _lastBurst && street.SinceBurst < 0.5f) GameSound.Play(SoundArea.Street, "Birds", _loud, Random.Range(-0.4f, 0.4f));
             _lastBurst = street.SinceBurst;
-            if (street.Rattle > 0.45f && _clock - _rattled > 0.8f)
+            if (street.Rattle > 0.6f && _clock - _rattled > 1.5f)
             {
                 _rattled = _clock;
                 GameSound.Play(SoundArea.Street, "Rattle", _loud * street.Rattle, Random.Range(-0.5f, 0.5f));

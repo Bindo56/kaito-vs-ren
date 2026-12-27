@@ -50,12 +50,33 @@ namespace ConceptHaus.Fighting.Tests
             var hit = new SimEvent { Type = SimEventType.Hit, Player = 1, Frame = 100, Value = 800 };
             Assert.IsTrue(m.First(SoundMemory.Key(hit)));
             Assert.IsFalse(m.First(SoundMemory.Key(hit)), "a rollback plays it again");
+            hit.Value = 640;
+            Assert.IsFalse(m.First(SoundMemory.Key(hit)), "the same hit after a rollback, with other damage");
             hit.Player = 0;
             Assert.IsTrue(m.First(SoundMemory.Key(hit)), "both hit at once");
             for (int i = 0; i < 4; i++) m.First(SoundMemory.Key(200 + i, 0, 1));
             Assert.IsTrue(m.First(SoundMemory.Key(100, 0, 1)));
             m.Forget();
             Assert.IsTrue(m.First(SoundMemory.Key(203, 0, 1)), "a new match");
+        }
+
+        [Test]
+        public void Echo_ARollbackIsNotHeardTwice_TheNextHitIs()
+        {
+            var echo = new RollbackEcho();
+            object punch = "punch", dash = "dash";
+            echo.Heard(dash, 0f, 1, 40);
+            echo.Heard(punch, 0.1f, 2, 100);
+            Assert.IsFalse(echo.Is(punch, 0.1f, 101, out _), "no rollback, nothing is held back");
+            echo.RolledBack(98);
+            Assert.IsFalse(echo.Is(punch, 0.1f, 100 + RollbackEcho.Shift + 1, out _), "the next hit of a super, straight after the rollback");
+            Assert.IsFalse(echo.Is(punch, -0.3f, 100, out _), "the other fighter's");
+            Assert.IsFalse(echo.Is(dash, 0f, 41, out _), "before the frames that ran again");
+            Assert.IsTrue(echo.Is(punch, 0.12f, 102, out int voice), "the same one two frames later");
+            Assert.AreEqual(2, voice);
+            Assert.IsFalse(echo.Is(punch, 0.12f, 102, out _), "one echo each");
+            echo.RolledBack(99);
+            Assert.IsTrue(echo.Is(punch, 0.1f, 100, out _), "rolled back again");
         }
 
         // ---- films
@@ -128,6 +149,29 @@ namespace ConceptHaus.Fighting.Tests
                 Run(m, 0.3f);
             }
             Assert.Greater(GameMusic.FightStem(1, m.Level), 0.5f);
+        }
+
+        [Test]
+        public void Music_ScrambleKeepsTheTopFree_SuperTakesIt_AndItSinksInAPause()
+        {
+            var m = new MusicEnergy { Floor = 0.12f };
+            m.Reset();
+            // half a minute of trading blows: a jab, a heavy and a special every two seconds
+            float top = 0f;
+            for (int i = 0; i < 15; i++)
+                foreach (var (move, strength) in new[] { ("5LP", 0), ("5HP", 2), ("236HP", 2) })
+                {
+                    m.Push(FightStir.Push(SimEventType.Hit, move, strength));
+                    Run(m, 0.66f);
+                    top = Mathf.Max(top, m.Level);
+                }
+            Assert.Less(top, 0.75f, "the music is at its height without a super");
+            m.Push(FightStir.Push(SimEventType.SuperStart, "SA3", 0));
+            m.Push(FightStir.Push(SimEventType.MoveStart, "SA3", 2));
+            Run(m, 1f);
+            Assert.Greater(m.Level, top + 0.1f, "a super does not stand out");
+            Run(m, 4f);
+            Assert.Less(m.Level, 0.35f, "the music does not sink when nothing happens");
         }
 
         [Test]

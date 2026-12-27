@@ -27,9 +27,11 @@ h.SetVolume(GameSound.Db(-6f)); h.SetPan(0.3f); h.Stop(0.15f);
 
 An id without a clip is silent, so code and clips can arrive in any order.
 
-- **Effects** need no code: `VfxSpawner.Spawn("Hit_Heavy", ...)` plays the clip `Hit_Heavy` of the area Effects. A looping one ends with its effect. `fx.Sound` is the handle. `silent: true` leaves it out.
+- **Effects** need no code: `VfxSpawner.Spawn("Hit_Heavy", ...)` plays the clip `Hit_Heavy` of the area Effects. A looping one ends with its effect. `fx.Sound` is the handle. `silent: true` leaves it out. Painted words that are not library effects (move names, COUNTER, HITS): call `GameSound.PlayAt(SoundArea.Effects, "Word_Counter", at)` where the word appears.
 - **Moves**: fill in `MoveSounds`. `Heard` gets every event exactly once, also under rollback. In `Picture`, ask `GameSound.Once(SoundMemory.Key(frame, player, what))` first.
 - **Films** (entrances, finishers): a `SoundCues` list on the film's own clock. Call `Follow(t, mirror)` for every picture and `Stop(0.15f)` when it ends or is skipped. A cue with `bed: true` is kept in step with the clock.
+- Online, `GameSound` itself swallows what a rollback plays a second time (`RollbackEcho`), for every clip of the fight areas that is not a loop. Nothing to do for it.
+- Clips run on through a hit pause; only the pause menu stops them.
 - Fight areas pause with the game, get lower in slow motion (`Slows`) and are cut when a new match begins.
 
 ## Music

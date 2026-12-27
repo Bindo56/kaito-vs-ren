@@ -17,7 +17,7 @@ MonoBehaviour:
   - id: Fight_Calm
     clips:
     - {fileID: 8300000, guid: b68181aa21922b54b9faaf5ea3cac7d4, type: 3}
-    volume: 0.5
+    volume: 0.55
     pitch: 1
     spread: 0.03
     voices: 3
@@ -30,7 +30,7 @@ MonoBehaviour:
   - id: Fight_Drive
     clips:
     - {fileID: 8300000, guid: 819c00bb4b53b9d4a803d7b3946634d0, type: 3}
-    volume: 0.42
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -43,7 +43,7 @@ MonoBehaviour:
   - id: Fight_Peak
     clips:
     - {fileID: 8300000, guid: f71774fa6e7f5af4baf353c4a93596ee, type: 3}
-    volume: 0.42
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -56,7 +56,7 @@ MonoBehaviour:
   - id: Menu_Beat
     clips:
     - {fileID: 8300000, guid: a5a36f162d4f5054280a286ab2deb7ba, type: 3}
-    volume: 0.5
+    volume: 0.75
     pitch: 1
     spread: 0.03
     voices: 3
@@ -69,7 +69,7 @@ MonoBehaviour:
   - id: Menu_Calm
     clips:
     - {fileID: 8300000, guid: bf2acd971f140104b954aefc565b6558, type: 3}
-    volume: 0.6
+    volume: 1
     pitch: 1
     spread: 0.03
     voices: 3
