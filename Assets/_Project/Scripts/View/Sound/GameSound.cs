@@ -123,6 +123,7 @@ namespace ConceptHaus.Fighting.View.Sound
         readonly List<SoundVoice> _voices = new List<SoundVoice>();
         readonly Dictionary<SoundBank.Entry, (float at, int take)> _last = new Dictionary<SoundBank.Entry, (float, int)>();
         readonly SoundMemory _memory = new SoundMemory();
+        readonly RollbackEcho _echo = new RollbackEcho();
         AudioMixer _mixer;
 
         /// <summary>How excited the music is; effects and blows push it.</summary>
@@ -194,6 +195,13 @@ namespace ConceptHaus.Fighting.View.Sound
             if (_host == null) return;
             foreach (var v in _host._voices) if (v.Busy && OfTheFight(v.Area)) v.End();
             _host._memory.Forget();
+            _host._echo.Forget();
+        }
+
+        /// <summary>The last frames of the fight have run again: what they play a second time is not heard twice. For moves and effects alike.</summary>
+        public static void RolledBack(int frames)
+        {
+            if (_host != null) _host._echo.RolledBack(frames / 60.0, Time.unscaledTimeAsDouble);
         }
 
         public static void StopArea(SoundArea area, float fade = 0.2f)
@@ -219,6 +227,8 @@ namespace ConceptHaus.Fighting.View.Sound
             var bank = _banks[(int)area];
             var e = bank != null ? bank.Get(id) : null;
             if (e == null || e.clips == null || e.clips.Length == 0) return default;
+            bool fight = OfTheFight(area) && !e.loop; // a loop ends with what it belongs to and may begin again
+            if (fight && _echo.Is(e, pan, Time.unscaledTimeAsDouble, out int heard)) return _voices[heard].Busy && _voices[heard].Entry == e ? new SoundHandle(_voices[heard]) : default;
             _last.TryGetValue(e, out var last);
             if (last.at > 0f && Time.unscaledTime - last.at < e.gap) return default;
             var voice = Free(e);
@@ -226,6 +236,7 @@ namespace ConceptHaus.Fighting.View.Sound
             int take = e.clips.Length == 1 ? 0 : (last.take + Random.Range(1, e.clips.Length)) % e.clips.Length;
             _last[e] = (Time.unscaledTime, take);
             voice.Begin(e, area, e.clips[take], _groups[(int)area], volume, pan, fadeIn);
+            if (fight) _echo.Heard(e, pan, _voices.IndexOf(voice), Time.unscaledTimeAsDouble);
             Energy.Push(e.push);
             Energy.Duck(e.duck, e.duckSeconds);
             return new SoundHandle(voice);

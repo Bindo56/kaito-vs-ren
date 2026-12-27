@@ -17,7 +17,7 @@ MonoBehaviour:
   - id: Air
     clips:
     - {fileID: 8300000, guid: 3df63f9a4fecdf44bbe59ac40543c00d, type: 3}
-    volume: 0.8
+    volume: 0.35
     pitch: 1
     spread: 0
     voices: 1
@@ -58,7 +58,7 @@ MonoBehaviour:
   - id: Crowd
     clips:
     - {fileID: 8300000, guid: 1a2aee1e0e9c96e46aeaa56725d477dc, type: 3}
-    volume: 0.8
+    volume: 0.45
     pitch: 1
     spread: 0
     voices: 1
@@ -103,7 +103,7 @@ MonoBehaviour:
   - id: Shops
     clips:
     - {fileID: 8300000, guid: 5af4ed84ce7475445a238794cfea2b4c, type: 3}
-    volume: 0.8
+    volume: 0.4
     pitch: 1
     spread: 0
     voices: 1
@@ -116,7 +116,7 @@ MonoBehaviour:
   - id: Tram
     clips:
     - {fileID: 8300000, guid: 868114c57cd85874bb01f4388ce35d7c, type: 3}
-    volume: 0.9
+    volume: 0.45
     pitch: 1
     spread: 0
     voices: 1
@@ -129,7 +129,7 @@ MonoBehaviour:
   - id: Tram_Bell
     clips:
     - {fileID: 8300000, guid: 75b7b0426902e51439646e423d23d945, type: 3}
-    volume: 0.6
+    volume: 0.45
     pitch: 1
     spread: 0
     voices: 1

@@ -34,6 +34,7 @@ namespace ConceptHaus.Fighting.View.Sound
         /// <summary>The key of something that happens on a frame of the fight. <paramref name="what"/> tells apart what falls on the same frame.</summary>
         public static long Key(int frame, int player, int what) => ((long)frame << 24) | ((long)(player & 0xF) << 20) | (long)(what & 0xFFFFF);
 
-        public static long Key(in SimEvent e) => Key(e.Frame, e.Player, ((int)e.Type << 12) | (e.Value & 0xFFF));
+        /// <summary>The key of an event. After a rollback the same blow can do other damage; it is still the same blow.</summary>
+        public static long Key(in SimEvent e) => Key(e.Frame, e.Player, ((int)e.Type << 12) | (e.Type == SimEventType.Hit || e.Type == SimEventType.Block ? 0 : e.Value & 0xFFF));
     }
 }
