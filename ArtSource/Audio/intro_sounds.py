@@ -487,7 +487,8 @@ if __name__ == "__main__":
         made[name] = x
     os.makedirs(sys.argv[1], exist_ok=True)
     for name, x in made.items():
-        sf.write(os.path.join(sys.argv[1], f"Intro{name}.wav"), x, SR, "PCM_16")
+        file = f"Step_{name[4:]}" if name[:4] == "Step" and name[4:].isdigit() else name   # takes of one sound
+        sf.write(os.path.join(sys.argv[1], f"Intro{file}.wav"), x, SR, "PCM_16")
     if len(sys.argv) > 2:
         os.makedirs(sys.argv[2], exist_ok=True)
         for name, cues in (("WalkIn", WALK_IN), ("Kicks", KICKS)):
