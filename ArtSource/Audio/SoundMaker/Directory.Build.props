@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- before the SDK reads it, so that nothing is built inside the sources -->
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../../../Logs/SoundMaker/obj/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+</Project>

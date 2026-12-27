@@ -1,0 +1,141 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd1918635345b3d468e6ef828791fe50, type: 3}
+  m_Name: Street
+  m_EditorClassIdentifier: 
+  area: 1
+  entries:
+  - id: Air
+    clips:
+    - {fileID: 8300000, guid: 3df63f9a4fecdf44bbe59ac40543c00d, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Birds
+    clips:
+    - {fileID: 8300000, guid: c68409c5c8ca56d41b337f7f84fad759, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 1
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Cheer
+    clips:
+    - {fileID: 8300000, guid: fd16601d8a1c1484cb274cfb6026bac0, type: 3}
+    - {fileID: 8300000, guid: b66e2b1bd9331084cb52bf9cca5c9819, type: 3}
+    - {fileID: 8300000, guid: e2e57e43cb09db44d9e6bd56377ca788, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 1
+    gap: 2
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Crowd
+    clips:
+    - {fileID: 8300000, guid: 1a2aee1e0e9c96e46aeaa56725d477dc, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Rattle
+    clips:
+    - {fileID: 8300000, guid: 49448763cef168542b152f78aa121f21, type: 3}
+    - {fileID: 8300000, guid: 4207264878e817949a6e44c5791bed75, type: 3}
+    - {fileID: 8300000, guid: c08b5d2aaaed18a41a9d8bc1bb796cb0, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Shop
+    clips:
+    - {fileID: 8300000, guid: 957b497cface8544190446301c663875, type: 3}
+    - {fileID: 8300000, guid: b11021ca5414abc468c4792b035ff427, type: 3}
+    - {fileID: 8300000, guid: 34525a9a842fb7845ab76be21edcb215, type: 3}
+    - {fileID: 8300000, guid: fd8d100cb198646458113701755980bf, type: 3}
+    - {fileID: 8300000, guid: 9d9116ea0608dac49ba4137f19c49250, type: 3}
+    volume: 0.6
+    pitch: 1
+    spread: 0.03
+    voices: 1
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Shops
+    clips:
+    - {fileID: 8300000, guid: 5af4ed84ce7475445a238794cfea2b4c, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Tram
+    clips:
+    - {fileID: 8300000, guid: 868114c57cd85874bb01f4388ce35d7c, type: 3}
+    volume: 0.9
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Tram_Bell
+    clips:
+    - {fileID: 8300000, guid: 75b7b0426902e51439646e423d23d945, type: 3}
+    volume: 0.6
+    pitch: 1
+    spread: 0
+    voices: 1
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0

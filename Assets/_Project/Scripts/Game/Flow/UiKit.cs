@@ -157,6 +157,7 @@ namespace ConceptHaus.Fighting.Game
             button.targetGraphic = paint;
             button.transition = Selectable.Transition.ColorTint;
             go.AddComponent<SelectOnHover>();
+            MenuSound.AddTo(button);
             return button;
         }
 
@@ -291,15 +292,14 @@ namespace ConceptHaus.Fighting.Game
             colors.pressedColor = colors.selectedColor;
             input.colors = colors;
             input.text = text;
-            input.onValueChanged.AddListener(t => onChange(t));
+            input.onValueChanged.AddListener(t => { MenuSound.Play("Type"); onChange(t); });
             return input;
         }
 
         public static void Select(Selectable s)
         {
             if (s == null || EventSystem.current == null) return;
-            EventSystem.current.SetSelectedGameObject(null);
-            EventSystem.current.SetSelectedGameObject(s.gameObject);
+            MenuSound.SelectQuietly(s.gameObject);
         }
     }
 }

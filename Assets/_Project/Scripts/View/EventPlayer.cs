@@ -1,4 +1,5 @@
 using ConceptHaus.Fighting.Sim;
+using ConceptHaus.Fighting.View.Sound;
 using ConceptHaus.Fighting.View.Stage;
 using ConceptHaus.Fighting.View.Vfx;
 using UnityEngine;
@@ -101,9 +102,11 @@ namespace ConceptHaus.Fighting.View
                 if (!FirstTime(e)) continue;
                 Play(e);
                 if (vfx != null) PlayVfx(e);
+                Sounds(e);
             }
             if (vfx != null) { UpdateOrbs(); UpdateStances(); UpdateAuras(); UpdateBurning(); UpdateTints(fresh); UpdateLanded(); }
             UpdateStreet();
+            if (_state != null) _moveSounds.Picture(_state.State, _before, p1, p2);
             if (_state != null) { _before[0] = _state.State.P1; _before[1] = _state.State.P2; }
         }
 
@@ -193,6 +196,23 @@ namespace ConceptHaus.Fighting.View
             _played[_playedNext] = key;
             _playedNext = (_playedNext + 1) % Remembered;
             return true;
+        }
+
+        readonly MoveSounds _moveSounds = new MoveSounds();
+
+        /// <summary>What an event sounds like, and how much it stirs the music. Effects bring their own sound, see <see cref="VfxSpawner"/>.</summary>
+        void Sounds(in SimEvent e)
+        {
+            if (_state == null) return;
+            string move = e.Type == SimEventType.MoveStart ? MoveId(e.Player, e.Value)
+                : e.Type == SimEventType.Hit || e.Type == SimEventType.Block ? LandedMove(e.Player)
+                : e.Type == SimEventType.SuperStart || e.Type == SimEventType.ProjectileSpawn ? CurrentMove(e.Player) : null;
+            int strength = Strength(move, e.Value);
+            // only hits and blocks carry a point of contact
+            bool contact = e.Type == SimEventType.Hit || e.Type == SimEventType.Block || e.Type == SimEventType.Armor || e.Type == SimEventType.Parry;
+            Transform who = e.Player == 0 ? p1 : p2;
+            GameSound.Energy.Push(FightStir.Push(e.Type, move, strength));
+            _moveSounds.Heard(e, Character(e.Player), move, strength, contact || who == null ? SimSpace.ToWorld(e.X, e.Y) : who.position, _state.State);
         }
 
         void Play(in SimEvent e)
@@ -429,7 +449,7 @@ namespace ConceptHaus.Fighting.View
                 vfx.PrewarmOne(id);
                 if (!draw) continue;
                 float x = fightCamera != null ? fightCamera.transform.position.x : 0f;
-                var fx = vfx.Spawn(id, new Vector3(x, WarmHeight, WarmDepth));
+                var fx = vfx.Spawn(id, new Vector3(x, WarmHeight, WarmDepth), silent: true);
                 if (fx == null) continue;
                 if (fx.TryGetComponent<VfxTrail>(out var trail)) trail.Warm(fx.transform.position);
                 fx.Finished += Warmed;

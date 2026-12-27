@@ -2,6 +2,7 @@ using ConceptHaus.Fighting.AI;
 using ConceptHaus.Fighting.Net;
 using ConceptHaus.Fighting.Sim;
 using ConceptHaus.Fighting.View;
+using ConceptHaus.Fighting.View.Sound;
 using ConceptHaus.Fighting.View.Vfx;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -65,10 +66,18 @@ namespace ConceptHaus.Fighting.Game
                     else if (MatchOverShown()) ShowResults();
                     break;
                 case Screen.Paused:
-                    if (PausePressed() || BackPressed()) Resume();
+                    if (PausePressed() || BackPressed())
+                    {
+                        MenuSound.Play("Back");
+                        Resume();
+                    }
                     break;
                 default:
-                    if (_back != null && !_typing && BackPressed()) _back();
+                    if (_back != null && !_typing && BackPressed())
+                    {
+                        MenuSound.Play("Back");
+                        _back();
+                    }
                     break;
             }
         }
@@ -116,12 +125,22 @@ namespace ConceptHaus.Fighting.Game
             if (_current != null) Destroy(_current.gameObject);
             _back = null;
             Current = screen;
+            Tune(screen);
             var bg = UiKit.Shade;
             bg.a = shade;
             _current = UiKit.Screen(_canvas.transform, name, bg, stacked);
             if (hud != null) hud.enabled = screen == Screen.Fight || screen == Screen.Paused || screen == Screen.Results;
             ShowTrainingPanel(screen == Screen.Fight || screen == Screen.Paused);
             return _current;
+        }
+
+        /// <summary>The menus have a tune of their own, with a beat to it from the slot machine on.</summary>
+        void Tune(Screen screen)
+        {
+            if (screen is Screen.Vs or Screen.Fight or Screen.Paused) return;
+            runner.Sound.InMatch = false;
+            GameMusic.Muffle = false;
+            GameMusic.Show(screen is Screen.CharacterSelect or Screen.StageSelect ? GameMusic.Tune.Select : GameMusic.Tune.Menu);
         }
 
         /// <summary>What Esc or B does on the screen that was just opened.</summary>
@@ -283,6 +302,7 @@ namespace ConceptHaus.Fighting.Game
 
         public void ShowPause()
         {
+            MenuSound.Play("Pause");
             if (_setup.Mode == GameMode.Online)
             {
                 ShowOnlinePause();

@@ -1,4 +1,5 @@
 using System;
+using ConceptHaus.Fighting.View.Sound;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -116,13 +117,16 @@ namespace ConceptHaus.Fighting.Game
             if (Spinning) return;
             var (first, second) = SlotReel.Draw(_count, below => UnityEngine.Random.Range(0, below));
             _pulled = 0f;
+            MenuSound.Play("Lever", 1f, 0.3f);
             Roll(first, second, 8, 1.3f, 9, 1.3f + SlowReel);
+            _roll = GameSound.Play(SoundArea.Menu, "Reel_Roll");
         }
 
         /// <summary>Swaps the two fighters.</summary>
         public void Flip()
         {
             if (Spinning) return;
+            MenuSound.Play("Flip");
             Roll(_reels[1].Landed, _reels[0].Landed, 0, 0.35f, 0, 0.35f);
         }
 
@@ -137,6 +141,21 @@ namespace ConceptHaus.Fighting.Game
             Offer(false);
         }
 
+        readonly int[] _ticked = new int[2];
+
+        /// <summary>A click for every picture that passes the window, and the drum under both while they run fast.</summary>
+        void Clicks(int r)
+        {
+            int picture = Mathf.FloorToInt(_reels[r].Position + 0.5f);
+            if (picture == _ticked[r]) return;
+            _ticked[r] = picture;
+            MenuSound.Play("Reel_Tick", _reels[r].Spinning ? 1f : 0.25f, r == 0 ? -0.35f : 0.35f, r == 0 ? 1f : 1.12f);
+        }
+
+        SoundHandle _roll;
+
+        void OnDestroy() => _roll.Stop();
+
         void Update()
         {
             float step = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
@@ -145,9 +164,18 @@ namespace ConceptHaus.Fighting.Game
             {
                 bool was = _reels[r].Spinning;
                 _reels[r].Step(step);
-                if (was && !_reels[r].Spinning) Present(r);
+                Clicks(r);
+                if (!was || _reels[r].Spinning) continue;
+                MenuSound.Play("Reel_Stop", 1f, r == 0 ? -0.35f : 0.35f);
+                MenuSound.Play("Name_" + _nameOf(_reels[r].Landed), 1f, r == 0 ? -0.35f : 0.35f);
+                Present(r);
             }
-            if (rolling && !Spinning) Offer(true);
+            if (rolling && !Spinning)
+            {
+                _roll.Stop(0.05f);
+                MenuSound.Play("Drawn");
+                Offer(true);
+            }
             _pulled = Mathf.MoveTowards(_pulled, 1f, step / 0.7f);
             // down fast, back up slowly: seen from the front the arm only gets shorter
             float down = _pulled < 0.3f ? _pulled / 0.3f : 1f - Mathf.InverseLerp(0.3f, 1f, _pulled);

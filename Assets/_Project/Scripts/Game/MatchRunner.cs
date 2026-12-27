@@ -76,6 +76,7 @@ namespace ConceptHaus.Fighting.Game
         double _accumulator;
         int _loggedMismatches;
         MatchSetup _setup;
+        MatchSound _sound;
         readonly SimEvent[] _frameEvents = new SimEvent[256];
         int _frameEventCount;
         bool _running;
@@ -144,6 +145,8 @@ namespace ConceptHaus.Fighting.Game
         public int FrameEventCount => _frameEventCount;
         public SimEvent FrameEvent(int index) => _frameEvents[index];
         public CharacterRoster Roster => roster;
+        /// <summary>The music, the calls and the street.</summary>
+        public MatchSound Sound => _sound;
         public MatchSetup Setup => _setup;
         /// <summary>False before the first match is configured, and while paused.</summary>
         public bool Running => _running && !Paused;
@@ -192,6 +195,9 @@ namespace ConceptHaus.Fighting.Game
                 p2Character != null ? p2Character.Bake() : null);
             _events = new SimEvents();
             if (GetComponent<CpuOverlay>() == null) gameObject.AddComponent<CpuOverlay>(); // F3
+            _sound = GetComponent<MatchSound>();
+            if (_sound == null) _sound = gameObject.AddComponent<MatchSound>();
+            _sound.InMatch = autoStart;
             ResetMatch();
             _running = autoStart;
             foreach (var light in FindObjectsByType<Light>(FindObjectsSortMode.None))
@@ -275,6 +281,7 @@ namespace ConceptHaus.Fighting.Game
             ResetMatch();
             Paused = false;
             _running = true;
+            _sound.InMatch = true;
         }
 
         public void ResetMatch()
@@ -291,6 +298,7 @@ namespace ConceptHaus.Fighting.Game
             _accumulator = 0;
             _loggedMismatches = 0;
             StateHash = GameState.Hash(ref _state);
+            View.Sound.GameSound.CutFight();
             StartIntro();
         }
 
