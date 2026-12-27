@@ -9,7 +9,7 @@ namespace ConceptHaus.Fighting.Editor.Sound
     static class IntrosSheet
     {
         /// <summary>The volume of all mono clips; those in stereo get <see cref="Stereo"/> of it.</summary>
-        const float Level = 0.891f, Stereo = 0.708f;
+        const float Level = 0.68f, Stereo = 0.708f;
 
         public static readonly SoundRow[] Rows =
         {
@@ -17,7 +17,10 @@ namespace ConceptHaus.Fighting.Editor.Sound
             Wide("IntroCardKaito"), Wide("IntroCardRen"), Clip("IntroCloth1"), Clip("IntroCloth2"), Clip("IntroCloth3"), Clip("IntroEmbers"),
             Wide("IntroEyesOpen"), Wide("IntroFireKick"), Clip("IntroFistInPalm"), Clip("IntroFistSwing"), Wide("IntroFistsMeet"),
             Clip("IntroFootLands"), Clip("IntroHairSweep"), Clip("IntroHeadbandPull"), Clip("IntroHeadbandSnap"), Clip("IntroKickSwing"),
-            Wide("IntroKicksMeet"), Clip("IntroNeckRoll"), Clip("IntroPalmMeet"), Clip("IntroPushOff"), Clip("IntroSleeveWhip"), Clip("IntroSlide"),
+            Wide("IntroKicksMeet"), Clip("IntroNeckRoll"), Clip("IntroPalmMeet"), Clip("IntroPushOff"),
+            Wide("IntroScoreKicksNinjas"), Wide("IntroScoreKicksSamurai"), Wide("IntroScoreKicksTaiko"),
+            Wide("IntroScoreWalkInNinjas"), Wide("IntroScoreWalkInSamurai"), Wide("IntroScoreWalkInTaiko"),
+            Clip("IntroSleeveWhip"), Clip("IntroSlide"),
             Clip("IntroStep"), Clip("IntroStepStance"), Clip("IntroStormFire"), Clip("IntroStormWater"), Wide("IntroVersus"), Wide("IntroWaterDrop"),
             Wide("IntroWaterDropLow"), Clip("IntroWaterRing"), Wide("IntroWaterRises"), Wide("IntroWipe"),
         };

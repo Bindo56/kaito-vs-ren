@@ -36,6 +36,25 @@ namespace ConceptHaus.Fighting.View
             return chance ? (MatchIntro)First : Second;
         }
 
+        /// <summary>The music under an entrance: a random piece for every match, or always the same one, for trying it out.</summary>
+        public enum Music { Random, Samurai, Ninjas, Taiko }
+
+        const int Pieces = 3;
+
+        /// <summary>
+        /// The piece for a match. Offline <paramref name="draw"/> decides, and the piece of the match before is left out. Online both
+        /// machines read it out of the random seed they share, from other bits than the entrance.
+        /// </summary>
+        /// <param name="last">What the match before had, or <see cref="Music.Random"/> if there was none.</param>
+        /// <param name="draw">Any number from 0 up.</param>
+        public static Music MusicFor(Music choice, uint? onlineSeed, Music last, int draw)
+        {
+            if (onlineSeed is uint seed) return (Music)(1 + (seed >> 1) % Pieces);
+            if (choice != Music.Random) return choice;
+            if (last == Music.Random) return (Music)(1 + draw % Pieces);
+            return (Music)(1 + ((int)last + draw % (Pieces - 1)) % Pieces);
+        }
+
         protected const float Fps = 60f;
 
         /// <summary>When the camera cuts to the fight view and the fighters take their fight positions.</summary>
@@ -163,8 +182,23 @@ namespace ConceptHaus.Fighting.View
             _ => 0f,
         };
 
-        /// <summary>Everything that is heard, in the order it starts, for Kaito on the left. The first line of a table is the bed under all the others.</summary>
+        /// <summary>
+        /// Everything that is heard but the music, in the order it starts, for Kaito on the left. The first line of a table is the bed
+        /// under all the others.
+        /// </summary>
         public abstract SoundCues.Cue[] Sounds { get; }
+
+        /// <summary>The clips of its music are called this and the name of the piece. Each is cut so that the piece breaks loose when the two meet.</summary>
+        protected abstract string Score { get; }
+
+        /// <summary>The sounds together with a piece of music, which stays in step with the picture.</summary>
+        public SoundCues.Cue[] SoundsWith(Music music)
+        {
+            var cues = new SoundCues.Cue[Sounds.Length + 1];
+            cues[0] = new SoundCues.Cue(0f, Score + music, bed: true);
+            Sounds.CopyTo(cues, 1);
+            return cues;
+        }
 
         protected static SoundCues.Cue[] Timed(params Heard[] table)
         {

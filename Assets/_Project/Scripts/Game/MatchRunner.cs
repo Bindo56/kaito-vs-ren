@@ -49,6 +49,8 @@ namespace ConceptHaus.Fighting.Game
         [SerializeField] bool playIntro = true;
         [Tooltip("Which of the two entrances plays: a random one for every match, or always the same one (for trying it out). Online it is always random, and the same for both players.")]
         [SerializeField] MatchIntro.Choice introChoice = MatchIntro.Choice.Random;
+        [Tooltip("The music under the entrance: another piece for every match, or always the same one.")]
+        [SerializeField] MatchIntro.Music introMusic = MatchIntro.Music.Random;
         [Tooltip("Main light strength during the walk-in, as a share of its normal strength.")]
         [Range(0f, 1f)] [SerializeField] float introLightScale = 0.45f;
         [Tooltip("Sim frames after a deciding K.O. or time over before the winner strikes a victory pose.")]
@@ -89,6 +91,7 @@ namespace ConceptHaus.Fighting.Game
         IntroSplit _split;
         MatchIntro _intro = MatchIntro.First;
         SoundCues _introSound;
+        MatchIntro.Music _music;
         readonly System.Collections.Generic.List<(ConceptHaus.Fighting.View.Vfx.VfxEffect effect, IntroPaint paint)> _introPaint =
             new System.Collections.Generic.List<(ConceptHaus.Fighting.View.Vfx.VfxEffect, IntroPaint)>();
         ConceptHaus.Fighting.View.Vfx.VfxSpawner _vfx;
@@ -143,6 +146,7 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>Whether offline matches begin with an entrance, and which one. Read when a match starts.</summary>
         public bool PlayIntro { get => playIntro; set => playIntro = value; }
         public MatchIntro.Choice IntroChoice { get => introChoice; set => introChoice = value; }
+        public MatchIntro.Music IntroMusic { get => introMusic; set => introMusic = value; }
 
         public int FrameEventCount => _frameEventCount;
         public SimEvent FrameEvent(int index) => _frameEvents[index];
@@ -326,9 +330,11 @@ namespace ConceptHaus.Fighting.Game
             bool intro = playIntro && _setup.Mode != GameMode.Training && (!loopbackRollback || _online != null);
             _introElapsed = intro ? 0f : -1f;
             if (!intro) { EndIntro(); return; }
-            _intro = MatchIntro.For(introChoice, CharacterName(1) != CharacterName(2), _online != null ? _onlineSeed : (uint?)null, Random.value < 0.5f);
+            uint? shared = _online != null ? _onlineSeed : (uint?)null;
+            _intro = MatchIntro.For(introChoice, CharacterName(1) != CharacterName(2), shared, Random.value < 0.5f);
+            _music = MatchIntro.MusicFor(introMusic, shared, _music, Random.Range(0, 1000));
             _introSound?.Stop(0f);
-            _introSound = new SoundCues(SoundArea.Intros, _intro.Sounds);
+            _introSound = new SoundCues(SoundArea.Intros, _intro.SoundsWith(_music));
             _vsFired = _cutFired = false;
             _cue = 0;
             EndStage(); // whatever the last one left standing

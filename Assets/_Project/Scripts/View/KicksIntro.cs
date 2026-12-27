@@ -153,9 +153,10 @@ namespace ConceptHaus.Fighting.View
         protected override Cut[] Cuts => Table;
 
         public override SoundCues.Cue[] Sounds => SoundTable;
+        protected override string Score => "IntroScoreKicks";
 
         static readonly SoundCues.Cue[] SoundTable = Timed(
-            new Heard(0, "IntroBedKicks", -3), new Heard(20, "IntroWaterDrop", -11, Left), new Heard(62, "IntroWaterDropLow", -14, Left),
+            new Heard(0, "IntroBedKicks", 0), new Heard(20, "IntroWaterDrop", -11, Left), new Heard(62, "IntroWaterDropLow", -14, Left),
             new Heard(80, "IntroStep", -19, 0.5f), new Heard(92, "IntroBreathOut", -22, Left), new Heard(120, "IntroStep", -13, Right),
             // Eyes closed: he hears the feet come nearer before the picture shows them again.
             new Heard(150, "IntroBreathIn", -14, -0.05f), new Heard(160, "IntroStep", -10, 0.6f), new Heard(200, "IntroStep", -10, Right),

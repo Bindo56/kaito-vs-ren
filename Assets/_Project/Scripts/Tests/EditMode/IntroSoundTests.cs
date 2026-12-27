@@ -12,6 +12,7 @@ namespace ConceptHaus.Fighting.Tests
     {
         const float Step = 1f / 60f;
         static readonly MatchIntro[] Intros = { MatchIntro.First, MatchIntro.Second };
+        static readonly MatchIntro.Music[] Pieces = { MatchIntro.Music.Samurai, MatchIntro.Music.Ninjas, MatchIntro.Music.Taiko };
         static SoundBank Bank => Resources.Load<SoundBank>("Sound/Intros");
 
         /// <summary>Plays an entrance picture by picture, as the match does, up to a second.</summary>
@@ -34,7 +35,7 @@ namespace ConceptHaus.Fighting.Tests
         [Test]
         public void EveryClip_IsUsed()
         {
-            var used = Intros.SelectMany(i => i.Sounds).Select(c => c.Id).ToHashSet();
+            var used = Intros.SelectMany(i => Pieces.SelectMany(i.SoundsWith)).Select(c => c.Id).ToHashSet();
             CollectionAssert.IsEmpty(Bank.entries.Select(e => e.id).Where(id => !used.Contains(id)));
         }
 
@@ -100,6 +101,45 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(0f, e.spread, "at another pitch it does not stay in step");
             Assert.AreEqual(1f, e.pitch);
             Assert.GreaterOrEqual(e.clips[0].length, intro.CutTime);
+        }
+
+        [Test]
+        public void EveryPiece_StaysInStep_AndLastsUntilTheCut([ValueSource(nameof(Intros))] MatchIntro intro, [ValueSource(nameof(Pieces))] MatchIntro.Music piece)
+        {
+            var all = intro.SoundsWith(piece);
+            Assert.AreEqual(intro.Sounds.Length + 1, all.Length);
+            Assert.AreEqual(all.Length, Play(all, intro.Length).Count);
+            var score = all.Single(c => c.Id.StartsWith("IntroScore"));
+            Assert.IsTrue(score.Bed);
+            Assert.AreEqual(0f, score.At);
+            var e = Bank.Get(score.Id);
+            Assert.IsNotNull(e, score.Id);
+            Assert.AreEqual(0f, e.spread, "at another pitch it does not stay in step");
+            Assert.AreEqual(1f, e.pitch);
+            Assert.GreaterOrEqual(e.clips[0].length, intro.CutTime);
+        }
+
+        [Test]
+        public void Music_IsDrawnFromAllThree_AndNeverTwiceInARow()
+        {
+            const MatchIntro.Music any = MatchIntro.Music.Random;
+            CollectionAssert.AreEquivalent(Pieces, Enumerable.Range(0, 3).Select(d => MatchIntro.MusicFor(any, null, any, d)));
+            foreach (var last in Pieces)
+                CollectionAssert.AreEquivalent(Pieces.Where(p => p != last), Enumerable.Range(0, 2).Select(d => MatchIntro.MusicFor(any, null, last, d)));
+            foreach (var piece in Pieces) Assert.AreEqual(piece, MatchIntro.MusicFor(piece, null, piece, 1), "a chosen one stays");
+        }
+
+        [Test]
+        public void Music_OnlineComesOutOfTheSeed_WithEitherEntrance()
+        {
+            var drawn = new HashSet<(MatchIntro, MatchIntro.Music)>();
+            for (uint seed = 0; seed < 60; seed++)
+            {
+                var host = MatchIntro.MusicFor(MatchIntro.Music.Random, seed, MatchIntro.Music.Taiko, 0);
+                Assert.AreEqual(host, MatchIntro.MusicFor(MatchIntro.Music.Samurai, seed, MatchIntro.Music.Random, 1));
+                drawn.Add((MatchIntro.For(MatchIntro.Choice.Random, true, seed, true), host));
+            }
+            Assert.AreEqual(6, drawn.Count);
         }
 
         [Test]

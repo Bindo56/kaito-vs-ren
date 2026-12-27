@@ -81,9 +81,10 @@ namespace ConceptHaus.Fighting.View
         protected override Cut[] Cuts => Table;
 
         public override SoundCues.Cue[] Sounds => SoundTable;
+        protected override string Score => "IntroScoreWalkIn";
 
         static readonly SoundCues.Cue[] SoundTable = Timed(
-            new Heard(0, "IntroBedWalkIn", -5),
+            new Heard(0, "IntroBedWalkIn", 0),
             // The feet, close to the ground, then the two of them coming on; the last steps are under the close-ups.
             new Heard(0, "IntroStep", -8, Left), new Heard(1, "IntroStep", -13, 0.55f), new Heard(4, "IntroCloth3", -17, Left),
             new Heard(38, "IntroStep", -7, Left), new Heard(40, "IntroStep", -12, 0.55f),

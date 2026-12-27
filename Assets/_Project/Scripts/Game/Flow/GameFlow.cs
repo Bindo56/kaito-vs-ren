@@ -189,6 +189,7 @@ namespace ConceptHaus.Fighting.Game
             AddTextOptions(s);
             var back = UiKit.Button(s, "BACK", ShowTitle);
             UiKit.Label(s, ControlsHelp, 30, UiKit.Ink, 1700f, 120f);
+            UiKit.Label(s, MusicCredits, 22, UiKit.Ink, 1700f, 90f);
             UiKit.Select(back);
         }
 
@@ -197,6 +198,11 @@ namespace ConceptHaus.Fighting.Game
             if (_online == null) _online = OnlineMenu.Create(this);
             _online.Enter();
         }
+
+        /// <summary>The licences of the entrances' music ask for this. More on it in ArtSource/CREDITS.md.</summary>
+        const string MusicCredits =
+            "Music of the entrances, shortened: \"Samurai\" by TAD (CC BY 4.0) · \"Blackmoor Ninjas\" by Matthew Pablo (CC BY 3.0) · " +
+            "\"Taiko drums\" by jobro, cut by congusbongus (CC BY 3.0)\nopengameart.org · creativecommons.org/licenses/by/4.0 · creativecommons.org/licenses/by/3.0";
 
         const string ControlsHelp =
             "P1: WASD move · U I O punches · J K L kicks · P parry · ; Drive Impact · Esc pause\n" +
