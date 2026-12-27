@@ -101,6 +101,41 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
+        public void SlotMachine_OffersOnlyFightAndFlipAfterThePull()
+        {
+            var screen = NewScreen();
+            try
+            {
+                FighterSelectScreen.Build(screen, Roster.Count, i => Roster[i].displayName, i => Roster[i].tagline, i => new[] { "A|236 + P" }, "CPU", (0, 1), (a, b) => { }, () => { });
+                var offered = new List<string>();
+                foreach (var button in screen.GetComponentsInChildren<Button>()) offered.Add(button.name);
+                CollectionAssert.AreEquivalent(new[] { "Button FIGHT", "Button FLIP" }, offered);
+            }
+            finally
+            {
+                Object.DestroyImmediate(screen.gameObject);
+            }
+        }
+
+        [Test]
+        public void Button_IsTheSameStrokeInBlackAndInRed([Values(260f, 460f, 1000f)] float width)
+        {
+            var screen = NewScreen();
+            try
+            {
+                var button = UiKit.Button(screen, "DAMAGE NUMBERS: NORMAL", () => { }, width);
+                Assert.AreEqual(1, button.GetComponentsInChildren<Image>().Length, "nothing else is drawn behind the words");
+                Assert.AreSame(button.GetComponentInChildren<Image>(), button.targetGraphic);
+                Assert.AreEqual(MenuArt.Ink, button.colors.normalColor);
+                Assert.AreEqual(MenuArt.Red, button.colors.selectedColor);
+            }
+            finally
+            {
+                Object.DestroyImmediate(screen.gameObject);
+            }
+        }
+
+        [Test]
         public void Stage_LeadsToEveryCpuLevelAndBack()
         {
             var screen = NewScreen();
