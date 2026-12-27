@@ -20,7 +20,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 6bb343364d753aa40bc423ec4331a5c5, type: 3}
     - {fileID: 8300000, guid: 832a4c99a4c0ff5458a2b3d2639a8d0f, type: 3}
     - {fileID: 8300000, guid: 19f7a2d16fbfc8f47997066e2dceaa5a, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -33,7 +33,7 @@ MonoBehaviour:
   - id: Burnout
     clips:
     - {fileID: 8300000, guid: 7efb407955b4097419360f7f3e1682af, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -46,7 +46,7 @@ MonoBehaviour:
   - id: Cine_WinKaito
     clips:
     - {fileID: 8300000, guid: 314f98919ad0a7b449761d86941a58ea, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -59,7 +59,7 @@ MonoBehaviour:
   - id: Cine_WinRen
     clips:
     - {fileID: 8300000, guid: 37dd3666d57dfa848b96b01e6c979a3c, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -73,7 +73,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 39d189465cbd4c240aedef5d6d49eb7b, type: 3}
     - {fileID: 8300000, guid: e7db36dfe969c8149b3a973a7873299f, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -87,7 +87,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 2341133321a79d24a80c91e9d6b6a5f5, type: 3}
     - {fileID: 8300000, guid: d0840c60c1ee1c8409e6691bbd24137f, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -101,7 +101,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: ad047f7a58dd4724cbdcae26b8420dd1, type: 3}
     - {fileID: 8300000, guid: 67486e19b99848540ae9510acba3bfd1, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -115,7 +115,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: a35579d9d552153498110e60b514f7bb, type: 3}
     - {fileID: 8300000, guid: 9b021e8c4c4695b4ca266f2071bcaeb1, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -129,7 +129,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 9f49d7b0be3f1a8419c1c5e9d629ee69, type: 3}
     - {fileID: 8300000, guid: c275716910009964e86ed6b888c9dc9e, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -144,7 +144,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 27412b0884d22214795138d6e5742bb4, type: 3}
     - {fileID: 8300000, guid: 52328e3efe38b4a43a9be7b5fb1a8039, type: 3}
     - {fileID: 8300000, guid: 11908ee514621f341b9d239d4983ee19, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -158,7 +158,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 8ed56a324b0fa9c4f8c50290bc7d4f5d, type: 3}
     - {fileID: 8300000, guid: 2206bb03514b7724381908b7d371ad6d, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -173,7 +173,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 4c86ae015c5b2fa44bdfa56418c8503e, type: 3}
     - {fileID: 8300000, guid: 7f346ae64d9395d47b246a97f66dc20d, type: 3}
     - {fileID: 8300000, guid: 86345f9ce1a1d3441a24d894db83a0ca, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -188,7 +188,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 7e9a2f8c571a39840b3821d50753ae2c, type: 3}
     - {fileID: 8300000, guid: a60216f08211c2b4f9f67235ef85ab7b, type: 3}
     - {fileID: 8300000, guid: d47c48c11d45c644da18d84072605877, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -204,7 +204,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: d420cf13848bec644a3757b9228f5d11, type: 3}
     - {fileID: 8300000, guid: 87ae69b21c6a95f4d8bfbff04e949fc4, type: 3}
     - {fileID: 8300000, guid: 969baf48d75778d478a7cd09421af677, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -220,7 +220,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: b2318a7ee8f7c2641a95654ae2394900, type: 3}
     - {fileID: 8300000, guid: c1d97379b7affd348ae565c565ec418c, type: 3}
     - {fileID: 8300000, guid: 834501324af7e364eb1e7899dcde7a90, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -236,7 +236,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 45d1af71cad347b4ea8c8e50a96857b2, type: 3}
     - {fileID: 8300000, guid: 604b1286434db3343b353b9b3ee70880, type: 3}
     - {fileID: 8300000, guid: 6bf9cc59ad28b8c438544f672028e5d0, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -251,7 +251,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 46626fd337c4cf44f8b7f223ea0f248e, type: 3}
     - {fileID: 8300000, guid: 19f15c14316987c4295f4926cf05076e, type: 3}
     - {fileID: 8300000, guid: d6327dad789034540b1e4aabd8c1ae31, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -264,7 +264,7 @@ MonoBehaviour:
   - id: KO_Burst
     clips:
     - {fileID: 8300000, guid: ac76d7d176bb0e24f9e73b53f9fcc45a, type: 3}
-    volume: 0.8
+    volume: 0.4
     pitch: 1
     spread: 0
     voices: 3
@@ -279,7 +279,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 5e0bef08c37dad849a79821f7f22dfa0, type: 3}
     - {fileID: 8300000, guid: 4d9dcc632276899469e64ab1d1c305d4, type: 3}
     - {fileID: 8300000, guid: a808a6b4688ad4f43a9f8765d8c8f154, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -294,7 +294,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 2cb041f7da3fe8f4184c3846cd61d467, type: 3}
     - {fileID: 8300000, guid: 9bed4d2288a5ac442adabda941b2658f, type: 3}
     - {fileID: 8300000, guid: dd5c1c25a92e906469da367002d5222f, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -308,7 +308,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 3453a551dc7dc0d468527df9ab7b5312, type: 3}
     - {fileID: 8300000, guid: e84a34bfbe24ce340b819f452ce9759e, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -322,7 +322,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 446a2913870cfc14b83c9ec99ccc30c8, type: 3}
     - {fileID: 8300000, guid: 1b5aea64897be974c87a4bf8c178853f, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -336,7 +336,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 983745a894e71b44e82952098d2141b7, type: 3}
     - {fileID: 8300000, guid: f8b85f71daa83774f859fa0bdad13b10, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -352,7 +352,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 511f5211608937f4cb5bf2b2d8053e79, type: 3}
     - {fileID: 8300000, guid: dba1f06e3ea449f469ab2393948b9f66, type: 3}
     - {fileID: 8300000, guid: 050901445bee8e145b64af897dba7d7d, type: 3}
-    volume: 0.8
+    volume: 0.48
     pitch: 1
     spread: 0.03
     voices: 3
@@ -365,7 +365,7 @@ MonoBehaviour:
   - id: Kaito_KiOrb
     clips:
     - {fileID: 8300000, guid: d10d39d52922adf40a21e8e233a51ea2, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -380,7 +380,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 7b0814cc31705374dad20d26732508cf, type: 3}
     - {fileID: 8300000, guid: 53d06f5dd8ce74845bd28037b44bdc82, type: 3}
     - {fileID: 8300000, guid: 8d02c5af261e2564b8f5340cb78c2914, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -394,7 +394,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 1cb3e08b484a28d45bd9634760e324a4, type: 3}
     - {fileID: 8300000, guid: 57dece1579f231042bc6f62cfc7e01e8, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -409,7 +409,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 33776918b70b0eb44a667a3198008649, type: 3}
     - {fileID: 8300000, guid: ca865b7042057da4b9a9022dbe448d6c, type: 3}
     - {fileID: 8300000, guid: 5bd7ad0f73877e34bb078922fac5ea00, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -422,7 +422,7 @@ MonoBehaviour:
   - id: Kaito_StormFocus
     clips:
     - {fileID: 8300000, guid: c38f0887190d6c9409b8ead8667be264, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -435,7 +435,7 @@ MonoBehaviour:
   - id: Kaito_SuperAura
     clips:
     - {fileID: 8300000, guid: cd15900ab5b005a4ea9b71746327abf6, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -448,7 +448,7 @@ MonoBehaviour:
   - id: Kaito_SuperHit
     clips:
     - {fileID: 8300000, guid: 0bc80ec002eb4874287c02485e85c38d, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -461,7 +461,7 @@ MonoBehaviour:
   - id: Ren_Burn
     clips:
     - {fileID: 8300000, guid: 19a4db49f8386004985a83a6c6b1ef23, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -476,7 +476,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 9d187ce86a9967b44a8e6e31568903c8, type: 3}
     - {fileID: 8300000, guid: d099a0ed27267ac419b3c342ef06bbe6, type: 3}
     - {fileID: 8300000, guid: 3bf539e8bb7d2c44ab596100068b8357, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -491,7 +491,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: b95c4bdeebfd14f4bad2cb849e2a2eb4, type: 3}
     - {fileID: 8300000, guid: 4171a9ca2fd10ef4aa1d25aaa4e57c18, type: 3}
     - {fileID: 8300000, guid: 89969e3874ce02144b0c937936af5b90, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -506,7 +506,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: c20d567063dae1146862395f2bc5e187, type: 3}
     - {fileID: 8300000, guid: 6d4bfe39e11999b42b795777567ec011, type: 3}
     - {fileID: 8300000, guid: c72c0154819087141807240161eae206, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -520,7 +520,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 602e3a33d9f0fd04082ffaf760b9ce3e, type: 3}
     - {fileID: 8300000, guid: 71541007fa2edeb42a401a679a02bd22, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -534,7 +534,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: a81a17939b6e7844cac6976fe2810c5f, type: 3}
     - {fileID: 8300000, guid: b80071103a0a7a241b9aff3a43cb0aa9, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -550,7 +550,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 43f4cd951afc606408cce9b0e44b9444, type: 3}
     - {fileID: 8300000, guid: 9435cd506ed045e48a661cf7900dcc11, type: 3}
     - {fileID: 8300000, guid: 7c024491149b4e144b06d333840053c8, type: 3}
-    volume: 0.8
+    volume: 0.48
     pitch: 1
     spread: 0.03
     voices: 3
@@ -564,7 +564,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: d2f10f9737761574ab3d2f6858850127, type: 3}
     - {fileID: 8300000, guid: d48398a7af518ba428803809aa7d30be, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -577,7 +577,7 @@ MonoBehaviour:
   - id: Ren_FlameOrb
     clips:
     - {fileID: 8300000, guid: b067d8bd45866284c8cb03ef219db1de, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -592,7 +592,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 7466646099003c547bf36e1889b3d205, type: 3}
     - {fileID: 8300000, guid: 70c590f0d221d12429e1a7b43d96b227, type: 3}
     - {fileID: 8300000, guid: 99ed1b662243bb649ba6a58d1ecd0b98, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -605,7 +605,7 @@ MonoBehaviour:
   - id: Ren_GroundFire
     clips:
     - {fileID: 8300000, guid: 52258e2afe2355a4f8e63a6380a180d1, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -619,7 +619,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: a8fd6a301b46b1a46b42b096ad292709, type: 3}
     - {fileID: 8300000, guid: 3a6d722824432a24e89eabf9ccf9bcfc, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -632,7 +632,7 @@ MonoBehaviour:
   - id: Ren_SuperAura
     clips:
     - {fileID: 8300000, guid: 78ac0d2fa9fbb1c449a00210cd5d272b, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -645,7 +645,7 @@ MonoBehaviour:
   - id: Ren_SuperHit
     clips:
     - {fileID: 8300000, guid: 280c3b6ae64773648b4a6e0824413dd3, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -659,7 +659,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 012a0272173c1c94bbdb583f70236c43, type: 3}
     - {fileID: 8300000, guid: 84c51468e88e34b419a922ee8eb9b809, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -673,7 +673,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: d048911250e75a8458d04e857c953603, type: 3}
     - {fileID: 8300000, guid: deaee3bb16af2df4d97333fe1bd966c2, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -688,7 +688,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: fb34d29441e4cc84890fb19bca980f5c, type: 3}
     - {fileID: 8300000, guid: 89ee9c688562ccf489c060a1a2015f58, type: 3}
     - {fileID: 8300000, guid: 61128ab5c535f5c4f8953a4f8e58d58e, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -703,7 +703,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 62c367212c57ffb4d99e251cad7fe6ce, type: 3}
     - {fileID: 8300000, guid: 141c8d9ee8590a84bb2ab42c2e19557c, type: 3}
     - {fileID: 8300000, guid: aaaee5fe5da564c458c17b6b5f2277d1, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -719,7 +719,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: f1c44502f4c308b4d88817484046d075, type: 3}
     - {fileID: 8300000, guid: 4fb2ae7ee01978f4f8f2f6fb044ef118, type: 3}
     - {fileID: 8300000, guid: d0a2a59b247390f419f9be51ecf902b0, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -733,7 +733,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 39e698812773c044f8971becce2a744a, type: 3}
     - {fileID: 8300000, guid: 189793baa2ebf3d4dbb5c17a52391c7b, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0.03
     voices: 3
@@ -747,7 +747,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 529f401c83f406e4a9d1430bc09f5538, type: 3}
     - {fileID: 8300000, guid: 9f46d3e2006174444aef67f709666207, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3
@@ -761,7 +761,7 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 5ca2dccff63c6454bb4bb15429034f30, type: 3}
     - {fileID: 8300000, guid: c7018a6f3b9707440bef513267c68fa8, type: 3}
-    volume: 0.8
+    volume: 0.62
     pitch: 1
     spread: 0
     voices: 3

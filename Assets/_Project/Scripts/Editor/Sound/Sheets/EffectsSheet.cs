@@ -8,19 +8,25 @@ namespace ConceptHaus.Fighting.Editor.Sound
 {
     /// <summary>
     /// How the sounds in Audio/Effects are played. The clips are already level with each other (ArtSource/Audio/Effects/levels.csv), the
-    /// loudest being the K.O., the last hit of a super and the Drive Impact, so one volume moves all of them.
+    /// loudest being the K.O., the last hit of a super and the Drive Impact, so one volume moves nearly all of them.
     /// </summary>
     public static class EffectsSheet
     {
-        const float Level = 0.8f, Often = 0.03f;
+        /// <summary>
+        /// The master stays under full scale with the sounds of the moves on top. What always comes together with other loud ones is
+        /// quieter: the hits of the super ball, five within 12 frames, and the K.O., which peaks on the same frame as its blow and its call.
+        /// </summary>
+        const float Level = 0.62f, Together = 0.48f, Ko = 0.4f, Often = 0.03f;
         const int AtOnce = 3;
+
+        static float LevelOf(string id) => id == VfxIds.KoBurst ? Ko : id is VfxIds.KaitoKiHit or VfxIds.RenFlameHit ? Together : Level;
 
         /// <summary>Plays as long as its effect does.</summary>
         static SoundRow Loop(string id) => new SoundRow(id) { Volume = Level, Spread = 0f, Voices = AtOnce, Loop = true };
         /// <summary>Heard many times in a match, so each time a little different.</summary>
-        static SoundRow Blow(string id) => new SoundRow(id) { Volume = Level, Spread = Often, Voices = AtOnce };
+        static SoundRow Blow(string id) => new SoundRow(id) { Volume = LevelOf(id), Spread = Often, Voices = AtOnce };
         /// <summary>A big moment, always the same.</summary>
-        static SoundRow Moment(string id) => new SoundRow(id) { Volume = Level, Spread = 0f, Voices = AtOnce };
+        static SoundRow Moment(string id) => new SoundRow(id) { Volume = LevelOf(id), Spread = 0f, Voices = AtOnce };
         /// <summary>The painted words belong to the screen and not to the fight: slow motion leaves them alone.</summary>
         static SoundRow Word(string id, float spread) => new SoundRow(id) { Volume = Level, Spread = spread, Voices = AtOnce, Slows = false };
 
