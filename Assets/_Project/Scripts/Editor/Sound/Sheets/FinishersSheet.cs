@@ -7,7 +7,7 @@ namespace ConceptHaus.Fighting.Editor.Sound
         /// The clips are made for the frames of the films, so they keep their pitch and length. How loud each one is stands with its cue
         /// (FinisherFilm.Sounds); this one volume moves all of them.
         /// </summary>
-        const float All = 0.56f;
+        const float All = 0.72f;
 
         static SoundRow Row(string id, float spread = 0f, bool loop = false) => new SoundRow(id) { Volume = All, Spread = spread, Slows = false, Loop = loop };
 
