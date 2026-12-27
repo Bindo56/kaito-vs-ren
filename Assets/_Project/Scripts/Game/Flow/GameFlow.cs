@@ -398,6 +398,7 @@ namespace ConceptHaus.Fighting.Game
         void Rematch()
         {
             runner.ResetMatch();
+            runner.Sound.InMatch = true; // the results screen brought the tune of the menus
             StartFight();
         }
 

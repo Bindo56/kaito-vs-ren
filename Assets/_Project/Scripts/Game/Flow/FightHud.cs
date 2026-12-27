@@ -257,11 +257,11 @@ namespace ConceptHaus.Fighting.Game
             var c = runner.Rules.Config;
             bool training = runner.Setup.Mode == GameMode.Training;
 
-            // Hidden for the intro close-ups (bar the name banner), fading in for ROUND 1.
-            float target = runner.InIntro || runner.Film != null ? 0f : 1f;
-            if (runner.Film != null) _group.alpha = 0f; // a cut
+            // Gone from the first picture of an entrance (bar the name banner) or a finisher, fading in for ROUND 1.
+            bool away = runner.InIntro || runner.Film != null;
+            if (away) _group.alpha = 0f;
             UpdateFinish(s, c);
-            _group.alpha = Mathf.MoveTowards(_group.alpha, target, Time.unscaledDeltaTime * 3f);
+            if (!away) _group.alpha = Mathf.MoveTowards(_group.alpha, 1f, Time.unscaledDeltaTime * 3f);
             UpdateIntro();
 
             bool fighting = s.Round.Phase == RoundPhase.Fight;
