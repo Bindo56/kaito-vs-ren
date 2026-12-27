@@ -141,6 +141,34 @@ namespace ConceptHaus.Fighting.View
             return go;
         }
 
+        /// <summary>
+        /// A small piece in the inked look, to be drawn out of sight before the first finisher: the first picture ever drawn with the
+        /// shader has none of the values of its material yet, and showed both fighters in flat blue.
+        /// </summary>
+        public static GameObject Swatch(Material ink, Vector3 at)
+        {
+            if (ink == null) return null;
+            var mesh = new Mesh
+            {
+                name = "Swatch",
+                vertices = new[] { Vector3.zero, Vector3.up, Vector3.right },
+                normals = new[] { Vector3.back, Vector3.back, Vector3.back },
+                uv = new[] { Vector2.zero, Vector2.up, Vector2.right },
+                triangles = new[] { 0, 1, 2 },
+            };
+            var go = Thing("Inked Swatch", mesh, new Material(ink) { name = "Swatch (instance)" });
+            go.transform.position = at;
+            return go;
+        }
+
+        public static void Discard(GameObject swatch)
+        {
+            if (swatch == null) return;
+            Object.Destroy(swatch.GetComponent<MeshFilter>().sharedMesh);
+            Object.Destroy(swatch.GetComponent<MeshRenderer>().sharedMaterial);
+            Object.Destroy(swatch);
+        }
+
         static Body Ink(FighterView view, Material ink)
         {
             var body = new Body { View = view };
