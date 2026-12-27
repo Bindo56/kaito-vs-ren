@@ -11,6 +11,7 @@ Gi, belt, hems, hair, headband, gloves, rig, weights and textures are generated 
 
 | Sounds | Source | Licence |
 |---|---|---|
+| The knee, the breath and the three finishers (`Assets/_Project/Audio/Finishers`) | Original: synthesised by `ArtSource/Audio/finisher_sounds.py`, without any recordings | Own work |
 | Menu, calls of the match, music, street (`Assets/_Project/Audio/Menu`, `Music`, `Street`) | Original: synthesised by the code in `ArtSource/Audio/SoundMaker`, without any recordings | Own work |
 | Match entrances (`Assets/_Project/Audio/Intros`): drums, breath, whooshes, fire, water drops, rumble and the mix | Original: made by `ArtSource/Audio/intro_sounds.py` | Own work |
 | Match entrances: the recordings below | See the next table; the files are in `ArtSource/Audio/Sources` | CC0 1.0 or Unlicense (public domain) |
@@ -77,3 +78,18 @@ All free for commercial use, no credit needed.
 | splash_11.ogg | 40-cc0-water-splash-slime-sfx/splash_11.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
 | water_loop_03.ogg | 100-cc0-sfx-2/sfx100v2_loop_water_03.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
 | wood_crack.ogg | impact_wood_medium_002.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+
+
+### Sounds of the moves
+
+`Assets/_Project/Audio/Moves` is built by `ArtSource/Audio/build_moves.py` from synthesis and the recordings below. All of them are CC0 1.0. No credit is required.
+
+| Used for | Pack | Author | Source |
+|---|---|---|---|
+| Impacts, soft hits, footsteps | Impact Sounds | Kenney | https://kenney.nl/assets/impact-sounds |
+| Cloth, leather | RPG Audio | Kenney | https://kenney.nl/assets/rpg-audio |
+| Swings | Micro Pack: Organic Wooshes | Ben Burnes (bb) | via lavenderdotpet/CC0-Public-Domain-Sounds |
+| Skin slaps, crunch | Micro Pack: Melon | Ben Burnes and CaptSubtle | via lavenderdotpet/CC0-Public-Domain-Sounds |
+| Cracks, body falls | 75 CC0 breaking / falling / hit SFX | rubberduck | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx |
+| Kaito's voice | Warfork CC0 assets, male player | Team Forbidden | https://github.com/TeamForbiddenLLC/warfork-qfusion |
+| Ren's voice | 80 CC0 creature SFX #2, human | rubberduck | https://opengameart.org/content/80-cc0-creture-sfx-2 |

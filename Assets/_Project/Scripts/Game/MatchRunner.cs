@@ -768,7 +768,8 @@ namespace ConceptHaus.Fighting.Game
             ref readonly var s = ref State;
             if (InIntro) FightClock.Reset(); else FightClock.Follow(s);
             UpdateWinPose(s);
-            if (ShowFilm(s)) return;
+            if (ShowFilm(s)) { _kneel.Hush(); return; }
+            if (!InIntro && p1View != null && p2View != null) _kneel.Picture(s, p1View.transform.position, p2View.transform.position);
             bool pair = !InIntro && p1View != null && p2View != null;
             bool slow = pair && s.Slow.Active;
             int frame = slow ? (s.Frame - s.Slow.Since) * 1000 + s.Slow.Frames : -1;
@@ -799,6 +800,7 @@ namespace ConceptHaus.Fighting.Game
         }
 
         readonly FinisherStage _finisher = new FinisherStage();
+        readonly View.Sound.KneelSound _kneel = new View.Sound.KneelSound();
 
         /// <summary>The picture of a finisher in place of the fight. False when none plays.</summary>
         bool ShowFilm(in GameState s)
