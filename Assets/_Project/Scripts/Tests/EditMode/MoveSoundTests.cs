@@ -288,6 +288,50 @@ namespace ConceptHaus.Fighting.Tests
             Assert.LessOrEqual(s.Ids.Count(n => n == "FallFloor" || n == "SlamFloor"), 1, "one fall before the knee at most");
         }
 
+        /// <summary>A whole K.O. with its hit pause and slow motion, won from either side, with the command entered or not: one start of each sound.</summary>
+        [Test]
+        public void Knockout_EverySoundOfTheKneeStartsOnce([Values("Kaito", "Ren")] string winner, [Values(false, true)] bool second, [Values(false, true)] bool finisher)
+        {
+            string loser = winner == "Kaito" ? "Ren" : "Kaito";
+            var s = new Stage(second ? loser : winner, second ? winner : loser, 75);
+            if (second) { s.State.Round.P2Wins = 1; s.State.P1.Health = 1; } else { s.State.Round.P1Wins = 1; s.State.P2.Health = 1; }
+            var def = Finishers.All.First(d => d.Character == winner);
+            int knee = 0, fall = 0, entered = 0, waited = 0;
+            for (int i = 0; i < 1100; i++)
+            {
+                var pad = i == 5 ? new InputFrame(InputBits.HP) : default;
+                if (finisher && s.State.Round.Phase == RoundPhase.Finish) pad = Finishers.Entry(def, entered++, (second ? s.State.P2 : s.State.P1).Facing);
+                int was = (second ? s.State.P1 : s.State.P2).ActionFrame;
+                s.Tick(second ? default : pad, second ? pad : default);
+                var beaten = second ? s.State.P1 : s.State.P2;
+                if (beaten.ActionId == ActionId.Dazed)
+                {
+                    if (knee == 0) knee = s.State.Frame;
+                    else if (beaten.ActionFrame == was) waited++;
+                }
+                if (fall == 0 && beaten.ActionId == ActionId.KO && beaten.HitZone == HitZone.Slumped) fall = s.State.Frame;
+            }
+            Assert.Greater(knee, 0, "went down on the knee");
+            Assert.Greater(waited, 5, "the slow motion of the blow reaches into the kneeling, or this shows nothing");
+            Assert.AreEqual(finisher ? def.Id : FinisherId.None, s.State.Round.Finisher);
+            float side = second ? -1f : 1f;
+            Assert.AreEqual(1, s.Kneel.Count(n => n.Id == "KneeGive"));
+            Assert.AreEqual(1, s.Kneel.Count(n => n.Id == "KneeDrop"));
+            Assert.AreEqual(finisher ? 0 : 1, s.Kneel.Count(n => n.Id == "BodyFall"));
+            Assert.IsTrue(s.Kneel.All(n => n.X == (n.Id == "BreathCalm" ? -side : side)), "each at the one it belongs to");
+            // a breath each time the chest goes round, the first after the fall comes a whole breath later
+            Apart("BreathHard", KneelSound.BreathFrames - 1);
+            Apart("BreathCalm", (int)(KneelSound.BreathFrames / View.FighterAnimator.WinnerPace) - 12);
+            if (!finisher) Assert.AreEqual(3, s.Kneel.Count(n => n.Id == "BreathHard" && n.Tick >= fall));
+
+            void Apart(string id, int frames)
+            {
+                var ticks = s.Kneel.Where(n => n.Id == id).Select(n => n.Tick).ToArray();
+                Assert.Greater(ticks.Length, 0, id);
+                for (int i = 1; i < ticks.Length; i++) Assert.GreaterOrEqual(ticks[i] - ticks[i - 1], frames, id + " " + string.Join(" ", ticks));
+            }
+        }
+
         /// <summary>A round that does not decide the match has no knee: the fall is told by the moves alone.</summary>
         [Test]
         public void Knockout_OfAnOrdinaryRoundIsLeftToTheMoves([Values("5HP", "2HK")] string id)
