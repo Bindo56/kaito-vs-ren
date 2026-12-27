@@ -42,6 +42,9 @@ namespace ConceptHaus.Fighting.Tests
             readonly SimEvents _events = new SimEvents();
             readonly HashSet<long> _heard = new HashSet<long>();
             readonly FighterState[] _before = new FighterState[2];
+            readonly KneelSound _kneel;
+            /// <summary>What <see cref="KneelSound"/> plays in the same fight, as MatchRunner has it, with the side it comes from.</summary>
+            public readonly List<(int Tick, string Id, float X)> Kneel = new List<(int, string, float)>();
 
             public Stage(string p1, string p2, int cm = 100)
             {
@@ -50,6 +53,7 @@ namespace ConceptHaus.Fighting.Tests
                 State.P1.X = -Units.Cm(cm) / 2; State.P2.X = Units.Cm(cm) / 2;
                 State.P1.Super = State.P2.Super = Data.Rules.Config.SuperBar * Data.Rules.Config.SuperBars;
                 _sounds = new MoveSounds(Out, () => Data);
+                _kneel = new KneelSound(new SoundMemory().First, (id, volume, at) => { Kneel.Add((State.Frame, id, at.x)); return default; });
             }
 
             public void Tick(InputFrame a, InputFrame b)
@@ -63,6 +67,8 @@ namespace ConceptHaus.Fighting.Tests
             void Show()
             {
                 Out.Tick = State.Frame;
+                if (State.Round.Finisher != FinisherId.None) return; // the film has the picture and the sound to itself
+                _kneel.Picture(State, Vector3.left, Vector3.right);
                 for (int i = 0; i < _events.Count; i++)
                 {
                     var e = _events[i];
@@ -251,6 +257,44 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(1, s.Ids.Count(n => n == blow), "the blow is still heard");
             Assert.AreEqual(1, s.Ids.Count(n => n == "RenKo"), "and the voice");
             CollectionAssert.IsEmpty(s.Out.Notes.Where(n => n.Tick >= knee && !(n.Id == "Land" && n.Tick == winnerLands)).Select(n => n.ToString()));
+        }
+
+        /// <summary>Both listen to the same end of a match: whatever the beaten one does is told by one of them, and once.</summary>
+        [Test]
+        public void Knockout_NothingIsToldByTheMovesAndTheFinishersAtOnce([Values("5HP", "2HK", "623HP", "Throw")] string id, [Values(0, 4)] int back)
+        {
+            var s = Perform("Kaito", id, 75, Stand, out _, 60, st => { st.State.Round.P1Wins = 1; st.State.P2.Health = 1; });
+            int knee = 0, face = 0;
+            var states = new List<GameState>();
+            for (int i = 0; i < 1100; i++)
+            {
+                states.Add(s.State);
+                s.Tick(default, default);
+                if (knee == 0 && s.State.P2.ActionId == ActionId.Dazed) knee = s.State.Frame;
+                if (face == 0 && s.State.P2.ActionId == ActionId.KO && s.State.P2.HitZone == HitZone.Slumped) face = s.State.Frame;
+                if (back == 0 || i % 11 != 10) continue;
+                s.State = states[i - back + 1];
+                for (int n = 0; n < back; n++) s.Tick(default, default);
+            }
+            Assert.Greater(knee, 0, "went down on the knee");
+            Assert.Greater(face, knee, "and fell on the face");
+
+            foreach (string once in new[] { "KneeGive", "KneeDrop", "BodyFall" }) Assert.AreEqual(1, s.Kneel.Count(n => n.Id == once), once);
+            Assert.IsTrue(s.Kneel.Any(n => n.Id == "BreathHard"), "he fights for air");
+            CollectionAssert.IsEmpty(s.Kneel.Where(n => n.X > 0f && n.Tick < knee), "the finishers wait for the knee");
+            var fromTheMoves = new[] { "Knees", "Knee", "FallFloor", "SlamFloor", "Cloth", "Step", "RenKo", "RenHurtLight", "RenHurtHeavy" };
+            CollectionAssert.IsEmpty(s.Out.Notes.Where(n => n.Tick >= knee && fromTheMoves.Contains(n.Id)).Select(n => n.ToString()), "the moves are done with him");
+            Assert.AreEqual(1, s.Ids.Count(n => n == "RenKo"));
+            Assert.LessOrEqual(s.Ids.Count(n => n == "FallFloor" || n == "SlamFloor"), 1, "one fall before the knee at most");
+        }
+
+        /// <summary>A round that does not decide the match has no knee: the fall is told by the moves alone.</summary>
+        [Test]
+        public void Knockout_OfAnOrdinaryRoundIsLeftToTheMoves([Values("5HP", "2HK")] string id)
+        {
+            var s = Perform("Kaito", id, 75, Stand, out _, 200, st => st.State.P2.Health = 1);
+            Assert.AreEqual(1, s.Ids.Count(n => n == "FallFloor"));
+            CollectionAssert.IsEmpty(s.Kneel.Where(n => n.Id != "BreathCalm").Select(n => n.Id));
         }
 
         static int FinishWindow(Stage s) => s.Data.Rules.Config.FinishWindowFrames;
