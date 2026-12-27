@@ -419,6 +419,7 @@ namespace ConceptHaus.Fighting.View
         /// <summary>Milliseconds of one picture that go into making effects ahead of time.</summary>
         const double WarmBudget = 2.5;
         int _warmPictures;
+        GameObject _inked;
         System.Collections.Generic.Queue<(string id, bool draw)> _toWarm;
         readonly System.Collections.Generic.List<(VfxEffect fx, int drawn)> _warming = new System.Collections.Generic.List<(VfxEffect, int)>();
         readonly System.Diagnostics.Stopwatch _warmClock = new System.Diagnostics.Stopwatch();
@@ -431,6 +432,8 @@ namespace ConceptHaus.Fighting.View
         void WarmUp()
         {
             if (_warmPictures <= WarmPictures) _warmPictures++;
+            if (_warmPictures == 1) _inked = FinisherStage.Swatch(vfx.Library.FinisherBody, new Vector3(fightCamera != null ? fightCamera.transform.position.x : 0f, WarmHeight, WarmDepth));
+            else if (_warmPictures > WarmPictures && _inked != null) { FinisherStage.Discard(_inked); _inked = null; }
             if (_toWarm == null)
             {
                 _toWarm = new System.Collections.Generic.Queue<(string, bool)>();
