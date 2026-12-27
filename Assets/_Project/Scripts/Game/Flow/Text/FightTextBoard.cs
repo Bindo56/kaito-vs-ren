@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using ConceptHaus.Fighting.Sim;
 using ConceptHaus.Fighting.View;
+using ConceptHaus.Fighting.View.Sound;
 using ConceptHaus.Fighting.View.Vfx;
 using UnityEngine;
 
@@ -249,6 +250,18 @@ namespace ConceptHaus.Fighting.Game
             return lines.ToArray();
         }
 
+        // ------------------------------------------------------------------ sound
+
+        /// <summary>Every word is heard once, as it slams in; one that is put right afterwards is not. Tests listen in here.</summary>
+        internal System.Action<string, Vector3> Heard = (id, at) => GameSound.PlayAt(SoundArea.Effects, id, at);
+
+        /// <summary>From where the middle of the word stands in the picture.</summary>
+        void Say(string id, PaintWord w)
+        {
+            float wide = Mathf.Min(w.Size.x * w.Height / _cam.aspect, w.MaxWidth);
+            Heard(id, _cam.ViewportToWorldPoint(new Vector3(w.Place.x - w.Pivot * wide * 0.5f, w.Place.y, 5f)));
+        }
+
         // ------------------------------------------------------------------ calls
 
         /// <summary>The word for a new call if nothing stronger stands there; the old one breaks up.</summary>
@@ -328,8 +341,8 @@ namespace ConceptHaus.Fighting.Game
             float size = FightTextOptions.MoveNameSize(_style);
             switch (a.Kind)
             {
-                case ActionReader.Call.DriveRush: Small(player, "DRIVE RUSH"); break;
-                case ActionReader.Call.DriveImpact: Small(player, "DRIVE IMPACT", a.Reversal); break;
+                case ActionReader.Call.DriveRush: Small(player, "DRIVE RUSH", sound: EffectSounds.Move); break;
+                case ActionReader.Call.DriveImpact: Small(player, "DRIVE IMPACT", a.Reversal, EffectSounds.Move); break;
                 case ActionReader.Call.ThrowEscape: Small(player, "THROW ESCAPE"); break;
                 case ActionReader.Call.Special when !FightTextOptions.MoveNames(_style):
                     if (a.Reversal) Small(player, "REVERSAL");
@@ -343,6 +356,7 @@ namespace ConceptHaus.Fighting.Game
                     bool left = NameOnLeft(player, _data.Character(player).Moves[a.Move].Id);
                     w.Line(side.Name[a.Move]).Build(side.Colors, left ? -1f : 1f);
                     AtSide(w, left, SpecialHeight * size, SpecialFrames);
+                    Say(EffectSounds.Move, w);
                     break;
                 }
                 case ActionReader.Call.Super when FightTextOptions.MoveNames(_style):
@@ -361,12 +375,13 @@ namespace ConceptHaus.Fighting.Game
                     w.Tilt = 5f;
                     w.Life = SuperFrames;
                     w.Show();
+                    Say(EffectSounds.Super, w);
                     break;
                 }
             }
         }
 
-        void Small(int player, string text, bool reversal = false)
+        void Small(int player, string text, bool reversal = false, string sound = null)
         {
             var w = Take(CallOrder.Rank.Small, player + 1);
             if (w == null) return;
@@ -374,6 +389,7 @@ namespace ConceptHaus.Fighting.Game
             if (reversal) w.Line("REVERSAL", 0.6f);
             w.Line(text).Build(_sides[player].Colors, OnLeft(player) ? -1f : 1f);
             AtSide(w, OnLeft(player), SmallHeight, SmallFrames);
+            if (sound != null) Say(sound, w);
         }
 
         void Counter(int player, bool punish)
@@ -388,6 +404,7 @@ namespace ConceptHaus.Fighting.Game
             if (punish) w.Line("PUNISH", 1f).Line("COUNTER", 0.62f); else w.Line("COUNTER");
             w.Build(c, OnLeft(player) ? -1f : 1f);
             AtSide(w, OnLeft(player), punish ? PunishHeight : CounterHeight, CounterFrames);
+            Say(punish ? EffectSounds.Punish : EffectSounds.Counter, w);
         }
 
         /// <summary>
@@ -517,7 +534,9 @@ namespace ConceptHaus.Fighting.Game
             word.Tilt = 6f * side.NumberWay[side.Number];
             word.Life = NumberFrames;
             word.Impact = 0.7f;
-            if (isNew) word.Show();
+            if (!isNew) return;
+            word.Show();
+            Heard(EffectSounds.Number, side.NumberAt[side.Number]);
         }
 
         /// <summary>Metres behind the middle of the body where nothing of a painted hit stands, and the least when the picture ends there.</summary>
@@ -577,6 +596,7 @@ namespace ConceptHaus.Fighting.Game
             }
             // every new hit knocks the counter again
             if (!side.Hits.Holding || side.NewHit) { side.Hits.Impact = 0.5f; side.Hits.Show(); }
+            if (side.NewHit) Say(EffectSounds.Hits, side.Hits);
             side.NewHit = false;
             if (!side.Total.Holding) { side.Total.Impact = 0f; side.Total.Show(); }
         }

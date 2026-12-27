@@ -12,6 +12,8 @@ Gi, belt, hems, hair, headband, gloves, rig, weights and textures are generated 
 | Sounds | Source | Licence |
 |---|---|---|
 | Slot machine, calls of the match, fight music, street (`Assets/_Project/Audio/Menu`, `Music`, `Street`) | Original: synthesised by the code in `ArtSource/Audio/SoundMaker`, without any recordings | Own work |
+| Effects and words of the fight (`Assets/_Project/Audio/Effects`) | Original sounds made for this project by the code in `ArtSource/Audio/Effects`, no samples | Own work |
+| The knee, the breath and the three finishers (`Assets/_Project/Audio/Finishers`) | Original: synthesised by `ArtSource/Audio/finisher_sounds.py`, without any recordings | Own work |
 | Match entrances (`Assets/_Project/Audio/Intros`): drums, breath, whooshes, fire, water drops, rumble and the mix | Original: made by `ArtSource/Audio/intro_sounds.py` | Own work |
 | Match entrances: the recordings below | See the next table; the files are in `ArtSource/Audio/Sources` | CC0 1.0 or Unlicense (public domain) |
 
@@ -26,6 +28,20 @@ Taken from the pages on 28 December 2026 and made ready by `ArtSource/Audio/menu
 | MenuMusic/japanese_lofi_hiphop.mp3 | Japanese Lofi HipHop Track | pickentcode | https://opengameart.org/content/japanese-lofi-hiphop-track | CC0 1.0 |
 | Buttons/*.ogg | Interface Sounds 1.0: drop, switch, minimize, pluck | Kenney, https://kenney.nl | https://opengameart.org/content/interface-sounds | CC0 1.0 |
 | Buttons/click3.wav | 51 UI sound effects | Kenney, https://kenney.nl | https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks | CC0 1.0 |
+
+### Sounds of the moves
+
+`Assets/_Project/Audio/Moves` is built by `ArtSource/Audio/build_moves.py` from synthesis and the recordings below. All of them are CC0 1.0. No credit is required.
+
+| Used for | Pack | Author | Source |
+|---|---|---|---|
+| Impacts, soft hits, footsteps | Impact Sounds | Kenney | https://kenney.nl/assets/impact-sounds |
+| Cloth, leather | RPG Audio | Kenney | https://kenney.nl/assets/rpg-audio |
+| Swings | Micro Pack: Organic Wooshes | Ben Burnes (bb) | via lavenderdotpet/CC0-Public-Domain-Sounds |
+| Skin slaps, crunch | Micro Pack: Melon | Ben Burnes and CaptSubtle | via lavenderdotpet/CC0-Public-Domain-Sounds |
+| Cracks, body falls | 75 CC0 breaking / falling / hit SFX | rubberduck | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx |
+| Kaito's voice | Warfork CC0 assets, male player | Team Forbidden | https://github.com/TeamForbiddenLLC/warfork-qfusion |
+| Ren's voice | 80 CC0 creature SFX #2, human | rubberduck | https://opengameart.org/content/80-cc0-creture-sfx-2 |
 
 ### Music of the match entrances
 

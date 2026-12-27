@@ -13,4 +13,660 @@ MonoBehaviour:
   m_Name: Moves
   m_EditorClassIdentifier: 
   area: 3
-  entries: []
+  entries:
+  - id: BlockHeavy
+    clips:
+    - {fileID: 8300000, guid: 3764797a1cea4d340999fab6e385ece5, type: 3}
+    - {fileID: 8300000, guid: ca76e89fb5d239342aa28d4fccfd3ba2, type: 3}
+    - {fileID: 8300000, guid: c37383e7812d78c47baed2bd410104ca, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: BlockLight
+    clips:
+    - {fileID: 8300000, guid: 040f128a7ce18bc43bb41a32f8833aca, type: 3}
+    - {fileID: 8300000, guid: 05f514ee0f0dc084897048995c1191fe, type: 3}
+    - {fileID: 8300000, guid: b9342d8c7d5041f4fa76b6fe845cb2f7, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: BlockMedium
+    clips:
+    - {fileID: 8300000, guid: fea758fb66f14cf46a8dd38067a89952, type: 3}
+    - {fileID: 8300000, guid: 2faeb0f89bc54904280b2b53eca1aef6, type: 3}
+    - {fileID: 8300000, guid: ead9ee4889a0983428696923a5a8008b, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Break
+    clips:
+    - {fileID: 8300000, guid: 178c4c74d3e3d5541a9713acc16a0c80, type: 3}
+    - {fileID: 8300000, guid: 1f934c4ff28f54749bfbc561aad6b4d8, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Cloth
+    clips:
+    - {fileID: 8300000, guid: c4bcf839b206df844814ea18bf347138, type: 3}
+    - {fileID: 8300000, guid: a92370fb2d98c3a43b538d07a17e51ef, type: 3}
+    - {fileID: 8300000, guid: e4aff3456e5de334c87a8df1c3ffde9e, type: 3}
+    - {fileID: 8300000, guid: 3e909d92a7299c14bbc43a3ee4b129a1, type: 3}
+    - {fileID: 8300000, guid: a28815170a9962742b6a33f34ba57004, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Dash
+    clips:
+    - {fileID: 8300000, guid: 5708273ad6bb8ac4fb559eaf85a65ee7, type: 3}
+    - {fileID: 8300000, guid: be34b2b571a6afa46a2f4664c0b12210, type: 3}
+    - {fileID: 8300000, guid: f692fa44ff95a7a41be878e23e424fcf, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: FallFloor
+    clips:
+    - {fileID: 8300000, guid: 59392293d9dfffc419245b3d2c09f1bd, type: 3}
+    - {fileID: 8300000, guid: 0cdfe8f15640f494b96d5e5191a59d84, type: 3}
+    - {fileID: 8300000, guid: 5ddd0c5dcff35ae4aa2ea6fd33e2fc6f, type: 3}
+    - {fileID: 8300000, guid: f995b3b20d7987f4d972026e1423333d, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Grab
+    clips:
+    - {fileID: 8300000, guid: 6e598cf4c5ced8d4aa6981651198f003, type: 3}
+    - {fileID: 8300000, guid: a06ed64cf36c0ff448cee56a166c94d1, type: 3}
+    - {fileID: 8300000, guid: 979b7c2ee7eced54abd38902909ded4f, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: HitFinish
+    clips:
+    - {fileID: 8300000, guid: 0fa2ec43af7952c42a327823c6c81331, type: 3}
+    - {fileID: 8300000, guid: 1eedeb0ff1ab2f6468124fc807de755f, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: HitHeavyBody
+    clips:
+    - {fileID: 8300000, guid: 94f0a896655c3584bbaba78b9f138b05, type: 3}
+    - {fileID: 8300000, guid: a6f7cb42459ea2d4ab096021be4c6561, type: 3}
+    - {fileID: 8300000, guid: 9664beb86743a6e4aa23d0aa914856aa, type: 3}
+    - {fileID: 8300000, guid: d3424bf0821ef3644b7d89077356f5db, type: 3}
+    - {fileID: 8300000, guid: 89737a7ec43e2754d877ffd185dd52bc, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: HitHeavyHead
+    clips:
+    - {fileID: 8300000, guid: cdb449f8bf37bd9478e580436407cec0, type: 3}
+    - {fileID: 8300000, guid: 719b8ec4f1dedd94a91c9d942777d6b0, type: 3}
+    - {fileID: 8300000, guid: f13928cd895225c4badc83b29f90f975, type: 3}
+    - {fileID: 8300000, guid: 3c618a691af256b4aab5182d9ee37cf5, type: 3}
+    - {fileID: 8300000, guid: 73f9910d0f968e141b65669886e3689e, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: HitLight
+    clips:
+    - {fileID: 8300000, guid: 4094351cfe9844042aeb026677b577ea, type: 3}
+    - {fileID: 8300000, guid: 07eb1f95a0d0c7d4ab7edcfd958876ea, type: 3}
+    - {fileID: 8300000, guid: 9d4748090a8e4f646a8c929c7c3a1b7b, type: 3}
+    - {fileID: 8300000, guid: 607632be78e9ef8478662f9232f23ee0, type: 3}
+    - {fileID: 8300000, guid: 744b212803f762143bd141bbcb4b9740, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: HitMediumBody
+    clips:
+    - {fileID: 8300000, guid: 24023bb0e34855f42a59dd06ce2376a8, type: 3}
+    - {fileID: 8300000, guid: fbac8925cf50a984fb10962d0045d901, type: 3}
+    - {fileID: 8300000, guid: 82a003cf39346dc42a7292883b56a934, type: 3}
+    - {fileID: 8300000, guid: 91cf605cebed9e54caa0259f16db9328, type: 3}
+    - {fileID: 8300000, guid: 39e7bfb25c034f6438ab203c7af1e3e4, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: HitMediumHead
+    clips:
+    - {fileID: 8300000, guid: 0062f473f75da1646baaeafbea09eeef, type: 3}
+    - {fileID: 8300000, guid: 69c93523168efa940a55c07c12f706b5, type: 3}
+    - {fileID: 8300000, guid: 7de6a4161cbad3344b333af2e723ee7f, type: 3}
+    - {fileID: 8300000, guid: b9848f596417cd346a91e90d1dd6b751, type: 3}
+    - {fileID: 8300000, guid: d7ac92fb7f5cd8841ad2ab06189ab3fe, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: HitRapid
+    clips:
+    - {fileID: 8300000, guid: 91058ac3189a3ab4d937e3a46a701412, type: 3}
+    - {fileID: 8300000, guid: b2fbdf361c357f44b9fc98bde081cf12, type: 3}
+    - {fileID: 8300000, guid: 4d73b768ac585d04f964ea17c5ff4f8d, type: 3}
+    volume: 1
+    pitch: 1
+    spread: 0.03
+    voices: 4
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: HitSpecial
+    clips:
+    - {fileID: 8300000, guid: 20cc156622515cc4ab5515ca15c773ee, type: 3}
+    - {fileID: 8300000, guid: 391b8983a65105e459edee7a3afb3b61, type: 3}
+    - {fileID: 8300000, guid: d60c29947905bfc4bae0c437d7860f87, type: 3}
+    - {fileID: 8300000, guid: 1df2c660bf8e49447bf545da03cdcd38, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Jump
+    clips:
+    - {fileID: 8300000, guid: 7816a73431d2af0408708517fb749f81, type: 3}
+    - {fileID: 8300000, guid: f0dde9087d00fbd41a0514333f749ee0, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: KaitoEffortHeavy
+    clips:
+    - {fileID: 8300000, guid: a10d247b6364deb4bb846fb7b3753872, type: 3}
+    - {fileID: 8300000, guid: 9fb97cbd3ac038746b50dea8ea2db571, type: 3}
+    - {fileID: 8300000, guid: d285e63cb0f63244e893c48cd70cfacf, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: KaitoEffortLight
+    clips:
+    - {fileID: 8300000, guid: 0b6e20fedb232bd4d938b99d2d829a4a, type: 3}
+    - {fileID: 8300000, guid: a6f20e9f59e6b5a44839e67bfb5c415c, type: 3}
+    - {fileID: 8300000, guid: fb69bb355533a2544a445c015a5c1d1f, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: KaitoHurtHeavy
+    clips:
+    - {fileID: 8300000, guid: 689b48d2692356d4bac6d81ce41661ff, type: 3}
+    - {fileID: 8300000, guid: 33459184a7f2f45429924aba9c0f71c7, type: 3}
+    - {fileID: 8300000, guid: ffaf7c65f0239fa45b1ae7eb17a78162, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: KaitoHurtLight
+    clips:
+    - {fileID: 8300000, guid: 9c8b4d21a93062148bc224e079d23bd4, type: 3}
+    - {fileID: 8300000, guid: 7c99efa281c84d749aee39b3b2e6775b, type: 3}
+    - {fileID: 8300000, guid: ea8852121c918f443b6101b4f4eab369, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: KaitoKo
+    clips:
+    - {fileID: 8300000, guid: 73e7f9d0e30efd242b5db55fbb9e062d, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: KaitoShout
+    clips:
+    - {fileID: 8300000, guid: 5b62bdd86ec21cd458de9af71c29d17c, type: 3}
+    - {fileID: 8300000, guid: 542fd80a374a886458c1d9b433568036, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Knee
+    clips:
+    - {fileID: 8300000, guid: 4997927161c88dd45929d7dfdc5144f1, type: 3}
+    - {fileID: 8300000, guid: 02e29fe0b241d1842899cc107e82961e, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Knees
+    clips:
+    - {fileID: 8300000, guid: 5268c8053657a394fad9fb16c7407837, type: 3}
+    - {fileID: 8300000, guid: 52d9329a6b6e21946b828d9d4e90d784, type: 3}
+    - {fileID: 8300000, guid: 9df5dead813a3e64fbfdae076a151524, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Land
+    clips:
+    - {fileID: 8300000, guid: 5a61535c010cd40479e92805d02cf322, type: 3}
+    - {fileID: 8300000, guid: 229249119cbcf534ab76e42d24bf5316, type: 3}
+    - {fileID: 8300000, guid: f8935318b71416b45a8ce5f2f9ccff9c, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: RenEffortHeavy
+    clips:
+    - {fileID: 8300000, guid: 938847dfab5058d46ade1c8556718e9c, type: 3}
+    - {fileID: 8300000, guid: 15d053fde4bf75e4595e5351af74dadd, type: 3}
+    - {fileID: 8300000, guid: 0a4560da9cfa93346b9634ea5badf849, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: RenEffortLight
+    clips:
+    - {fileID: 8300000, guid: 6a90eb2fc097ff644b51043f4d2b5ede, type: 3}
+    - {fileID: 8300000, guid: bc70cb0c6ef192f4bb833d1117779b1d, type: 3}
+    - {fileID: 8300000, guid: b7187eb8fe559fb40a0db2d2162a81f1, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: RenHurtHeavy
+    clips:
+    - {fileID: 8300000, guid: 0990b36daf5239145866de380fc4de92, type: 3}
+    - {fileID: 8300000, guid: a8be803ae39c275429e390583c1fbe77, type: 3}
+    - {fileID: 8300000, guid: 0340eba066a4c4f49a07cf329da48605, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: RenHurtLight
+    clips:
+    - {fileID: 8300000, guid: 3d0c527ba293b154ab203dcad20fe354, type: 3}
+    - {fileID: 8300000, guid: bea62eec84def2f48a441c02f2d3c539, type: 3}
+    - {fileID: 8300000, guid: da46919ffc6c8cd45b9a9d7b323ccd16, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: RenKo
+    clips:
+    - {fileID: 8300000, guid: 5494879b991bfb044ae0e2c90a20e77f, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: RenShout
+    clips:
+    - {fileID: 8300000, guid: 0e1f0afec377f6444be7c84916b2eeff, type: 3}
+    - {fileID: 8300000, guid: 323c32c214643264a9bc58907f1b5dea, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Rise
+    clips:
+    - {fileID: 8300000, guid: 6d3ecd7892aa8ae45a0aaef85ff3fed2, type: 3}
+    - {fileID: 8300000, guid: 4d539cbb9fc1fda4d90c81ae095a2d30, type: 3}
+    volume: 0.63
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: SlamFloor
+    clips:
+    - {fileID: 8300000, guid: 1b5800ff3fdc3dd4f97fba4a4db74b33, type: 3}
+    - {fileID: 8300000, guid: 3e23b6299606f61479bc29ba18d7eff3, type: 3}
+    - {fileID: 8300000, guid: 14ee748e275050d4295ca3eec6d587b0, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Spin
+    clips:
+    - {fileID: 8300000, guid: cdc8743841854744ab6135b003e249a5, type: 3}
+    - {fileID: 8300000, guid: c7389390e2e4aca40b01e8b7e9679c7a, type: 3}
+    - {fileID: 8300000, guid: fdcee5f2545208d408b2f74450cf569d, type: 3}
+    volume: 0.63
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Step
+    clips:
+    - {fileID: 8300000, guid: cd57f45428897d44abdea625013944bf, type: 3}
+    - {fileID: 8300000, guid: 630e31f0f37c8e84da4fa0ccbfb30543, type: 3}
+    - {fileID: 8300000, guid: 8cf7a451a473b2c408b0588bfb8c0199, type: 3}
+    - {fileID: 8300000, guid: ae0ebcc1143aa9e43aed7e898267d28b, type: 3}
+    - {fileID: 8300000, guid: ad0291d7d9686a044bb0e3dedd82ff81, type: 3}
+    - {fileID: 8300000, guid: 57714d12e57cb87468d2bcfe601400e5, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: SwingKickHeavy
+    clips:
+    - {fileID: 8300000, guid: 12ffa25dab4bbd1439acf3d4e410abf1, type: 3}
+    - {fileID: 8300000, guid: 14e49464e5edc9d4b9780e87b243db49, type: 3}
+    - {fileID: 8300000, guid: bc49164a505d0224b992ac36e5e430b2, type: 3}
+    - {fileID: 8300000, guid: 4ca344aa6b757bb4792c3a146d4ea50a, type: 3}
+    volume: 0.63
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: SwingKickLight
+    clips:
+    - {fileID: 8300000, guid: b87743a94c22f6d40a07b9b14d27736c, type: 3}
+    - {fileID: 8300000, guid: 4a53b12f34d80434c81345d4faab3c07, type: 3}
+    - {fileID: 8300000, guid: 6c3292c791876bb44837b072c7edda48, type: 3}
+    - {fileID: 8300000, guid: 3e9dcf401ddff7143bbf98f9062a32ee, type: 3}
+    volume: 0.63
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: SwingKickMedium
+    clips:
+    - {fileID: 8300000, guid: 8b2c8b6b731bbcb4488b8a427972b986, type: 3}
+    - {fileID: 8300000, guid: 3995968195f81f34bb016557f481ca32, type: 3}
+    - {fileID: 8300000, guid: e4ad1fe32f4f1b040a9511535e6f9e52, type: 3}
+    - {fileID: 8300000, guid: d6f7f2911c1eb404bbec40859ebe7d19, type: 3}
+    volume: 0.63
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: SwingPunchHeavy
+    clips:
+    - {fileID: 8300000, guid: d4b211863ddf97c4981d85f98f6c2cfb, type: 3}
+    - {fileID: 8300000, guid: ec4bdac7391aec541900e6ded4b0534e, type: 3}
+    - {fileID: 8300000, guid: cc894f1789f3d884f8ccb012e477a038, type: 3}
+    - {fileID: 8300000, guid: 97deefa46f43e8445824d715c5098f0d, type: 3}
+    volume: 0.63
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: SwingPunchLight
+    clips:
+    - {fileID: 8300000, guid: d66dc6ca90c22d04e8b3794b55b7df75, type: 3}
+    - {fileID: 8300000, guid: a465771c3fd9eca4e92f59140dbf087b, type: 3}
+    - {fileID: 8300000, guid: f8f395ecd9e8f234194c9cc145c1e22e, type: 3}
+    - {fileID: 8300000, guid: a7b6d9511f2f21e4da88d46b440fc04e, type: 3}
+    volume: 0.63
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: SwingPunchMedium
+    clips:
+    - {fileID: 8300000, guid: 982df435f2b6ef5409a0bb917b39b66c, type: 3}
+    - {fileID: 8300000, guid: 9857196106dd12548bba2cd7483a53a5, type: 3}
+    - {fileID: 8300000, guid: 8dc0fbfa26e665847bf45aabd2ba2424, type: 3}
+    - {fileID: 8300000, guid: 0b5aacd5b41ad0c4aa4174843a6c6576, type: 3}
+    volume: 0.63
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 1
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Wall
+    clips:
+    - {fileID: 8300000, guid: fbb73aa0404c9534c8f879e281fb6213, type: 3}
+    - {fileID: 8300000, guid: abbf5e82feb6132459752239f71d1dd0, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 2
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0

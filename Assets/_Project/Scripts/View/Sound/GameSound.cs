@@ -114,7 +114,7 @@ namespace ConceptHaus.Fighting.View.Sound
     public sealed class GameSound : MonoBehaviour
     {
         const int Voices = 40;
-        /// <summary>The same fight sound again within 8 frames, as in a quick row of hits, is 4 dB quieter, so that they do not pile up.</summary>
+        /// <summary>The same effect again within 8 frames, as in a quick row of hits, is 4 dB quieter, so that they do not pile up. Moves set their own levels.</summary>
         const float Repeat = 8.5f / 60f, RepeatShare = 0.63f;
 
         static GameSound _host;
@@ -239,7 +239,7 @@ namespace ConceptHaus.Fighting.View.Sound
             if (fight && _echo.Is(e, pan, FightFrame, out int heard)) return _voices[heard].Busy && _voices[heard].Entry == e ? new SoundHandle(_voices[heard]) : default;
             _last.TryGetValue(e, out var last);
             if (last.at > 0f && Time.unscaledTime - last.at < e.gap) return default;
-            if (fight && last.at > 0f && Time.unscaledTime - last.at < Repeat) volume *= RepeatShare;
+            if (area == SoundArea.Effects && last.at > 0f && Time.unscaledTime - last.at < Repeat) volume *= RepeatShare;
             var voice = Free(e);
             if (voice == null) return default;
             int take = e.clips.Length == 1 ? 0 : (last.take + Random.Range(1, e.clips.Length)) % e.clips.Length;

@@ -94,7 +94,11 @@ namespace ConceptHaus.Fighting.View
                 if (Cine != null && _state.State.Round.Phase == RoundPhase.Ready) Cine.Reveal(0.45f); // the fighters step back to their places under paint
                 _before[0] = _before[1] = default;
             }
-            else if (RoundLeaves() && Cine != null) Cine.PaintCut(2f * CoverFrames / 60f);
+            else if (RoundLeaves() && Cine != null)
+            {
+                Cine.PaintCut(2f * CoverFrames / 60f);
+                GameSound.Play(SoundArea.Effects, EffectSounds.Wipe);
+            }
             if (Filmed()) return;
             if (vfx != null) { LookFrom(); WarmUp(); }
             for (int i = 0; i < _source.FrameEventCount; i++)
@@ -331,6 +335,7 @@ namespace ConceptHaus.Fighting.View
                 case SimEventType.Land: if (!Falling((e.Player == 0 ? _state.State.P1 : _state.State.P2).ActionId)) Fx(VfxIds.DustLand, UnderHips(who), e.Player); break; // one who falls has the dust of the fall
                 case SimEventType.KO: Landed(Paint(VfxIds.KoBurst, UnderHips(who) + Vector3.up * KoHeight, 1 - e.Player, 1 - e.Player), e.Player); break;
                 case SimEventType.DriveRush: DriveRushStarts(e.Player, who); break;
+                case SimEventType.ProjectileSpawn: GameSound.PlayAt(SoundArea.Effects, BallOf(e.Player).Throw, at); break; // the ball leaves the hands
                 case SimEventType.MoveStart: MoveStartVfx(e.Player, MoveId(e.Player, e.Value), who); break;
             }
         }
@@ -547,12 +552,12 @@ namespace ConceptHaus.Fighting.View
 
         // ------------------------------------------------------------------ fire and ki
 
-        /// <summary>The effects of one fighter's projectile. Charge is null where the muzzle shows the wind-up as well.</summary>
-        sealed class Ball { public string Charge, Muzzle, Orb, End, Hit, Finish, Block, Clash; }
+        /// <summary>The effects of one fighter's projectile, and the sound of its throw. Charge is null where the muzzle shows the wind-up as well.</summary>
+        sealed class Ball { public string Charge, Muzzle, Orb, End, Hit, Finish, Block, Clash, Throw; }
         static readonly Ball Ki = new Ball { Charge = VfxIds.KaitoKiCharge, Muzzle = VfxIds.KaitoKiMuzzle, Orb = VfxIds.KaitoKiOrb, End = VfxIds.KaitoKiDissipate,
-            Hit = VfxIds.KaitoKiHit, Finish = VfxIds.KaitoSuperHit, Block = VfxIds.KaitoKiBlock, Clash = VfxIds.KaitoKiClash };
+            Hit = VfxIds.KaitoKiHit, Finish = VfxIds.KaitoSuperHit, Block = VfxIds.KaitoKiBlock, Clash = VfxIds.KaitoKiClash, Throw = EffectSounds.KaitoKiThrow };
         static readonly Ball Flame = new Ball { Muzzle = VfxIds.RenFlameMuzzle, Orb = VfxIds.RenFlameOrb, End = VfxIds.RenFlameDissipate,
-            Hit = VfxIds.RenFlameHit, Finish = VfxIds.RenSuperHit, Block = VfxIds.RenFlameBlock, Clash = VfxIds.RenFlameClash };
+            Hit = VfxIds.RenFlameHit, Finish = VfxIds.RenSuperHit, Block = VfxIds.RenFlameBlock, Clash = VfxIds.RenFlameClash, Throw = EffectSounds.RenFlameThrow };
         Ball BallOf(int player) => Character(player) == "Ren" ? Flame : Ki;
 
         const float BallAngle = 6f;
@@ -1053,6 +1058,7 @@ namespace ConceptHaus.Fighting.View
                     pos.z += Mathf.Max(BehindDepth(pos.x, p.Owner), leaving);
                     _orbs[i].transform.localScale = _orbUnit[i] * BallSize(_orbSize[i], flown);
                     _orbs[i].transform.position = pos + _orbFrom[i] * (left * left);
+                    _orbs[i].Sound.MoveTo(pos);
                 }
                 else if (_orbs[i] != null)
                 {

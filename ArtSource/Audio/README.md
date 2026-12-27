@@ -42,7 +42,7 @@ An id without a clip is silent, so code and clips can arrive in any order.
 - END IT: only a low, muffled pulse. Finisher film: silence, 0.7 s fade. `Menu/Win` plays with the winner's pose or name.
 
 - Menus: `Tune_Menu`, `Tune_Select` and `Tune_Options`, one free piece each, and the sounds of the buttons. `ArtSource/Audio/menu_sounds.py` makes them from the files in `Sources`; its first lines say how to put another piece in.
-- `MasterLimiter` on the listener keeps the whole mix under -1 dB. The same fight clip again within 8 frames plays 4 dB quieter.
+- `MasterLimiter` on the listener keeps the whole mix under -1 dB. The same effect again within 8 frames plays 4 dB quieter.
 
 ## Making clips
 
