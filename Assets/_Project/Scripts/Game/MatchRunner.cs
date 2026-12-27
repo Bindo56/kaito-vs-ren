@@ -3,6 +3,7 @@ using ConceptHaus.Fighting.Data;
 using ConceptHaus.Fighting.Net;
 using ConceptHaus.Fighting.Sim;
 using ConceptHaus.Fighting.View;
+using ConceptHaus.Fighting.View.Sound;
 using ConceptHaus.Fighting.View.Stage;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -293,6 +294,7 @@ namespace ConceptHaus.Fighting.Game
             _network = null;
             _netP1 = _netP2 = null;
             _sessionP1 = _sessionP2 = null;
+            _rollbacks = 0;
             if (_online != null) StartOnline();
             else if (loopbackRollback) StartLoopback();
             _accumulator = 0;
@@ -623,6 +625,16 @@ namespace ConceptHaus.Fighting.Game
             Render();
         }
 
+        int _rollbacks;
+
+        /// <summary>Tells the sound that frames have run again.</summary>
+        void HearRollback()
+        {
+            var stats = _sessionP1.Stats;
+            if (stats.Rollbacks > _rollbacks) GameSound.RolledBack(stats.LastRollback);
+            _rollbacks = stats.Rollbacks;
+        }
+
         void Tick()
         {
             var p1 = _p1Input?.Sample() ?? InputFrame.Neutral;
@@ -631,6 +643,7 @@ namespace ConceptHaus.Fighting.Game
             if (_online != null)
             {
                 _sessionP1.Advance(InputMuted ? InputFrame.Neutral : p1);
+                HearRollback();
                 StateHash = _netP1.Hash();
                 if (_sessionP1.Stats.Desyncs > 0 && !_desyncLogged)
                 {
@@ -646,6 +659,7 @@ namespace ConceptHaus.Fighting.Game
                 _network.Loss = netLoss;
                 _network.Advance(TickSeconds * 1000.0);
                 _sessionP1.Advance(p1);
+                HearRollback();
                 _sessionP2.Advance(p2);
                 StateHash = _netP1.Hash();
             }

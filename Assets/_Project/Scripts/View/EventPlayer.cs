@@ -88,6 +88,7 @@ namespace ConceptHaus.Fighting.View
             if (fresh)
             {
                 for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue; // the frame count starts over
+                _heard.Forget();
                 if (vfx != null) CutPaint();
                 if (InkStreet.Current != null) InkStreet.Current.Clean(true); // a new round begins under paint, so nobody sees it go
                 if (Cine != null && _state.State.Round.Phase == RoundPhase.Ready) Cine.Reveal(0.45f); // the fighters step back to their places under paint
@@ -199,11 +200,12 @@ namespace ConceptHaus.Fighting.View
         }
 
         readonly MoveSounds _moveSounds = new MoveSounds();
+        readonly SoundMemory _heard = new SoundMemory(Remembered);
 
         /// <summary>What an event sounds like, and how much it stirs the music. Effects bring their own sound, see <see cref="VfxSpawner"/>.</summary>
         void Sounds(in SimEvent e)
         {
-            if (_state == null) return;
+            if (_state == null || !_heard.First(SoundMemory.Key(e))) return;
             string move = e.Type == SimEventType.MoveStart ? MoveId(e.Player, e.Value)
                 : e.Type == SimEventType.Hit || e.Type == SimEventType.Block ? LandedMove(e.Player)
                 : e.Type == SimEventType.SuperStart || e.Type == SimEventType.ProjectileSpawn ? CurrentMove(e.Player) : null;
