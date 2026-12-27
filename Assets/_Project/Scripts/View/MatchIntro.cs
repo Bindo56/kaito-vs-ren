@@ -1,3 +1,4 @@
+using ConceptHaus.Fighting.View.Sound;
 using UnityEngine;
 
 namespace ConceptHaus.Fighting.View
@@ -33,6 +34,25 @@ namespace ConceptHaus.Fighting.View
             if (onlineSeed is uint seed) return (seed & 1) == 0 ? (MatchIntro)First : Second;
             if (choice != Choice.Random) return choice == Choice.First ? (MatchIntro)First : Second;
             return chance ? (MatchIntro)First : Second;
+        }
+
+        /// <summary>The music under an entrance: a random piece for every match, or always the same one, for trying it out.</summary>
+        public enum Music { Random, Samurai, Ninjas, Taiko }
+
+        const int Pieces = 3;
+
+        /// <summary>
+        /// The piece for a match. Offline <paramref name="draw"/> decides, and the piece of the match before is left out. Online both
+        /// machines read it out of the random seed they share, from other bits than the entrance.
+        /// </summary>
+        /// <param name="last">What the match before had, or <see cref="Music.Random"/> if there was none.</param>
+        /// <param name="draw">Any number from 0 up.</param>
+        public static Music MusicFor(Music choice, uint? onlineSeed, Music last, int draw)
+        {
+            if (onlineSeed is uint seed) return (Music)(1 + (seed >> 1) % Pieces);
+            if (choice != Music.Random) return choice;
+            if (last == Music.Random) return (Music)(1 + draw % Pieces);
+            return (Music)(1 + ((int)last + draw % (Pieces - 1)) % Pieces);
         }
 
         protected const float Fps = 60f;
@@ -140,6 +160,57 @@ namespace ConceptHaus.Fighting.View
 
         /// <summary>The paint of this entrance, in the order it starts.</summary>
         public virtual IntroPaint[] Paint => System.Array.Empty<IntroPaint>();
+
+        /// <summary>One line of the table of sounds: the frame on which it is to be heard, its clip in Audio/Intros, how loud, and from which side.</summary>
+        protected readonly struct Heard
+        {
+            public readonly int Frame;
+            public readonly string Id;
+            public readonly float Db, Side;
+            /// <param name="side">-1 on the left, 1 on the right, for Kaito on the left.</param>
+            public Heard(int frame, string id, float db, float side = 0f) { Frame = frame; Id = id; Db = db; Side = side; }
+        }
+
+        /// <summary>Where the two are heard, as in ArtSource/Audio/intro_sounds.py.</summary>
+        protected const float Left = -0.35f, Right = 0.35f;
+
+        /// <summary>Clips that swell before they strike, and the seconds until they do: they start that much ahead of their frame.</summary>
+        static float Swell(string id) => id switch
+        {
+            "IntroFireKick" => 0.46f, "IntroWipe" => 0.30f, "IntroKickSwing" => 0.24f, "IntroHairSweep" => 0.22f,
+            "IntroHeadbandSnap" => 0.16f, "IntroFistSwing" => 0.16f, "IntroSleeveWhip" => 0.12f, "IntroPushOff" => 0.05f,
+            _ => 0f,
+        };
+
+        /// <summary>
+        /// Everything that is heard but the music, in the order it starts, for Kaito on the left. The first line of a table is the bed
+        /// under all the others.
+        /// </summary>
+        public abstract SoundCues.Cue[] Sounds { get; }
+
+        /// <summary>The clips of its music are called this and the name of the piece. Each is cut so that the piece breaks loose when the two meet.</summary>
+        protected abstract string Score { get; }
+
+        /// <summary>The sounds together with a piece of music, which stays in step with the picture.</summary>
+        public SoundCues.Cue[] SoundsWith(Music music)
+        {
+            var cues = new SoundCues.Cue[Sounds.Length + 1];
+            cues[0] = new SoundCues.Cue(0f, Score + music, bed: true);
+            Sounds.CopyTo(cues, 1);
+            return cues;
+        }
+
+        protected static SoundCues.Cue[] Timed(params Heard[] table)
+        {
+            var cues = new SoundCues.Cue[table.Length];
+            for (int i = 0; i < table.Length; i++)
+            {
+                var h = table[i];
+                cues[i] = new SoundCues.Cue(h.Frame / Fps - Swell(h.Id), h.Id, GameSound.Db(h.Db), h.Side, bed: i == 0);
+            }
+            System.Array.Sort(cues, (a, b) => a.At.CompareTo(b.At));
+            return cues;
+        }
 
         /// <summary>
         /// Where fighter <paramref name="player"/> (1 or 2) stands and how it is posed at time t. False from the cut

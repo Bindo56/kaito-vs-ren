@@ -241,6 +241,8 @@ namespace ConceptHaus.Fighting.Game
             GUILayout.EndHorizontal();
         }
 
+        static readonly MatchIntro.Music[] Pieces = (MatchIntro.Music[])System.Enum.GetValues(typeof(MatchIntro.Music));
+
         void MatchTab()
         {
             Head("CPU level (1 easy, 8 hardest)");
@@ -254,6 +256,11 @@ namespace ConceptHaus.Fighting.Game
             if (Choice("First", on && Runner.IntroChoice == MatchIntro.Choice.First)) Entrance(true, MatchIntro.Choice.First);
             if (Choice("Second", on && Runner.IntroChoice == MatchIntro.Choice.Second)) Entrance(true, MatchIntro.Choice.Second);
             if (Choice("None", !on)) Entrance(false, Runner.IntroChoice);
+            GUILayout.EndHorizontal();
+
+            Head("Music of the entrance");
+            foreach (var piece in Pieces)
+                if (Choice(piece.ToString(), Runner.IntroMusic == piece)) Runner.IntroMusic = piece;
             GUILayout.EndHorizontal();
 
             GUILayout.Space(16f);

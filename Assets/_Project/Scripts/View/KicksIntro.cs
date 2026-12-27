@@ -1,3 +1,4 @@
+using ConceptHaus.Fighting.View.Sound;
 using UnityEngine;
 using ConceptHaus.Fighting.View.Vfx;
 
@@ -150,6 +151,30 @@ namespace ConceptHaus.Fighting.View
         // ---------------------------------------------------------------- the camera
 
         protected override Cut[] Cuts => Table;
+
+        public override SoundCues.Cue[] Sounds => SoundTable;
+        protected override string Score => "IntroScoreKicks";
+
+        static readonly SoundCues.Cue[] SoundTable = Timed(
+            new Heard(0, "IntroBedKicks", 0), new Heard(20, "IntroWaterDrop", -11, Left), new Heard(62, "IntroWaterDropLow", -14, Left),
+            new Heard(80, "IntroStep", -19, 0.5f), new Heard(92, "IntroBreathOut", -22, Left), new Heard(120, "IntroStep", -13, Right),
+            // Eyes closed: he hears the feet come nearer before the picture shows them again.
+            new Heard(150, "IntroBreathIn", -14, -0.05f), new Heard(160, "IntroStep", -10, 0.6f), new Heard(200, "IntroStep", -10, Right),
+            new Heard(222, "IntroCloth3", -20, Right), new Heard(240, "IntroStep", -9, Right),
+            new Heard(258, "IntroCardRen", -7), new Heard(274, "IntroNeckRoll", -9), new Heard(306, "IntroBreathOut", -20),
+            new Heard(334, "IntroCloth1", -14), new Heard(350, "IntroFireKick", -3), new Heard(376, "IntroFootLands", -8, 0.05f),
+            new Heard(384, "IntroCardKaito", -10), new Heard(396, "IntroWaterDropLow", -15), new Heard(410, "IntroEyesOpen", -5),
+            new Heard(434, "IntroBreathSharp", -15, Left), new Heard(432, "IntroWaterRises", -5), new Heard(452, "IntroCloth1", -14, Left),
+            new Heard(470, "IntroStepStance", -10, Left), new Heard(498, "IntroBreathOut", -18, Left),
+            new Heard(508, "IntroWaterRing", -15, -0.6f), new Heard(508, "IntroEmbers", -14, 0.6f),
+            new Heard(566, "IntroBreathOut", -19, Left), new Heard(588, "IntroBreathIn", -21, Right),
+            new Heard(620, "IntroCloth2", -15), new Heard(632, "IntroKickSwing", -6, -0.4f), new Heard(634, "IntroKickSwing", -7, 0.4f),
+            new Heard(634, "IntroKicksMeet", 0),
+            new Heard(647, "IntroPushOff", -8), new Heard(661, "IntroSlide", -7, -0.5f), new Heard(662, "IntroSlide", -8, 0.5f),
+            new Heard(690, "IntroCloth1", -17),
+            new Heard(696, "IntroVersus", -2), new Heard(704, "IntroStormWater", -13, -0.7f), new Heard(704, "IntroStormFire", -13, 0.7f),
+            new Heard(742, "IntroCloth2", -16),
+            new Heard(768, "IntroWipe", -5));
 
         static readonly Cut[] Table =
         {

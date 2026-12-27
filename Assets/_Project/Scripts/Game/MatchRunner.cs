@@ -49,6 +49,8 @@ namespace ConceptHaus.Fighting.Game
         [SerializeField] bool playIntro = true;
         [Tooltip("Which of the two entrances plays: a random one for every match, or always the same one (for trying it out). Online it is always random, and the same for both players.")]
         [SerializeField] MatchIntro.Choice introChoice = MatchIntro.Choice.Random;
+        [Tooltip("The music under the entrance: another piece for every match, or always the same one.")]
+        [SerializeField] MatchIntro.Music introMusic = MatchIntro.Music.Random;
         [Tooltip("Main light strength during the walk-in, as a share of its normal strength.")]
         [Range(0f, 1f)] [SerializeField] float introLightScale = 0.45f;
         [Tooltip("Sim frames after a deciding K.O. or time over before the winner strikes a victory pose.")]
@@ -88,6 +90,8 @@ namespace ConceptHaus.Fighting.Game
         readonly IntroRoom _room = new IntroRoom();
         IntroSplit _split;
         MatchIntro _intro = MatchIntro.First;
+        SoundCues _introSound;
+        MatchIntro.Music _music;
         readonly System.Collections.Generic.List<(ConceptHaus.Fighting.View.Vfx.VfxEffect effect, IntroPaint paint)> _introPaint =
             new System.Collections.Generic.List<(ConceptHaus.Fighting.View.Vfx.VfxEffect, IntroPaint)>();
         ConceptHaus.Fighting.View.Vfx.VfxSpawner _vfx;
@@ -142,6 +146,7 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>Whether offline matches begin with an entrance, and which one. Read when a match starts.</summary>
         public bool PlayIntro { get => playIntro; set => playIntro = value; }
         public MatchIntro.Choice IntroChoice { get => introChoice; set => introChoice = value; }
+        public MatchIntro.Music IntroMusic { get => introMusic; set => introMusic = value; }
 
         public int FrameEventCount => _frameEventCount;
         public SimEvent FrameEvent(int index) => _frameEvents[index];
@@ -300,7 +305,7 @@ namespace ConceptHaus.Fighting.Game
             _accumulator = 0;
             _loggedMismatches = 0;
             StateHash = GameState.Hash(ref _state);
-            View.Sound.GameSound.CutFight();
+            GameSound.CutFight();
             StartIntro();
         }
 
@@ -325,7 +330,11 @@ namespace ConceptHaus.Fighting.Game
             bool intro = playIntro && _setup.Mode != GameMode.Training && (!loopbackRollback || _online != null);
             _introElapsed = intro ? 0f : -1f;
             if (!intro) { EndIntro(); return; }
-            _intro = MatchIntro.For(introChoice, CharacterName(1) != CharacterName(2), _online != null ? _onlineSeed : (uint?)null, Random.value < 0.5f);
+            uint? shared = _online != null ? _onlineSeed : (uint?)null;
+            _intro = MatchIntro.For(introChoice, CharacterName(1) != CharacterName(2), shared, Random.value < 0.5f);
+            _music = MatchIntro.MusicFor(introMusic, shared, _music, Random.Range(0, 1000));
+            _introSound?.Stop(0f);
+            _introSound = new SoundCues(SoundArea.Intros, _intro.SoundsWith(_music));
             _vsFired = _cutFired = false;
             _cue = 0;
             EndStage(); // whatever the last one left standing
@@ -362,6 +371,10 @@ namespace ConceptHaus.Fighting.Game
 
         /// <summary>The second player's close-up comes first when they are the one with the headband: Kaito's gestures come before Ren's.</summary>
         public bool IntroP2First => CharacterName(2) == "Kaito" && CharacterName(1) != "Kaito";
+
+        /// <summary>The sound of the entrance goes: it was skipped, or the match was left. At its own end it rings out instead.</summary>
+        internal void HushIntro() => _introSound?.Stop(IntroHush);
+        const float IntroHush = 0.15f;
 
         void EndIntro()
         {
@@ -427,7 +440,7 @@ namespace ConceptHaus.Fighting.Game
                     var paint = all[_cue];
                     if (t >= paint.To) continue;
                     bool left = paint.Left != IntroP2First;
-                    var fx = Vfx.Spawn(paint.Id, IntroP2First ? Vector3.Scale(paint.At, new Vector3(-1f, 1f, 1f)) : paint.At, left);
+                    var fx = Vfx.Spawn(paint.Id, IntroP2First ? Vector3.Scale(paint.At, new Vector3(-1f, 1f, 1f)) : paint.At, left, silent: true); // heard from the entrance's own list of sounds
                     if (fx == null) continue;
                     fx.transform.localScale = Vector3.Scale(fx.transform.localScale, new Vector3(paint.Size, paint.Turned ? -paint.Size : paint.Size, paint.Size));
                     fx.Advance(Mathf.Max(0f, t - paint.From)); // also with nothing to catch up on: it has just been given its size
@@ -452,7 +465,7 @@ namespace ConceptHaus.Fighting.Game
             if (_hazeFrom >= 0 && Time.frameCount >= _hazeFrom)
             {
                 _hazeFrom = -1;
-                if (t < _intro.CutTime && Vfx != null) _haze = Vfx.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.IntroHaze, new Vector3(0f, 0f, 1f));
+                if (t < _intro.CutTime && Vfx != null) _haze = Vfx.Spawn(ConceptHaus.Fighting.View.Vfx.VfxIds.IntroHaze, new Vector3(0f, 0f, 1f), silent: true);
             }
             for (; _cue < Cues.Length && t >= Cues[_cue].Time; _cue++)
                 if (t - Cues[_cue].Time < 0.2f) Accent(Cues[_cue]); // not after a hitch: it would sit on another pose
@@ -461,8 +474,8 @@ namespace ConceptHaus.Fighting.Game
                 _vsFired = true;
                 // The one further from the camera stands further out, or its paint runs through the VS letters.
                 bool p2Far = IntroP2First;
-                _vsPaint[0] = Storm(1, new Vector3(p2Far ? -StormOut : -StormFarOut, 0f, StormDepth), false);
-                _vsPaint[1] = Storm(2, new Vector3(p2Far ? StormFarOut : StormOut, 0f, StormDepth), true);
+                _vsPaint[0] = Storm(1, new Vector3(p2Far ? -StormOut : -StormFarOut, 0f, StormDepth), false, silent: true);
+                _vsPaint[1] = Storm(2, new Vector3(p2Far ? StormFarOut : StormOut, 0f, StormDepth), true, silent: true);
             }
             if (t >= _intro.CutTime) ClearIntroPaint();
             if (fightCamera != null)
@@ -526,7 +539,7 @@ namespace ConceptHaus.Fighting.Game
 
         void Splash(string id, Vector3 at, bool faceLeft, float size, bool turned)
         {
-            var fx = Vfx.Spawn(id, at, faceLeft);
+            var fx = Vfx.Spawn(id, at, faceLeft, silent: true);
             // turned half round rather than mirrored, so that two halves do not make a flower
             if (fx != null) fx.transform.localScale = Vector3.Scale(fx.transform.localScale, new Vector3(size, turned ? -size : size, size));
         }
@@ -541,9 +554,9 @@ namespace ConceptHaus.Fighting.Game
         const float StormDepth = -0.4f, StormOut = 0.75f, StormFarOut = 1.9f;
 
         /// <summary>A fighter's own storm rises behind them: Kaito's water or Ren's fire. For the VS picture and the win.</summary>
-        ConceptHaus.Fighting.View.Vfx.VfxEffect Storm(int player, Vector3 at, bool faceLeft, Transform follow = null) =>
+        ConceptHaus.Fighting.View.Vfx.VfxEffect Storm(int player, Vector3 at, bool faceLeft, Transform follow = null, bool silent = false) =>
             Vfx?.Spawn(CharacterName(player) == "Ren" ? ConceptHaus.Fighting.View.Vfx.VfxIds.WinRen : ConceptHaus.Fighting.View.Vfx.VfxIds.WinKaito,
-                at, faceLeft, follow);
+                at, faceLeft, follow, silent);
 
         /// <summary>Takes the mist and the two storms away. The wipe covers the picture at that moment.</summary>
         void ClearIntroPaint()
@@ -604,7 +617,10 @@ namespace ConceptHaus.Fighting.Game
                 // The sim holds at frame 0 so both machines start the round together whatever the intro did.
                 // A long first picture after loading does not swallow the first shot. Online both keep to the real time.
                 _introElapsed += _online != null ? Time.unscaledDeltaTime : Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
-                if (_introElapsed >= _intro.Length || SkipPressed()) EndIntro();
+                bool skipped = SkipPressed();
+                if (skipped) HushIntro();
+                else _introSound?.Follow(_introElapsed, IntroP2First);
+                if (skipped || _introElapsed >= _intro.Length) EndIntro();
                 else StageIntro();
                 _accumulator = 0;
                 Render();

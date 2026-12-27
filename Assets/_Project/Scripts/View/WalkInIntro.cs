@@ -1,3 +1,4 @@
+using ConceptHaus.Fighting.View.Sound;
 using UnityEngine;
 
 namespace ConceptHaus.Fighting.View
@@ -78,6 +79,33 @@ namespace ConceptHaus.Fighting.View
         }
 
         protected override Cut[] Cuts => Table;
+
+        public override SoundCues.Cue[] Sounds => SoundTable;
+        protected override string Score => "IntroScoreWalkIn";
+
+        static readonly SoundCues.Cue[] SoundTable = Timed(
+            new Heard(0, "IntroBedWalkIn", 0),
+            // The feet, close to the ground, then the two of them coming on; the last steps are under the close-ups.
+            new Heard(0, "IntroStep", -8, Left), new Heard(1, "IntroStep", -13, 0.55f), new Heard(4, "IntroCloth3", -17, Left),
+            new Heard(38, "IntroStep", -7, Left), new Heard(40, "IntroStep", -12, 0.55f),
+            new Heard(52, "IntroFistInPalm", -8, Right), new Heard(76, "IntroStep", -13, Left), new Heard(78, "IntroStep", -13, Right),
+            new Heard(80, "IntroFistInPalm", -5, Right),
+            new Heard(92, "IntroCloth2", -19, Left), new Heard(114, "IntroStep", -13, Left), new Heard(116, "IntroStep", -14, Right),
+            new Heard(128, "IntroBreathOut", -19), new Heard(152, "IntroStep", -19, Left), new Heard(154, "IntroStep", -20, Right),
+            new Heard(190, "IntroStep", -18, Left),
+            new Heard(130, "IntroCardKaito", -9),
+            new Heard(226, "IntroHeadbandPull", -9, 0.05f), new Heard(248, "IntroHeadbandSnap", -10, -0.1f), new Heard(258, "IntroHeadbandSnap", -5, 0.1f),
+            new Heard(272, "IntroCloth3", -13),
+            new Heard(281, "IntroCardRen", -8), new Heard(316, "IntroHairSweep", -9, 0.05f), new Heard(350, "IntroCloth2", -17, 0.1f),
+            new Heard(366, "IntroBreathOut", -23),
+            new Heard(400, "IntroCloth1", -17, Left), new Heard(452, "IntroPalmMeet", -9, Left), new Heard(458, "IntroSleeveWhip", -11, Right),
+            new Heard(477, "IntroSleeveWhip", -12, Right),
+            new Heard(496, "IntroCloth1", -17), new Heard(510, "IntroBreathSharp", -20),
+            new Heard(534, "IntroFistSwing", -8), new Heard(536, "IntroFistsMeet", -1),
+            new Heard(562, "IntroCloth2", -18, Left), new Heard(580, "IntroStepStance", -8, -0.15f), new Heard(581, "IntroStepStance", -10, 0.15f),
+            new Heard(596, "IntroStepStance", -7, -0.2f), new Heard(598, "IntroStep", -10, 0.2f),
+            new Heard(597, "IntroVersus", -2), new Heard(609, "IntroStormWater", -8, -0.6f), new Heard(609, "IntroStormFire", -9, 0.6f),
+            new Heard(654, "IntroWipe", -5));
 
         // Every cut, for Kaito on the left; mirrored when he is on the right. Depth counts from the pair, so that the camera goes along
         // with the walk. The first close-up is long enough for the headband, the second for the hair.

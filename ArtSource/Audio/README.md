@@ -38,7 +38,7 @@ An id without a clip is silent, so code and clips can arrive in any order.
 
 `GameSound.Energy` goes from 0 to 1. Blows, specials and supers push it (`FightStir`), a sheet row can add to it (`Push`) or make the music step back (`Duck`, `DuckSeconds`). The stems `Fight_Calm`, `Fight_Drive` and `Fight_Peak` come in one after the other as it rises.
 
-- Entrance: no music and no street until `Intro.CutTime`, then the fight music fades in.
+- Entrance: one of three pieces (`MatchIntro.Music`), another one for every match, online from the shared seed. Its clips `IntroScore<entrance><piece>` belong to the area Intros and are cut to the picture. No street and no fight music until `Intro.CutTime`, then the fight music fades in.
 - END IT: only a low, muffled pulse. Finisher film: silence, 0.7 s fade. `Menu/Win` plays with the winner's pose or name.
 
 ## Making clips

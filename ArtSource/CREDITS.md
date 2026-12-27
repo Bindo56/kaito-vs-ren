@@ -14,6 +14,8 @@ Gi, belt, hems, hair, headband, gloves, rig, weights and textures are generated 
 | Effects and words of the fight (`Assets/_Project/Audio/Effects`) | Original sounds made for this project by the code in `ArtSource/Audio/Effects`, no samples | Own work |
 | The knee, the breath and the three finishers (`Assets/_Project/Audio/Finishers`) | Original: synthesised by `ArtSource/Audio/finisher_sounds.py`, without any recordings | Own work |
 | Menu, calls of the match, music, street (`Assets/_Project/Audio/Menu`, `Music`, `Street`) | Original: synthesised by the code in `ArtSource/Audio/SoundMaker`, without any recordings | Own work |
+| Match entrances (`Assets/_Project/Audio/Intros`): drums, breath, whooshes, fire, water drops, rumble and the mix | Original: made by `ArtSource/Audio/intro_sounds.py` | Own work |
+| Match entrances: the recordings below | See the next table; the files are in `ArtSource/Audio/Sources` | CC0 1.0 or Unlicense (public domain) |
 
 ### Sounds of the moves
 
@@ -28,3 +30,66 @@ Gi, belt, hems, hair, headband, gloves, rig, weights and textures are generated 
 | Cracks, body falls | 75 CC0 breaking / falling / hit SFX | rubberduck | https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx |
 | Kaito's voice | Warfork CC0 assets, male player | Team Forbidden | https://github.com/TeamForbiddenLLC/warfork-qfusion |
 | Ren's voice | 80 CC0 creature SFX #2, human | rubberduck | https://opengameart.org/content/80-cc0-creture-sfx-2 |
+
+### Music of the match entrances
+
+Free for commercial use as long as the authors are named: the game does so on its options screen. `ArtSource/Audio/intro_sounds.py` shortens each piece for each entrance, moves its loudest part onto the hit and evens out the volume.
+
+| File in `ArtSource/Audio/Sources/Music` | Piece | Author | Source | Licence |
+|---|---|---|---|---|
+| samurai.wav | Samurai | TAD | https://opengameart.org/content/samurai | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| blackmoor_ninjas_no_vocals.mp3 | Blackmoor Ninjas (battle theme, no vocals) | Matthew Pablo, http://www.matthewpablo.com | https://opengameart.org/content/blackmoor-ninjas-battle-theme | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| taiko_drums.ogg | Taiko drums (seamless loop) | jobro, cut by congusbongus | https://opengameart.org/content/taiko-drums-seamless-loop, from https://freesound.org/people/jobro/sounds/112248/ | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+### Recordings used for the match entrances
+
+All free for commercial use, no credit needed.
+
+| File in `ArtSource/Audio/Sources` | Original file | Source | Licence |
+|---|---|---|---|
+| city_hum.ogg | 30-cc0-sfx-loops/ambient_01.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| cloth_1.ogg | cloth_1.ogg | Kenney, RPG Audio, https://kenney.nl/assets/rpg-audio | CC0 1.0 |
+| cloth_2.ogg | cloth_2.ogg | Kenney, RPG Audio, https://kenney.nl/assets/rpg-audio | CC0 1.0 |
+| cloth_3.ogg | cloth_3.ogg | Kenney, RPG Audio, https://kenney.nl/assets/rpg-audio | CC0 1.0 |
+| cloth_4.ogg | cloth_4.ogg | Kenney, RPG Audio, https://kenney.nl/assets/rpg-audio | CC0 1.0 |
+| cloth_belt_2.ogg | cloth_belt_2.ogg | Kenney, RPG Audio, https://kenney.nl/assets/rpg-audio | CC0 1.0 |
+| cloth_snap.wav | NS/Drum/10_ClothingSlap.wav | plopsnd by Plop Grizzly, https://github.com/plopgrizzly/plopsnd | Unlicense (public domain) |
+| crash.wav | freesound/drums/cymbal/crash/104217__minorr__crash-zildian-a-custom-16-centr-f.wav | Stargate sample pack (Freesound recording by minorr), https://github.com/stargatedaw/stargate-sample-pack | CC0 1.0 |
+| creak_leather.ogg | creak_3.ogg | Kenney, RPG Audio, https://kenney.nl/assets/rpg-audio | CC0 1.0 |
+| footstep_carpet_000.ogg | footstep_carpet_000.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| footstep_carpet_001.ogg | footstep_carpet_001.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| footstep_carpet_002.ogg | footstep_carpet_002.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| footstep_carpet_003.ogg | footstep_carpet_003.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| footstep_grass_000.ogg | footstep_grass_000.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| footstep_grass_001.ogg | footstep_grass_001.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| footstep_grass_002.ogg | footstep_grass_002.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| footstep_grass_003.ogg | footstep_grass_003.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| gong_01.ogg | 100-CC0-SFX/gong_01.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| impact_punch_heavy_000.ogg | impact_punch_heavy_000.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| impact_punch_heavy_001.ogg | impact_punch_heavy_001.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| impact_punch_heavy_002.ogg | impact_punch_heavy_002.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| impact_punch_medium_000.ogg | impact_punch_medium_000.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| impact_punch_medium_001.ogg | impact_punch_medium_001.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| impact_punch_medium_003.ogg | impact_punch_medium_003.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| impact_soft_heavy_001.ogg | impact_soft_heavy_001.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| impact_soft_heavy_003.ogg | impact_soft_heavy_003.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| impact_soft_medium_000.ogg | impact_soft_medium_000.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| impact_soft_medium_001.ogg | impact_soft_medium_001.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| impact_soft_medium_002.ogg | impact_soft_medium_002.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| impact_soft_medium_003.ogg | impact_soft_medium_003.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| impact_wood_heavy_003.ogg | impact_wood_heavy_003.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
+| rock_falling_01.ogg | 75-cc0-breaking-falling-hit-sfx/bfh1_rock_falling_01.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| rock_falling_04.ogg | 75-cc0-breaking-falling-hit-sfx/bfh1_rock_falling_04.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| saw_scrape_02.wav | bb - Japanese Pull Saw (Oct 2021)/Scrape 02.wav | Ben Burnes, in the CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| slap.wav | NS/Drum/17_Slap.wav | plopsnd by Plop Grizzly, https://github.com/plopgrizzly/plopsnd | Unlicense (public domain) |
+| spell_fire_03.ogg | 80-CC0-RPG-SFX/spell_fire_03.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| spell_fire_04.ogg | 80-CC0-RPG-SFX/spell_fire_04.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| spell_fire_06.ogg | 80-CC0-RPG-SFX/spell_fire_06.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| splash_01.ogg | 40-cc0-water-splash-slime-sfx/splash_01.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| splash_02.ogg | 40-cc0-water-splash-slime-sfx/splash_02.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| splash_05.ogg | 40-cc0-water-splash-slime-sfx/splash_05.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| splash_07.ogg | 40-cc0-water-splash-slime-sfx/splash_07.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| splash_08.ogg | 40-cc0-water-splash-slime-sfx/splash_08.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| splash_11.ogg | 40-cc0-water-splash-slime-sfx/splash_11.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| water_loop_03.ogg | 100-cc0-sfx-2/sfx100v2_loop_water_03.ogg | CC0 Public Domain Sounds, https://github.com/lavenderdotpet/CC0-Public-Domain-Sounds | CC0 1.0 |
+| wood_crack.ogg | impact_wood_medium_002.ogg | Kenney, Impact Sounds, https://kenney.nl/assets/impact-sounds | CC0 1.0 |
