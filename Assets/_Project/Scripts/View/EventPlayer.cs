@@ -101,10 +101,12 @@ namespace ConceptHaus.Fighting.View
             {
                 var e = _source.FrameEvent(i);
                 if (!FirstTime(e)) continue;
+                GameSound.FightFrame = e.Frame;
                 Play(e);
                 if (vfx != null) PlayVfx(e);
                 Sounds(e);
             }
+            if (_state != null) GameSound.FightFrame = _state.State.Frame;
             if (vfx != null) { UpdateOrbs(); UpdateStances(); UpdateAuras(); UpdateBurning(); UpdateTints(fresh); UpdateLanded(); }
             UpdateStreet();
             if (_state != null) _moveSounds.Picture(_state.State, _before, p1, p2);

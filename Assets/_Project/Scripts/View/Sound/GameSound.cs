@@ -151,6 +151,7 @@ namespace ConceptHaus.Fighting.View.Sound
         {
             _host = null;
             FightPaused = false;
+            FightFrame = 0;
             Energy.Floor = 0f;
             Energy.Reset();
         }
@@ -199,10 +200,14 @@ namespace ConceptHaus.Fighting.View.Sound
         }
 
         /// <summary>The last frames of the fight have run again: what they play a second time is not heard twice. For moves and effects alike.</summary>
-        public static void RolledBack(int frames)
+        /// <param name="from">The first frame of the fight that has run again.</param>
+        public static void RolledBack(int from)
         {
-            if (_host != null) _host._echo.RolledBack(frames / 60.0, Time.unscaledTimeAsDouble);
+            if (_host != null) _host._echo.RolledBack(from);
         }
+
+        /// <summary>The frame of the fight that what is played now belongs to: the event's, or the one in the picture. Set by <see cref="EventPlayer"/>.</summary>
+        public static int FightFrame { get; set; }
 
         public static void StopArea(SoundArea area, float fade = 0.2f)
         {
@@ -228,7 +233,7 @@ namespace ConceptHaus.Fighting.View.Sound
             var e = bank != null ? bank.Get(id) : null;
             if (e == null || e.clips == null || e.clips.Length == 0) return default;
             bool fight = OfTheFight(area) && !e.loop; // a loop ends with what it belongs to and may begin again
-            if (fight && _echo.Is(e, pan, Time.unscaledTimeAsDouble, out int heard)) return _voices[heard].Busy && _voices[heard].Entry == e ? new SoundHandle(_voices[heard]) : default;
+            if (fight && _echo.Is(e, pan, FightFrame, out int heard)) return _voices[heard].Busy && _voices[heard].Entry == e ? new SoundHandle(_voices[heard]) : default;
             _last.TryGetValue(e, out var last);
             if (last.at > 0f && Time.unscaledTime - last.at < e.gap) return default;
             var voice = Free(e);
@@ -236,7 +241,7 @@ namespace ConceptHaus.Fighting.View.Sound
             int take = e.clips.Length == 1 ? 0 : (last.take + Random.Range(1, e.clips.Length)) % e.clips.Length;
             _last[e] = (Time.unscaledTime, take);
             voice.Begin(e, area, e.clips[take], _groups[(int)area], volume, pan, fadeIn);
-            if (fight) _echo.Heard(e, pan, _voices.IndexOf(voice), Time.unscaledTimeAsDouble);
+            if (fight) _echo.Heard(e, pan, _voices.IndexOf(voice), FightFrame);
             Energy.Push(e.push);
             Energy.Duck(e.duck, e.duckSeconds);
             return new SoundHandle(voice);
