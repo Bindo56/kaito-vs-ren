@@ -35,7 +35,7 @@ namespace ConceptHaus.Fighting.Editor.Sound
         static readonly string[] Voices = { "EffortLight", "EffortHeavy", "Shout", "HurtLight", "HurtHeavy", "Ko" };
 
         public static readonly SoundRow[] Rows = Impacts.Select(id => Impact(id))
-            .Append(Impact("HitRapid", 4))
+            .Append(new SoundRow("HitRapid") { Volume = 1f, Spread = Spread, Voices = 4, Slows = false }) // 2 dB up: they come while the music is at its loudest
             .Concat(Swings.Select(id => Motion(id, SwingLevel)))
             .Concat(Motions.Select(id => Motion(id)))
             .Concat(new[] { "Kaito", "Ren" }.SelectMany(name => Voices.Select(v => Motion(name + v))))

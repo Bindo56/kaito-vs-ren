@@ -240,7 +240,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 91058ac3189a3ab4d937e3a46a701412, type: 3}
     - {fileID: 8300000, guid: b2fbdf361c357f44b9fc98bde081cf12, type: 3}
     - {fileID: 8300000, guid: 4d73b768ac585d04f964ea17c5ff4f8d, type: 3}
-    volume: 0.8
+    volume: 1
     pitch: 1
     spread: 0.03
     voices: 4
