@@ -13,4 +13,488 @@ MonoBehaviour:
   m_Name: Intros
   m_EditorClassIdentifier: 
   area: 5
-  entries: []
+  entries:
+  - id: IntroBedKicks
+    clips:
+    - {fileID: 8300000, guid: bc5b3f795ed71d74ea7e3f4d08f2fbdc, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroBedWalkIn
+    clips:
+    - {fileID: 8300000, guid: 69b20a7534beca147950167945748060, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroBreathIn
+    clips:
+    - {fileID: 8300000, guid: 7384430f5e3bcd24eaa0e8d5cf6bb584, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroBreathOut
+    clips:
+    - {fileID: 8300000, guid: cb1aeab1572d87f45aab95c9c149ba42, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroBreathSharp
+    clips:
+    - {fileID: 8300000, guid: 97ec27d78ee20f44e98e7574df6d210f, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroCardKaito
+    clips:
+    - {fileID: 8300000, guid: 65dec042ebc4c0b4996a07ddb6fc27e2, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroCardRen
+    clips:
+    - {fileID: 8300000, guid: 31774c7e1b516e040b17b29e8d7acdf2, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroCloth1
+    clips:
+    - {fileID: 8300000, guid: 05617e7496b403e428636da600a3d102, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroCloth2
+    clips:
+    - {fileID: 8300000, guid: 81e1c1168f8ba324085b402c84e152bd, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroCloth3
+    clips:
+    - {fileID: 8300000, guid: 4a322a222604f7c4b98b80aefb1360d3, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroEmbers
+    clips:
+    - {fileID: 8300000, guid: fc4393d7949965b468a014d257c03276, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroEyesOpen
+    clips:
+    - {fileID: 8300000, guid: c53f79513b8c2514497b621b64327b88, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroFireKick
+    clips:
+    - {fileID: 8300000, guid: 3cc303ddf30923c49977ffb813bbe87a, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroFistInPalm
+    clips:
+    - {fileID: 8300000, guid: db6550a93f64b9748871edc891d1fd04, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroFistSwing
+    clips:
+    - {fileID: 8300000, guid: 263f3a5059048fd4fbea7d46708082c9, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroFistsMeet
+    clips:
+    - {fileID: 8300000, guid: 5f7f34f588728af419f025466d2bb11e, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroFootLands
+    clips:
+    - {fileID: 8300000, guid: 6c85f266330f8254b83ec4f47e428125, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroHairSweep
+    clips:
+    - {fileID: 8300000, guid: 81d1c0771254c9341becb4b96cc07e9a, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroHeadbandPull
+    clips:
+    - {fileID: 8300000, guid: 15152dccfddf384458671e933d0a074c, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroHeadbandSnap
+    clips:
+    - {fileID: 8300000, guid: f851fcfe475802e4e9bd5ac40f3e6a51, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroKickSwing
+    clips:
+    - {fileID: 8300000, guid: e8ab4e060983f6644972b9dc4af091a9, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroKicksMeet
+    clips:
+    - {fileID: 8300000, guid: bb8bf2bd6235ad442929c3c6c689c21b, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroNeckRoll
+    clips:
+    - {fileID: 8300000, guid: c66ef8576a282144ea0278021d3da03a, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroPalmMeet
+    clips:
+    - {fileID: 8300000, guid: d20564717437aab47865195bbc53d8c6, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroPushOff
+    clips:
+    - {fileID: 8300000, guid: bedd2cc3eca2cf546a140860607e62be, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroSleeveWhip
+    clips:
+    - {fileID: 8300000, guid: 391054598dd8ac34ba42cb3be8e4ad91, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroSlide
+    clips:
+    - {fileID: 8300000, guid: bb5d726df310441429b5a22ffbc2797c, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroStep
+    clips:
+    - {fileID: 8300000, guid: 624cf5e0be7c51443be205b75f531f58, type: 3}
+    - {fileID: 8300000, guid: 7679c18ac5e4fc1418c7aede423e5ee2, type: 3}
+    - {fileID: 8300000, guid: 24095333fec73014ba9a6fb4f3ee2cd2, type: 3}
+    - {fileID: 8300000, guid: f61d70fc75a958643852cb0ca6fcf8e4, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroStepStance
+    clips:
+    - {fileID: 8300000, guid: 73612a9bb9aad524687f6e7d61eebc0b, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroStormFire
+    clips:
+    - {fileID: 8300000, guid: 97248434a29b4db4c955e5cd66fb9cc8, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroStormWater
+    clips:
+    - {fileID: 8300000, guid: 2b01543546a345a4fbf5cd69a824dfee, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroVersus
+    clips:
+    - {fileID: 8300000, guid: a5de7bf484e0f5c4195846bbf5bc8f57, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroWaterDrop
+    clips:
+    - {fileID: 8300000, guid: 1854e4d90af42454cb62adef07dc3b39, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroWaterDropLow
+    clips:
+    - {fileID: 8300000, guid: 4540ea6b67d0ab74182d272d912e3985, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroWaterRing
+    clips:
+    - {fileID: 8300000, guid: aca5ed23449a3244ca83741ef95881d7, type: 3}
+    volume: 0.891
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroWaterRises
+    clips:
+    - {fileID: 8300000, guid: 61fc9bd0c8f2b0741b0149f429bfeb2c, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: IntroWipe
+    clips:
+    - {fileID: 8300000, guid: 0c1e0b42c9e9c364ba4da25b7e6d75f7, type: 3}
+    volume: 0.63082796
+    pitch: 1
+    spread: 0
+    voices: 4
+    gap: 0
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
