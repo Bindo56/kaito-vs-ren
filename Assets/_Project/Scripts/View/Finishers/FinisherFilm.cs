@@ -1,4 +1,5 @@
 using ConceptHaus.Fighting.Sim;
+using ConceptHaus.Fighting.View.Sound;
 using ConceptHaus.Fighting.View.Stage;
 using UnityEngine;
 
@@ -113,6 +114,16 @@ namespace ConceptHaus.Fighting.View
             }
         }
 
+        /// <summary>One sound of the film: the frame it starts on, how loud (dB), and where between left (-1) and right (1).</summary>
+        public readonly struct Sound
+        {
+            public readonly int Frame, Until;
+            public readonly string Id;
+            public readonly float Db, Side;
+            /// <param name="until">Runs in a loop up to this frame; 0 for a sound that ends by itself.</param>
+            public Sound(int frame, string id, float db, float side = 0f, int until = 0) { Frame = frame; Id = id; Db = db; Side = side; Until = until; }
+        }
+
         /// <summary>How the pieces of a body fly.</summary>
         public struct Burst
         {
@@ -142,6 +153,10 @@ namespace ConceptHaus.Fighting.View
         public abstract Shot[] Shots { get; }
         /// <summary>The paint, in the order it starts.</summary>
         public abstract IntroPaint[] Paint { get; }
+        /// <summary>The sounds, in the order they start. The clips are made for these frames (ArtSource/Audio/finisher_sounds.py).</summary>
+        public abstract Sound[] Sounds { get; }
+        /// <summary>The sounds as a list by time, for <see cref="SoundCues"/>.</summary>
+        public SoundCues.Cue[] Cues() => System.Array.ConvertAll(Sounds, s => new SoundCues.Cue(s.Frame / Fps, s.Id, GameSound.Db(s.Db), s.Side, s.Until / Fps));
         public virtual Crystals[] Ice => System.Array.Empty<Crystals>();
         public abstract Burst Break { get; }
         /// <summary>The loser stands still from this second on, so that the pieces can be made ready, and breaks at the other.</summary>
