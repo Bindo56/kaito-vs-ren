@@ -137,6 +137,7 @@ namespace ConceptHaus.Fighting.View.Sound
                 case SimEventType.DashForward: case SimEventType.DashBack: case SimEventType.DriveRush: Play("Dash", at, e.Frame, p); break;
                 case SimEventType.KO: Say(p, Voice.Ko, "Ko", e.Frame, AfterTheBlow, data); break;
                 case SimEventType.Land:
+                    if (IsLeftToTheFinishers(who)) break;
                     if (who.ActionId == ActionId.KO) _ears[p].LandedAt = e.Frame;
                     else if (who.ActionId != ActionId.Knockdown) Play(OnTheKnee(who, data.Character(p)) ? "Knee" : "Land", at, e.Frame, p);
                     break;
@@ -337,8 +338,16 @@ namespace ConceptHaus.Fighting.View.Sound
         const int CrouchHeld = 5;
         const int CrumpleKnees = 33, GetsUp = 27, StandsAgain = 64;
 
+        /// <summary>
+        /// Beaten for good: down on one knee before the finisher, and off the knee on the face. The sounds of the finishers tell all of
+        /// that, with the breath, so nothing is heard from here.
+        /// </summary>
+        internal static bool IsLeftToTheFinishers(in FighterState f) =>
+            f.ActionId == ActionId.Dazed || f.ActionId == ActionId.KO && f.HitZone == HitZone.Slumped;
+
         void Falls(int p, in FighterState f, in FighterState by, Vector3 at, int frame, SimData data)
         {
+            if (IsLeftToTheFinishers(f)) return;
             bool thrown = by.ActionId == ActionId.ThrowHold && (f.ActionId == ActionId.Knockdown || f.ActionId == ActionId.KO);
             if (thrown)
             {
@@ -438,13 +447,16 @@ namespace ConceptHaus.Fighting.View.Sound
 
         // ------------------------------------------------------------------ helpers
 
-        /// <summary>True unless it was heard just before, which is what a rollback looks like.</summary>
+        /// <summary>
+        /// True unless it was so just before, which is what a rollback looks like. Counted from the last picture on which it was so, not
+        /// from the sound: the pause and the slow motion of a K.O. can hold one frame of a fall for longer than any gap.
+        /// </summary>
         bool Fresh(int p, What what, int frame, int gap)
         {
             ref int last = ref _heardAt[p * (int)What.Count + (int)what];
-            if (frame - last < gap) return false;
-            last = frame;
-            return true;
+            bool fresh = frame - last >= gap;
+            last = Mathf.Max(last, frame);
+            return fresh;
         }
 
         /// <summary>0 to 1, the same on every machine for the same frame.</summary>

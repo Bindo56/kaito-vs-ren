@@ -80,9 +80,10 @@ namespace ConceptHaus.Fighting.Tests
             from name in new[] { "Kaito", "Ren" } from m in TestCharacters.ByName(name).Moves select new TestCaseData(name, m.Id);
 
         /// <summary>Runs the move with pad inputs and gives the tick of every picture on which it is out, by its own frame.</summary>
-        static Stage Perform(string name, string id, int cm, Func<Stage, InputFrame> guard, out Dictionary<int, int> tickOf, int ticks = 170)
+        static Stage Perform(string name, string id, int cm, Func<Stage, InputFrame> guard, out Dictionary<int, int> tickOf, int ticks = 170, Action<Stage> set = null)
         {
             var s = new Stage(name, name == "Kaito" ? "Ren" : "Kaito", cm);
+            set?.Invoke(s);
             if (id == "CA") s.State.P1.Health = s.Data.Rules.Config.CriticalArtHealth;
             var info = new ActionLibrary(s.Data.P1, s.Data.Rules.Config).Find(id);
             Assert.IsNotNull(info, id);
@@ -211,6 +212,15 @@ namespace ConceptHaus.Fighting.Tests
             CollectionAssert.DoesNotContain(s.Ids, "FallFloor");
         }
 
+        /// <summary>The pause and the slow motion hold the frame of the slam for a long time.</summary>
+        [Test]
+        public void Throw_ThatEndsTheRoundSlamsOnce()
+        {
+            var s = Perform("Kaito", "Throw", 75, Stand, out _, 200, st => st.State.P2.Health = 1);
+            Assert.AreEqual(1, s.Ids.Count(n => n == "SlamFloor"));
+            Assert.AreEqual(1, s.Ids.Count(n => n == "RenKo"));
+        }
+
         [TestCase("2HK")]
         [TestCase("214HK")]
         [TestCase("623HP")]
@@ -220,6 +230,43 @@ namespace ConceptHaus.Fighting.Tests
             var floor = s.Out.Notes.Single(n => n.Id == "FallFloor");
             Assert.Greater(floor.Tick, s.Out.Notes.First(n => n.Id.StartsWith("Hit")).Tick + 8);
             Assert.AreEqual(1, s.Ids.Count(n => n == "Cloth"), "one getup");
+        }
+
+        /// <summary>The knee, the breath and the fall on the face are heard from the finishers.</summary>
+        [TestCase("5HP", "HitFinish")]
+        [TestCase("623HP", "HitFinish")]
+        [TestCase("Throw", "SlamFloor")]
+        public void Knockout_ThatDecidesTheMatchIsSilentFromTheKneeOn(string id, string blow)
+        {
+            int knee = 0, face = 0, winnerLands = 0;
+            var s = Perform("Kaito", id, 75, st =>
+            {
+                if (st.State.P1.Airborne) winnerLands = st.State.Frame + 1;
+                if (knee == 0 && st.State.P2.ActionId == ActionId.Dazed) knee = st.State.Frame;
+                if (face == 0 && st.State.P2.ActionId == ActionId.KO && st.State.P2.HitZone == HitZone.Slumped) face = st.State.Frame;
+                return default;
+            }, out _, 1100, st => { st.State.Round.P1Wins = 1; st.State.P2.Health = 1; });
+            Assert.Greater(knee, 0, "went down on the knee");
+            Assert.Greater(face, knee + FinishWindow(s), "and fell on the face, as nothing was entered");
+            Assert.AreEqual(1, s.Ids.Count(n => n == blow), "the blow is still heard");
+            Assert.AreEqual(1, s.Ids.Count(n => n == "RenKo"), "and the voice");
+            CollectionAssert.IsEmpty(s.Out.Notes.Where(n => n.Tick >= knee && !(n.Id == "Land" && n.Tick == winnerLands)).Select(n => n.ToString()));
+        }
+
+        static int FinishWindow(Stage s) => s.Data.Rules.Config.FinishWindowFrames;
+
+        [TestCase(HitZone.Slumped, 0)]
+        [TestCase(HitZone.Head, 1)]
+        public void Knockout_FallsAreHeardButTheOneOnTheFace(HitZone zone, int falls)
+        {
+            var s = new Stage("Kaito", "Ren");
+            var sounds = new MoveSounds(s.Out, () => s.Data);
+            var before = new FighterState[2];
+            s.State.P2.Action = (short)ActionId.KO;
+            s.State.P2.HitZone = zone;
+            sounds.Heard(new SimEvent { Type = SimEventType.Land, Player = 1, Frame = s.State.Frame }, "Ren", null, 0, Vector3.zero, s.State);
+            for (int i = 0; i < 30; i++) { s.State.Frame++; s.State.P2.ActionFrame++; sounds.Picture(s.State, before, null, null); }
+            CollectionAssert.AreEqual(Enumerable.Repeat("FallFloor", falls), s.Ids);
         }
 
         [Test]
