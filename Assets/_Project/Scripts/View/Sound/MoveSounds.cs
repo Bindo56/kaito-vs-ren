@@ -37,7 +37,7 @@ namespace ConceptHaus.Fighting.View.Sound
         enum What { Crouch, Floor, Knees, Slam, GetUp, Stance, StepL, StepR, Count }
 
         /// <summary>Frames in which the clips of a swing reach their loudest point.</summary>
-        internal const int PeakLight = 3, PeakMedium = 5, PeakHeavy = 8;
+        internal const int PeakLight = 3, PeakMedium = 5, PeakSpin = 6, PeakHeavy = 8;
         /// <summary>A move that starts again within so many frames of itself is the same one, moved by a rollback.</summary>
         const int Rollback = 7;
         /// <summary>A voice waits so many frames for the blow to be heard.</summary>
@@ -264,7 +264,7 @@ namespace ConceptHaus.Fighting.View.Sound
         {
             peak = PeakMedium;
             if (Rises(m.Id)) return null;
-            if (m.Id.StartsWith("214")) { peak = PeakHeavy; return "Spin"; } // one turn of the body in all of them
+            if (m.Id.StartsWith("214")) { peak = PeakSpin; return "Spin"; } // one turn of the body in all of them
             if (m.Projectile != null) return "SwingPunchMedium";
             if (m.Throw != null) { peak = PeakLight; return "SwingPunchLight"; }
             var s = m.Hits.Length > 0 ? m.Hits[0].Strength : HitStrength.Light;
