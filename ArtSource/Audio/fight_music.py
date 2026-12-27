@@ -19,7 +19,7 @@ STEMS = "Calm", "Drive", "Peak"
 # round: file, first sample, length of the loop in samples, where the sound is parted in Hz, gain in dB
 MIXES = {
     2: ("ninja_anthem.mp3", 793580, 1499400, (420, 2600), -5.0),  # its main part from second 18 on, without the calm beginning: 17 bars at 120 beats a minute
-    3: ("boss_battle_9.wav", 0, 1873274, (420, 2600), -7.0),  # 30 bars at 170 beats a minute, the whole file
+    3: ("boss_battle_9.wav", 0, 1873274, (900, 3500), -7.0),  # 30 bars at 170 beats a minute, the whole file
 }
 BLEND = 441  # samples over which the end of a cut-out loop runs into what comes before its beginning
 

@@ -14,9 +14,9 @@ namespace ConceptHaus.Fighting.Editor.Sound
             new SoundRow("Round2_Calm") { Loop = true, Volume = 0.55f },
             new SoundRow("Round2_Drive") { Loop = true, Volume = 0.55f },
             new SoundRow("Round2_Peak") { Loop = true, Volume = 0.55f },
-            new SoundRow("Round3_Calm") { Loop = true, Volume = 0.53f },
-            new SoundRow("Round3_Drive") { Loop = true, Volume = 0.53f },
-            new SoundRow("Round3_Peak") { Loop = true, Volume = 0.53f },
+            new SoundRow("Round3_Calm") { Loop = true, Volume = 0.8f },
+            new SoundRow("Round3_Drive") { Loop = true, Volume = 0.8f },
+            new SoundRow("Round3_Peak") { Loop = true, Volume = 0.8f },
         };
     }
 }

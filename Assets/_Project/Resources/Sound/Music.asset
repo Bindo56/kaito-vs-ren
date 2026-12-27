@@ -95,7 +95,7 @@ MonoBehaviour:
   - id: Round3_Calm
     clips:
     - {fileID: 8300000, guid: aacceadfdd363bb4ba923a11a354d6a2, type: 3}
-    volume: 0.53
+    volume: 0.8
     pitch: 1
     spread: 0.03
     voices: 3
@@ -108,7 +108,7 @@ MonoBehaviour:
   - id: Round3_Drive
     clips:
     - {fileID: 8300000, guid: 90f9c28cf93e8e04ca964867b66586ff, type: 3}
-    volume: 0.53
+    volume: 0.8
     pitch: 1
     spread: 0.03
     voices: 3
@@ -121,7 +121,7 @@ MonoBehaviour:
   - id: Round3_Peak
     clips:
     - {fileID: 8300000, guid: 674d4f565ff869d47bc18d27324cb9d0, type: 3}
-    volume: 0.53
+    volume: 0.8
     pitch: 1
     spread: 0.03
     voices: 3
