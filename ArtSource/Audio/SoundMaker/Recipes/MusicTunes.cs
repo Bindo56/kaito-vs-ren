@@ -128,53 +128,11 @@ namespace SoundMaker
             return s.C.Room(1.1, 0.18, 6000, 1, true).Drive(1.3).Level(-14);
         }
 
-        static Clip MenuCalm()
-        {
-            var s = new Stem(96, 16);
-            int[] roots = { D2, D2, Bb1, C2, D2, D2, G1, A1, D2, D2, Bb1, C2, G1, Bb1, A1, D2 };
-            int[] up = { 0, 7, 12, 14, 19, 14, 12, 7 };
-            for (int bar = 0; bar < 16; bar++)
-            {
-                double b = bar * 4; int root = roots[bar];
-                s.Put(b, "pad" + root, () =>
-                {
-                    double len = s.Beats(4.8); var c = new Clip(len);
-                    foreach (int step in new[] { 0, 7, 12, 19 }) c.Add(Make.Saw(len, t => Make.Note(root + 12 + step), t => Math.Min(1, t / 0.7) * Math.Clamp((len - t) / 0.6, 0, 1), 0.005), 0, 0.3);
-                    return c.LowPass(t => 480 + 260 * Math.Sin(t * 1.2)).Gain(0.5);
-                }, 0.42);
-                for (int i = 0; i < 8; i++) { int n = root + 12 + up[(i + bar % 2 * 2) % 8]; if (i != 5 || bar % 2 == 0) s.Put(b + i * 0.5, "koto" + n, () => Make.Koto(Make.Note(n), 130 + n), i == 0 ? 0.55 : 0.4, -0.4 + i * 0.1); }
-                if (bar % 4 == 0) s.Put(b, "drum", () => Make.Taiko(56, 131, 0.7, 1.2), 0.5);
-            }
-            foreach (var (at, note, len) in new (double, int, double)[] { (16, 0, 2), (18, 3, 1), (19, 5, 3), (24, 3, 1), (25, 0, 1), (26, -2, 1), (27, 0, 3.5), (48, 5, 2), (50, 8, 1), (51, 10, 3), (56, 8, 1), (57, 5, 1), (58, 4, 2), (60, 5, 3) })
-                s.Put(at, "flute" + note + len, () => Make.Flute(Make.Note(note), s.Beats(len) + 0.1, 150 + note), 0.42, 0.2);
-            return s.C.Room(2.2, 0.3, 4200, 1.1, true).Level(-18);
-        }
-
-        static Clip MenuBeat()
-        {
-            var s = new Stem(96, 16);
-            int[] roots = { D2, D2, Bb1, C2, D2, D2, G1, A1, D2, D2, Bb1, C2, G1, Bb1, A1, D2 };
-            for (int bar = 0; bar < 16; bar++)
-            {
-                double b = bar * 4; int root = roots[bar];
-                foreach (double at in new[] { 0, 1.75, 2.5 }) s.Put(b + at, "kick", Kick, at == 0 ? 0.8 : 0.6);
-                s.Put(b + 1, "snare", () => Snare(160), 0.42);
-                s.Put(b + 3, "snare", null, 0.46);
-                for (int i = 0; i < 16; i++) s.Put(b + (i + (i % 2 == 1 ? 0.18 : 0)) * 0.25, "tick", () => Hat(161, 0.04), i % 4 == 2 ? 0.34 : 0.17, 0.3);
-                foreach (var (at, step) in new[] { (0.0, 0), (0.75, 0), (1.5, 12), (2.5, 7), (3.25, 10) }) { int n = root + step; s.Put(b + at, "bass" + n, () => Make.Bass(Make.Note(n), s.Beats(0.5), 1, 600), 0.5); }
-                foreach (double at in new[] { 0.5, 2.25, 3.5 }) s.Put(b + at, "stick", () => Make.Wood(720, 1), 0.32, -0.4);
-                if (bar % 2 == 1) foreach (var (at, step) in new[] { (2.0, 24), (2.5, 27), (3.0, 31) }) { int n = root + step; s.Put(b + at, "sham" + n, () => Make.Shamisen(Make.Note(n), 170 + n), 0.3, 0.35); }
-            }
-            return s.C.Room(0.8, 0.14, 5000, 0.8, true).Level(-17);
-        }
-
         public override IEnumerable<(string, Func<Clip>)> All()
         {
             yield return ("Fight_Calm", Calm);
             yield return ("Fight_Drive", Drive);
             yield return ("Fight_Peak", Peak);
-            yield return ("Menu_Calm", MenuCalm);
-            yield return ("Menu_Beat", MenuBeat);
         }
     }
 }

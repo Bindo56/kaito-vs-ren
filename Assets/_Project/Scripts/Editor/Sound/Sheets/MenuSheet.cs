@@ -5,7 +5,7 @@ namespace ConceptHaus.Fighting.Editor.Sound
     {
         public static readonly SoundRow[] Rows =
         {
-            new SoundRow("Move") { Volume = 0.7f, Voices = 2 },
+            new SoundRow("Move") { Volume = 0.8f, Voices = 2 },
             new SoundRow("Level") { Spread = 0f, Voices = 2 },
             new SoundRow("Reel_Tick") { Volume = 0.6f, Voices = 6, Gap = 0.025f, Spread = 0.02f },
             new SoundRow("Reel_Roll") { Voices = 1, Spread = 0f, Duck = 0.45f, DuckSeconds = 2f },

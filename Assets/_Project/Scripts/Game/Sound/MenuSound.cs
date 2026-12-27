@@ -10,6 +10,9 @@ namespace ConceptHaus.Fighting.Game
     {
         static bool _quiet;
 
+        /// <summary>The sound of pressing it.</summary>
+        public string Pressed = "Select";
+
         public static void Play(string id, float volume = 1f, float pan = 0f, float pitch = 1f)
         {
             var sound = GameSound.Play(SoundArea.Menu, id, volume, pan);
@@ -27,8 +30,8 @@ namespace ConceptHaus.Fighting.Game
 
         public static void AddTo(Button button)
         {
-            button.gameObject.AddComponent<MenuSound>();
-            button.onClick.AddListener(() => Play("Select"));
+            var own = button.gameObject.AddComponent<MenuSound>();
+            button.onClick.AddListener(() => Play(own.Pressed));
         }
 
         public void OnSelect(BaseEventData eventData)

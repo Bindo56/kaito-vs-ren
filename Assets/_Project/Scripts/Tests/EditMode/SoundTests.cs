@@ -194,7 +194,42 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
-        public void Stems_OfATuneHaveTheSameLength([Values("Menu", "Fight")] string tune)
+        public void Tunes_OfTheMenusAreThere([Values(GameMusic.Tune.Menu, GameMusic.Tune.Select, GameMusic.Tune.Options)] GameMusic.Tune tune)
+        {
+            var clip = Bank(SoundArea.Music).Get(GameMusic.ClipOf(tune));
+            Assert.IsNotNull(clip);
+            Assert.IsTrue(clip.loop);
+            Assert.Greater(clip.clips[0].length, 20f);
+        }
+
+        [Test]
+        public void Buttons_AreHeard([Values("Move", "Select", "Switch", "Back", "Level")] string id) => Assert.IsNotNull(Bank(SoundArea.Menu).Get(id));
+
+        [Test]
+        public void Limiter_LeavesTheQuietAloneAndHoldsTheLoudUnderTheCeiling()
+        {
+            const int channels = 2, block = 1024, blocks = 40;
+            var limiter = new Limiter();
+            var random = new System.Random(5);
+            var before = new List<float>();
+            var after = new List<float>();
+            for (int b = 0; b < blocks; b++)
+            {
+                var data = new float[block * channels];
+                float loud = b < 10 ? 0.5f : b < 20 ? 2.2f : 0.5f; // some twice as loud as the output can play
+                for (int i = 0; i < data.Length; i++) data[i] = loud * (float)(random.NextDouble() * 2.0 - 1.0);
+                before.AddRange(data);
+                limiter.Process(data, channels);
+                after.AddRange(data);
+            }
+            Assert.LessOrEqual(after.Max(Mathf.Abs), Limiter.Ceiling + 0.002f, "it was down in time, the last clamp is not needed");
+            int late = Limiter.Ahead * channels;
+            for (int i = 0; i < 9 * block * channels; i++) Assert.AreEqual(before[i], after[i + late], 1e-6f, "quiet sound is changed");
+            for (int i = 39 * block * channels; i < before.Count - late; i++) Assert.AreEqual(before[i], after[i + late], 0.01f, "it does not come back up");
+        }
+
+        [Test]
+        public void Stems_OfATuneHaveTheSameLength([Values("Fight")] string tune)
         {
             var lengths = Bank(SoundArea.Music).entries.Where(e => e.id.StartsWith(tune + "_")).Select(e => e.clips[0].samples).ToList();
             Assert.Greater(lengths.Count, 1);

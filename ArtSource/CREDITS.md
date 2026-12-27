@@ -11,9 +11,21 @@ Gi, belt, hems, hair, headband, gloves, rig, weights and textures are generated 
 
 | Sounds | Source | Licence |
 |---|---|---|
-| Menu, calls of the match, music, street (`Assets/_Project/Audio/Menu`, `Music`, `Street`) | Original: synthesised by the code in `ArtSource/Audio/SoundMaker`, without any recordings | Own work |
+| Slot machine, calls of the match, fight music, street (`Assets/_Project/Audio/Menu`, `Music`, `Street`) | Original: synthesised by the code in `ArtSource/Audio/SoundMaker`, without any recordings | Own work |
 | Match entrances (`Assets/_Project/Audio/Intros`): drums, breath, whooshes, fire, water drops, rumble and the mix | Original: made by `ArtSource/Audio/intro_sounds.py` | Own work |
 | Match entrances: the recordings below | See the next table; the files are in `ArtSource/Audio/Sources` | CC0 1.0 or Unlicense (public domain) |
+
+### Music and buttons of the menus
+
+Taken from the pages on 28 December 2026 and made ready by `ArtSource/Audio/menu_sounds.py`: cut to a loop, volume changed, button sounds layered. The authors are named on the options screen.
+
+| File in `ArtSource/Audio/Sources` | Piece | Author | Source | Licence |
+|---|---|---|---|---|
+| MenuMusic/japanese_modern_loop.mp3 | Japanese Modern loop | F_kaiba | https://opengameart.org/content/japanese-modern-loop | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| MenuMusic/pause_menu_music.ogg | Pause Menu Music ("Offline") | CleytonKauffman | https://opengameart.org/content/pause-menu-music | CC0 1.0 |
+| MenuMusic/japanese_lofi_hiphop.mp3 | Japanese Lofi HipHop Track | pickentcode | https://opengameart.org/content/japanese-lofi-hiphop-track | CC0 1.0 |
+| Buttons/*.ogg | Interface Sounds 1.0: drop, switch, minimize, pluck | Kenney, https://kenney.nl | https://opengameart.org/content/interface-sounds | CC0 1.0 |
+| Buttons/click3.wav | 51 UI sound effects | Kenney, https://kenney.nl | https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks | CC0 1.0 |
 
 ### Music of the match entrances
 

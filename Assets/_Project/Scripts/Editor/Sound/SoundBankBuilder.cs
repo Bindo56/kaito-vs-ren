@@ -79,7 +79,7 @@ namespace ConceptHaus.Fighting.Editor.Sound
         {
             if (!assetPath.StartsWith(SoundBankBuilder.Clips + "/")) return;
             var a = (AudioImporter)assetImporter;
-            bool big = new FileInfo(assetPath).Length > Long;
+            bool big = new FileInfo(assetPath).Length > Long || assetPath.StartsWith(SoundBankBuilder.Clips + "/" + SoundArea.Music + "/"); // music can be a small, packed file
             var s = a.defaultSampleSettings;
             s.loadType = big ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
             s.compressionFormat = AudioCompressionFormat.Vorbis;

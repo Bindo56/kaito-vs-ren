@@ -9,20 +9,12 @@ namespace SoundMaker
     {
         public override string Area => "Menu";
 
-        /// <summary>A stroke of a wet brush on paper.</summary>
-        static Clip Brush(double seconds, int seed, double from, double to) =>
-            Make.Noise(seconds, seed).BandPass(t => from + (to - from) * t / seconds, 0.9).Shape(t => Math.Sin(Math.PI * Math.Pow(Math.Min(1, t / seconds), 0.6)) * (0.75 + 0.25 * Math.Sin(t * 260 + 3 * Math.Sin(t * 41))));
-
         static Clip Empty(double s) => new Clip(s);
 
         public override IEnumerable<(string, Func<Clip>)> All()
         {
-            foreach (var s in Takes("Move", 4, i => Empty(0.3).Add(Make.Wood(620 + 35 * i, 0.8)).Add(Brush(0.09, i, 2600, 4200), 0, 0.35).Room(0.25, 0.12).Trim().Level(-21))) yield return s;
-            foreach (var s in Takes("Select", 2, i => Empty(0.8).Add(Make.Taiko(118, i, 0.7, 0.35)).Add(Brush(0.2, 20 + i, 3200, 1100), 0.01, 0.8).Add(Make.Wood(880, 0.5)).Room(0.6, 0.18).Trim().Level(-16))) yield return s;
-            yield return ("Back", () => Empty(0.6).Add(Brush(0.16, 31, 1200, 3000), 0, 0.7).Add(Make.Wood(410, 0.9), 0.06).Room(0.4, 0.15).Trim().Level(-19));
             foreach (var s in Takes("Type", 3, i => Empty(0.12).Add(Make.Wood(1150 + 90 * i, 0.6)).Trim().Level(-25))) yield return s;
             yield return ("Pause", () => Empty(1.2).Add(Make.Taiko(82, 41, 0.8, 0.6)).Add(Make.Wood(520, 0.8)).Add(Make.Wood(520, 0.55), 0.11).Room(0.8, 0.22).Trim().Level(-17));
-            yield return ("Level", () => Empty(0.5).Add(Make.Shamisen(Make.Note(-5), 51, 0.9, 0.45)).Add(Make.Wood(700, 0.4)).Room(0.4, 0.14).Trim().Level(-19));
 
             // ---- the slot machine
             yield return ("Lever", () =>

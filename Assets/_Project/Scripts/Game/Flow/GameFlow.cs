@@ -134,14 +134,14 @@ namespace ConceptHaus.Fighting.Game
             return _current;
         }
 
-        /// <summary>The menus have a tune of their own, with a beat to it from the slot machine on.</summary>
+        /// <summary>A tune for the main menu, one for choosing the fighters and the stage, and a calm one for the options and the online menu.</summary>
         void Tune(Screen screen)
         {
             if (screen is Screen.Vs or Screen.Fight or Screen.Paused) return;
             runner.Sound.InMatch = false;
             runner.HushIntro();
             GameMusic.Muffle = false;
-            GameMusic.Show(screen is Screen.CharacterSelect or Screen.StageSelect ? GameMusic.Tune.Select : GameMusic.Tune.Menu);
+            GameMusic.Show(screen is Screen.CharacterSelect or Screen.StageSelect ? GameMusic.Tune.Select : screen is Screen.Options or Screen.Online ? GameMusic.Tune.Options : GameMusic.Tune.Menu);
         }
 
         /// <summary>What Esc or B does on the screen that was just opened.</summary>
@@ -189,7 +189,7 @@ namespace ConceptHaus.Fighting.Game
             AddTextOptions(s);
             var back = UiKit.Button(s, "BACK", ShowTitle);
             UiKit.Label(s, ControlsHelp, 30, UiKit.Ink, 1700f, 120f);
-            UiKit.Label(s, MusicCredits, 22, UiKit.Ink, 1700f, 90f);
+            UiKit.Label(s, MusicCredits, 22, UiKit.Ink, 1700f, 120f);
             UiKit.Select(back);
         }
 
@@ -199,10 +199,12 @@ namespace ConceptHaus.Fighting.Game
             _online.Enter();
         }
 
-        /// <summary>The licences of the entrances' music ask for this. More on it in ArtSource/CREDITS.md.</summary>
+        /// <summary>The licences of some of the music ask for this. More on it in ArtSource/CREDITS.md.</summary>
         const string MusicCredits =
             "Music of the entrances, shortened: \"Samurai\" by TAD (CC BY 4.0) · \"Blackmoor Ninjas\" by Matthew Pablo (CC BY 3.0) · " +
-            "\"Taiko drums\" by jobro, cut by congusbongus (CC BY 3.0)\nopengameart.org · creativecommons.org/licenses/by/4.0 · creativecommons.org/licenses/by/3.0";
+            "\"Taiko drums\" by jobro, cut by congusbongus (CC BY 3.0)\n" +
+            "Music of the menus: \"Japanese Modern loop\" by F_kaiba (CC BY 4.0) · \"Pause Menu Music\" by CleytonKauffman · \"Japanese Lofi HipHop Track\" by pickentcode · Buttons: Kenney, kenney.nl\n" +
+            "opengameart.org · creativecommons.org/licenses/by/4.0 · creativecommons.org/licenses/by/3.0";
 
         const string ControlsHelp =
             "P1: WASD move · U I O punches · J K L kicks · P parry · ; Drive Impact · Esc pause\n" +
@@ -352,6 +354,7 @@ namespace ConceptHaus.Fighting.Game
             Text text = null;
             var b = UiKit.Button(parent, label(), () => { next(); text.text = label(); });
             b.name = "Button " + name;
+            b.GetComponent<MenuSound>().Pressed = "Switch";
             text = b.GetComponentInChildren<Text>();
         }
 

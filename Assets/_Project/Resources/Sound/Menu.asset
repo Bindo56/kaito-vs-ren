@@ -149,8 +149,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 1ec5a366955b92f479827979f5f2a4bc, type: 3}
     - {fileID: 8300000, guid: e15e922ec788acf40b8efc73404290f7, type: 3}
     - {fileID: 8300000, guid: d09b7d13516e67247b99af8f8fafc95c, type: 3}
-    - {fileID: 8300000, guid: 7c4640c647a965842a4b2d2c0e42bf7f, type: 3}
-    volume: 0.7
+    volume: 0.8
     pitch: 1
     spread: 0.03
     voices: 2
@@ -243,7 +242,19 @@ MonoBehaviour:
   - id: Select
     clips:
     - {fileID: 8300000, guid: b09c3b9004408b44a90fb795372c4a80, type: 3}
-    - {fileID: 8300000, guid: 1f3e8c32e428d104f93abe887b2789ad, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 0
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Switch
+    clips:
+    - {fileID: 8300000, guid: eed9837a19c63fd438da8a19bc2d198d, type: 3}
     volume: 0.8
     pitch: 1
     spread: 0.03

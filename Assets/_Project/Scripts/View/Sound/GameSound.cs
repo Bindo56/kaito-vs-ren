@@ -114,6 +114,8 @@ namespace ConceptHaus.Fighting.View.Sound
     public sealed class GameSound : MonoBehaviour
     {
         const int Voices = 40;
+        /// <summary>The same fight sound again within 8 frames, as in a quick row of hits, is 4 dB quieter, so that they do not pile up.</summary>
+        const float Repeat = 8.5f / 60f, RepeatShare = 0.63f;
 
         static GameSound _host;
         static readonly string[] AreaNames = System.Enum.GetNames(typeof(SoundArea));
@@ -125,6 +127,7 @@ namespace ConceptHaus.Fighting.View.Sound
         readonly SoundMemory _memory = new SoundMemory();
         readonly RollbackEcho _echo = new RollbackEcho();
         AudioMixer _mixer;
+        MasterLimiter _limiter;
 
         /// <summary>How excited the music is; effects and blows push it.</summary>
         public static MusicEnergy Energy { get; } = new MusicEnergy();
@@ -236,6 +239,7 @@ namespace ConceptHaus.Fighting.View.Sound
             if (fight && _echo.Is(e, pan, FightFrame, out int heard)) return _voices[heard].Busy && _voices[heard].Entry == e ? new SoundHandle(_voices[heard]) : default;
             _last.TryGetValue(e, out var last);
             if (last.at > 0f && Time.unscaledTime - last.at < e.gap) return default;
+            if (fight && last.at > 0f && Time.unscaledTime - last.at < Repeat) volume *= RepeatShare;
             var voice = Free(e);
             if (voice == null) return default;
             int take = e.clips.Length == 1 ? 0 : (last.take + Random.Range(1, e.clips.Length)) % e.clips.Length;
@@ -279,6 +283,9 @@ namespace ConceptHaus.Fighting.View.Sound
             float seconds = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             foreach (var v in _voices) if (v.Busy) v.Step(seconds, FightPaused && OfTheFight(v.Area));
             if (!FightPaused) Energy.Step(seconds);
+            if (_limiter != null) return;
+            var ears = FindFirstObjectByType<AudioListener>();
+            if (ears != null) _limiter = ears.gameObject.AddComponent<MasterLimiter>();
         }
     }
 }

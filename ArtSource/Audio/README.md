@@ -41,6 +41,9 @@ An id without a clip is silent, so code and clips can arrive in any order.
 - Entrance: one of three pieces (`MatchIntro.Music`), another one for every match, online from the shared seed. Its clips `IntroScore<entrance><piece>` belong to the area Intros and are cut to the picture. No street and no fight music until `Intro.CutTime`, then the fight music fades in.
 - END IT: only a low, muffled pulse. Finisher film: silence, 0.7 s fade. `Menu/Win` plays with the winner's pose or name.
 
+- Menus: `Tune_Menu`, `Tune_Select` and `Tune_Options`, one free piece each, and the sounds of the buttons. `ArtSource/Audio/menu_sounds.py` makes them from the files in `Sources`; its first lines say how to put another piece in.
+- `MasterLimiter` on the listener keeps the whole mix under -1 dB. The same fight clip again within 8 frames plays 4 dB quieter.
+
 ## Making clips
 
 `dotnet run --project ArtSource/Audio/SoundMaker -c Release -- <Area> [part of a name]`

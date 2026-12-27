@@ -53,10 +53,10 @@ MonoBehaviour:
     push: 0
     duck: 0
     duckSeconds: 0
-  - id: Menu_Beat
+  - id: Tune_Menu
     clips:
-    - {fileID: 8300000, guid: a5a36f162d4f5054280a286ab2deb7ba, type: 3}
-    volume: 0.75
+    - {fileID: 8300000, guid: fc44f511d6c0a064a84b838f08f0570d, type: 3}
+    volume: 0.8
     pitch: 1
     spread: 0.03
     voices: 3
@@ -66,10 +66,23 @@ MonoBehaviour:
     push: 0
     duck: 0
     duckSeconds: 0
-  - id: Menu_Calm
+  - id: Tune_Options
     clips:
-    - {fileID: 8300000, guid: bf2acd971f140104b954aefc565b6558, type: 3}
-    volume: 1
+    - {fileID: 8300000, guid: 4d3c367a8f7531546a86419ff9517826, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Tune_Select
+    clips:
+    - {fileID: 8300000, guid: e6d0408902c719344b5288f3878583f9, type: 3}
+    volume: 0.8
     pitch: 1
     spread: 0.03
     voices: 3

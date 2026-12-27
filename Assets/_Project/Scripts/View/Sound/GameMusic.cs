@@ -3,13 +3,13 @@ using UnityEngine;
 namespace ConceptHaus.Fighting.View.Sound
 {
     /// <summary>
-    /// The music. A tune is a few stems of the same length that run in step; how loud each one is depends on
-    /// <see cref="GameSound.Energy"/>, so the fight music grows from a quiet pulse to the whole band and back without ever
-    /// losing the beat. Tunes fade over into each other.
+    /// The music. The menus have a piece for each kind of screen. The fight music is a few stems of the same length that run in step;
+    /// how loud each one is depends on <see cref="GameSound.Energy"/>, so it grows from a quiet pulse to the whole band and back
+    /// without ever losing the beat. Tunes fade over into each other.
     /// </summary>
     public sealed class GameMusic : MonoBehaviour
     {
-        public enum Tune { None, Menu, Select, Fight }
+        public enum Tune { None, Menu, Select, Options, Fight }
 
         /// <summary>One layer: silent up to a level of energy, at full from another one on.</summary>
         readonly struct Stem
@@ -20,7 +20,9 @@ namespace ConceptHaus.Fighting.View.Sound
             public float At(float level) => Full <= 0f ? 1f : Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(From, Full, level));
         }
 
-        static readonly Stem[] MenuStems = { new Stem("Menu_Calm", 0f, 0f), new Stem("Menu_Beat", 0f, 1f) };
+        /// <summary>The clip of a menu screen's tune in Audio/Music.</summary>
+        public static string ClipOf(Tune tune) => "Tune_" + tune;
+
         static readonly Stem[] FightStems = { new Stem("Fight_Calm", 0f, 0f), new Stem("Fight_Drive", 0.22f, 0.48f), new Stem("Fight_Peak", 0.58f, 0.82f) };
 
         /// <summary>Stems start this much later than asked for, all on the same sample.</summary>
@@ -37,11 +39,13 @@ namespace ConceptHaus.Fighting.View.Sound
             public float[] Loud, Own;
             public float Fade;
             public bool Playing;
+            /// <summary>Goes on where it stopped when its screen comes back. The fight music starts over.</summary>
+            public bool GoesOn;
         }
 
         static GameMusic _host;
-        Band _menu, _fight;
-        float _cutoff = Clear, _beat;
+        Band _menu, _select, _options, _fight;
+        float _cutoff = Clear;
 
         /// <summary>What plays now, or fades in.</summary>
         public static Tune Playing { get; private set; }
@@ -68,8 +72,17 @@ namespace ConceptHaus.Fighting.View.Sound
 
         void Awake()
         {
-            _menu = Make(MenuStems);
+            _menu = OfAScreen(Tune.Menu);
+            _select = OfAScreen(Tune.Select);
+            _options = OfAScreen(Tune.Options);
             _fight = Make(FightStems);
+        }
+
+        Band OfAScreen(Tune tune)
+        {
+            var b = Make(new[] { new Stem(ClipOf(tune), 0f, 0f) });
+            b.GoesOn = true;
+            return b;
         }
 
         Band Make(Stem[] stems)
@@ -98,10 +111,10 @@ namespace ConceptHaus.Fighting.View.Sound
         void LateUpdate()
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
-            bool menu = Playing == Tune.Menu || Playing == Tune.Select;
-            _beat = Mathf.MoveTowards(_beat, Playing == Tune.Select ? 1f : 0f, dt / 0.8f);
             _cutoff = Mathf.Lerp(_cutoff, Muffle ? Muffled : Clear, 1f - Mathf.Exp(-dt / (Muffle ? 0.05f : 0.25f)));
-            Run(_menu, menu, dt);
+            Run(_menu, Playing == Tune.Menu, dt);
+            Run(_select, Playing == Tune.Select, dt);
+            Run(_options, Playing == Tune.Options, dt);
             Run(_fight, Playing == Tune.Fight, dt);
         }
 
@@ -112,21 +125,21 @@ namespace ConceptHaus.Fighting.View.Sound
                 b.Playing = true;
                 b.Fade = 0f;
                 double at = AudioSettings.dspTime + Lead;
-                foreach (var s in b.Sources) if (s != null) { s.volume = 0f; s.timeSamples = 0; s.PlayScheduled(at); }
+                foreach (var s in b.Sources) if (s != null) { s.volume = 0f; if (!b.GoesOn) s.timeSamples = 0; s.PlayScheduled(at); }
             }
             if (!b.Playing) return;
             b.Fade = Mathf.MoveTowards(b.Fade, on ? 1f : 0f, dt / FadeSeconds);
             if (!on && b.Fade <= 0f)
             {
                 b.Playing = false;
-                foreach (var s in b.Sources) if (s != null) s.Stop();
+                foreach (var s in b.Sources) if (s != null) { if (b.GoesOn) s.Pause(); else s.Stop(); }
                 return;
             }
             var energy = GameSound.Energy;
             for (int i = 0; i < b.Stems.Length; i++)
             {
                 if (b.Sources[i] == null) continue;
-                b.Loud[i] = b == _fight ? FightStem(i, energy.Level) * energy.Room : b.Stems[i].At(_beat);
+                b.Loud[i] = (b == _fight ? FightStem(i, energy.Level) : 1f) * energy.Room;
                 b.Sources[i].volume = b.Own[i] * b.Loud[i] * b.Fade;
                 b.Filters[i].cutoffFrequency = _cutoff;
             }
