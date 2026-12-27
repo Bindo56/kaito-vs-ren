@@ -21,6 +21,9 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>Up to this size text is set in the narrow letters, above it in the heavy ones.</summary>
         const int SmallText = 32;
 
+        /// <summary>The share of a button's width its stroke goes on for, so that long words stay on the full paint.</summary>
+        const float DryEnd = 0.18f;
+
         public static Canvas CreateCanvas(Transform parent, int sortOrder)
         {
             var go = new GameObject("Menu Canvas", typeof(RectTransform));
@@ -114,7 +117,8 @@ namespace ConceptHaus.Fighting.Game
             var go = new GameObject("Button " + text, typeof(RectTransform));
             go.transform.SetParent(parent, false);
             ((RectTransform)go.transform).sizeDelta = new Vector2(width, height);
-            var button = Painted(go, new Vector2(10f, 6f), MenuArt.Ink, width < height * 4f ? "Brush_Short" : "Brush");
+            bool isShort = width < height * 4f;
+            var button = Painted(go, new Vector2(10f, 6f), MenuArt.Ink, isShort ? "Brush_Short" : "Brush", isShort ? 0f : width * DryEnd);
             button.onClick.AddListener(() => onClick?.Invoke());
 
             var label = Label(go.transform, text, 34, Ink, width, height);
@@ -127,13 +131,15 @@ namespace ConceptHaus.Fighting.Game
 
         /// <summary>Makes an object a button that gets a stroke of red paint behind it while the cursor is on it.</summary>
         /// <param name="over">How far the paint reaches past the object on each side.</param>
-        public static Button Painted(GameObject go, Vector2 over, Color? rest = null, string brush = "Brush")
+        /// <param name="rest">The paint's colour without the cursor; none when left out.</param>
+        /// <param name="tail">How much further it reaches on the right, where the stroke runs dry.</param>
+        public static Button Painted(GameObject go, Vector2 over, Color? rest = null, string brush = "Brush", float tail = 0f)
         {
             var paint = Part(go.transform, "Paint", MenuArt.Get(brush), Color.white);
             paint.rectTransform.anchorMin = Vector2.zero;
             paint.rectTransform.anchorMax = Vector2.one;
             paint.rectTransform.offsetMin = -over;
-            paint.rectTransform.offsetMax = over;
+            paint.rectTransform.offsetMax = over + new Vector2(tail, 0f);
             paint.raycastTarget = true;
             var idle = rest ?? new Color(MenuArt.Red.r, MenuArt.Red.g, MenuArt.Red.b, 0f);
             paint.canvasRenderer.SetColor(idle); // before the button fades it from what it finds
