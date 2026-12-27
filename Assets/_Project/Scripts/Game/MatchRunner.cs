@@ -92,6 +92,7 @@ namespace ConceptHaus.Fighting.Game
         MatchIntro _intro = MatchIntro.First;
         SoundCues _introSound;
         MatchIntro.Music _music;
+        int _introFrame;
         readonly System.Collections.Generic.List<(ConceptHaus.Fighting.View.Vfx.VfxEffect effect, IntroPaint paint)> _introPaint =
             new System.Collections.Generic.List<(ConceptHaus.Fighting.View.Vfx.VfxEffect, IntroPaint)>();
         ConceptHaus.Fighting.View.Vfx.VfxSpawner _vfx;
@@ -329,6 +330,7 @@ namespace ConceptHaus.Fighting.Game
             _winner = 0;
             bool intro = playIntro && _setup.Mode != GameMode.Training && (!loopbackRollback || _online != null);
             _introElapsed = intro ? 0f : -1f;
+            _introFrame = Time.frameCount;
             if (!intro) { EndIntro(); return; }
             uint? shared = _online != null ? _onlineSeed : (uint?)null;
             _intro = MatchIntro.For(introChoice, CharacterName(1) != CharacterName(2), shared, Random.value < 0.5f);
@@ -617,7 +619,7 @@ namespace ConceptHaus.Fighting.Game
                 // The sim holds at frame 0 so both machines start the round together whatever the intro did.
                 // A long first picture after loading does not swallow the first shot. Online both keep to the real time.
                 _introElapsed += _online != null ? Time.unscaledDeltaTime : Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
-                bool skipped = SkipPressed();
+                bool skipped = Time.frameCount > _introFrame && SkipPressed(); // not the key that chose REMATCH in this very picture
                 if (skipped) HushIntro();
                 else _introSound?.Follow(_introElapsed, IntroP2First);
                 if (skipped || _introElapsed >= _intro.Length) EndIntro();
