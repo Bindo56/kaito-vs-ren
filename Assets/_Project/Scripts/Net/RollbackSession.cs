@@ -18,7 +18,7 @@ namespace ConceptHaus.Fighting.Net
 
         readonly IPeerLink _link;
         readonly ISimRunner _sim;
-        readonly RollbackSettings _settings;
+        RollbackSettings _settings;
         readonly int _side;
 
         readonly InputFrame[] _local = new InputFrame[InputRing];
@@ -67,6 +67,10 @@ namespace ConceptHaus.Fighting.Net
         /// <summary>The first frame the last rollback ran again.</summary>
         public int RolledBackTo { get; private set; }
         public NetStats Stats => _stats;
+        /// <summary>The other machine has already stepped its first frame.</summary>
+        public bool RemoteStarted => _remoteFrame > 0;
+        /// <summary>Everything up to and including this frame is final: no rollback can change it any more.</summary>
+        public int FinalFrame => Math.Min(_frame - 1, _remoteNewest);
 
         /// <param name="localSide">1 if this machine plays P1, 2 for P2.</param>
         public RollbackSession(IPeerLink link, int localSide, RollbackSettings settings, ISimRunner sim)
@@ -88,6 +92,32 @@ namespace ConceptHaus.Fighting.Net
             _nextHashFrame = settings.HashInterval;
             for (int i = 0; i < HashRing; i++) _myHashFrame[i] = _theirHashFrame[i] = _stepHashFrame[i] = -1;
             _stats.FirstDesyncFrame = -1;
+        }
+
+        /// <summary>
+        /// One tick in which the fight has not begun here yet, as during the entrance: measures the round trip and
+        /// hears whether the other side has begun. Sends no inputs, so the input delay is still free to change.
+        /// </summary>
+        public void Idle()
+        {
+            if (_frame > 0) throw new InvalidOperationException("The fight has begun.");
+            _tick++;
+            _stats.TicksSinceReceive++;
+            Receive();
+            _stats.RoundTripMs = RoundTripTicks * 1000 / Simulation.TicksPerSecond;
+            Send(0, 0);
+        }
+
+        /// <summary>
+        /// Picks the input delay from the round trip measured while idle. Only this machine's inputs are delayed by it, so
+        /// the two sides need not agree. Keeps the delay it was made with if nothing was measured.
+        /// </summary>
+        public void FitInputDelay()
+        {
+            if (_frame > 0) throw new InvalidOperationException("The fight has begun.");
+            if (_roundTripTicks16 < 0) return;
+            _settings.InputDelay = RollbackSettings.AutoInputDelay(_stats.RoundTripMs);
+            _localNewest = _settings.InputDelay - 1;
         }
 
         /// <summary>
@@ -227,8 +257,11 @@ namespace ConceptHaus.Fighting.Net
             int from = _remoteAck + 1;
             int count = _localNewest - from + 1;
             if (count < 0) count = 0;
-            if (count > InputPacket.MaxInputs) count = InputPacket.MaxInputs;
+            Send(from, Math.Min(count, InputPacket.MaxInputs));
+        }
 
+        void Send(int from, int count)
+        {
             _out.SenderFrame = _frame;
             _out.FirstFrame = from;
             _out.Count = count;

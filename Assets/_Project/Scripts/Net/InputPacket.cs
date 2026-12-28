@@ -8,6 +8,8 @@ namespace ConceptHaus.Fighting.Net
     {
         Input = 1,
         Hash = 2,
+        /// <summary>"I have the ticket of this match": see <see cref="MatchGreeting"/>.</summary>
+        Hello = 3,
     }
 
     /// <summary>

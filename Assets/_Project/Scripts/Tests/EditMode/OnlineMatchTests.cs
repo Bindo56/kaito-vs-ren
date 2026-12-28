@@ -114,5 +114,110 @@ namespace ConceptHaus.Fighting.Tests
             }
             Assert.Greater(hits, 5);
         }
+
+        [Test]
+        public void Greeting_LetsBothBeginWithinOneTrip_ThoughOneHearsOfTheMatchLate()
+        {
+            var net = new LoopbackNetwork(roundTripMs: 100, jitterMs: 10, loss: 0.05);
+            var host = new MatchGreeting(net.A, 7);
+            MatchGreeting guest = null;
+            int hostAt = -1, guestAt = -1;
+            for (int t = 0; t < 200 && (hostAt < 0 || guestAt < 0); t++)
+            {
+                net.Advance(TickMs);
+                if (t == 60) guest = new MatchGreeting(net.B, 7); // the ticket reaches the guest a second later
+                if (hostAt < 0 && host.Heard()) hostAt = t;
+                if (guest != null && guestAt < 0 && guest.Heard()) guestAt = t;
+            }
+            Assert.GreaterOrEqual(guestAt, 60);
+            Assert.GreaterOrEqual(hostAt, 60);
+            Assert.LessOrEqual(Math.Abs(hostAt - guestAt), 6);
+        }
+
+        [Test]
+        public void WhoeverEndsTheEntranceFirst_TakesTheOtherAlong([Values(1, 2)] int first)
+        {
+            var data = Data();
+            var net = new LoopbackNetwork(roundTripMs: 100);
+            var a = new RollbackSession(net.A, 1, RollbackSettings.Default, new SimRunner(GameState.Create(data.Rules), data));
+            var b = new RollbackSession(net.B, 2, RollbackSettings.Default, new SimRunner(GameState.Create(data.Rules), data));
+            const int Skips = 90;
+            int began = -1;
+            var (early, late) = first == 1 ? (a, b) : (b, a);
+            void Play(RollbackSession s) => s.Advance(Scripted(s.LocalSide, s.NextLocalFrame));
+            for (int t = 0; t < 900; t++)
+            {
+                net.Advance(TickMs);
+                if (t < Skips) early.Idle();
+                else { if (t == Skips) early.FitInputDelay(); Play(early); }
+                if (began < 0)
+                {
+                    late.Idle();
+                    if (late.RemoteStarted) { began = t; late.FitInputDelay(); }
+                }
+                else Play(late);
+            }
+            Assert.That(began - Skips, Is.InRange(1, 6));
+            Assert.AreEqual(0, a.Stats.Desyncs + b.Stats.Desyncs);
+            Assert.Greater(a.Stats.HashesCompared, 30);
+            Assert.AreEqual(2, a.Settings.InputDelay);
+        }
+
+        [Test]
+        public void InputDelayFollowsTheRoundTrip_AndTheSidesMayDiffer()
+        {
+            var data = Data();
+            foreach (var (ms, delay) in new[] { (30, 1), (90, 2), (180, 3) })
+            {
+                var net = new LoopbackNetwork(roundTripMs: ms);
+                var a = new RollbackSession(net.A, 1, RollbackSettings.Default, new SimRunner(GameState.Create(data.Rules), data));
+                var b = new RollbackSession(net.B, 2, RollbackSettings.Default, new SimRunner(GameState.Create(data.Rules), data));
+                for (int t = 0; t < 120; t++)
+                {
+                    net.Advance(TickMs);
+                    a.Idle();
+                    b.Idle();
+                }
+                a.FitInputDelay(); // the other side keeps the usual 2
+                Assert.AreEqual(delay, a.Settings.InputDelay, ms + " ms");
+                for (int t = 0; t < 900; t++)
+                {
+                    net.Advance(TickMs);
+                    a.Advance(Scripted(1, a.NextLocalFrame));
+                    b.Advance(Scripted(2, b.NextLocalFrame));
+                }
+                Assert.AreEqual(0, a.Stats.Desyncs + b.Stats.Desyncs, ms + " ms");
+                Assert.Greater(a.Stats.HashesCompared, 30);
+            }
+        }
+
+        [Test]
+        public void FramesUpToTheFinalOne_AreNeverRunAgain()
+        {
+            var data = Data();
+            var net = new LoopbackNetwork(roundTripMs: 120, jitterMs: 20, loss: 0.03);
+            var a = new RollbackSession(net.A, 1, RollbackSettings.Default, new SimRunner(GameState.Create(data.Rules), data));
+            var b = new RollbackSession(net.B, 2, RollbackSettings.Default, new SimRunner(GameState.Create(data.Rules), data));
+            int final = -1, rollbacks = 0;
+            for (int t = 0; t < 1200; t++)
+            {
+                net.Advance(TickMs);
+                a.Advance(Scripted(1, a.NextLocalFrame));
+                b.Advance(Scripted(2, b.NextLocalFrame));
+                if (a.Stats.Rollbacks > rollbacks) Assert.Greater(a.RolledBackTo, final);
+                rollbacks = a.Stats.Rollbacks;
+                final = a.FinalFrame;
+            }
+            Assert.Greater(rollbacks, 5);
+        }
+
+        [Test]
+        public void Fingerprint_IsStable_AndTellsOtherMoveDataApart()
+        {
+            string code = SimFingerprint.Of(Data());
+            Assert.AreEqual(8, code.Length);
+            Assert.AreEqual(code, SimFingerprint.Of(Data()));
+            Assert.AreNotEqual(code, SimFingerprint.Of(new SimData(RulesTable.CreateDefault(), TestCharacters.Ren, TestCharacters.Kaito)));
+        }
     }
 }
