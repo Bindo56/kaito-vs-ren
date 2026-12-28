@@ -200,7 +200,7 @@ namespace ConceptHaus.Fighting.Net.Ugs
         {
             if (Value(session.Properties, VersionKey) == _version) return Enter(session);
             await session.LeaveAsync();
-            throw new LobbyException("That room is running a different version of the game.");
+            throw new LobbyException("That room is on a different version of the game. Both players need the same one.");
         }
 
         LobbyRoom Enter(ISession session)

@@ -151,6 +151,11 @@ namespace ConceptHaus.Fighting.Game
 
         public int FrameEventCount => _frameEventCount;
         public SimEvent FrameEvent(int index) => _frameEvents[index];
+        public int RanAgainFrom { get; private set; } = int.MaxValue;
+        /// <summary>The phase the round is in is certain. Online a K.O. can turn out to have been blocked, for as long as inputs of its frame are under way.</summary>
+        public bool PhaseIsFinal => _sessionP1 == null || _phaseSince - 1 <= _sessionP1.FinalFrame;
+        RoundPhase _phase;
+        int _phaseSince; // the frame the phase was first seen on, or the one of the last rollback behind that
         public CharacterRoster Roster => roster;
         /// <summary>The music, the calls and the street.</summary>
         public MatchSound Sound => _sound;
@@ -244,6 +249,13 @@ namespace ConceptHaus.Fighting.Game
             ConfigureMatch(setup);
         }
 
+        /// <summary>Tells builds apart that must not fight each other online: see <see cref="SimFingerprint"/>.</summary>
+        public string Fingerprint()
+        {
+            CharacterTable Table(int i) => roster != null && roster.Get(i)?.character != null ? roster.Get(i).character.Bake() : null;
+            return SimFingerprint.Of(new SimData(_rules, Table(0), Table(1)));
+        }
+
         /// <summary>Drops the online match, leaving the last frame on screen.</summary>
         public void StopOnline()
         {
@@ -277,7 +289,7 @@ namespace ConceptHaus.Fighting.Game
             ShowFighters(setup);
 
             if (_online != null)
-                SetInputSources(controls != null ? new DeviceInputSource(controls, p1Scheme) : null, null);
+                SetInputSources(controls != null ? new KeyboardOrPadInput(controls, p1Scheme) : null, null);
             else if (controls != null)
             {
                 IInputSource p2 = setup.P2IsCpu
@@ -301,6 +313,10 @@ namespace ConceptHaus.Fighting.Game
             _netP1 = _netP2 = null;
             _sessionP1 = _sessionP2 = null;
             _rollbacks = 0;
+            _knockOut = null;
+            _phase = _state.Round.Phase;
+            _phaseSince = 0;
+            RanAgainFrom = int.MaxValue;
             if (_online != null) StartOnline();
             else if (loopbackRollback) StartLoopback();
             _accumulator = 0;
@@ -328,7 +344,7 @@ namespace ConceptHaus.Fighting.Game
         {
             _winStart = -1f;
             _winner = 0;
-            bool intro = playIntro && _setup.Mode != GameMode.Training && (!loopbackRollback || _online != null);
+            bool intro = _online != null || playIntro && _setup.Mode != GameMode.Training && !loopbackRollback; // online both must see the same
             _introElapsed = intro ? 0f : -1f;
             _introFrame = Time.frameCount;
             if (!intro) { EndIntro(); return; }
@@ -606,6 +622,7 @@ namespace ConceptHaus.Fighting.Game
         void Update()
         {
             _frameEventCount = 0;
+            RanAgainFrom = int.MaxValue;
             _online?.Pump();
             if (InIntro) StageIntro();
             if (!Running)
@@ -620,11 +637,18 @@ namespace ConceptHaus.Fighting.Game
                 // A long first picture after loading does not swallow the first shot. Online both keep to the real time.
                 _introElapsed += _online != null ? Time.unscaledDeltaTime : Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
                 bool skipped = Time.frameCount > _introFrame && SkipPressed(); // not the key that chose REMATCH in this very picture
-                if (skipped) HushIntro();
+                // Online the entrance ends for both at once: whoever skips it, or is through first, takes the other along.
+                if (_online != null && OtherHasBegun()) skipped = true;
+                if (skipped && _introElapsed < _intro.CutTime) HushIntro();
                 else _introSound?.Follow(_introElapsed, IntroP2First);
-                if (skipped || _introElapsed >= _intro.Length) EndIntro();
+                if (skipped || _introElapsed >= _intro.Length)
+                {
+                    EndIntro();
+                    if (_online != null) _sessionP1.FitInputDelay();
+                    _accumulator = 0;
+                }
                 else StageIntro();
-                _accumulator = 0;
+                if (_online == null) _accumulator = 0;
                 Render();
                 return;
             }
@@ -643,13 +667,24 @@ namespace ConceptHaus.Fighting.Game
             Render();
         }
 
+        /// <summary>Keeps in touch while the entrance plays. True once the other player's fight has begun.</summary>
+        bool OtherHasBegun()
+        {
+            for (_accumulator += Time.unscaledDeltaTime; _accumulator >= TickSeconds; _accumulator -= TickSeconds) _sessionP1.Idle();
+            return _sessionP1.RemoteStarted;
+        }
+
         int _rollbacks;
 
         /// <summary>Tells the sound that frames have run again.</summary>
         void HearRollback()
         {
             var stats = _sessionP1.Stats;
-            if (stats.Rollbacks > _rollbacks) GameSound.RolledBack(_sessionP1.RolledBackTo);
+            if (stats.Rollbacks > _rollbacks)
+            {
+                GameSound.RolledBack(_sessionP1.RolledBackTo);
+                RanAgainFrom = Mathf.Min(RanAgainFrom, _sessionP1.RolledBackTo);
+            }
             _rollbacks = stats.Rollbacks;
         }
 
@@ -711,10 +746,21 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>Under rollback a tick may replay frames or wait, so the sim runner says which events are new.</summary>
         void CollectFreshEvents()
         {
+            if (State.Round.Phase != _phase || RanAgainFrom < _phaseSince) _phaseSince = State.Frame;
+            _phase = State.Round.Phase;
             foreach (var e in _netP1.FreshEvents)
-                if (_frameEventCount < _frameEvents.Length) _frameEvents[_frameEventCount++] = e;
+            {
+                if (e.Type == SimEventType.KO) _knockOut = e;
+                else if (_frameEventCount < _frameEvents.Length) _frameEvents[_frameEventCount++] = e;
+            }
             _netP1.ClearFreshEvents();
+            if (!(_knockOut is SimEvent ko) || !PhaseIsFinal) return;
+            // the last blow was heard and seen at once; its flash and cry cannot be taken back, so they wait until it is certain
+            _knockOut = null;
+            if (State.Round.Phase != RoundPhase.Fight && _frameEventCount < _frameEvents.Length) _frameEvents[_frameEventCount++] = ko;
         }
+
+        SimEvent? _knockOut;
 
         /// <summary>
         /// Training mode: once a combo is over, health and gauges refill and the clock stays full. Offline

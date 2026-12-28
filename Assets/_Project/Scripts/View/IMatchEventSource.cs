@@ -7,5 +7,10 @@ namespace ConceptHaus.Fighting.View
     {
         int FrameEventCount { get; }
         SimEvent FrameEvent(int index);
+        /// <summary>
+        /// Online: the first frame that has run again since the last picture, because an input came late; int.MaxValue if none has.
+        /// Events from there on may come a second time, a frame or two off or with another value.
+        /// </summary>
+        int RanAgainFrom { get; }
     }
 }

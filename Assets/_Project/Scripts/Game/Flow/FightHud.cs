@@ -489,6 +489,7 @@ namespace ConceptHaus.Fighting.Game
                 case RoundPhase.Fight:
                     return !training && r.PhaseFrame < FightCallFrames ? "FIGHT!" : null;
                 case RoundPhase.KO:
+                    if (!runner.PhaseIsFinal) return null;
                     if (r.LastWinner == 3) return "DOUBLE K.O.";
                     if (Perfect(s, c)) second = "PERFECT";
                     return "K.O.";

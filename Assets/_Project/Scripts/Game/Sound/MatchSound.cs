@@ -63,7 +63,7 @@ namespace ConceptHaus.Fighting.Game
                     Call(s, 1, "Call_Round");
                     if (r.PhaseFrame >= _runner.Rules.Config.RoundReadyFrames * 2 / 3) Call(s, 2, "Call_Fight");
                     break;
-                case RoundPhase.KO: Call(s, 3, "Call_KO"); break;
+                case RoundPhase.KO when _runner.PhaseIsFinal: Call(s, 3, "Call_KO"); break;
                 case RoundPhase.TimeOver: Call(s, 4, "Call_Time"); break;
                 case RoundPhase.Finish: Call(s, 5, "Call_EndIt"); break;
             }

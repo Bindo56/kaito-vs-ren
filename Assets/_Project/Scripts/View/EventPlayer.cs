@@ -9,13 +9,12 @@ namespace ConceptHaus.Fighting.View
     /// <summary>
     /// Hit feel from sim events: painted effects from the library, camera shake on heavy hits, Drive Impact and
     /// K.O., and the screen effects of a super, a round start and a K.O. Each event is played
-    /// once: under rollback the same event can come back after a re-simulation, so events are keyed by
-    /// (frame, type, player, value) and a key already played is skipped (NETWORKING.md section 5.6).
+    /// once: under rollback the same event can come back after a re-simulation, on the same frame with another value or
+    /// a frame or two off, and is not shown again then (NETWORKING.md section 5.6).
     /// </summary>
     public sealed class EventPlayer : MonoBehaviour
     {
         const int Remembered = 128;
-
         [SerializeField] MonoBehaviour eventSource;
         [SerializeField] FightCamera fightCamera;
         [Tooltip("Fighter roots, for the camera push-in on a super.")]
@@ -52,12 +51,14 @@ namespace ConceptHaus.Fighting.View
             public float Until;
         }
         readonly System.Collections.Generic.List<Aura> _auras = new System.Collections.Generic.List<Aura>();
-        readonly long[] _played = new long[Remembered];
+        readonly SoundMemory _played = new SoundMemory(Remembered);
+        readonly RollbackEcho _echo = new RollbackEcho();
+        /// <summary>What stands for one kind of event of one fighter in <see cref="_echo"/>.</summary>
+        readonly System.Collections.Generic.Dictionary<int, object> _kinds = new System.Collections.Generic.Dictionary<int, object>();
         readonly FighterTint[] _tints = new FighterTint[2];
         readonly float[] _burnUntil = new float[2];
         readonly float[] _superUntil = new float[2];
         readonly short[] _superAction = new short[2];
-        int _playedNext;
 
         public void SetVfx(VfxSpawner spawner) => vfx = spawner;
 
@@ -78,7 +79,6 @@ namespace ConceptHaus.Fighting.View
         {
             _source ??= eventSource as IMatchEventSource;
             _state ??= eventSource as IMatchStateProvider;
-            for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue;
         }
 
         void LateUpdate()
@@ -87,7 +87,8 @@ namespace ConceptHaus.Fighting.View
             bool fresh = Restarted();
             if (fresh)
             {
-                for (int i = 0; i < Remembered; i++) _played[i] = long.MinValue; // the frame count starts over
+                _played.Forget(); // the frame count starts over
+                _echo.Forget();
                 _heard.Forget();
                 if (vfx != null) CutPaint();
                 if (InkStreet.Current != null) InkStreet.Current.Clean(true); // a new round begins under paint, so nobody sees it go
@@ -101,13 +102,17 @@ namespace ConceptHaus.Fighting.View
             }
             if (Filmed()) return;
             if (vfx != null) { LookFrom(); WarmUp(); }
+            if (_source.RanAgainFrom != int.MaxValue) _echo.RolledBack(_source.RanAgainFrom);
             for (int i = 0; i < _source.FrameEventCount; i++)
             {
                 var e = _source.FrameEvent(i);
-                if (!FirstTime(e)) continue;
+                if (!_played.First(SoundMemory.Key(e))) continue;
                 GameSound.FightFrame = e.Frame;
-                Play(e);
-                if (vfx != null) PlayVfx(e);
+                if (!Echo(e))
+                {
+                    Play(e);
+                    if (vfx != null) PlayVfx(e);
+                }
                 Sounds(e);
             }
             if (_state != null) GameSound.FightFrame = _state.State.Frame;
@@ -195,14 +200,14 @@ namespace ConceptHaus.Fighting.View
             return fresh;
         }
 
-        bool FirstTime(in SimEvent e)
+        /// <summary>The event has been shown already, before a rollback moved it by a frame or two. A move that starts has to be the same move.</summary>
+        bool Echo(in SimEvent e)
         {
-            long key = ((long)e.Frame << 24) ^ ((long)e.Type << 16) ^ ((long)e.Player << 12) ^ (e.Value & 0xFFF);
-            for (int i = 0; i < Remembered; i++)
-                if (_played[i] == key) return false;
-            _played[_playedNext] = key;
-            _playedNext = (_playedNext + 1) % Remembered;
-            return true;
+            int kind = (int)e.Type << 1 | e.Player | (e.Type == SimEventType.MoveStart ? e.Value + 1 << 8 : 0);
+            if (!_kinds.TryGetValue(kind, out var what)) _kinds[kind] = what = new object();
+            if (_echo.Is(what, 0f, e.Frame, out _)) return true;
+            _echo.Heard(what, 0f, 0, e.Frame);
+            return false;
         }
 
         readonly MoveSounds _moveSounds = new MoveSounds();

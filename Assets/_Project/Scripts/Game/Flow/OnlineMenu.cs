@@ -34,6 +34,7 @@ namespace ConceptHaus.Fighting.Game
         MatchTicket _match;      // the match being fought or whose result is showing
         uint _playedSeed;       // the last match started, so its ticket is not started twice
         float _connectUntil;
+        MatchGreeting _greeting;
         Text _waiting;
 
         /// <summary>The room this player is in, or null.</summary>
@@ -44,7 +45,7 @@ namespace ConceptHaus.Fighting.Game
         {
             var menu = flow.gameObject.AddComponent<OnlineMenu>();
             menu._flow = flow;
-            menu._lobby = lobby ?? new UgsLobbyService(Application.version);
+            menu._lobby = lobby ?? new UgsLobbyService(Application.version + "-" + flow.Runner.Fingerprint());
             menu._lobby.RoomChanged += menu.OnRoomChanged;
             menu._lobby.RoomClosed += menu.OnRoomClosed;
             menu._playerName = PlayerPrefs.GetString(NamePref, "Player " + UnityEngine.Random.Range(1000, 10000));
@@ -73,7 +74,8 @@ namespace ConceptHaus.Fighting.Game
             var room = _lobby.Room;
             var match = NextMatch(room);
             if (match == null) return;
-            if (_lobby.Link.IsConnected)
+            if (_greeting == null || _greeting.Seed != match.Seed) _greeting = new MatchGreeting(_lobby.Link, match.Seed);
+            if (_lobby.Link.IsConnected && _greeting.Heard())
             {
                 _match = match;
                 _playedSeed = match.Seed;
