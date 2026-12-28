@@ -11,11 +11,21 @@ Gi, belt, hems, hair, headband, gloves, rig, weights and textures are generated 
 
 | Sounds | Source | Licence |
 |---|---|---|
-| Slot machine, calls of the match, fight music, street (`Assets/_Project/Audio/Menu`, `Music`, `Street`) | Original: synthesised by the code in `ArtSource/Audio/SoundMaker`, without any recordings | Own work |
+| Slot machine, calls of the match, street (`Assets/_Project/Audio/Menu`, `Street`) | Original: synthesised by the code in `ArtSource/Audio/SoundMaker`, without any recordings | Own work |
 | Effects and words of the fight (`Assets/_Project/Audio/Effects`) | Original sounds made for this project by the code in `ArtSource/Audio/Effects`, no samples | Own work |
 | The knee, the breath and the three finishers (`Assets/_Project/Audio/Finishers`) | Original: synthesised by `ArtSource/Audio/finisher_sounds.py`, without any recordings | Own work |
 | Match entrances (`Assets/_Project/Audio/Intros`): drums, breath, whooshes, fire, water drops, rumble and the mix | Original: made by `ArtSource/Audio/intro_sounds.py` | Own work |
 | Match entrances: the recordings below | See the next table; the files are in `ArtSource/Audio/Sources` | CC0 1.0 or Unlicense (public domain) |
+
+### Music of the rounds
+
+Taken from the pages on 28 December 2026. `ArtSource/Audio/fight_music.py` parts each piece into three layers: single loops of Samurai Nights put together anew, the other two by low, middle and high notes. The authors are named on the options screen.
+
+| File in `ArtSource/Audio/Sources/FightMusic` | Round | Piece | Author | Source | Licence |
+|---|---|---|---|---|---|
+| samurai_nights.zip | 1 | Samurai Nights | Majadroid (Maik Hoffmann), http://www.majadroid.com | https://opengameart.org/content/samurai-nights | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| ninja_anthem.mp3 | 2 | Ninja Anthem EDM Beat, its main part | SOUND AIRYLUVS by ISAo, https://airyluvs.com/ | https://opengameart.org/content/ninja-anthem-edm-beat | [OGA-BY 3.0](https://opengameart.org/content/oga-by-30-faq) |
+| boss_battle_9.wav | 3 | Boss Battle #9 [Metal], the loop | nene | https://opengameart.org/content/boss-battle-9-metal | CC0 1.0 |
 
 ### Music and buttons of the menus
 

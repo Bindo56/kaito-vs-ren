@@ -37,7 +37,7 @@ namespace ConceptHaus.Fighting.Game
 
             // The entrances and the finishers bring their own sound.
             bool entering = intro && _runner.IntroTime < _runner.Intro.CutTime; // the fight music comes in under the wipe
-            GameMusic.Show(entering || film || over ? GameMusic.Tune.None : GameMusic.Tune.Fight);
+            GameMusic.Show(entering || film || over ? GameMusic.Tune.None : GameMusic.Tune.Fight, r.Round);
             GameMusic.Muffle = paused || s.SuperFreeze > 0 || r.Phase == RoundPhase.Finish; // END IT: only a low pulse is left
             if (s.SuperFreeze > 0 && !_superHeld) GameSound.Energy.Duck(SuperRoom, s.SuperFreeze / (float)Simulation.TicksPerSecond);
             _superHeld = s.SuperFreeze > 0;

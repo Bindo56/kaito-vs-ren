@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ConceptHaus.Fighting.View.Sound
 {
     /// <summary>
-    /// The music. The menus have a piece for each kind of screen. The fight music is a few stems of the same length that run in step;
+    /// The music. The menus have a piece for each kind of screen. Each round of a fight has its own, a few stems of the same length that run in step;
     /// how loud each one is depends on <see cref="GameSound.Energy"/>, so it grows from a quiet pulse to the whole band and back
     /// without ever losing the beat. Tunes fade over into each other.
     /// </summary>
@@ -23,13 +23,21 @@ namespace ConceptHaus.Fighting.View.Sound
         /// <summary>The clip of a menu screen's tune in Audio/Music.</summary>
         public static string ClipOf(Tune tune) => "Tune_" + tune;
 
-        static readonly Stem[] FightStems = { new Stem("Fight_Calm", 0f, 0f), new Stem("Fight_Drive", 0.22f, 0.48f), new Stem("Fight_Peak", 0.58f, 0.82f) };
+        /// <summary>The three stems of every round. All together are the whole piece.</summary>
+        static readonly Stem[] FightStems = { new Stem("Calm", 0f, 0f), new Stem("Drive", 0.22f, 0.48f), new Stem("Peak", 0.58f, 0.82f) };
+        /// <summary>The whole music of a round is this much quieter while nothing happens. Round 2 is a finished mix and needs more room to grow.</summary>
+        static readonly float[] QuietShares = { 0.62f, 0.5f, 0.62f };
+
+        public static int Rounds => QuietShares.Length;
+        /// <summary>The clip of a stem of a round's music in Audio/Music; the round counts from 1.</summary>
+        public static string ClipOf(int round, int stem) => $"Round{round}_{FightStems[stem].Id}";
+        /// <summary>A match with draws goes on past the third round and stays on its music.</summary>
+        public static int MusicOf(int round) => Mathf.Clamp(round, 1, Rounds);
+
 
         /// <summary>Stems start this much later than asked for, all on the same sample.</summary>
         const double Lead = 0.08;
         const float FadeSeconds = 0.7f, Muffled = 700f, Clear = 22000f;
-        /// <summary>The whole fight music is this much quieter while nothing happens.</summary>
-        const float QuietShare = 0.62f;
 
         sealed class Band
         {
@@ -39,24 +47,30 @@ namespace ConceptHaus.Fighting.View.Sound
             public float[] Loud, Own;
             public float Fade;
             public bool Playing;
+            /// <summary>The round it belongs to; 0 for the menus.</summary>
+            public int Round;
             /// <summary>Goes on where it stopped when its screen comes back. The fight music starts over.</summary>
             public bool GoesOn;
         }
 
         static GameMusic _host;
-        Band _menu, _select, _options, _fight;
+        Band _menu, _select, _options;
+        readonly Band[] _fights = new Band[QuietShares.Length];
         float _cutoff = Clear;
 
         /// <summary>What plays now, or fades in.</summary>
         public static Tune Playing { get; private set; }
+        /// <summary>Which round's music the fight has, from 1.</summary>
+        public static int Round { get; private set; } = 1;
         /// <summary>Behind a menu, or while a super holds the fight: only the low notes come through.</summary>
         public static bool Muffle { get; set; }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void Reset() { _host = null; Playing = Tune.None; Muffle = false; }
+        static void Reset() { _host = null; Playing = Tune.None; Round = 1; Muffle = false; }
 
-        public static void Show(Tune tune)
+        public static void Show(Tune tune, int round = 1)
         {
+            if (tune == Tune.Fight) Round = MusicOf(round);
             if (!Application.isPlaying || tune == Playing) return;
             if (_host == null)
             {
@@ -67,15 +81,20 @@ namespace ConceptHaus.Fighting.View.Sound
             Playing = tune;
         }
 
-        /// <summary>How loud a stem of the fight music is at a level of energy: 0 the quiet one, 1 the band, 2 everything.</summary>
-        public static float FightStem(int stem, float level) => FightStems[stem].At(level) * Mathf.Lerp(QuietShare, 1f, Mathf.Clamp01(level * 1.2f));
+        /// <summary>How loud a stem of a round's music is at a level of energy: 0 the quiet one, 1 the band, 2 everything.</summary>
+        public static float FightStem(int stem, float level, int round = 1) => FightStems[stem].At(level) * Mathf.Lerp(QuietShares[MusicOf(round) - 1], 1f, Mathf.Clamp01(level * 1.2f));
 
         void Awake()
         {
             _menu = OfAScreen(Tune.Menu);
             _select = OfAScreen(Tune.Select);
             _options = OfAScreen(Tune.Options);
-            _fight = Make(FightStems);
+            for (int i = 0; i < _fights.Length; i++)
+            {
+                int round = i + 1;
+                _fights[i] = Make(System.Array.ConvertAll(FightStems, s => new Stem($"Round{round}_{s.Id}", s.From, s.Full)));
+                _fights[i].Round = round;
+            }
         }
 
         Band OfAScreen(Tune tune)
@@ -115,7 +134,7 @@ namespace ConceptHaus.Fighting.View.Sound
             Run(_menu, Playing == Tune.Menu, dt);
             Run(_select, Playing == Tune.Select, dt);
             Run(_options, Playing == Tune.Options, dt);
-            Run(_fight, Playing == Tune.Fight, dt);
+            foreach (var b in _fights) Run(b, Playing == Tune.Fight && b.Round == Round, dt);
         }
 
         void Run(Band b, bool on, float dt)
@@ -139,7 +158,7 @@ namespace ConceptHaus.Fighting.View.Sound
             for (int i = 0; i < b.Stems.Length; i++)
             {
                 if (b.Sources[i] == null) continue;
-                b.Loud[i] = (b == _fight ? FightStem(i, energy.Level) : 1f) * energy.Room;
+                b.Loud[i] = (b.Round > 0 ? FightStem(i, energy.Level, b.Round) : 1f) * energy.Room;
                 b.Sources[i].volume = b.Own[i] * b.Loud[i] * b.Fade;
                 b.Filters[i].cutoffFrequency = _cutoff;
             }

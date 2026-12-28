@@ -14,9 +14,48 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   area: 0
   entries:
-  - id: Fight_Calm
+  - id: Round1_Calm
     clips:
-    - {fileID: 8300000, guid: b68181aa21922b54b9faaf5ea3cac7d4, type: 3}
+    - {fileID: 8300000, guid: 14a93374e7d398d4aab677d8cdc952cd, type: 3}
+    volume: 0.47
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Round1_Drive
+    clips:
+    - {fileID: 8300000, guid: 256dcdbba6ba5f047a8f98d925ffe736, type: 3}
+    volume: 0.47
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Round1_Peak
+    clips:
+    - {fileID: 8300000, guid: 883dd3caa72cf9748bc18b58e17e2ae8, type: 3}
+    volume: 0.47
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Round2_Calm
+    clips:
+    - {fileID: 8300000, guid: e8ba11875bb51434e9ffb1bb49a0229a, type: 3}
     volume: 0.55
     pitch: 1
     spread: 0.03
@@ -27,10 +66,10 @@ MonoBehaviour:
     push: 0
     duck: 0
     duckSeconds: 0
-  - id: Fight_Drive
+  - id: Round2_Drive
     clips:
-    - {fileID: 8300000, guid: 819c00bb4b53b9d4a803d7b3946634d0, type: 3}
-    volume: 0.62
+    - {fileID: 8300000, guid: 4469404f95aba2b4199782adff030771, type: 3}
+    volume: 0.55
     pitch: 1
     spread: 0.03
     voices: 3
@@ -40,10 +79,49 @@ MonoBehaviour:
     push: 0
     duck: 0
     duckSeconds: 0
-  - id: Fight_Peak
+  - id: Round2_Peak
     clips:
-    - {fileID: 8300000, guid: f71774fa6e7f5af4baf353c4a93596ee, type: 3}
-    volume: 0.62
+    - {fileID: 8300000, guid: f28f4ed3f04ed6a429be44ba0dcc9877, type: 3}
+    volume: 0.55
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Round3_Calm
+    clips:
+    - {fileID: 8300000, guid: aacceadfdd363bb4ba923a11a354d6a2, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Round3_Drive
+    clips:
+    - {fileID: 8300000, guid: 90f9c28cf93e8e04ca964867b66586ff, type: 3}
+    volume: 0.8
+    pitch: 1
+    spread: 0.03
+    voices: 3
+    gap: 0.03
+    loop: 1
+    slows: 0
+    push: 0
+    duck: 0
+    duckSeconds: 0
+  - id: Round3_Peak
+    clips:
+    - {fileID: 8300000, guid: 674d4f565ff869d47bc18d27324cb9d0, type: 3}
+    volume: 0.8
     pitch: 1
     spread: 0.03
     voices: 3

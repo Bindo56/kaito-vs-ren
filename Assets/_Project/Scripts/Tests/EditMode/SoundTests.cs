@@ -229,10 +229,27 @@ namespace ConceptHaus.Fighting.Tests
         }
 
         [Test]
-        public void Stems_OfATuneHaveTheSameLength([Values("Fight")] string tune)
+        public void EveryRound_HasItsOwnMusicThatGrows([Values(1, 2, 3)] int round)
+        {
+            for (int stem = 0; stem < 3; stem++) Assert.IsNotNull(Bank(SoundArea.Music).Get(GameMusic.ClipOf(round, stem)), GameMusic.ClipOf(round, stem));
+            Assert.Greater(GameMusic.FightStem(0, 1f, round), GameMusic.FightStem(0, 0f, round) * 1.5f);
+            Assert.AreEqual(0f, GameMusic.FightStem(1, 0f, round));
+            Assert.AreEqual(1f, GameMusic.FightStem(2, 1f, round), 1e-4f);
+        }
+
+        [Test]
+        public void Rounds_AfterADrawStayOnTheLastMusic()
+        {
+            Assert.AreEqual(1, GameMusic.MusicOf(0));
+            Assert.AreEqual(2, GameMusic.MusicOf(2));
+            Assert.AreEqual(3, GameMusic.MusicOf(5));
+        }
+
+        [Test]
+        public void Stems_OfATuneHaveTheSameLength([Values("Round1", "Round2", "Round3")] string tune)
         {
             var lengths = Bank(SoundArea.Music).entries.Where(e => e.id.StartsWith(tune + "_")).Select(e => e.clips[0].samples).ToList();
-            Assert.Greater(lengths.Count, 1);
+            Assert.AreEqual(3, lengths.Count);
             Assert.AreEqual(1, lengths.Distinct().Count(), "they would drift apart");
         }
     }
