@@ -443,6 +443,11 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>The rooms, lamps and paint of the second entrance.</summary>
         void StageRoom(float t)
         {
+            if (_split == null && Eye != null && Application.isPlaying)
+            {
+                _split = new GameObject("Intro Split").AddComponent<IntroSplit>();
+                _split.WarmUp(Eye, KicksIntro.RenBack);
+            }
             var look = _intro.Look(t);
             _room.Show(look, Eye, _sun, IntroP2First);
             Street(look == null ? InkStreet.Mood.Fight : look.NoFloor ? InkStreet.Mood.Away : InkStreet.Mood.Night);

@@ -293,6 +293,9 @@ namespace ConceptHaus.Fighting.Game
                 Place(_finishLines[i].rectTransform, new Vector2(0f, 1f), new Vector2(i / 2 * FinishCell + CardPadding, 0f), new Vector2(FinishCell - 2f * CardPadding, FinishRow), new Vector2(0f, 1f));
             }
             _finish.gameObject.SetActive(false);
+            // The font has no arrows: the first time, the system's fonts are searched for them, which takes near half a second.
+            foreach (var def in Finishers.All)
+                for (int facing = -1; facing <= 1; facing += 2) _finishLines[0].font.RequestCharactersInTexture(Command(def, facing), _finishLines[0].fontSize);
         }
 
         void UpdateFinish(in GameState s, in RulesConfig c)

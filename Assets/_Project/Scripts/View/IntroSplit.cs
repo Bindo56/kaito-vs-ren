@@ -29,6 +29,19 @@ namespace ConceptHaus.Fighting.View
             _eye = eye;
             _panel = panel;
             _mirrored = mirrored;
+            SetUp(eye, position, rotation, lens, back);
+        }
+
+        /// <summary>Takes one picture that nobody sees, from where the camera is: the first one takes half a second, and the split must not wait for it.</summary>
+        public void WarmUp(Camera eye, Color back)
+        {
+            SetUp(eye, eye.transform.position, eye.transform.rotation, eye.fieldOfView, back);
+            _other.Render();
+            Free();
+        }
+
+        void SetUp(Camera eye, Vector3 position, Quaternion rotation, float lens, Color back)
+        {
             if (_other == null)
             {
                 _other = new GameObject("Intro Split Camera").AddComponent<Camera>();
