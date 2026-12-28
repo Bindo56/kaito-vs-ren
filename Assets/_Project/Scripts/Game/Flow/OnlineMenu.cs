@@ -247,7 +247,7 @@ namespace ConceptHaus.Fighting.Game
             }
             var s = Open(title, Cancel);
             UiKit.Label(s, title + "...", 60, UiKit.Accent);
-            UiKit.Select(UiKit.Button(s, "CANCEL", Cancel));
+            UiKit.Select(UiKit.Button(s, "CANCEL", NotAtOnce(Cancel)));
 
             string error = null;
             var previous = _last;
@@ -448,7 +448,7 @@ namespace ConceptHaus.Fighting.Game
             UiKit.Label(s, "VS", 80, UiKit.Accent);
             UiKit.Label(s, NameOf(room, match.P2Id) + "   ·   " + match.P2Character.ToUpperInvariant(), 52, new Color(1f, 0.45f, 0.4f));
             UiKit.Label(s, "You are player " + match.SideOf(room.Local?.Id) + ".", 28, UiKit.Ink);
-            UiKit.Select(UiKit.Button(s, "LEAVE ROOM", Leave));
+            UiKit.Select(UiKit.Button(s, "LEAVE ROOM", NotAtOnce(Leave)));
         }
 
         void OnRoomChanged(LobbyRoom room)
@@ -463,6 +463,22 @@ namespace ConceptHaus.Fighting.Game
         }
 
         // ------------------------------------------------------------------ helpers
+
+        /// <summary>
+        /// For the only button of a screen that opens by itself, or in place of another: a second press of the button that was there,
+        /// or a press meant to skip the entrance, must not leave the match.
+        /// </summary>
+        static Action NotAtOnce(Action action)
+        {
+            const float Quiet = 1f; // without a press before one counts: a button that is hammered does nothing
+            float from = Time.unscaledTime + Quiet;
+            return () =>
+            {
+                bool meant = Time.unscaledTime >= from;
+                from = Time.unscaledTime + Quiet;
+                if (meant) action();
+            };
+        }
 
         static Button Named(string name, Button b)
         {
