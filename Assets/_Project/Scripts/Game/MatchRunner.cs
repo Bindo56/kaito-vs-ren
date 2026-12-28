@@ -323,6 +323,8 @@ namespace ConceptHaus.Fighting.Game
             _loggedMismatches = 0;
             StateHash = GameState.Hash(ref _state);
             GameSound.CutFight();
+            MatchChance.Seed = _online != null ? _onlineSeed : (uint)Random.Range(1, int.MaxValue);
+            if (InkStreet.Current != null) InkStreet.Current.Begin();
             StartIntro();
         }
 

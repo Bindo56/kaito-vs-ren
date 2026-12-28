@@ -39,7 +39,7 @@ namespace ConceptHaus.Fighting.View.Sound
         public float Volume, Pan, Pitch, Own, Started;
         float _fade, _fadePerSecond;
 
-        public void Begin(SoundBank.Entry entry, SoundArea area, AudioClip clip, AudioMixerGroup group, float volume, float pan, float fadeIn)
+        public void Begin(SoundBank.Entry entry, SoundArea area, AudioClip clip, AudioMixerGroup group, float volume, float pan, float fadeIn, float chance = 0.5f)
         {
             Take++;
             Entry = entry;
@@ -47,7 +47,7 @@ namespace ConceptHaus.Fighting.View.Sound
             Volume = volume;
             Pan = pan;
             Pitch = 1f;
-            Own = entry.pitch * (1f + Random.Range(-entry.spread, entry.spread));
+            Own = entry.pitch * (1f + (chance * 2f - 1f) * entry.spread);
             Started = Time.unscaledTime;
             _fade = fadeIn > 0f ? 0f : 1f;
             _fadePerSecond = fadeIn > 0f ? 1f / fadeIn : 0f;
@@ -117,6 +117,9 @@ namespace ConceptHaus.Fighting.View.Sound
         /// <summary>The same effect again within 8 frames, as in a quick row of hits, is 4 dB quieter, so that they do not pile up. Moves set their own levels.</summary>
         const float Repeat = 8.5f / 60f, RepeatShare = 0.63f;
 
+        /// <summary>Frames that have the same take: the other side may hear a sound a frame earlier or later.</summary>
+        const int Alike = 16;
+
         static GameSound _host;
         static readonly string[] AreaNames = System.Enum.GetNames(typeof(SoundArea));
 
@@ -124,6 +127,7 @@ namespace ConceptHaus.Fighting.View.Sound
         readonly AudioMixerGroup[] _groups = new AudioMixerGroup[AreaNames.Length];
         readonly List<SoundVoice> _voices = new List<SoundVoice>();
         readonly Dictionary<SoundBank.Entry, (float at, int take)> _last = new Dictionary<SoundBank.Entry, (float, int)>();
+        readonly Dictionary<SoundBank.Entry, int> _count = new Dictionary<SoundBank.Entry, int>(); // played this match
         readonly SoundMemory _memory = new SoundMemory();
         readonly RollbackEcho _echo = new RollbackEcho();
         AudioMixer _mixer;
@@ -200,6 +204,8 @@ namespace ConceptHaus.Fighting.View.Sound
             foreach (var v in _host._voices) if (v.Busy && OfTheFight(v.Area)) v.End();
             _host._memory.Forget();
             _host._echo.Forget();
+            _host._last.Clear();
+            _host._count.Clear();
         }
 
         /// <summary>The last frames of the fight have run again: what they play a second time is not heard twice. For moves and effects alike.</summary>
@@ -242,9 +248,14 @@ namespace ConceptHaus.Fighting.View.Sound
             if (area == SoundArea.Effects && last.at > 0f && Time.unscaledTime - last.at < Repeat) volume *= RepeatShare;
             var voice = Free(e);
             if (voice == null) return default;
-            int take = e.clips.Length == 1 ? 0 : (last.take + Random.Range(1, e.clips.Length)) % e.clips.Length;
+            // the same take and pitch on both sides of an online match: in the fight by its frame, else by how many there have been
+            _count.TryGetValue(e, out int count);
+            _count[e] = count + 1;
+            int name = MatchChance.Of(e.id), which = fight && area != SoundArea.Intros ? FightFrame / Alike : count;
+            int take = MatchChance.Pick(e.clips.Length, name, which);
+            if (take == last.take && last.at > 0f) take = (take + 1) % e.clips.Length; // never twice in a row
             _last[e] = (Time.unscaledTime, take);
-            voice.Begin(e, area, e.clips[take], _groups[(int)area], volume, pan, fadeIn);
+            voice.Begin(e, area, e.clips[take], _groups[(int)area], volume, pan, fadeIn, MatchChance.Value(name, which, 1));
             if (fight) _echo.Heard(e, pan, _voices.IndexOf(voice), FightFrame);
             Energy.Push(e.push);
             Energy.Duck(e.duck, e.duckSeconds);

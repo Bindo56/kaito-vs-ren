@@ -9,11 +9,17 @@ namespace ConceptHaus.Fighting.View.Sound
     /// </summary>
     public sealed class StreetSound
     {
-        const float TramHeard = 30f, FadeIn = 1.2f;
+        const float TramHeard = 30f, FadeIn = 1.2f, FirstShop = 6f;
 
         SoundHandle _air, _crowd, _shops, _tram;
         bool _on, _tramRang, _tramRuns;
-        float _loud, _nextShop = 6f, _clock, _cheered = -10f, _lastBurst = 1000f, _rattled = -10f;
+        float _loud, _nextShop = FirstShop, _clock, _cheered = -10f, _lastBurst = 1000f, _rattled = -10f;
+
+        const int ShopChance = 11, SideChance = 12;
+        int _rung; // sounds with a place of their own since the street was last silent
+
+        /// <summary>From the left to the right by chance.</summary>
+        float Side(float widest) => MatchChance.Range(-widest, widest, SideChance, _rung++);
 
         /// <param name="share">How much of the street is heard: 1 in a fight, less in an entrance or behind a menu, 0 for silence.</param>
         public void Picture(InkStreet street, float share, float seconds)
@@ -26,6 +32,13 @@ namespace ConceptHaus.Fighting.View.Sound
                 if (_on) Leave();
                 return;
             }
+            if (!_on)
+            {
+                _clock = 0f;
+                _nextShop = FirstShop;
+                _cheered = _rattled = -10f;
+                _rung = _shopsRung = 0;
+            }
             _on = true;
             _clock += seconds;
             Keep(ref _air, "Air", _loud);
@@ -35,25 +48,28 @@ namespace ConceptHaus.Fighting.View.Sound
             if (cheer > 0.62f && _clock - _cheered > 5f)
             {
                 _cheered = _clock;
-                GameSound.Play(SoundArea.Street, "Cheer", _loud * Mathf.Lerp(0.45f, 1f, Mathf.InverseLerp(0.62f, 1f, cheer)), Random.Range(-0.3f, 0.3f));
+                GameSound.Play(SoundArea.Street, "Cheer", _loud * Mathf.Lerp(0.45f, 1f, Mathf.InverseLerp(0.62f, 1f, cheer)), Side(0.3f));
             }
-            if (street.SinceBurst < _lastBurst && street.SinceBurst < 0.5f) GameSound.Play(SoundArea.Street, "Birds", _loud, Random.Range(-0.4f, 0.4f));
+            if (street.SinceBurst < _lastBurst && street.SinceBurst < 0.5f) GameSound.Play(SoundArea.Street, "Birds", _loud, Side(0.4f));
             _lastBurst = street.SinceBurst;
             if (street.Rattle > 0.6f && _clock - _rattled > 1.5f)
             {
                 _rattled = _clock;
-                GameSound.Play(SoundArea.Street, "Rattle", _loud * street.Rattle, Random.Range(-0.5f, 0.5f));
+                GameSound.Play(SoundArea.Street, "Rattle", _loud * street.Rattle, Side(0.5f));
             }
             Shops();
             Tram(street);
         }
 
+        int _shopsRung;
+
         /// <summary>Now and then something from one of the shops: a wind chime, a door bell, a shutter.</summary>
         void Shops()
         {
             if (_clock < _nextShop) return;
-            _nextShop = _clock + Random.Range(5f, 11f);
-            GameSound.Play(SoundArea.Street, "Shop", _loud * Random.Range(0.5f, 1f), Random.Range(-0.6f, 0.6f));
+            int n = _shopsRung++;
+            _nextShop += MatchChance.Range(5f, 11f, ShopChance, n, 0);
+            GameSound.Play(SoundArea.Street, "Shop", _loud * MatchChance.Range(0.5f, 1f, ShopChance, n, 1), MatchChance.Range(-0.6f, 0.6f, ShopChance, n, 2));
         }
 
         void Tram(InkStreet street)

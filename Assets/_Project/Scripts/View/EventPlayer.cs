@@ -271,7 +271,7 @@ namespace ConceptHaus.Fighting.View
         {
             if (InkStreet.Current == null) return;
             var paint = vfx != null && vfx.Library != null ? Colors(e.Player) : default;
-            InkStreet.Current.Strike(SimSpace.ToWorld(e.X, e.Y), knock.Metres / FullKnock, Ahead(e.Player), paint.main, paint.second, e.Type == SimEventType.Block);
+            InkStreet.Current.Strike(SimSpace.ToWorld(e.X, e.Y), knock.Metres / FullKnock, Ahead(e.Player), paint.main, paint.second, e.Type == SimEventType.Block, e.Frame);
         }
 
         /// <summary>The street is white on black for as long as somebody's super goes on.</summary>

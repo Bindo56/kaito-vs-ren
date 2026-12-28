@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ConceptHaus.Fighting.Net;
 using ConceptHaus.Fighting.Sim;
+using ConceptHaus.Fighting.View;
 using NUnit.Framework;
 
 namespace ConceptHaus.Fighting.Tests
@@ -218,6 +219,29 @@ namespace ConceptHaus.Fighting.Tests
             Assert.AreEqual(8, code.Length);
             Assert.AreEqual(code, SimFingerprint.Of(Data()));
             Assert.AreNotEqual(code, SimFingerprint.Of(new SimData(RulesTable.CreateDefault(), TestCharacters.Ren, TestCharacters.Kaito)));
+        }
+
+        [Test]
+        public void Chance_IsTheSameForTheSameMatch_AndSpreadsEvenly()
+        {
+            uint before = MatchChance.Seed;
+            try
+            {
+                int what = MatchChance.Of("HitHeavyBody");
+                var counts = new int[4];
+                var first = new int[2000];
+                MatchChance.Seed = 1234;
+                for (int f = 0; f < first.Length; f++) counts[first[f] = MatchChance.Pick(4, what, f)]++;
+                foreach (int n in counts) Assert.That(n, Is.InRange(420, 580));
+                int other = 0, again = 0;
+                for (int f = 0; f < first.Length; f++) if (MatchChance.Pick(4, what, f) == first[f]) again++;
+                MatchChance.Seed = 1235;
+                for (int f = 0; f < first.Length; f++) if (MatchChance.Pick(4, what, f) != first[f]) other++;
+                Assert.AreEqual(first.Length, again);
+                Assert.Greater(other, 1300);
+                for (int f = 0; f < 500; f++) Assert.That(MatchChance.Range(-1.5f, 1.1f, 1, f, 2), Is.InRange(-1.5f, 1.1f));
+            }
+            finally { MatchChance.Seed = before; }
         }
     }
 }

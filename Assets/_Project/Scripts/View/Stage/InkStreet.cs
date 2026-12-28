@@ -75,6 +75,7 @@ namespace ConceptHaus.Fighting.View.Stage
         int _nextSplat;
         MaterialPropertyBlock _block;
         float _time, _gust, _rattle, _cheer, _burst = 1000f, _nextTram = FirstTram;
+        int _trams;
         float _lines;
         Vector2 _linesAt;
         bool _negative;
@@ -123,6 +124,17 @@ namespace ConceptHaus.Fighting.View.Stage
 
         // ---------------------------------------------------------------- what it is told
 
+        /// <summary>A match begins: the street starts its day over, so that it is the same one on both sides of an online match.</summary>
+        public void Begin()
+        {
+            Clean(true);
+            _time = _gust = _rattle = _cheer = _lines = 0f;
+            _burst = 1000f;
+            _nextTram = FirstTram;
+            _trams = 0;
+            _nextSplat = 0;
+        }
+
         /// <summary>How the street is shown from now on; an entrance calls this for every picture.</summary>
         public void Show(Mood mood)
         {
@@ -144,7 +156,7 @@ namespace ConceptHaus.Fighting.View.Stage
         /// Somebody was hit at a point. <paramref name="strength"/> is 1 for a Drive Impact and about 0.1 for a jab,
         /// <paramref name="ahead"/> the way the blow went on x. A blocked hit moves the street, but leaves no paint.
         /// </summary>
-        public void Strike(Vector3 at, float strength, float ahead, Color main, Color second, bool blocked = false)
+        public void Strike(Vector3 at, float strength, float ahead, Color main, Color second, bool blocked = false, int frame = 0)
         {
             _cheer = Mathf.Clamp01(Mathf.Max(_cheer, calmCrowd) + 0.35f * strength);
             _rattle = Mathf.Max(_rattle, Mathf.Clamp01(strength * 1.1f - 0.15f));
@@ -159,9 +171,11 @@ namespace ConceptHaus.Fighting.View.Stage
             int count = strength >= hardHit ? 2 : 1;
             for (int i = 0; i < count; i++)
             {
-                float far = i * Random.Range(0.45f, 0.8f) + Random.Range(0.1f, 0.5f);
-                var floor = new Vector3(at.x + ahead * far, 0f, Random.Range(-1.5f, 1.1f));
-                Paint(floor, Mathf.Clamp(0.35f + 0.75f * strength, 0.4f, 1.3f) * (i == 0 ? 1f : Random.Range(0.4f, 0.7f)), main, second);
+                float Chance(float from, float to, int part) => MatchChance.Range(from, to, PaintChance, frame, i * 8 + part);
+                float far = i * Chance(0.45f, 0.8f, 0) + Chance(0.1f, 0.5f, 1);
+                var floor = new Vector3(at.x + ahead * far, 0f, Chance(-1.5f, 1.1f, 2));
+                Paint(floor, Mathf.Clamp(0.35f + 0.75f * strength, 0.4f, 1.3f) * (i == 0 ? 1f : Chance(0.4f, 0.7f, 3)), main, second,
+                    Chance(0f, 360f, 4), MatchChance.Pick(4, PaintChance, frame, i * 8 + 5));
             }
         }
 
@@ -242,7 +256,7 @@ namespace ConceptHaus.Fighting.View.Stage
             float x = tram.localPosition.x + tramSpeed * seconds;
             // the light sway of an old car on its rails
             tram.localPosition = new Vector3(x, 0.012f * Mathf.Abs(Mathf.Sin(_time * 9f)), 0f);
-            if (x > TramTo) _nextTram = _time + Random.Range(tramEvery.x, tramEvery.y);
+            if (x > TramTo) _nextTram = _time + MatchChance.Range(tramEvery.x, tramEvery.y, TramChance, _trams++);
         }
 
         Camera Eye
@@ -294,7 +308,9 @@ namespace ConceptHaus.Fighting.View.Stage
 
         // ---------------------------------------------------------------- paint on the floor
 
-        void Paint(Vector3 at, float size, Color main, Color second)
+        const int PaintChance = 1, TramChance = 2;
+
+        void Paint(Vector3 at, float size, Color main, Color second, float turn, int which)
         {
             if (splatMesh == null || splatMaterial == null) return;
             if (_splats.Count < Splats)
@@ -312,14 +328,14 @@ namespace ConceptHaus.Fighting.View.Stage
             var s = _splats[_nextSplat];
             // each a little higher than the one before it, so that they never fight over the same depth
             var place = new Vector3(at.x, 0.016f + 0.0006f * _nextSplat, at.z);
-            s.Renderer.transform.SetPositionAndRotation(place, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+            s.Renderer.transform.SetPositionAndRotation(place, Quaternion.Euler(0f, turn, 0f));
             s.Renderer.transform.localScale = new Vector3(size, 1f, size);
             s.Renderer.enabled = true;
             s.Born = _time;
             s.Gone = -1f;
             s.Main = main;
             s.Second = second;
-            s.Which = Random.Range(0, 4);
+            s.Which = which;
             _splats[_nextSplat] = s;
             _nextSplat = (_nextSplat + 1) % Splats;
         }
