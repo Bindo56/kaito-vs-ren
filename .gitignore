@@ -60,10 +60,6 @@ sysinfo.txt
 Thumbs.db
 Desktop.ini
 
-# ---- Local working notes (not part of the project) ----
-/Docs/
-*.local.md
-
 # Blender backups, build logs, preview renders and superseded build scripts
 *.blend1
 ArtSource/Blender/out/*.png
@@ -74,3 +70,11 @@ ArtSource/Blender/*_v[0-9].py
 # The fonts and caches of the stage scripts
 ArtSource/Blender/stage/fonts
 __pycache__/
+
+# The fighters' body model: its licence does not allow sharing the file
+/Assets/_Project/Art/Characters/Kaito/
+/Assets/_Project/Art/Characters/Ren/
+/Assets/_Project/Art/Characters/Modular/Body.fbx*
+/Assets/_Project/Art/Characters/Modular/Shorts.fbx*
+/Assets/_Project/Art/Characters/Modular/Textures/T_Skin*_Normal.png*
+ArtSource/**/*.blend
