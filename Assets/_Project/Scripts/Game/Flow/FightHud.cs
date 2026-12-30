@@ -35,7 +35,7 @@ namespace ConceptHaus.Fighting.Game
         const int FightCallFrames = 12;
         /// <summary>How long END IT stands over the dazed loser.</summary>
         const int FinishCallFrames = 130;
-        /// <summary>From the picture's edge to a profile card, and from the card's edge to its text.</summary>
+        /// <summary>From the picture's edge to a profile card, and from the finisher panel's edge to its text.</summary>
         const float CardMargin = 28f, CardPadding = 40f;
 
         [SerializeField] MatchRunner runner;
@@ -44,8 +44,9 @@ namespace ConceptHaus.Fighting.Game
         CanvasGroup _group;
         RectTransform _bars;
         Side _p1, _p2;
-        Text _timer, _introHeader, _introName, _introTag, _introProfile;
+        Text _timer;
         RectTransform _introCard, _intro, _barTop, _barBottom;
+        readonly ProfileCard[] _profiles = new ProfileCard[2];
         string _p1Profile = "", _p2Profile = "";
         string _p1Name = "KAITO", _p2Name = "REN", _p1Tag = "", _p2Tag = "";
         FightTextBoard _text;
@@ -336,24 +337,9 @@ namespace ConceptHaus.Fighting.Game
             _barTop = Box(_intro, "Letterbox Top", new Vector2(0.5f, 1f), Vector2.zero, new Vector2(4000f, 120f), Color.black);
             _barBottom = Box(_intro, "Letterbox Bottom", new Vector2(0.5f, 0f), Vector2.zero, new Vector2(4000f, 120f), Color.black);
 
-            _introCard = Box(_intro, "Profile Card", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(760f, 420f), new Color(0.03f, 0.03f, 0.05f, 0.95f));
-            _introHeader = CardText(_introCard, 30, UiKit.Accent, 0.84f, 1f);
-            _introName = CardText(_introCard, 110, UiKit.Ink, 0.5f, 0.86f);
-            _introTag = CardText(_introCard, 30, UiKit.Ink, 0.4f, 0.52f);
-            _introProfile = CardText(_introCard, 30, new Color(0.85f, 0.87f, 0.92f), 0.02f, 0.4f);
-            _introProfile.verticalOverflow = VerticalWrapMode.Overflow;
-        }
-
-        Text CardText(RectTransform card, int size, Color color, float yMin, float yMax)
-        {
-            var t = Text(card, "", size, color, TextAnchor.UpperLeft);
-            var rt = t.rectTransform;
-            rt.anchorMin = new Vector2(0f, yMin);
-            rt.anchorMax = new Vector2(1f, yMax);
-            rt.offsetMin = new Vector2(CardPadding, 0f);
-            rt.offsetMax = new Vector2(-CardPadding, 0f);
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            return t;
+            _introCard = new GameObject("Profile Card", typeof(RectTransform)).GetComponent<RectTransform>();
+            _introCard.SetParent(_intro, false);
+            for (int i = 0; i < 2; i++) _profiles[i] = new ProfileCard(_introCard, i == 0);
         }
 
         void UpdateIntro()
@@ -385,18 +371,12 @@ namespace ConceptHaus.Fighting.Game
         /// <summary>The card of a fighter, a share of the way through their close-up.</summary>
         void ShowCard(bool first, float k)
         {
-            var lines = new[] { _introHeader, _introName, _introTag, _introProfile };
-            foreach (var text in lines) text.alignment = first ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
-            _introHeader.text = first ? "PLAYER 1" : "PLAYER 2";
-            _introName.text = first ? _p1Name : _p2Name;
-            _introName.color = MenuArt.ColorOf(first ? _p1Name : _p2Name);
-            _introTag.text = (first ? _p1Tag : _p2Tag).ToUpperInvariant();
-            _introProfile.text = first ? _p1Profile : _p2Profile;
-
-            // No wider than its text, so that it stays off the hands of the fighter it is about.
-            float width = 0f;
-            foreach (var text in lines) width = Mathf.Max(width, text.preferredWidth);
-            _introCard.sizeDelta = new Vector2(width + 2f * CardPadding, _introCard.sizeDelta.y);
+            var card = _profiles[first ? 0 : 1];
+            card.Active = true;
+            _profiles[first ? 1 : 0].Active = false;
+            card.Fill(first ? _p1Name : _p2Name, first ? _p1Tag : _p2Tag, first ? _p1Profile : _p2Profile);
+            card.Stamp(k);
+            _introCard.sizeDelta = new Vector2(card.Width, ProfileCard.Height);
 
             // Each card sits on the side away from its fighter's face and slides in from that edge.
             _introCard.anchorMin = _introCard.anchorMax = _introCard.pivot = new Vector2(first ? 1f : 0f, 0.5f);

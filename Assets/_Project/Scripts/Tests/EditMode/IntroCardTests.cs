@@ -1,10 +1,13 @@
+using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using ConceptHaus.Fighting.Editor;
 using ConceptHaus.Fighting.Game;
 using ConceptHaus.Fighting.View;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace ConceptHaus.Fighting.Tests
 {
@@ -83,6 +86,63 @@ namespace ConceptHaus.Fighting.Tests
                 Object.DestroyImmediate(hudObject);
                 Object.DestroyImmediate(eye.gameObject);
                 Object.DestroyImmediate(fighter);
+            }
+        }
+
+        [Test]
+        public void Card_ShowsEveryWordInsideItsWidth([Values(true, false)] bool first)
+        {
+            var parent = new GameObject("Card", typeof(RectTransform));
+            try
+            {
+                foreach (var entry in AssetDatabase.LoadAssetAtPath<CharacterRoster>(TestStageBuilder.RosterPath).entries)
+                {
+                    // the same card again for the next fighter, as after a rematch with other fighters
+                    foreach (Transform old in parent.transform.Cast<Transform>().ToArray()) Object.DestroyImmediate(old.gameObject);
+                    var card = new ProfileCard(parent.transform, first);
+                    card.Fill("SOMEBODY", "Somebody else", "Style  None");
+                    card.Fill(entry.displayName.ToUpperInvariant(), entry.tagline, entry.profile);
+                    card.Stamp(1f);
+
+                    var texts = parent.GetComponentsInChildren<Text>();
+                    string Plain(string words) => Regex.Replace(words, @"\s+", " ").Trim().ToUpperInvariant();
+                    string shown = Plain(string.Join(" ", texts.Select(t => t.text)));
+                    StringAssert.Contains(Plain(entry.tagline), shown);
+                    StringAssert.Contains(Plain(entry.profile), shown);
+                    StringAssert.Contains(first ? "PLAYER 1" : "PLAYER 2", shown);
+                    StringAssert.DoesNotContain("SOMEBODY", shown);
+                    foreach (var text in texts)
+                    {
+                        var at = text.rectTransform;
+                        Assert.LessOrEqual(text.preferredWidth, at.sizeDelta.x + 0.5f, $"{text.text} is wider than its place");
+                        Assert.GreaterOrEqual(at.anchoredPosition.x - at.sizeDelta.x * 0.5f, 0f, text.text);
+                        Assert.LessOrEqual(at.anchoredPosition.x + at.sizeDelta.x * 0.5f, card.Width + 0.5f, text.text);
+                        Assert.LessOrEqual(-at.anchoredPosition.y + at.sizeDelta.y * 0.5f, ProfileCard.Height, text.text);
+                    }
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(parent);
+            }
+        }
+
+        [Test]
+        public void Card_WithoutAProfile_IsJustTheName()
+        {
+            var parent = new GameObject("Card", typeof(RectTransform));
+            try
+            {
+                var card = new ProfileCard(parent.transform, true);
+                card.Fill("KAITO", "", "");
+                card.Stamp(1f);
+                Assert.AreEqual("PLAYER 1", string.Join("|", parent.GetComponentsInChildren<Text>().Select(t => t.text)));
+                Assert.IsFalse(parent.GetComponentsInChildren<Image>().Any(i => i.name == "Paper"));
+                Assert.IsTrue(parent.GetComponentsInChildren<Image>().Any(i => i.sprite == MenuArt.Of("Name", "Kaito")));
+            }
+            finally
+            {
+                Object.DestroyImmediate(parent);
             }
         }
     }
